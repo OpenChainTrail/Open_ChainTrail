@@ -272,7 +272,7 @@ export function StoryView({
   };
   const readsOn = furtherAct !== null && !picked && readsOnFirst(t);
   if (furtherAct && readsOn) acts.push(furtherAct);
-  const copies = steps !== null && steps.give.length > 0 && lead !== undefined && (offer !== null || possibly !== null || recordsFrom(lead, past) !== null);
+  const copies = steps !== null && steps.give.length > 0 && lead !== undefined && (offer !== null || possibly !== null || steps.kind === "at_rest" || recordsFrom(lead, past) !== null);
   if (reportFirst)
     acts.push({
       key: "copy",
@@ -517,6 +517,7 @@ export function StoryView({
                 </p>
               ) : null
             }
+            at={steps?.kind === "at_rest" ? lead.address : null}
             note={further && acts.some((a) => a.key === "further") && !said.includes(further.line) ? <p className="small muted story-further-why">{further.line}</p> : undefined}
             scam={warnsOfRecovery(t, past) ? RECOVERY_SCAM : null}
           >
@@ -553,6 +554,14 @@ export function StoryView({
             <NextStepsBlock trace={t} lead={lead} node={node} lookShown={look !== null} copyShown={acts.some((a) => a.key === "copy")} />
           </StoryTodo>
           {(!quiet || after) && <StoryRoute trace={t} story={story} lead={lead} largest={!picked && row?.leads[0] === leadIndex} among={row?.leads ?? []} onChooseLead={onChooseLead} onShowRoute={onShowRoute} />}
+        </aside>
+      )}
+      {!lead && (
+        // "The trace found no end": there is no route to tell, and still something to do.
+        <aside className="story-side" aria-label="What to do">
+          <StoryTodo steps={forward && known ? [tell ? "If the money was stolen, report the theft in your country and add the report. Tell the company you sent the payment from too." : "If the money was stolen, report the theft and add the report."] : []} acts={furtherAct ? [furtherAct] : []} leads={false} report={report} about={null} scam={warnsOfRecovery(t, past) ? RECOVERY_SCAM : null}>
+            {tell && <p className="small story-tell">{tell}</p>}
+          </StoryTodo>
         </aside>
       )}
     </div>

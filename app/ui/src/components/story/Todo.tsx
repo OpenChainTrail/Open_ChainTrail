@@ -3,6 +3,7 @@
 // view: off the screen, they are in the bar under the Story (`MainAction`).
 
 import { type ReactNode, useId } from "react";
+import { Id } from "../bits";
 import { MainAction } from "../MainAction";
 
 export interface Act {
@@ -11,7 +12,7 @@ export interface Act {
   button: (className: string) => ReactNode;
 }
 
-export function StoryTodo({ steps, acts, leads, report, about, note, scam, children }: { steps: readonly ReactNode[]; acts: readonly Act[]; /** The first act is the main thing to do; else the report is. */ leads: boolean; report?: (className: string) => ReactNode; /** Said where another place than the answer's own is chosen. */ about: ReactNode | null; note?: ReactNode; scam: string | null; children: ReactNode }) {
+export function StoryTodo({ steps, acts, leads, report, about, at = null, note, scam, children }: { steps: readonly ReactNode[]; acts: readonly Act[]; /** The first act is the main thing to do; else the report is. */ leads: boolean; report?: (className: string) => ReactNode; /** Said where another place than the answer's own is chosen. */ about: ReactNode | null; /** The address the money is still at: to act on at once. */ at?: string | null; note?: ReactNode; scam: string | null; children: ReactNode }) {
   const head = useId();
   return (
     <section className="story-todo" aria-labelledby={head}>
@@ -24,6 +25,11 @@ export function StoryTodo({ steps, acts, leads, report, about, note, scam, child
           <li key={i}>{s}</li>
         ))}
       </ol>
+      {at && (
+        <p className="small story-at">
+          The address: <Id value={at} />
+        </p>
+      )}
       {(acts.length > 0 || report) && (
         <MainAction>
           {/* The one main button first, whichever it is. */}
@@ -38,10 +44,12 @@ export function StoryTodo({ steps, acts, leads, report, about, note, scam, child
       )}
       {note}
       {scam && <p className="small muted story-scam">{scam}</p>}
-      <details className="fold story-more-actions">
-        <summary>More you can do</summary>
-        <div>{children}</div>
-      </details>
+      {children && (
+        <details className="fold story-more-actions">
+          <summary>More you can do</summary>
+          <div>{children}</div>
+        </details>
+      )}
     </section>
   );
 }

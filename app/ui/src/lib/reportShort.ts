@@ -109,6 +109,12 @@ export function shortFacts(t: Trace, ctx: TraceContext, demo = isDemo()): { line
   return { line: `Were the facts checked? ${f.value}.`, text: demo ? detail : `${detail}${then}`, bad: f.value === "Wrong facts" || f.value === "Result differs" };
 }
 
+/** A check that found a wrong fact, or a result that differs: in red, before the answer, never a line among others. */
+export function factsWarning(t: Trace, ctx: TraceContext): Block[] {
+  const f = shortFacts(t, ctx);
+  return f.bad ? [{ kind: "callout", tone: "bad", text: `${f.line} ${f.text}` }] : [];
+}
+
 /** The answer at a glance: one sentence, how much that is and how it is known, and a row for each place. */
 export function answerBlock(t: Trace, past: PastService = null): Block {
   const a = storyAnswer(t);
@@ -144,7 +150,7 @@ export const ASK_SHARE_PCT = 5;
 const isLargeShare = (t: Trace, equiv: bigint) => equiv * 100n >= t.shareBase * BigInt(ASK_SHARE_PCT);
 
 /** An address to ask about: every lead at it that a service can be asked of. */
-interface Asked {
+export interface Asked {
   leads: { l: MLead; i: number }[];
   equiv: bigint;
 }
@@ -169,7 +175,7 @@ export function askedPlaces(t: Trace, wanted: (l: MLead) => boolean): Asked[] {
   return [...all.filter((a) => a.leads.some((x) => same.has(x.l))), ...all.filter((a) => !a.leads.some((x) => same.has(x.l)))];
 }
 
-const knownAs = (t: Trace, { l, i }: { l: MLead; i: number }) => {
+export const knownAs = (t: Trace, { l, i }: { l: MLead; i: number }) => {
   const [kind = "", ...more] = askedService(t, i).known.split("; ");
   const sure = saysConfidence(l) && l.claim.kind !== "fact" && !kind.includes(" known from ") ? `, ${CONFIDENCE_NAMES[l.confidence].toLowerCase()} confidence` : "";
   return [`${kind}${sure}`, ...more].join("; ");
@@ -190,7 +196,7 @@ function otherAsked(t: Trace, rest: Asked[]): string {
 }
 
 /** Whose address it is and what kind of company, in the answer's own words; how it was found is in the full report. */
-function shortTitle(t: Trace, { l, i }: { l: MLead; i: number }): string {
+export function shortTitle(t: Trace, { l, i }: { l: MLead; i: number }): string {
   const p = placeName(l);
   const asked = askedService(t, i).title;
   if (asked !== l.title || !p) return asked;
@@ -395,8 +401,7 @@ export function shortReport(
   for (const n of otherLimitNotes(t)) blocks.push({ kind: "text", text: n });
   blocks.push(...pastServiceBlocks(t, past));
   blocks.push(...matchedStartBlocks(ctx.matched));
-  const facts = shortFacts(t, ctx);
-  if (facts.bad) blocks.push({ kind: "callout", tone: "bad", text: `${facts.line} ${facts.text}` });
+  blocks.push(...factsWarning(t, ctx));
   // The urgent part, on page one: a token that can still be frozen (ADR-0084).
   blocks.push(...freezeRouteBlocks(t, ctx.freeze));
   // ADR-0066: a busy wallet at the start is the first thing a reader must know; the basis line is in

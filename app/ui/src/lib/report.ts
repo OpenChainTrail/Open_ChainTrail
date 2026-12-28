@@ -19,7 +19,7 @@ import { SWAP_PAYEES_HEADING, SWAP_PAYEES_MEANS, swapPayeeNotes, swapPayeesLine 
 import { paysIntoNotes } from "./paysInto";
 import { restoreWorth } from "./worth";
 import { type CasePayment, caseGlance, casePaymentBlocks } from "./reportCase";
-import { answerBlock } from "./reportShort";
+import { answerBlock, factsWarning } from "./reportShort";
 import { type Place, pastChainPlaces, placeBlocks } from "./reportPlaces";
 import { nameOutsideCheck } from "./nameOutsideCheck";
 import { swapNotes } from "./swaps";
@@ -1301,19 +1301,23 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
   const title = `Case report: ${file.title}`;
   const has = (part: ReportSection) => !options.sections || options.sections.has(part);
   const left = REPORT_SECTIONS.filter((x) => !has(x.id));
+  // Of several payments the first page has to hold them all: a narrow band, and its figures under "The case".
+  const band = file.traces.length > 1;
   const blocks: Block[] = [
-    {
-      kind: "cover",
-      title: "Case report",
-      subtitle: file.title,
-      meta: [
-        { label: "Saved traces", value: formatInt(file.traces.length) },
-        { label: "Findings", value: formatInt(file.findings?.length ?? 0) },
-        { label: "Case started", value: formatUtc(file.created_at) },
-        { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
-        ...madeWithMeta(options.app),
-      ],
-    },
+    band
+      ? { kind: "cover", slim: true, title: "Case report", subtitle: `made ${formatUtc(generatedAt.getTime() / 1000)}`, meta: [{ label: "Case", value: file.title }] }
+      : {
+          kind: "cover",
+          title: "Case report",
+          subtitle: file.title,
+          meta: [
+            { label: "Saved traces", value: formatInt(file.traces.length) },
+            { label: "Findings", value: formatInt(file.findings?.length ?? 0) },
+            { label: "Case started", value: formatUtc(file.created_at) },
+            { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
+            ...madeWithMeta(options.app),
+          ],
+        },
   ];
   // What was left out is said first: a reader must not take a shorter report for the whole.
   if (left.length > 0)
@@ -1346,6 +1350,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
       ...traceAboutBlocks(e.about),
       ...partialNotes(p.t).map((text): Block => ({ kind: "text", text, style: "warn" })),
       ...pastServiceBlocks(p.t, past),
+      ...factsWarning(p.t, p.ctx),
       // The urgent part of a case, on its first pages as on a trace's own report (ADR-0084).
       ...freezeRouteBlocks(p.t, options.freezes?.get(e.id)),
       ...(listed ? [{ kind: "text", text: listed, style: "warn" } as Block] : []),
@@ -1367,6 +1372,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
         { label: "Saved traces", value: formatInt(file.traces.length) },
         { label: "Notes on addresses and transactions", value: formatInt(file.annotations.length) },
         { label: "Findings", value: formatInt(file.findings?.length ?? 0) },
+        ...(band ? madeWithMeta(options.app) : []),
       ],
     },
     ...READING_GUIDE.map((text): Block => ({ kind: "text", text, style: "small" })),

@@ -7,12 +7,12 @@ import type { CaseTraceView } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
 import { exactAmount } from "./export";
 import { formatInt, formatUtc, plural } from "./format";
-import { type MAsset, type Trace, severalStarts } from "./model";
-import { nameInTitle, shortLabel } from "./names";
+import { type MAsset, type Trace, isAllocated, severalStarts } from "./model";
+import { nameInTitle } from "./names";
 import { pastByTrail } from "./nextSteps";
 import { payoutMatchNotes } from "./payoutMatch";
 import type { Block, TraceContext } from "./report";
-import { answerBlock, askedPlaces, shortCautions, shortRequestBlocks } from "./reportShort";
+import { answerBlock, askedPlaces, knownAs, shortCautions, shortFacts, shortRequestBlocks, shortTitle } from "./reportShort";
 import { askedService } from "./reportParts";
 import { swapNotes } from "./swaps";
 import { aboutDollars, dollars, isDollar, worthOf } from "./worth";
@@ -26,22 +26,34 @@ export interface CasePayment {
 
 export const GLANCE_HEADING = "The payments at a glance";
 
-/** What the payments come to in dollars, or null: where one is not a payment followed forward, has no price, or
- * may hold money another one holds too (a trace taken on from a transaction another trace followed). */
-export function caseTotal(ps: readonly CasePayment[]): string | null {
-  let cents = 0n;
+/** Whether two of the traces may hold the same money: one start twice, a trace taken on from where another
+ * went, or a rule that counts each amount as the most it can be. Their amounts are then never added. */
+export function mayOverlap(ps: readonly CasePayment[]): boolean {
   const starts = new Set<string>();
-  const seen = ps.map((p) => new Set(p.t.flows.map((f) => f.txid)));
+  const seen = ps.map(({ t }) => ({ txs: new Set(t.flows.map((f) => f.txid)), ends: new Set(t.leads.flatMap((l) => (l.address ? [l.address] : []))) }));
   for (const [k, { t }] of ps.entries()) {
-    const w = worthOf(t);
-    if (t.direction !== "forward" || !w || pastByTrail(t) !== null) return null;
+    if (pastByTrail(t) !== null || (t.rule === "poison" && t.chain !== "bitcoin")) return true;
     for (const s of t.starts) {
-      if (starts.has(s.txid) || seen.some((x, i) => i !== k && x.has(s.txid))) return null;
+      if (starts.has(s.txid) || seen.some((x, i) => i !== k && (x.txs.has(s.txid) || (s.from !== null && x.ends.has(s.from))))) return true;
       starts.add(s.txid);
     }
+  }
+  return false;
+}
+
+/** What the payments come to in dollars, or why that is not said. */
+export function caseTotal(ps: readonly CasePayment[]): { total: string } | { why: string } {
+  const no = (why: string) => ({ why: `Their amounts are not added up: ${why}.` });
+  const back = ps.flatMap((p, k) => (p.t.direction === "backward" ? [k + 1] : []));
+  if (back.length > 0) return no(`payment ${back.join(", ")} was traced back to where it came from, not forward`);
+  if (mayOverlap(ps)) return no("two of them may hold the same money");
+  let cents = 0n;
+  for (const { t } of ps) {
+    const w = worthOf(t);
+    if (!w) return no("the price of at least one is not known");
     cents += (t.seedAmount * BigInt(w.usd_micros)) / 10n ** BigInt(t.seedAsset.decimals) / 10_000n;
   }
-  return dollars(cents, 3);
+  return { total: dollars(cents, 3) };
 }
 
 const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
@@ -73,39 +85,49 @@ function paymentEntry({ entry, t, ctx }: CasePayment, n: number): Block {
 
 interface Company {
   name: string;
-  addresses: number;
+  /** How the name is known: labelled and inferred addresses of one company are rows of their own. */
+  known: string;
+  forward: boolean;
+  addresses: Set<string>;
   payments: number[];
-  sums: Map<string, { asset: MAsset; amount: bigint; t: Trace }>;
+  /** By asset, and by payment where the payments may hold the same money. */
+  sums: Map<string, { asset: MAsset; amount: bigint; t: Trace; share: boolean; payment: number | null }>;
 }
 
-/** Each company a payment reached by name, with the amounts at it and which payment they are of. */
+/** Each company a payment reached by name, as it is known, with the amounts at it and which payment they are of. */
 function companies(ps: readonly CasePayment[]): { named: Company[]; unnamed: number } {
   const by = new Map<string, Company>();
+  const apart = mayOverlap(ps);
   let unnamed = 0;
   ps.forEach(({ t }, k) => {
     for (const a of askedPlaces(t, (l) => !l.pastChain)) {
-      const { l, i } = a.leads[0]!;
+      const first = a.leads[0]!;
+      const { l, i } = first;
       const asked = askedService(t, i).title;
-      const name = asked === l.title ? nameInTitle(asked) : asked;
-      if (!name) {
+      if (asked === l.title && !nameInTitle(asked)) {
         unnamed += 1;
         continue;
       }
-      const short = shortLabel(name);
-      const c = by.get(short) ?? by.set(short, { name: short, addresses: 0, payments: [], sums: new Map() }).get(short)!;
-      c.addresses += 1;
+      const name = shortTitle(t, first);
+      const known = knownAs(t, first).split("; ")[0]!;
+      const forward = t.direction === "forward";
+      const id = `${name}|${known}|${forward}`;
+      const c = by.get(id) ?? by.set(id, { name, known, forward, addresses: new Set(), payments: [], sums: new Map() }).get(id)!;
+      c.addresses.add(`${t.chain}|${l.address ?? i}`);
       if (!c.payments.includes(k + 1)) c.payments.push(k + 1);
-      const key = `${t.chain}|${l.asset.contract ?? l.asset.symbol}`;
-      const had = c.sums.get(key) ?? c.sums.set(key, { asset: l.asset, amount: 0n, t }).get(key)!;
+      const key = `${t.chain}|${l.asset.contract ?? l.asset.symbol}|${apart ? k : ""}`;
+      const had = c.sums.get(key) ?? c.sums.set(key, { asset: l.asset, amount: 0n, t, share: false, payment: apart ? k + 1 : null }).get(key)!;
       had.amount += a.leads.reduce((s, x) => s + x.l.amount, 0n);
+      had.share ||= a.leads.some((x) => isAllocated(t, x.l));
     }
   });
   return { named: [...by.values()], unnamed };
 }
 
-/** Each company the payments reached, once, with what to ask it. */
+/** Each company the payments reached, with how it is known and what to ask it. */
 function askedBlocks(ps: readonly CasePayment[]): Block[] {
   const { named, unnamed } = companies(ps);
+  const shares = named.some((c) => [...c.sums.values()].some((s) => s.share));
   return [
     { kind: "heading", level: 2, text: "Who to ask" },
     ...(named.length > 0
@@ -113,18 +135,19 @@ function askedBlocks(ps: readonly CasePayment[]): Block[] {
           {
             kind: "table",
             columns: [
-              { title: "Company", width: 0.28, strong: true },
-              { title: "What for", width: 0.44 },
-              { title: "Traced amount there", width: 0.28, right: true },
+              { title: "Company", width: 0.36, strong: true },
+              { title: "Ask who holds the account behind", width: 0.34 },
+              { title: "Traced amount there", width: 0.3, right: true },
             ],
             rows: named.map((c) => [
-              c.name,
-              `Who holds the account${c.addresses > 1 ? "s" : ""} behind ${plural(c.addresses, "address", "addresses")}, payment${c.payments.length > 1 ? "s" : ""} ${c.payments.join(", ")}`,
-              [...c.sums.values()].map((s) => exactAmount(s.t, s.amount, s.asset)).join("\n"),
+              `${c.name}\n${c.known}`,
+              `${c.forward ? "" : "Who paid from: "}${plural(c.addresses.size, "address", "addresses")}, payment${c.payments.length > 1 ? "s" : ""} ${c.payments.join(", ")}`,
+              [...c.sums.values()].map((s) => `${s.payment !== null && c.sums.size > 1 ? `Payment ${s.payment}: ` : ""}${exactAmount(s.t, s.amount, s.asset)}${s.share ? " (share)" : ""}`).join("\n"),
             ]),
           } as Block,
         ]
       : [{ kind: "text", text: "No payment reached a company known by name." } as Block]),
+    ...(shares ? [{ kind: "text", style: "small", text: "(share): the money was mixed with other money on the way, so the amount is allocated, an estimate." } as Block] : []),
     ...(unnamed > 0 ? [{ kind: "text", style: "small", text: `${plural(unnamed, "address", "addresses")} more, likely of services nobody names here, ${unnamed === 1 ? "is" : "are"} on the pages of their payments: find out who runs them first.` } as Block] : []),
   ];
 }
@@ -135,6 +158,7 @@ export function caseGlance(ps: readonly CasePayment[], unread = 0, request = tru
   const total = caseTotal(ps);
   const cautions = new Map<string, string>();
   const facts: number[] = [];
+  const wrong = ps.flatMap((p, k) => (shortFacts(p.t, p.ctx).bad ? [k + 1] : []));
   ps.forEach((p, k) => {
     for (const c of shortCautions(p.t, p.ctx, pastByTrail(p.t))) {
       if (c.line.startsWith("Were the facts checked?")) {
@@ -145,14 +169,17 @@ export function caseGlance(ps: readonly CasePayment[], unread = 0, request = tru
     }
   });
   const priced = ps.some((p) => worthOf(p.t));
-  const backward = ps.filter((p) => p.t.direction === "backward").length;
   const all = NUMBERS[ps.length] ?? formatInt(ps.length);
   return [
     { kind: "heading", level: 2, text: GLANCE_HEADING },
+    // Before anything is read off this page: which of its answers rests on facts a check contradicted.
+    ...(wrong.length > 0
+      ? [{ kind: "callout", tone: "bad", text: `A check found the facts of payment ${wrong.join(", ")} wrong, or its result different when made again. Do not rely on ${wrong.length > 1 ? "those answers" : "that answer"}: trace ${wrong.length > 1 ? "them" : "it"} again in OpenChainTrail first. ${wrong.length > 1 ? "Their pages say" : "Its page says"} what was found.` } as Block]
+      : []),
     {
       kind: "answer",
-      text: total ? `${all} payments, about ${total} in all.` : `${all} payments, each traced on its own.`,
-      figure: total ? null : `${backward > 0 ? "" : "Their amounts are not added up: a price is missing, or two of them may hold the same money."}` || null,
+      text: "total" in total ? `${all} payments, about ${total.total} in all.` : `${all} payments, each traced on its own.`,
+      figure: "why" in total ? total.why : null,
       rows: [],
     },
     ...ps.map((p, k) => paymentEntry(p, k + 1)),
@@ -164,7 +191,7 @@ export function caseGlance(ps: readonly CasePayment[], unread = 0, request = tru
       items: [
         ...(priced ? [{ line: "The dollar amounts are estimates, at the price when each payment was made.", text: "" }] : []),
         ...[...cautions].map(([line, of]) => ({ line: `Payment ${of}: ${line}`, text: "" })),
-        ...(facts.length > 0 ? [{ line: `The facts of payment ${facts.join(", ")} were not all checked: ${facts.length > 1 ? "their pages say" : "its page says"} what was.`, text: "" }] : [{ line: "The facts of every payment were checked.", text: "Each payment's page says when." }]),
+        ...(facts.length > 0 ? [{ line: `The facts of payment ${facts.join(", ")} were not all checked: ${facts.length > 1 ? "their pages say" : "its page says"} what was.`, text: "" }] : wrong.length > 0 ? [] : [{ line: "The facts of every payment were checked.", text: "Each payment's page says when." }]),
       ],
     },
   ];

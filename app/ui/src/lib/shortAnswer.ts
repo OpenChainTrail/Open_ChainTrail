@@ -63,8 +63,9 @@ function plainRow(t: Trace, o: Outcome): { name: string; sub: string | null } {
   const n = placesOf(t, o.leads);
   const forward = t.direction === "forward";
   const first = t.leads[o.leads[0]!]!;
+  const moved = forward ? "it may have moved on" : "it came from further back";
   // "Not followed further" alone reads as if the money were still there.
-  if (o.named) return { name: o.label, sub: !o.leads.some((i) => atLimit(t.leads[i]!)) ? null : forward ? "it may have moved on" : "it came from further back" };
+  if (o.named) return { name: o.label, sub: o.group === "open" || o.leads.some((i) => atLimit(t.leads[i]!)) ? moved : null };
   switch (o.group) {
     case "held":
       return { name: "Still held where it arrived", sub: first.restLabel ? `an address labelled ${shortLabel(first.restLabel.entity)}` : several(n) };
@@ -81,7 +82,7 @@ function plainRow(t: Trace, o: Outcome): { name: string; sub: string | null } {
     case "open": {
       const told = /^(We stopped here after [^;]+); (.+)$/.exec(o.plainNames[0] ?? "");
       if (told && o.plainNames.length === 1) return { name: told[1]!, sub: `${n > 1 ? `${formatInt(n)} places, ` : ""}${told[2]!.replace(/^the money /, "it ")}` };
-      return { name: o.label, sub: n > 1 ? `${formatInt(n)} places` : null };
+      return { name: o.label, sub: `${n > 1 ? `${formatInt(n)} places, ` : ""}${moved}` };
     }
     default:
       return { name: o.label, sub: n > 1 ? several(n) : null };

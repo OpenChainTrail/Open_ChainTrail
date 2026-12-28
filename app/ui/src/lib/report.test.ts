@@ -81,7 +81,7 @@ describe("a trace report", () => {
         if (place?.kind !== "place") throw new Error(l.title);
         // The basis of the identification and of the amount, as the screen and CSV say it.
         expect(s).toContain(describeClaim(l.claim).headline);
-        expect(place.meta).toContain(withNumbers(amountBasis(t, l), name));
+        expect(place.meta).toContain(withNumbers(amountBasis(t, l, true), name));
         // Every transaction of the way stands in full in the report, here or in the Transfers table.
         for (const tx of l.path) expect(s).toContain(tx);
       }

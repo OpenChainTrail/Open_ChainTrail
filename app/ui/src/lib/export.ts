@@ -133,14 +133,14 @@ export function baseName(t: Trace, demo: boolean = isDemo()): string {
  * on-chain amount, or an allocation after mixing or a swap (with the part that is traced
  * funds whatever the rule, where known).
  */
-export function amountBasis(t: Trace, l: Trace["leads"][number]): string {
+export function amountBasis(t: Trace, l: Trace["leads"][number], /** A report's number, "3,641.4323"; a data file's has no commas. */ read = false): string {
   if (t.chain === "bitcoin") return l.mixed_in ? `pro-rata share (funds mixed in ${l.mixed_in})` : "on-chain (unmixed)";
   if (!isAllocated(t, l))
     return l.mixed_in
       ? `on-chain whatever the rule (other funds mixed in ${l.mixed_in} were too little to replace any of it)`
       : "on-chain (unmixed)";
   const part = certainPart(l);
-  return `${allocationTag(t)}${l.mixed_in ? ` (funds mixed or swapped in ${l.mixed_in})` : ""}${part !== null ? `; at least ${plainUnits(part, l.asset.decimals)} ${l.asset.symbol} of it whatever the rule` : ""}`;
+  return `${allocationTag(t)}${l.mixed_in ? ` (funds mixed or swapped in ${l.mixed_in})` : ""}${part !== null ? `; at least ${read ? exact(t, part, l.asset) : `${plainUnits(part, l.asset.decimals)} ${l.asset.symbol}`} of it whatever the rule` : ""}`;
 }
 
 /** An exact amount with its symbol (all 8 decimals for BTC, every significant one else). */

@@ -120,7 +120,7 @@ function placeMeta(t: Trace, p: Place, name: NameTx): string {
     // At an end not followed only the amount has a basis: "On-chain fact" there read as if the end were known.
     ...(saysConfidence(l) ? [`${describeClaim(l.claim).kind.toLowerCase()}${l.claim.kind === "fact" ? "" : `, ${CONFIDENCE_NAMES[l.confidence].toLowerCase()} confidence`}`] : []),
     ...(swapped ? [`= ${exactAmount(t, p.equiv)} of the traced amount`] : []),
-    one ? `amount ${withNumbers(amountBasis(t, l), name)}` : `amount ${shared === 0 ? "on-chain" : shared === p.members.length ? "allocated" : "partly allocated"}`,
+    one ? `amount ${withNumbers(amountBasis(t, l, true), name)}` : `amount ${shared === 0 ? "on-chain" : shared === p.members.length ? "allocated" : "partly allocated"}`,
     // An account trace's basis says it already.
     ...(one && t.chain === "bitcoin" && part !== null && isAllocated(t, l) ? [`at least ${exactAmount(t, part, l.asset)} of it whatever the rule`] : []),
     ...(when !== null ? [`${one ? "" : "first "}${formatUtc(when)}`] : []),

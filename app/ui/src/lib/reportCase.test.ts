@@ -7,6 +7,7 @@ import sdny from "../../fixtures/tron_trace_sdny.json";
 import { toTrace } from "./model";
 import type { Block } from "./report";
 import { type CasePayment, caseGlance, casePaymentBlocks, caseTotal } from "./reportCase";
+import { factsWarning } from "./reportShort";
 import { restoreWorth } from "./worth";
 
 const pay = (id: string, view: unknown, micros: string | null): CasePayment => {
@@ -30,16 +31,25 @@ describe("the first page of a case with several payments (ADR-0167)", () => {
     expect(places[1]!.lines.map((l) => l.label)).toEqual(["Answer", "Then"]);
     expect(places[1]!.lines[1]!.text).toContain("possibly paid out");
   });
-  it("adds each company's amounts up and says which payment they are of", () => {
+  it("names each company as it is known, and adds nothing two payments may both hold", () => {
     const rows = table(caseGlance([...three, pay("t4", hamas, null)]));
-    expect(rows.map((r) => r[0])).toEqual(["Binance", "SideShift", "Changelly"]);
-    expect(rows[0]![1]).toBe("Who holds the accounts behind 4 addresses, payments 1, 4");
-    expect(rows[0]![2]).toMatch(/^87,[\d,.]+ USDT$/);
+    expect(rows.map((r) => r[0])).toEqual([
+      "Binance (exchange)\nLabel, medium confidence",
+      "Likely Binance (exchange)\nInferred, medium confidence",
+      "SideShift (swap service)\nLabel, medium confidence",
+      "Likely Changelly (swap service)\nInferred, medium confidence",
+    ]);
+    // The same start twice: the same money, said once for each payment and never added.
+    expect(rows[0]![1]).toBe("1 address, payments 1, 4");
+    expect(rows[0]![2]).toBe("Payment 1: 23,605.965105 USDT (share)\nPayment 4: 23,605.965105 USDT (share)");
+    expect(rows[3]![2]).toMatch(/^6\.88\d+ BTC \(share\)$/);
   });
   it("adds no dollars up where a price is missing, a trace goes back, or two of them may hold the same money", () => {
-    expect(caseTotal([three[0]!, pay("t2", payout, null)])).toBeNull();
-    expect(caseTotal([three[0]!, pay("t2", sdny, "1000000")])).toBeNull();
-    expect(caseTotal([three[0]!, three[0]!])).toBeNull();
+    expect(caseTotal(three)).toHaveProperty("total");
+    const why = (ps: CasePayment[]) => said(caseGlance(ps));
+    expect(why([three[0]!, pay("t2", payout, null)])).toContain("not added up: the price of at least one is not known.");
+    expect(why([three[0]!, pay("t2", sdny, "1000000")])).toContain("not added up: payment 2 was traced back to where it came from, not forward.");
+    expect(why([three[0]!, three[0]!])).toContain("not added up: two of them may hold the same money.");
     expect(said(caseGlance([three[0]!, three[0]!]))).toContain("Two payments, each traced on its own.");
   });
   it("keeps every caution's line with its payment, the facts check too, and a trace that could not be read", () => {
@@ -49,6 +59,15 @@ describe("the first page of a case with several payments (ADR-0167)", () => {
     expect(points).toContain("The dollar amounts are estimates, at the price when each payment was made.");
     expect(points).toContain("The facts of payment 1, 2, 3 were not all checked: their pages say what was.");
     expect(said(blocks)).toContain("1 saved trace of this case could not be read and is not counted here.");
+  });
+  it.each([["wrong", "Wrong facts"], ["differs", "Result differs"]])("says in red, first, that a check came out %s, on both pages", (outcome, value) => {
+    const bad = { ...three[1]!, ctx: { recorded: { outcome, at: 1 } } } as unknown as CasePayment;
+    const checked = [three[0]!, three[2]!].map((p) => ({ ...p, ctx: { recorded: { outcome: "passed", at: 1 } } }) as unknown as CasePayment);
+    const blocks = caseGlance([checked[0]!, bad, checked[1]!]);
+    expect(blocks[1]).toMatchObject({ kind: "callout", tone: "bad", text: expect.stringMatching(/^A check found the facts of payment 2 wrong, or its result different/) });
+    expect(said(blocks)).not.toContain("The facts of every payment were checked.");
+    expect(factsWarning(bad.t, bad.ctx)).toEqual([{ kind: "callout", tone: "bad", text: expect.stringContaining(`Were the facts checked? ${value}.`) }]);
+    expect(said(caseGlance(checked))).toContain("The facts of every payment were checked.");
   });
   it("is left out for one payment, whose own page says it all", () => {
     expect(caseGlance([three[2]!])).toEqual([]);

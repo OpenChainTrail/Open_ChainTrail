@@ -289,7 +289,8 @@ export function StoryRoute({ trace: t, story, lead, largest, among, onChooseLead
               amount={shortOf(last)}
               exact={exactOf(last)}
               dates={stepDates(last)}
-              word={word ?? basisWord(last.basis)}
+              // How the end is known, and that its amount is a share where it is.
+              word={[word, basisWord(last.basis)].filter((x, i, all) => x && all.indexOf(x) === i).join(", ") || null}
               wordTitle={basisText(last.basis)}
             >
               <EndMore trace={t} story={story} lead={lead} />
