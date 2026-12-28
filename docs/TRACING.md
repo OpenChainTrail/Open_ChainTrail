@@ -363,8 +363,8 @@ confidence and the evidence.
 ### How tracing proceeds (implemented for Bitcoin)
 
 A trace takes the largest amount first, within limits on steps, transactions and branch size. The address it starts
-from is never an endpoint. One exception, forward: its own sweep together with three or more addresses one service's
-labels name ends there, as "Likely" that service (ADR-0105). The order of work, the limits and their defaults, and how parts that meet are joined are in
+from is never an endpoint. One exception, forward: its own sweep, or any payment of one party, together with three or more addresses one service's
+labels name ends there, as "Likely" that service (ADR-0105, ADR-0162). The order of work, the limits and their defaults, and how parts that meet are joined are in
 [tracing/EXACT_RULES_BITCOIN.md](tracing/EXACT_RULES_BITCOIN.md#how-tracing-proceeds-implemented-for-bitcoin).
 
 ### Labels during a trace
@@ -862,11 +862,13 @@ have left out 155 of the 286: a wallet that gathers coins often gets more back a
 address put in.
 
 **With a label, going forward, no payment back is needed** (ADR-0140). Where neither the service shapes nor the
-rule above end a coin that is not exempt (the exact rules, "Forward: one coin"), and its transaction is no CoinJoin and no Whirlpool
+rule above end a coin, exempt or not (the exact rules, "Forward: one coin"), and its transaction is no CoinJoin and no Whirlpool
 Tx0, one input address other than the coin's own with a label the trace stops at is enough: the coin's whole
 amount ends at its address, "Likely ‹service›: spent from the same wallet" (`label.same_wallet`), named by the
 most certain of those labels (of equally certain ones the last in input order), at most Medium. Not where one of these holds:
-- a start address of the trace is among the inputs;
+- a start address of the trace is among the inputs, unless at least three of the other input addresses have a label
+  the trace stops at and every such label on the inputs names one service, as for the start's own sweep (ADR-0162).
+  The start address's own label then neither names nor hinders: a listed person's deposit address is still the service's;
 - an input address, the coin's own included, has a label at the stop level or above that is followed through (a perpetrator's,
   an individual's, sanctioned or not, one named in a forfeiture case), or a mixer's, a mining pool's or a sanctions list's: their labelled addresses can be other people's;
 - the labels the trace stops at on the other addresses name two services;

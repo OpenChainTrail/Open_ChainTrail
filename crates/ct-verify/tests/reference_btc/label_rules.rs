@@ -276,9 +276,16 @@ pub fn spent_with(
 ) -> Option<(Label, Confidence)> {
     use EntityCategory::*;
     let ins = input_addresses(tx);
-    if !m.spent_start && ins.iter().any(|a| start(a)) {
+    // "a start address of the trace is among the inputs, unless at least three of the other input
+    // addresses have a label the trace stops at and every such label names one service"
+    if !m.spent_start && ins.iter().any(|a| start(a)) && !start_named(tx, &start, labels, stop, m) {
         return None;
     }
+    // "The start address's own label then neither names nor hinders".
+    let ins: Vec<&Address> = ins
+        .into_iter()
+        .filter(|a| m.spent_start_label || !start(a))
+        .collect();
     let at_level = |a: &Address| labels.get(a).filter(|l| l.claim.confidence() >= stop);
     let refused = |a: &Address, l: &Label| {
         let followed = through(l, m) && !(m.spent_own_through && a == own);

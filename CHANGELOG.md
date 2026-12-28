@@ -25,6 +25,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - The arrow keys choose points without moving the graph; the legend is shown whole; points off the chosen route are easier to see.
 - The first thing to do stays in view under the Story, and an answer that ends at an unnamed wallet says that its owner could not be found out.
 - A damaged settings file can be set aside in Settings; an exported case file can leave out the name, addresses and account given for reports.
+- A Bitcoin payment to an exchange's deposit address ends there, named, also where the exchange spends it in a payment to other customers; before,
+  the trace could go on into those customers' money (ADR-0162).
 - A Bitcoin deposit address is given its exchange's name more often: also where the exchange gathers into several wallets, or its known addresses are spent with it (ADR-0159).
 - Where no exchange is named, the answer says whom to tell and what to send; an end the trace did not follow carries no mark of certainty.
 - A paste that is no address or transaction id is told what is wrong with it ("63 characters, an id has 64"), and the trace form asks for

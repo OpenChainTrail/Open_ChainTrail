@@ -205,7 +205,8 @@ text in the order given, joined by "; "); `seed_amount`, the amount traced; `see
   amount.
 - A coin is *exempt* (never an endpoint; forward, no shape of a transaction it goes into is a
   service stop, step 10) when it is a seed output of a trace from one output or a payment, or
-  its address is a start address.
+  its address is a start address. Forward, labels on three other addresses spent with a start address can end it all
+  the same ([§3.3b](../TRACING.md#33b-the-wallet-that-spent-the-coin), ADR-0105 and ADR-0162).
 
 **Order of work.**
 - The queue holds coins (forward) or branches, a transaction with its traced outputs

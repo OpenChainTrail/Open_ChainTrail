@@ -310,6 +310,8 @@ mutations! {
     own_label_sanction => "label: the wallet that spent the coin, by a sanctions label",
     /// §3.3b, no payment back: a start address among the inputs does not cancel.
     spent_start => "label: spent with a labelled address, a start address too",
+    /// §3.3b, no payment back: the start address's own label hinders as any other.
+    spent_start_label => "label: spent with a labelled address, the start's own label hinders",
     /// §3.3b, no payment back: a followed label on the coin's own address does not cancel.
     spent_own_through => "label: spent with a labelled address, from a perpetrator's own",
     /// §3.3b, no payment back: a mixer's, a pool's or a sanctions list's label names the wallet.

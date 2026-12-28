@@ -2575,7 +2575,7 @@ impl St<'_> {
             Kind::Shape(sh) => {
                 if self.fwd_service(&c, &at, &tx, sh, exempt)
                     || self.fwd_own_wallet(&c, &at, &tx, exempt)
-                    || self.fwd_spent_with(&c, &at, &tx, exempt)
+                    || self.fwd_spent_with(&c, &at, &tx)
                     || self.fwd_batches(&c, &at, &tx, exempt)
                 {
                     return;
@@ -2591,7 +2591,7 @@ impl St<'_> {
             }
             Kind::Mined | Kind::Ordinary => {
                 if !self.fwd_own_wallet(&c, &at, &tx, exempt)
-                    && !self.fwd_spent_with(&c, &at, &tx, exempt)
+                    && !self.fwd_spent_with(&c, &at, &tx)
                     && !self.fwd_batches(&c, &at, &tx, exempt)
                 {
                     self.fwd_ordinary(c, &at, &tx, kind);
@@ -2601,8 +2601,8 @@ impl St<'_> {
     }
 
     /// §3.3b, no payment back: the coin was spent with a labelled address. `true`: it ended here.
-    fn fwd_spent_with(&mut self, c: &Coin, at: &At, tx: &UtxoTx, exempt: bool) -> bool {
-        let Some(own) = at.address.as_ref().filter(|_| !exempt) else {
+    fn fwd_spent_with(&mut self, c: &Coin, at: &At, tx: &UtxoTx) -> bool {
+        let Some(own) = at.address.as_ref() else {
             return false;
         };
         let (labels, stop, m) = (self.labels, self.stop, self.m);
