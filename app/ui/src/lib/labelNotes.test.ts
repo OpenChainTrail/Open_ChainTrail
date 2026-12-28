@@ -76,7 +76,7 @@ describe("a listed person's deposit address at a service (ADR-0165)", () => {
     for (const all of [traceBlocks(view), shortReport(view).blocks, summaryBlocks(traceBlocks(view)), summaryBlocks(shortReport(view).blocks)]) {
       const at = all.findIndex((b) => b.kind === "text" && b.text === text);
       expect(at).toBeGreaterThanOrEqual(0);
-      expect(at).toBeLessThan(all.findIndex((b) => b.kind === "callout" && b.text.includes("An Exchange")));
+      expect(at).toBeLessThan(all.findIndex((b) => (b.kind === "callout" || b.kind === "answer") && b.text.includes("An Exchange")));
     }
   });
   it("is said first too where the trace starts at such an address and goes on", () => {

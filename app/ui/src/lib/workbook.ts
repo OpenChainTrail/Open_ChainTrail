@@ -52,6 +52,11 @@ const TEXT_STYLE: Record<NonNullable<Extract<Block, { kind: "text" }>["style"]>,
 /** Parts of a trace's opening whose warning the report sheet keeps (ADR-0066's busy start). */
 const OPENING_PARTS = /^The address paid is a busy wallet$/;
 
+/** The headings an answer stands under: one trace's, a case's first page and each payment's own. */
+const ANSWERS = /^(?:The answers?\b|The payments at a glance$|Payment \d+ \(trace )/;
+/** What stands under it, on the same page. */
+const ANSWER_PARTS = /^(?:Who to ask|What to know before)/;
+
 /** The blocks of the report sheet: the cover, what was left out, the details the
  * person making the report gave for its first page (ADR-0068 point 9), and for each trace its
  * warnings, key figures and answer, in the report's own words and order. Everything
@@ -88,16 +93,22 @@ export function summaryBlocks(blocks: Block[]): Block[] {
         } else if (b.level === 2 && at !== "answer" && at !== "other" && OPENING_PARTS.test(b.text)) {
           pending = [...pending, b];
           at = "opening";
-        } else if (b.level === 2 && /^The answers?\b/.test(b.text)) {
+        } else if (b.level === 2 && (ANSWERS.test(b.text) || (at === "answer" && ANSWER_PARTS.test(b.text)))) {
           pending = [...pending, b];
           at = "answer";
+          if (b.text.startsWith("Payment ")) paymentsSaid = true;
         } else if (b.level === 3 && at === "answer") {
           pending = [...pending.filter((x) => !(x.kind === "heading" && x.level === 3)), b];
           paymentsSaid = true;
         } else at = "other";
         break;
       case "stats":
+      case "answer":
         keep(b);
+        break;
+      case "place":
+      case "points":
+        if (at === "answer") keep(b);
         break;
       case "callout":
       case "bars":
@@ -186,6 +197,14 @@ export function reportSheet(doc: ReportDoc): Sheet {
         break;
       case "place":
         rows.push([{ v: `${b.n}. ${b.title}`, style: "label" }, { v: b.figure, style: "cell" }, { v: [b.address, b.meta, ...b.lines.map((l) => `${l.label}: ${l.text}`)].filter((x) => x !== null).join("\n"), style: "cell", span: SPAN - 2 }]);
+        break;
+      case "answer":
+        line(b.text, "bold");
+        if (b.figure) line(b.figure, "wrap");
+        for (const r of b.rows) rows.push([{ v: r.name, style: "figureText" }, { v: r.share, style: "figure" }, { v: [r.amount, r.detail].filter(Boolean).join("; "), style: "figureText", span: SPAN - 2 }]);
+        break;
+      case "points":
+        for (const x of b.items) line(`- ${[x.line, x.text].filter(Boolean).join(" ")}`, "wrap");
         break;
       case "note":
         line(b.title, "label");

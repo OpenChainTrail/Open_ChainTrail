@@ -72,6 +72,10 @@ const COVER_TITLE_LEAST = 19;
 const PANEL_TOGETHER = 240;
 /** A place of a trace up to this tall stays on one page. */
 const PLACE_TOGETHER = 130;
+/** Characters of a figure under an answer that still read as one. */
+const FIGURE_LINE = 170;
+/** Characters of an answer past which it is several sentences. */
+const ANSWER_LONG = 110;
 /** Lines of a paragraph no page break may leave alone. */
 const LINES_TOGETHER = 2;
 /** The lines a paragraph of `n` lines starts with on one page: all of a short one. */
@@ -251,6 +255,8 @@ const STYLES = {
   metaLabel: { face: "bold", size: 7.4, color: MUTED },
   metaValue: { face: "bold", size: 8.4, color: INK },
   title: { face: "bold", size: 19, color: INK },
+  answer: { face: "bold", size: 15.5, color: INK },
+  answerFigure: { face: "regular", size: 11, color: MUTED },
   h1: { face: "bold", size: 15, color: INK },
   h2: { face: "bold", size: 12.2, color: TRAIL },
   h3: { face: "bold", size: 10, color: INK },
@@ -477,6 +483,8 @@ class Layout {
         const all = strip + rows.reduce((a, h) => a + h, 0);
         return !b.flow && all <= BARS_TOGETHER ? all + this.underBars(blocks, at + 1) : strip + (rows[0] ?? 0);
       }
+      case "place":
+        return PLACE_TOGETHER * 0.6;
       default:
         return 44;
     }
@@ -491,7 +499,7 @@ class Layout {
     if (this.pw !== PORTRAIT[0] && !this.held) this.newPage();
     switch (b.kind) {
       case "cover":
-        this.tags.block("Div", () => this.cover(b.title, b.subtitle, b.meta));
+        this.tags.block("Div", () => (b.slim ? this.slimCover(b.title, b.subtitle, b.meta) : this.cover(b.title, b.subtitle, b.meta)));
         return;
       case "title":
         this.paragraph(b.text, this.look.title, MARGIN.left, this.width, "H1");
@@ -570,6 +578,15 @@ class Layout {
         return;
       case "place":
         this.place(b);
+        return;
+      case "answer":
+        this.tags.block("Div", () => this.answer(b));
+        return;
+      case "points":
+        this.tags.block("L", () => {
+          for (const x of b.items) this.point(x.line, x.text);
+        });
+        this.y -= 3;
         return;
       case "note":
         this.tags.leaf("P", () => this.panel(b.title, b.text, TONES.caution, this.look.note));
@@ -1152,6 +1169,110 @@ class Layout {
       );
     }
     this.y -= 8;
+  }
+
+  /** The two-page report's opening: one narrow band, and under it what it is about where that is a case. */
+  private slimCover(title: string, subtitle: string, meta: { label: string; value: string }[]) {
+    this.covered = true;
+    const h = 40;
+    const name: Style = { ...this.look.coverTitle, size: 13 };
+    const said: Style = { ...this.look.coverSub, size: 9 };
+    this.rect(0, this.ph - h, this.pw, h, INK);
+    this.rect(0, this.ph - h - 2.4, this.pw, 2.4, TRAIL);
+    const base = this.ph - h / 2 - 4;
+    const mark = this.type.wrap("OpenChainTrail", name.face, name.size, this.width)[0]!;
+    this.drawLine(mark, MARGIN.left, base, name);
+    this.tags.leaf("H1", () => {
+      const l = this.type.wrap(`${title} · ${subtitle}`, said.face, said.size, this.width - mark.width - 16)[0]!;
+      this.drawLine(l, MARGIN.left + this.width - l.width, base, said);
+    });
+    this.y = this.ph - h - 12;
+    for (const m of meta) this.paragraph(`${m.label}: ${m.value}`, this.look.bold);
+  }
+
+  /** The answer: its sentence, the figure under it, one strip of the whole and a row for each place. */
+  private answer(b: Extract<Block, { kind: "answer" }>) {
+    const { answerFigure, bold, small, normal } = this.look;
+    // An answer in several sentences: smaller, so that it stays a headline and no page of one.
+    const answer: Style = b.text.length > ANSWER_LONG ? { ...this.look.answer, size: 12.5 } : this.look.answer;
+    const [textX, amountW] = [MARGIN.left + 12 + 48, 92];
+    const inner = this.width - 12 - 48 - amountW;
+        const text = this.type.wrap(b.text, answer.face, answer.size, this.width);
+    // A figure is a line; a sentence of several is said in the text's own size.
+    const wide = b.figure !== null && b.figure.length > FIGURE_LINE;
+    const said = wide ? normal : answerFigure;
+    const figure = b.figure ? this.type.wrap(b.figure, said.face, said.size, this.width) : [];
+    const [ah, fh, bh, sh] = [lineHeight(answer), lineHeight(said), lineHeight(bold), lineHeight(small)];
+    const rows = b.rows.map((r) => {
+      const name = this.type.wrap(r.name, bold.face, bold.size, inner);
+      const beside = r.detail && name.length === 1 ? this.type.wrap(`, ${r.detail}`, small.face, small.size, 1e6)[0]! : null;
+      const fits = beside !== null && name[0]!.width + beside.width <= inner;
+      const under = fits || !r.detail ? [] : this.type.wrap(r.detail, small.face, small.size, inner);
+      return { r, name, beside: fits ? beside : null, under, h: name.length * bh + under.length * sh + 5 };
+    });
+    const strip = b.rows.length > 1 ? 16 : 0;
+    const all = 6 + text.length * ah + figure.length * fh + 6 + strip + rows.reduce((a, r) => a + r.h, 0);
+    this.ensure(all <= PANEL_TOGETHER * 1.5 ? all : 6 + text.length * ah + figure.length * fh + 6 + strip + (rows[0]?.h ?? 0));
+    this.space(4);
+    const say = (ls: Line[], style: Style, lh: number) =>
+      this.tags.leaf("P", () => {
+        for (const l of ls) {
+          this.y -= lh;
+          this.drawLine(l, MARGIN.left, this.y + lh * 0.26, style);
+        }
+      });
+    say(text, answer, ah);
+    if (figure.length > 0) say(figure, said, fh);
+    this.y -= 6;
+    if (strip > 0) {
+      const h = 9;
+      const sum = Math.max(1000, b.rows.reduce((a, r) => a + Math.max(0, r.permille), 0));
+      this.rect(MARGIN.left, this.y - h, this.width, h, BAR_TRACK);
+      let x = MARGIN.left;
+      for (const r of b.rows) {
+        const w = (this.width * Math.max(0, r.permille)) / sum;
+        if (w <= 0) continue;
+        this.rect(x, this.y - h, w, h, c(BAR_COLOURS[r.tone]));
+        if (x > MARGIN.left) this.rect(x - 0.4, this.y - h, 0.8, h, PAPER);
+        x += w;
+      }
+      this.y -= strip;
+    }
+    for (const { r, name, beside, under, h } of rows) {
+      this.ensure(h);
+      const top = this.y;
+      const base = top - bh + bh * 0.26;
+      this.rect(MARGIN.left, base - 0.5, 7, 7, c(BAR_COLOURS[r.tone]));
+      // Read as one line: the share, whose it is, then about how much.
+      this.tags.as(this.tags.add("P"), () => {
+        this.drawLine(this.type.wrap(r.share, bold.face, bold.size, 60)[0]!, MARGIN.left + 12, base, bold);
+        name.forEach((l, k) => this.drawLine(l, textX, base - k * bh, bold));
+        if (beside) this.drawLine(beside, textX + name[0]!.width, base, small);
+        under.forEach((l, k) => this.drawLine(l, textX, top - name.length * bh - (k + 1) * sh + sh * 0.26, small));
+        const amount = r.amount ? this.type.wrap(r.amount, normal.face, normal.size, amountW + 40)[0]! : null;
+        if (amount) this.drawLine(amount, MARGIN.left + this.width - amount.width, base, normal);
+      });
+      this.y = top - h;
+      this.rule(this.y + 1.5, HAIR, 0.5);
+    }
+    this.y -= 6;
+  }
+
+  /** One thing to know: its line, then its whole words under it, smaller. */
+  private point(line: string, text: string) {
+    const { bold, small } = this.look;
+    const inner = this.width - 12;
+    const lines = this.type.wrap(line, bold.face, bold.size, inner).length;
+    this.ensure(lines * lineHeight(bold) + (text ? lineHeight(small) * linesAtStart(this.type.wrap(text, small.face, small.size, inner).length) : 0));
+    this.page.drawCircle({ x: MARGIN.left + 4, y: this.y - lineHeight(bold) * 0.55, size: 1.5, color: TRAIL });
+    this.tags.block("LI", () => {
+      const body = this.tags.add("LBody");
+      this.tags.as(body, () => {
+        this.paragraph(line, bold, MARGIN.left + 12, inner);
+        if (text) this.paragraph(text, small, MARGIN.left + 12, inner);
+      });
+    });
+    this.y -= 3;
   }
 
   /** One place of a trace: its number and name with the amount at the right, its address and facts, then what is

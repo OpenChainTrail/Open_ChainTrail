@@ -18,6 +18,8 @@ import { feePayerNotes } from "./feePayer";
 import { SWAP_PAYEES_HEADING, SWAP_PAYEES_MEANS, swapPayeeNotes, swapPayeesLine } from "./swapPayees";
 import { paysIntoNotes } from "./paysInto";
 import { restoreWorth } from "./worth";
+import { type CasePayment, caseGlance, casePaymentBlocks } from "./reportCase";
+import { answerBlock } from "./reportShort";
 import { type Place, pastChainPlaces, placeBlocks } from "./reportPlaces";
 import { nameOutsideCheck } from "./nameOutsideCheck";
 import { swapNotes } from "./swaps";
@@ -33,8 +35,8 @@ import { keyPacks } from "./keyName";
 import { aboutBlocks, traceAboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
 import { ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection, routeLeads } from "./reportSections";
-import { ANSWER_GUIDE, answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
-import { startLabelText } from "./labelNotes";
+import { answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
+import { listedCustomerText, startLabelText } from "./labelNotes";
 import { type PastService, RECOVERY_SCAM, pastServiceNote, warnsOfRecovery, pastByTrail } from "./nextSteps";
 import type { GraphPicture } from "./reportGraph";
 import type { BarTone, Tone } from "./reportStyle";
@@ -75,11 +77,21 @@ import { PACK_FILES, fetchedPacksText, packFrom } from "./labelUpdate";
 
 export type TextStyle = "normal" | "bold" | "small" | "warn";
 
+/** A place in the answer: "Likely Changelly", "swap service, at 3 addresses", its share and about how much. */
+export interface AnswerRow {
+  name: string;
+  detail: string;
+  share: string;
+  permille: number;
+  amount: string;
+  tone: BarTone;
+}
+
 export type Block =
   | { kind: "title"; text: string }
   /** The report's first lines (ADR-0058): what it is, what it is about, and a few facts about
    * how it was made. */
-  | { kind: "cover"; title: string; subtitle: string; meta: { label: string; value: string }[] }
+  | { kind: "cover"; title: string; subtitle: string; meta: { label: string; value: string }[]; /** One narrow band: the two-page report, whose first page has to hold what matters. */ slim?: boolean }
   /** Key figures side by side, each with the words that say what it counts. */
   | { kind: "stats"; items: { label: string; value: string; detail: string; accent: string; /** The words are a list of names, said in full elsewhere: a tile may cut it. */ list?: boolean }[] }
   /** A sentence set apart in a panel: the answer, or something the reader must not miss. */
@@ -118,6 +130,10 @@ export type Block =
       rows: string[][];
     }
   /** The investigator's own words: boxed, and labelled as theirs. */
+  /** The answer at a glance (ADR-0167): one short sentence, how much of the money that is, and a row for each place. */
+  | { kind: "answer"; text: string; figure: string | null; rows: AnswerRow[] }
+  /** What to know before relying on it: a line each, and its whole words under it. */
+  | { kind: "points"; items: { line: string; text: string }[] }
   | { kind: "note"; title: string; text: string }
   /** Share bars: one per outcome, its width in thousandths of the traced amount. */
   | {
@@ -1308,31 +1324,38 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     });
   // The details the person making the report gave (ADR-0068): on its first page.
   blocks.push(...aboutBlocks(file.about));
-  // The answer of every saved trace first, before the case's details (ADR-0047).
-  const answers: Block[] = [];
-  for (const e of file.traces) {
+  // The answer of every saved trace first, before the case's details (ADR-0047): of several, one page with all of
+  // them, then each as page one of its own short report (ADR-0167).
+  const payments: CasePayment[] = file.traces.flatMap((e) => {
     const saved = traces.find((x) => x.entry.id === e.id);
-    if (!saved) continue;
-    const t = toTrace(saved.view);
+    if (!saved) return [];
     restoreWorth(saved);
-    answers.push(
-      { kind: "heading", level: 3, text: `Trace ${e.id}: ${e.title}` },
-      ...paymentBlocks(t, { heading: false, short: true }),
-      ...pastServiceBlocks(t, pastByTrail(t)),
-      ...answerBlocks(t, null, false, pastByTrail(t)),
-      // The look past a sweep kept with the saved trace, as its own report prints it.
-      ...(importedMark(e) === undefined ? lookBlocks(savedLook(saved.view_state)) : []),
-      // The urgent part of a case, on its first pages as on a trace's own report (ADR-0084).
-      ...freezeRouteBlocks(t, options.freezes?.get(e.id)),
+    const recorded = options.verifications?.byTrace.has(e.id) ? (options.verifications.byTrace.get(e.id) ?? null) : "unknown";
+    return [{ entry: e, t: toTrace(saved.view), ctx: { recorded, imported: importedMark(e) } }];
+  });
+  blocks.push(...caseGlance(payments, file.traces.length - payments.length, has("request")));
+  for (const p of payments) {
+    const e = file.traces.find((x) => x.id === p.entry.id)!;
+    const saved = traces.find((x) => x.entry.id === e.id)!;
+    const past = pastByTrail(p.t);
+    const listed = listedCustomerText(p.t);
+    if (payments.length > 1 && payments.length <= PAYMENT_PAGES) blocks.push({ kind: "pagebreak" });
+    blocks.push(
+      { kind: "heading", level: 2, text: file.traces.length === 1 ? "The answer" : `Payment ${payments.indexOf(p) + 1} (trace ${e.id}): ${e.title}` },
+      ...paymentBlocks(p.t, { heading: false, short: true }),
       ...traceAboutBlocks(e.about),
+      ...partialNotes(p.t).map((text): Block => ({ kind: "text", text, style: "warn" })),
+      ...pastServiceBlocks(p.t, past),
+      // The urgent part of a case, on its first pages as on a trace's own report (ADR-0084).
+      ...freezeRouteBlocks(p.t, options.freezes?.get(e.id)),
+      ...(listed ? [{ kind: "text", text: listed, style: "warn" } as Block] : []),
+      answerBlock(p.t, past),
+      // The look past a sweep kept with the saved trace, as its own report prints it.
+      ...(p.ctx.imported === undefined ? lookBlocks(savedLook(saved.view_state)) : []),
+      ...casePaymentBlocks(p, has("request")),
     );
   }
-  if (answers.length > 0)
-    blocks.push({ kind: "heading", level: 2, text: file.traces.length === 1 ? "The answer" : "The answers, trace by trace" }, ...answers, {
-      kind: "text",
-      style: "small",
-      text: ANSWER_GUIDE,
-    }, { kind: "heading", level: 2, text: "The case" });
+  if (payments.length > 0) blocks.push({ kind: "heading", level: 2, text: "The case" });
   blocks.push(
     {
       kind: "fields",
@@ -1427,6 +1450,9 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     blocks.push(...withBreak(packAppendix(traces.filter((x) => file.traces.some((e) => e.id === x.entry.id)).map((x) => ({ id: x.entry.id, view: x.view })), false)));
   return finishReport(title, generatedAt, options.app ?? options.appVersion ?? null, withContents(blocks));
 }
+
+/** Up to so many payments each start a page of their own. */
+const PAYMENT_PAGES = 4;
 
 /** The blocks with a contents list before "The case" (or at the end of the opening when there
  * is no such heading): the report's parts, and the parts of its opening. A heading's place in

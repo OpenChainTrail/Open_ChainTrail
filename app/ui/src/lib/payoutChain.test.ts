@@ -81,12 +81,12 @@ describe("possibly a service's payout chain (ADR-0098)", () => {
     expect(requestBlocks(all).some((b) => b.kind === "table")).toBe(true);
   });
 
-  it("the address before the run is asked about by its share, before the services past it, in both reports", async () => {
+  it("the address before the run is asked about by its share, before the services past it", async () => {
     const { requestBlocks } = await import("./reportParts");
     const { shortRequestBlocks } = await import("./reportShort");
     const found = t.source.kind === "bitcoin" ? t.source.view.payout_chains![0]! : null;
     const share = payoutChainNotes(t)[0]!.leads.reduce((n, i) => n + t.leads[i]!.equiv, 0n);
-    for (const blocks of [requestBlocks(t), shortRequestBlocks(t, 6)]) {
+    for (const blocks of [requestBlocks(t)]) {
       const row = blocks.flatMap((b) => (b.kind === "table" ? b.rows : [])).find((r) => r.includes(found!.address));
       expect(row).toBeDefined();
       expect(row![0]).toMatch(/^Possibly a service's own address\nNot identified/);
@@ -97,14 +97,14 @@ describe("possibly a service's payout chain (ADR-0098)", () => {
       expect(larger.length).toBeGreaterThan(0);
       for (const l of larger) expect(rows.findIndex((r) => r[1]!.includes(l.address!))).toBeLessThan(rows.indexOf(row!));
     }
-    // A page with few rows keeps them for the services and says the address in full in one line.
-    for (const n of [0, 1]) {
-      const few = shortRequestBlocks(t, n);
-      expect(few.flatMap((b) => (b.kind === "table" ? b.rows : []))[0]![0]).not.toContain("Possibly a service's own address");
-      expect(JSON.stringify(few)).toContain(`Find out who runs ${found!.address}: possibly a service's own address (inferred), `);
-    }
+    // The short report's first page asks the named service that got more, and says the address in full among
+    // what to know: an entry of its own only where it got the most.
+    expect(JSON.stringify(shortRequestBlocks(t, 6))).not.toContain(found!.address);
+    expect(JSON.stringify(shortReport(chain as unknown as TraceView).blocks.find((b) => b.kind === "points"))).toContain(`From ${found!.address} on it went through what is possibly a service's payout chain (inferred)`);
+    const most = shortRequestBlocks({ ...t, leads: t.leads.map((l) => (l.pastChain ? l : { ...l, equiv: l.equiv / 100n })) }, 6).find((b) => b.kind === "place");
+    expect(most).toMatchObject({ address: found!.address, title: "Possibly a service's own address" });
     const past = shortRequestBlocks({ ...t, leads: t.leads.map((l) => ({ ...l, pastChain: true })) }, 3);
-    expect(JSON.stringify(past)).toContain("Past a possible payout chain: may be another person's payment");
+    expect(JSON.stringify(past)).toContain("past a possible payout chain: may be another person's payment");
   });
 
   it("says that the coin was gathered with others before the run, where it was", () => {

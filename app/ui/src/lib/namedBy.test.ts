@@ -46,7 +46,7 @@ describe("a name that rests on another address's label", () => {
     const { header, rows: csv } = leadsTable(viaNeighbour);
     expect(String(csv[i]![header.indexOf("label_stated_by")])).toMatch(new RegExp(`${LABELLED}.*Example Intelligence`));
     expect(String(csv[i]![header.indexOf("label_caution")])).toContain("has not confirmed");
-    expect(shortReport(viaNeighbour).blocks.flatMap((b) => (b.kind === "table" ? b.rows : [])).some((r) => String(r[0]).includes("Example Intelligence's"))).toBe(true);
+    expect(JSON.stringify(shortReport(viaNeighbour).blocks)).toContain("a name Example Intelligence gives by grouping addresses");
   });
 
   it("never calls the end itself unlabelled without saying where the name is from", () => {
@@ -82,9 +82,11 @@ describe("a name from a third party's grouping of addresses", () => {
     expect(said).toMatch(/Ask the service to confirm/);
     expect(answerBlocks(only).some((b) => b.kind === "text" && b.text === said)).toBe(true);
     const short = shortReport(only as never).blocks;
-    expect(short.some((b) => b.kind === "text" && b.text === said)).toBe(true);
-    const rows = short.flatMap((b) => (b.kind === "table" ? b.rows : []));
-    expect(rows.some((r) => String(r[0]).includes("the name is WalletExplorer.com's, from grouping addresses"))).toBe(true);
+    const points = short.flatMap((b) => (b.kind === "points" ? b.items : []));
+    expect(points.some((x) => x.text.startsWith(said) && x.line.includes("WalletExplorer.com's, not"))).toBe(true);
+    // An address at another company says it for itself.
+    const places = short.flatMap((b) => (b.kind === "place" ? [b.meta] : []));
+    expect(places.length).toBeGreaterThan(0);
   });
 
   it("a third party's name on the largest end is said with the first line of its caution", () => {

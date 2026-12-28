@@ -59,6 +59,8 @@ td .more { display: block; color: var(--muted); font-size: 12.5px; }
 aside { margin: 0 0 12px; padding: 9px 14px; background: #f7e7cc; border-left: 5px solid var(--amber); }
 aside p.note-title { font-size: 12.5px; font-weight: 700; color: #8f5a0b; margin-bottom: 4px; }
 aside p:last-child { margin-bottom: 0; }
+p.answer { font-size: 23px; font-weight: 700; line-height: 1.3; margin: 18px 0 2px; }
+p.figure { color: var(--muted); font-size: 16px; margin: 0 0 12px; }
 section.place { border-bottom: 1px solid var(--rule); padding: 10px 0; }
 section.place p { margin: 0 0 3px; font-size: 14px; }
 section.place p.small { font-size: 12.5px; }
@@ -181,6 +183,10 @@ function block(b: Block, next: () => number, h: Heading): string {
     }
     case "place":
       return `<section class="place">\n<p class="head"><span><span class="n">${escapeHtml(b.n)}</span> <strong>${escapeHtml(b.title)}</strong></span> <strong class="figure">${escapeHtml(b.figure)}</strong></p>\n<p class="small">${b.address ? `<span class="mono">${escapeHtml(b.address)}</span><br>` : ""}${escapeHtml(b.meta)}</p>\n${b.lines.map((l) => `<p><span class="what">${escapeHtml(l.label)}:</span> ${escapeHtml(l.text)}</p>`).join("\n")}\n</section>`;
+    case "answer":
+      return `<p class="answer">${escapeHtml(b.text)}</p>\n${b.figure ? `<p class="figure">${escapeHtml(b.figure)}</p>\n` : ""}${b.rows.length > 0 ? barsHtml(b.rows.map((r) => ({ label: r.name, share: r.share, permille: r.permille, detail: [r.amount, r.detail].filter(Boolean).join("; "), tone: r.tone }))) : ""}`;
+    case "points":
+      return `<ul>${b.items.map((x) => `<li><strong>${escapeHtml(x.line)}</strong>${x.text ? ` ${escapeHtml(x.text)}` : ""}</li>`).join("")}</ul>`;
     case "note":
       return `<aside>\n<p class="note-title">${escapeHtml(b.title)}</p>\n<p>${escapeHtml(b.text)}</p>\n</aside>`;
     case "bars":

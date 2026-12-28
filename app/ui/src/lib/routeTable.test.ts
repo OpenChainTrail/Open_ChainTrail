@@ -312,7 +312,7 @@ describe("the address a service's wallet was paid from", () => {
   it("is explained in the short report only where one is printed", () => {
     const when = new Date(0);
     const about = (v: unknown) => JSON.stringify(shortReport(v as never, {}, when).blocks);
-    expect(about(btcAllOutputs)).toContain("“Paid from” is the address");
+    expect(about(btcAllOutputs)).toMatch(/"label":"Paid from","text":"[^"]+: the deposit address, if the service gathered it into the wallet above"/);
     // Every service here was paid by the start address itself: no such line, so no word about it.
     const direct = tronForward as unknown as AccountTraceView;
     const t = fromAccount(direct);

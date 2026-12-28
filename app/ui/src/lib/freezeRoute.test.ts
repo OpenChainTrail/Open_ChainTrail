@@ -76,7 +76,7 @@ describe("the freeze route (ADR-0084)", () => {
       const at = doc.blocks.findIndex((b) => b.kind === "callout" && b.text.startsWith("Tether can freeze USDT at an address on an official request: report it quickly, with this address. OpenChainTrail read the address paid on 2025-12-17 19:33 UTC: it held 22,036.12 USDT, and it was not on Tether's freeze list."));
       expect(at).toBeGreaterThan(-1);
       // Before the answer (page one), what the reading is worth right under it.
-      expect(at).toBeLessThan(doc.blocks.findIndex((b) => b.kind === "bars"));
+      expect(at).toBeLessThan(doc.blocks.findIndex((b) => b.kind === "bars" || b.kind === "answer"));
       expect(doc.blocks[at + 1]).toEqual({ kind: "text", style: "small", text: "It may be a service's wallet that holds other people's funds too. Read then from the token's contract as TronGrid answered: both can change at any time, and neither says who holds the address." });
       expect(said.some((x) => x.includes("may hold USDT now: OpenChainTrail's address page reads"))).toBe(false);
     }

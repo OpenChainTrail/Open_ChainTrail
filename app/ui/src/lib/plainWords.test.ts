@@ -18,7 +18,7 @@ import { RECOVERY_SCAM, nextSteps, recordsFrom, requestLetter, warnsOfRecovery, 
 import { nameNotChecked, traceReport } from "./report";
 import { namesNobody, storyAnswer } from "./story";
 import { OWN_NOTES, REPORT_SECTIONS } from "./reportSections";
-import { COMPACT_SERVICES, shortReport, shortRequestBlocks } from "./reportShort";
+import { shortReport, shortRequestBlocks } from "./reportShort";
 import { routeTable } from "./routeTable";
 import { leadMarks } from "./spoken";
 
@@ -50,12 +50,11 @@ describe("a name's own confidence", () => {
 });
 
 describe("whom to ask for records", () => {
-  it("stays a table however tight the page, with the three largest", () => {
-    const three = shortRequestBlocks(tron, 0).find((b) => b.kind === "table");
+  it("has an entry for the largest however tight the page, and the large ones after it in words", () => {
+    const of = (n: number) => shortRequestBlocks(tron, n).filter((b) => b.kind === "place");
     const services = tron.leads.filter((l) => recordsFrom(l) !== null).length;
-    expect(three?.kind === "table" && three.rows.length).toBe(Math.min(COMPACT_SERVICES, services));
-    const one = shortRequestBlocks(tron, 0, true).find((b) => b.kind === "table");
-    expect(one?.kind === "table" && one.rows).toEqual(three?.kind === "table" ? three.rows.slice(0, 1) : null);
+    expect(of(7).length).toBe(Math.min(7, services));
+    expect(of(0)).toEqual(of(7).slice(0, 1));
   });
 
   it("is a message to the service, not the steps written to the person", () => {

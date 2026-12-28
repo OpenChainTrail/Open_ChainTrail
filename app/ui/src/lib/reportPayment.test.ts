@@ -9,11 +9,9 @@ import silkroad from "../../fixtures/btc_trace_silkroad.json";
 import hamas from "../../fixtures/tron_trace_hamas.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import { provenance } from "./export";
-import { fontFiles } from "./fonts";
 import { renderHtml } from "./html";
 import { statusVersion, versionText } from "./madeWith";
 import { toTrace } from "./model";
-import { renderPdfCounted } from "./pdf";
 import { shortPdf } from "./pdfExport";
 import { type Block, type ReportDoc, traceReport } from "./report";
 import { busyStartNote } from "./busyStart";
@@ -115,7 +113,7 @@ describe("a transfer's whole amount beside the traced part of it", () => {
     const table = (name: string) => full.flatMap((b) => (b.kind === "table" && b.columns.some((c) => c.title === name) ? b.rows.map((r) => r.join("\n")) : []));
     const both = said(full).match(/23,605\.965105 USDT[^]*?of a 23,605\.985034 USDT transfer/);
     expect(both).not.toBeNull();
-    expect(said(shortReport(tron, {}, when).blocks)).toContain("of a 23,605.985034 USDT transfer");
+    expect(said(shortReport(tron, {}, when).blocks)).toContain("whole transfer on chain: 23,605.985034 USDT");
     // A transfer that is all traced says its amount once.
     const rows = table("Traced amount").concat(table("Amount"));
     expect(rows.length).toBeGreaterThan(0);
@@ -152,23 +150,24 @@ describe("a trace that did not get past the address paid", () => {
     expect(text).not.toMatch(/\b0 transfers|up to 0 steps/);
     expect(text).not.toContain("reached no exchange or other service that could be asked");
     expect(text).toMatch(/[Ff]ind out who runs it first/);
-    const at = doc.blocks.findIndex((b) => b.kind === "heading" && /records/i.test(b.text));
-    const table = doc.blocks.slice(at).find((b) => b.kind === "table");
-    expect(table?.kind === "table" && table.rows[0]!.join(" ")).toContain(toTrace(stoppedAtStart).starts[0]!.address!);
+    const at = doc.blocks.findIndex((b) => b.kind === "heading" && /records|^Who to ask/i.test(b.text));
+    const first = doc.blocks.slice(at).find((b) => b.kind === "table" || b.kind === "place");
+    expect(first?.kind === "table" ? first.rows[0]!.join(" ") : first?.kind === "place" && first.address).toContain(toTrace(stoppedAtStart).starts[0]!.address!);
   });
 });
 
 describe("the short report's pages", () => {
   const zero = { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 };
   const answer: Verification = { chain: "bitcoin", scope: "answer", sources: ["mempool.space"], verified_at: 1_797_960_000, trace_tip: 1, transactions: { ...zero, checked: 3, proved: 3 }, spends: zero, addresses: zero, histories: zero, findings: [], gaps: [] };
-  it("have the graph of a small trace, and the whole figure for a check of the answer", async () => {
+  it("have the whole way or the graph, and the whole words for a check of the answer", async () => {
     // Drawn on two pages with the graph: the layout is asked for the same document.
     const made = await shortPdf(btc, { verification: answer, app: "0.1.0, build 67e3288" }, when);
     expect(made.pages).toBe(2);
-    const without = await renderPdfCounted(shortReport(btc, { verification: answer, app: "0.1.0, build 67e3288" }, when), fontFiles());
-    expect(made.bytes.length).toBeGreaterThan(without.bytes.length);
-    const stats = shortReport(btc, { verification: answer }, when).blocks.find((b) => b.kind === "stats");
-    expect(stats?.kind === "stats" && stats.items.at(-1)!.detail).not.toContain("…");
+    // The whole way is drawn, all six of its steps; the graph where a smaller trace leaves it room.
+    expect(made.steps).toBeGreaterThanOrEqual(6);
+    expect((await shortPdf(tron, {}, when)).picture).toBe("last");
+    const points = shortReport(btc, { verification: answer }, when).blocks.find((b) => b.kind === "points");
+    expect(points?.kind === "points" && points.items.at(-1)).toMatchObject({ line: "Were the facts checked? Answer's facts checked.", text: expect.not.stringContaining("…") });
   }, 60_000);
   it("point to no table the two pages do not have", () => {
     for (const v of [btc, tron, stoppedAtStart]) expect(said(shortReport(v, {}, when).blocks)).not.toMatch(/tables? below/);
@@ -247,7 +246,9 @@ describe("a busy address that was paid is what to report", () => {
   });
   it("the report's answer box says so before any share, in the full and the short report", () => {
     const past = { ...tron, busy_start: stoppedAtStart.busy_start } as AccountTraceView;
-    for (const doc of [traceReport(past, {}, when), shortReport(past, {}, when)]) {
+    const a = shortReport(past, {}, when).blocks.find((b) => b.kind === "answer");
+    expect(a?.kind === "answer" && a.figure).toContain("An estimated share, past a busy wallet: report the address paid first.");
+    for (const doc of [traceReport(past, {}, when)]) {
       const box = doc.blocks.flatMap((b) => (b.kind === "callout" && /as estimated shares/.test(b.text) ? [b.text] : []));
       expect(box).toHaveLength(1);
       expect(box[0]).toMatch(/^Report the address (you )?paid first\. Past it, as estimated shares: /);

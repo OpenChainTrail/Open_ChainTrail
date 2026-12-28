@@ -56,6 +56,10 @@ function text(blocks: Block[]): string {
           return [`${b.n}. ${b.title}`, b.figure, b.address ?? "", b.meta, ...b.lines.map((l) => `${l.label}: ${l.text}`)].join("\n");
         case "table":
           return [b.columns.map((c) => c.title).join(" | "), ...b.rows.map((r) => r.join(" | "))].join("\n");
+        case "answer":
+          return [b.text, b.figure ?? "", ...b.rows.map((r) => `${r.name} | ${r.detail} | ${r.share} | ${r.amount}`)].join("\n");
+        case "points":
+          return b.items.map((x) => `${x.line} ${x.text}`).join("\n");
         case "note":
           return `${b.title}\n${b.text}`;
         case "pagebreak":
@@ -282,9 +286,9 @@ describe("a case report", () => {
     expect(s).toContain("Note on t1");
     expect(s).toContain("Trace t3: Trace t3");
     expect(s).toContain("could not be read");
-    // Every note is the investigator's; every trace, the notes, the method, the accuracy part and
+    // Every note is the investigator's; every payment's answer, every trace, the notes, the method, the accuracy part and
     // the appendix of label packs start on a new page.
-    expect(doc.blocks.filter((b) => b.kind === "pagebreak").length).toBe(7);
+    expect(doc.blocks.filter((b) => b.kind === "pagebreak").length).toBe(9);
     for (const b of doc.blocks) if (b.kind === "note") expect(b.title.startsWith(INVESTIGATOR_NOTE)).toBe(true);
   });
 
@@ -457,7 +461,7 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
     limits: /^Limits of this report$/,
     notes: /^Case notes$/,
     findings: /^Findings$|^Finding f1/,
-    request: /^For a records request$/,
+    request: /^For a records request$|^Who to ask/,
     leads: /^Every place it (went|came from) \(/,
     transfers: /^Transfers \(/,
     // No heading of its own: it fills the places.
