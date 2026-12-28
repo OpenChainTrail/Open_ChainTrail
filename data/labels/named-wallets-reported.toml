@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-27"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 225 addresses of 103 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 229 addresses of 105 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1524,4 +1524,39 @@ role = "hot wallet"
 note = "Arkham Intelligence's public page names this address so. On the ledger it got 1,633 bitcoin on six days read, since July 2025 or before. The picture of the page shows the address's first letters only; its balance on that day, 7.007 bitcoin, settles which address it is."
 bitcoin = [
     "bc1qmcjhf0jywf58dczvn94t5slvmhcawpqkr8hycy",
+]
+
+[[group]]
+entity = "Luno"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-28: in five days about 500 addresses paid it and it paid about 400. It is a shared-signature wallet of the kind BitGo makes."
+ethereum = [
+    "0x3a5cc8689d1b0cef2c317bc5c0ad6ce88b27d597",
+]
+
+[[group]]
+entity = "Gamba"
+category = "gambling"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-28: about 350 addresses paid it in three days, in small sums, and since October it paid nine, one of them nearly everything."
+ethereum = [
+    "0xa0327e8a880ac7d6ce47c059204fa8843544de97",
+]
+
+[[group]]
+entity = "BitGo"
+category = "wallet_service"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. BitGo keeps money for companies. The name is this wallet's alone: who pays it may be another company, a customer of BitGo's."
+ethereum = [
+    "0xbd02c51150a4ab6ce97b9de2025644594f3e75b8",
+]
+
+[[group]]
+entity = "1win"
+category = "gambling"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. In use by March 2025 and until 20 August 2026, when another wallet began to empty the same deposit addresses."
+ethereum = [
+    "0x147ac0b39675769e55a0f0e7fdd3641b47963661",
 ]

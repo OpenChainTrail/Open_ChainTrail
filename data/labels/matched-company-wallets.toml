@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 4,031 addresses of 142 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 4,032 addresses of 143 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -8955,4 +8955,13 @@ role = "wallet that probably collects customers' deposits"
 note = "Four of its deposit addresses are run by the same keys as deposit addresses that empty into the Tron wallet Tronscan tags VIR8 Hot Wallet 1. Low: one sign, no test covers shared keys across chains. Read on 2026-12-28."
 ethereum = [
     "0xd9581a4320b1abd962923e21023fa2de1058df46",
+]
+
+[[group]]
+entity = "1win"
+category = "gambling"
+role = "hot wallet"
+note = "It gives gas to and empties the same 1,631 one-use deposit addresses as the wallet named 1win on a third party's public page: a sign a frozen test found right for 27 wallets and wrong for none. It began on 20 August 2026, the day the other stopped, and got what the other held. Read on 2026-12-28."
+ethereum = [
+    "0x6e1ce87c65b682fa160dfd7736567c7e332168a3",
 ]

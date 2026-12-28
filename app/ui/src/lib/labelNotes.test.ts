@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AccountTraceView, Claim, EntityCategory, TraceView } from "../api/types";
 import payoutChain from "../../fixtures/btc_trace_payout_chain.json";
 import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
-import { againstListing, listedCustomerText, listedFirst, listingNotes, listingSentence, senderText, startLabelText, timesAt } from "./labelNotes";
+import { againstListing, listedCustomerText, listedFirst, listedStarts, listingNotes, listingSentence, senderText, startLabelText, timesAt } from "./labelNotes";
 import { fromAccount, leadName, toTrace, traceLabels } from "./model";
 import { nameInTitle } from "./names";
 import { nextSteps, requestLetter } from "./nextSteps";
@@ -85,6 +85,13 @@ describe("a listed person's deposit address at a service (ADR-0165)", () => {
     for (const l of v.label_notes!.labels!) l.address = paid;
     const s = toTrace(v);
     expect(s.leads.some((l) => l.listed)).toBe(false);
+    // All of it still at the address paid, or ended there: nothing followed.
+    const there = structuredClone(v);
+    for (const l of there.report.leads) {
+      l.kind = { kind: "endpoint" };
+      l.address = { chain: "bitcoin", value: paid };
+    }
+    expect(listedStarts(toTrace(there))).toEqual([]);
     // A remainder still there changes nothing: the rest of the money went on.
     const rest = structuredClone(v);
     rest.report.leads.push({ ...structuredClone(rest.report.leads[0]!), kind: { kind: "at_rest" }, address: { chain: "bitcoin", value: paid } });

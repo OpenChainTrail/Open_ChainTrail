@@ -374,3 +374,5 @@ spent alone or with the same company only in 80 of 100 spends.
    What a trace does with them is ADR-0165.
 30. **78 more wallets, from the study's tests.** 27 on Ethereum (26 of Garantex, one of BVNK), 49 on Tron, and two at Low (UPay, VIR8),
    whose sign is one owner's keys on two chains, which no test covers yet. Names whose test still runs are held back.
+31. **1win on Ethereum.** The owner read the name of one wallet on a public page (`named-wallets-reported`). A second gives gas to and
+   empties the same 1,631 one-use deposit addresses, point 25's sign, and began the day the first stopped: Medium.
