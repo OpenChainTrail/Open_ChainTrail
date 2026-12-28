@@ -6,7 +6,8 @@ import { BRIDGERS } from "../lib/bridgers";
 import type { SwapNote } from "../lib/swaps";
 import { href } from "../lib/route";
 
-export function SwapNotice({ note }: { note: SwapNote }) {
+export function SwapNotice({ note, first = false }: { note: SwapNote; /** Going on there is the page's main button. */ first?: boolean }) {
+  const main = first ? note.outs.find((o) => o.next) : undefined;
   return (
     <section className="callout busy-start swap-note" aria-label={`Swapped through ${note.found.service}`}>
       <h3>
@@ -19,7 +20,7 @@ export function SwapNotice({ note }: { note: SwapNote }) {
           {note.outs.map(
             (o) =>
               o.next && (
-                <a key={`${o.out.chain_name}:${o.out.tx ?? o.out.recipient}`} className="btn" href={href(o.next.route)} title={`A new trace from ${o.out.tx} to ${o.out.recipient}`}>
+                <a key={`${o.out.chain_name}:${o.out.tx ?? o.out.recipient}`} className={o === main ? "btn primary" : "btn"} href={href(o.next.route)} title={`A new trace from ${o.out.tx} to ${o.out.recipient}`}>
                   {o.next.label}
                 </a>
               ),

@@ -23,3 +23,12 @@ export function goesOn(t: Trace, lead: MLead | undefined): WayOn[] {
   });
   return [...swapped, ...crossed];
 }
+
+/** Whether going on there is the first thing to do: most of the money went that way, so the page's main button
+ * follows it and the report to hand over, which could only say where it left this chain, is the second one. */
+export function wayOnFirst(t: Trace): boolean {
+  return (
+    swapNotes(t).some((n) => n.outs.some((o) => o.next)) &&
+    t.leads.filter((l) => goesOn(t, l).length > 0).reduce((s, l) => s + l.equiv, 0n) * 2n > t.shareBase
+  );
+}

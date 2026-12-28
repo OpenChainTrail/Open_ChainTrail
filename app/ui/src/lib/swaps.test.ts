@@ -4,12 +4,13 @@ import resting from "../../fixtures/synthetic-btc_trace_near_intents.json";
 import swap from "../../fixtures/synthetic-btc_trace_swap.json";
 import near from "../../fixtures/synthetic-eth_trace_near_intents.json";
 import { carryLine, carryOns, carryRunning } from "./carryOn";
-import { fromBtc, toTrace } from "./model";
+import { wayOnFirst } from "./goesOn";
+import { fromBtc, saysConfidence, toTrace } from "./model";
 import { swapBlocks, traceBlocks } from "./report";
 import { shortReport } from "./reportShort";
 import { href, parseRoute } from "./route";
 import { nextSteps } from "./nextSteps";
-import { storyAnswer, storyRoute } from "./story";
+import { leadCanBeAsked, storyAnswer, storyRoute } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import { heldAfterSwap, swapAt, swapNotes, swapRoute } from "./swaps";
 
@@ -20,6 +21,7 @@ const found = view.swaps![0]!;
 const out = (found.record as { outs: SwapOutView[] }).outs[0]!;
 const withRecord = (record: SwapView["record"], more: Partial<SwapView> = {}): TraceView => ({ ...view, swaps: [{ ...found, ...more, record }] });
 const withOut = (o: Partial<SwapOutView>): TraceView => withRecord({ status: "recorded", memo: "=:e:0x445e", pending: false, outs: [{ ...out, ...o }] });
+const everything = (blocks: unknown) => JSON.stringify(blocks);
 const text = (blocks: ReturnType<typeof swapBlocks>) => blocks.map((b) => ("text" in b ? b.text : "")).join("\n");
 
 describe("a payment into a network that swaps across chains (ADR-0104)", () => {
@@ -162,13 +164,23 @@ describe("a payment into NEAR Intents (ADR-0125)", () => {
   it("says in the answer, the advice and the end's meaning that the service holds the coin, not that the money is still there", () => {
     const rest = resting as unknown as TraceView;
     const t = fromBtc(rest);
-    expect(storyAnswer(t).short).toBe("100.00% went into NEAR Intents, a swap service, which still holds the coin paid in.");
-    expect(moneyAnswer(t, storyAnswer(t), { past: null, own: false })!.headline).toBe("All of the 0.01399 BTC paid went into NEAR Intents, a swap service, which still holds the coin paid in.");
+    expect(storyAnswer(t).short).toBe("100.00% went into NEAR Intents, a swap service that paid out on Tron by its own record.");
+    expect(moneyAnswer(t, storyAnswer(t), { past: null, own: false })!.headline).toBe("All of the 0.01399 BTC paid went into NEAR Intents, a swap service that paid out on Tron by its own record.");
     const steps = nextSteps(t, t.leads[0]!).steps.join("\n");
     expect(steps).toContain("freezing the coin here would not stop it. Follow the payment out with “Continue on Tron”.");
     expect(steps).toContain("Contact the support or compliance team of NEAR Intents and ask them to look at this payment");
     expect(steps).not.toContain("a freeze may still be possible");
     expect(storyRoute(t, 0)!.end.meaning).toContain("says nothing about where the money went");
+    // One name for this end everywhere: bar, list, heading and report, and no "On-chain fact" beside the swap.
+    const [bar] = storyAnswer(t).outcomes;
+    expect(bar).toMatchObject({ group: "swapped", label: "Swapped through NEAR Intents, paid out on Tron" });
+    expect(t.leads[0]).toMatchObject({ title: bar!.label, plain: bar!.label });
+    expect(saysConfidence(t.leads[0]!)).toBe(false);
+    expect(leadCanBeAsked(t, 0)).toBe(true);
+    expect(wayOnFirst(t)).toBe(true);
+    const printed = everything(traceBlocks(rest)) + everything(shortReport(rest));
+    expect(printed).toContain(bar!.label);
+    expect(printed).not.toMatch(/still held where it arrived|Funds at rest/i);
     // Where the ledger does not say the coin was credited, it is money at rest like any other.
     for (const record of [{ status: "no_record" }, { status: "not_read", reason: "it did not answer" }] as SwapView["record"][]) {
       const other = fromBtc({ ...rest, swaps: [{ ...rest.swaps![0]!, record }] });

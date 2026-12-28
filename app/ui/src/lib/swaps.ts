@@ -253,15 +253,53 @@ export function swapNotes(t: Trace): SwapNote[] {
   });
 }
 
-/** The service that holds the coins at rest of these leads and has credited every one of them, as
- * the words after "an amount of it …"; null where a coin is anybody else's or no ledger says so.
- * The coin lies unspent where it was paid, and before it was said as "still held where it
- * arrived", which reads as money that could still be stopped there (ADR-0125). */
-export function heldAfterSwap(t: Trace, leads: number[]): string | null {
-  const notes = swapNotes(t).filter((n) => n.found.unspent && (n.found.record.status === "recorded" || n.found.record.status === "mixed"));
-  const held = leads.map((i) => swapAt(notes, i)?.found.service);
-  const service = held[0];
-  return service && held.every((s) => s === service) ? `went into ${service}, a swap service, which still holds the coin paid in` : null;
+/** A coin that lies unspent at a swap service which has credited it: the service's now, whatever was paid out for
+ * it. Said as "Still held where it arrived" it read as money that could still be stopped there (ADR-0125), so such
+ * an end is a group of its own. */
+export interface SwappedEnd {
+  service: string;
+  /** The chains its record says it paid out on ("Tron"), or gave the money back on; null where it names none. */
+  paid: string | null;
+  refunded: string | null;
+}
+
+/** That end, from the record; null where no record credits the coin, or the coin is spent. */
+export function swappedEnd(s: SwapView): SwappedEnd | null {
+  if (!s.unspent || s.back || (s.record.status !== "recorded" && s.record.status !== "mixed")) return null;
+  const outs = s.record.status === "recorded" ? s.record.outs : [];
+  const on = (refund: boolean) => [...new Set(outs.filter((o) => o.refund === refund).map(chainName))].join(" and ") || null;
+  return { service: s.service, paid: on(false), refunded: on(true) };
+}
+
+/** An end's name in every list, heading and report. */
+export function swappedTitle(e: SwappedEnd): string {
+  if (e.paid) return `Swapped through ${e.service}, paid out on ${e.paid}`;
+  return e.refunded ? `Went into ${e.service}, given back on ${e.refunded}` : `Went into ${e.service}, a swap service`;
+}
+
+/** The lead under that name; its fact (the coin is unspent) stays. */
+export function asSwapped<L extends { title: string; kind: { kind: string } }>(l: L, s: SwapView): L {
+  const swapped = l.kind.kind === "at_rest" ? swappedEnd(s) : null;
+  if (!swapped) return l;
+  const title = swappedTitle(swapped);
+  return { ...l, swapped, title, plain: title };
+}
+
+/** What such ends share, for one bar over them: a chain is said only where it is every end's. */
+export function sharedSwap(t: Trace, leads: readonly number[]): SwappedEnd | null {
+  const ends = leads.map((i) => t.leads[i]?.swapped);
+  const first = ends[0];
+  if (!first || !ends.every((e) => e?.service === first.service)) return null;
+  const same = ends.every((e) => e!.paid === first.paid && e!.refunded === first.refunded);
+  return same ? first : { service: first.service, paid: null, refunded: null };
+}
+
+/** Those ends as the words after "an amount of it …"; null where one of them is anything else. */
+export function heldAfterSwap(t: Trace, leads: readonly number[]): string | null {
+  const e = sharedSwap(t, leads);
+  if (!e) return null;
+  const did = e.paid ? ` that paid out on ${e.paid} by its own record` : e.refunded ? ` that gave it back on ${e.refunded} by its own record` : "";
+  return `went into ${e.service}, a swap service${did}`;
 }
 
 /** What a lead's end means, where it is such a coin; else null (`leadMeaning` says it). */

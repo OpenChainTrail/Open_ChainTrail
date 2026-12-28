@@ -444,7 +444,7 @@ export interface StyledNode {
   seed: boolean;
   kind: NodeKind | "swap" | "remote";
   category: EntityCategory | null;
-  lead: { kind: LeadKind; contract?: boolean; busy?: boolean } | null;
+  lead: { kind: LeadKind; contract?: boolean; busy?: boolean; swapped?: boolean } | null;
 }
 
 /** How a point is drawn, with the ends the trace stopped at, at an address a label names, apart. */
@@ -467,6 +467,7 @@ export function nodeStyleKey(n: StyledNode): NodeStyleKey {
   if (n.kind === "swap") return "swap";
   if (n.kind === "remote") return "remote";
   if (n.lead?.contract) return "contract";
+  if (n.lead?.swapped) return "defi";
   if (n.lead?.busy && (n.category === null || n.category === "unknown_service")) return "busy";
   if (n.category) {
     const s = categoryStyle(n.category);

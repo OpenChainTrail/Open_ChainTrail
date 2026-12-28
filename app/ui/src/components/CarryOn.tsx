@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { type Carried, carriedOf, carryLine, carryOns, carryRunning, publishCarried, takeFresh, watchCarried } from "../lib/carryOn";
 import { CHAIN_NAMES } from "../lib/assets";
+import { wayOnFirst } from "../lib/goesOn";
 import { nodeForLead } from "../lib/graph";
 import type { Trace } from "../lib/model";
 import { href } from "../lib/route";
@@ -37,6 +38,14 @@ export function useCarryOn(trace: Trace, fl: Follows, followAt: (at: string, nex
     }
     publishCarried(result, said);
   }, [result, carries, list]);
+}
+
+/** Whether the way to the other chain is still to be pressed for: most of the money went there, and no trace
+ * has carried on by itself. */
+export function useWayOnFirst(trace: Trace, past: boolean): boolean {
+  const carried = useSyncExternalStore(watchCarried, () => carriedOf(trace.source.view)).length > 0;
+  const first = useMemo(() => !past && wayOnFirst(trace), [trace, past]);
+  return first && !carried;
 }
 
 /** The lines under the Story's headline. */

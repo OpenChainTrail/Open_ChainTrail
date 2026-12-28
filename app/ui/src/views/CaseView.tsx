@@ -9,7 +9,8 @@ import type { ActivityKind, Annotation, CaseFile, CaseFinding, CaseTraceEntry, C
 import { Amount, Breadcrumbs, ErrorBox, Id, Loading, useLoad } from "../components/bits";
 import { CaseContext, NoteEditor, caseChanged, itemDraft, useCaseFile } from "../components/CaseNotes";
 import { caseDrafts, dropDrafts, readDraft } from "../lib/drafts";
-import { ActivitySection, BookmarkButton, BookmarksSection, EarlierVersions, FindingsSection } from "../components/CaseMemory";
+import { ActivitySection, BookmarksSection, EarlierVersions, FindingsSection } from "../components/CaseRecords";
+import { BookmarkButton } from "../components/CaseMemory";
 import { CasePictures } from "../components/CasePictures";
 import { CaseReportPanel } from "../components/CaseReport";
 import { Term } from "../components/Term";

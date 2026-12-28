@@ -20,7 +20,7 @@ import { SwapPayeesPart } from "./SwapPayees";
 import { PaysIntoNotice } from "./PaysInto";
 import { SwapNotice } from "./Swaps";
 import { MatchedStartBox, PayoutMatchNotice } from "./PayoutMatch";
-import { CarryOnLines } from "./CarryOn";
+import { CarryOnLines, useWayOnFirst } from "./CarryOn";
 import { swapNotes } from "../lib/swaps";
 import { payoutMatchNotes } from "../lib/payoutMatch";
 import { feePayerNotes } from "../lib/feePayer";
@@ -29,7 +29,7 @@ import { paysIntoNotes } from "../lib/paysInto";
 import { SavedTraceContext } from "./CaseMemory";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
 import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
-import { type ReactNode, useContext, useId, useMemo, useRef } from "react";
+import { type ReactNode, useContext, useId, useMemo, useRef, useState } from "react";
 import { MainAction } from "./MainAction";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, plural, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
@@ -39,7 +39,7 @@ import { sharesLine } from "../lib/panelWords";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
-import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, beyondBar, endHeading, limitCountText, ofWhole, placesOf, plainKind, routeChoices, sharesNote, stepDates, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
+import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, beyondBar, endHeading, limitCountText, namesNobody, ofWhole, placesOf, plainKind, routeChoices, sharesNote, stepDates, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { linkedNotes } from "../lib/links";
 import { nameQualityNote } from "../lib/namedBy";
@@ -308,7 +308,8 @@ export function StoryView({
   // One name for the copying everywhere, and one main button on the screen: the words to send, where there is
   // someone to send them to (the report to hand over, in the bar under the Story, is then the second one).
   const copyLabel = reportFirst ? "Copy this end's details" : "Copy what to report";
-  const main = copyFirst(t, past) ? "btn primary" : "btn";
+  const onFirst = useWayOnFirst(t, past !== null);
+  const main = copyFirst(t, past) && !onFirst ? "btn primary" : "btn";
   const offerCopies = offerSteps !== null && offerSteps.give.length > 0 && !(reportFirst && offerIsPaid);
   /** The first thing to do, which stays in view (`MainAction`). */
   const leading = (button: ReactNode) => (main === "btn primary" ? <MainAction>{button}</MainAction> : button);
@@ -362,6 +363,19 @@ export function StoryView({
     offer !== null ||
     (past === null && lookRead) ||
     money !== null || answer.headline !== answer.short || t.startLabels.length > 0 || listingNotes(t).length > 0;
+
+  // Where the address paid is a busy wallet and nobody past it is named, what to report is the answer: the shares
+  // of wallets nobody knows, their route and what to copy for each were a second screen of rows that led nowhere.
+  // They open in place, and by themselves when an end is chosen on another view.
+  const quiet = ledByBusy && !atStart && namesNobody(t, answer) && feePayer.length + paysInto.length + payouts.length + swaps.length === 0;
+  // The board opens on the answer's own end: only another one is a choice.
+  const picked = chosen !== null && chosen !== answerIndex;
+  const [after, setAfter] = useState(picked);
+  const [told, setTold] = useState(chosen);
+  if (told !== chosen) {
+    setTold(chosen);
+    if (picked) setAfter(true);
+  }
 
   // A word beside the answer that opens "More about this answer" at its own part.
   const moreRef = useRef<HTMLDetailsElement | null>(null);
@@ -489,8 +503,139 @@ export function StoryView({
     </>
   );
 
+  const bars = (
+    <>
+      {/* The bars are the answer's picture: right under its words, before any offer or note, so
+          they are on the first screen of a low window. */}
+      <ShareBar trace={t} />
+      {answer.way && (
+        // The address the answer opens with has the first bar (ADR-0141); the bars under it say where the
+        // trace stopped, another question, so their shares do not add up with this one.
+        <>
+          <ul className="story-outcomes story-way">
+            <li>
+              <button
+                type="button"
+                className={`story-outcome${leadIndex !== null && throughWay.includes(leadIndex) ? " on" : ""}`}
+                aria-pressed={leadIndex !== null && throughWay.includes(leadIndex)}
+                disabled={throughWay.length === 0}
+                onClick={() => onChooseLead(throughWay[0]!)}
+                title="Tell the largest route through this address"
+              >
+                <span className="story-share">
+                  <span className="swatch" style={{ background: labelColour(answer.way.category) }} aria-hidden="true" />
+                  {formatShare(answer.way.equiv, answer.total)}
+                </span>
+                <span className="story-outcome-text">
+                  <strong>
+                    <StoryText text={wayLabel(answer.way)} />
+                  </strong>
+                  {answer.way.category && (
+                    <span className="tag story-outcome-tag">
+                      Label: {categoryName(answer.way.category)}
+                    </span>
+                  )}
+                </span>
+              </button>
+            </li>
+          </ul>
+          <p className="small muted story-stopped-at">Where the trace stopped:</p>
+        </>
+      )}
+      <ul className="story-outcomes">
+        {answer.outcomes.map((o) => {
+          const on = leadIndex !== null && o.leads.includes(leadIndex);
+          return (
+            <li key={o.key}>
+              <button
+                type="button"
+                className={`story-outcome${on ? " on" : ""}`}
+                aria-pressed={on}
+                onClick={() => onChooseLead(o.leads[0]!)}
+                title={o.leads.length === 1 ? "Tell the route to this end" : "Tell the route to the largest of these ends"}
+              >
+                <span className="story-share">
+                  <span className="swatch" style={{ background: outcomeColour(t, o) }} aria-hidden="true" />
+                  {formatShare(o.equiv, answer.total)}
+                </span>
+                <span className="story-outcome-text">
+                  <strong>
+                    <StoryText text={o.label} />
+                  </strong>
+                  {o.named?.category && (
+                    // The labelled stop the headline leads with, in its label's colour; the
+                    // words beside it say what the colour stands for (ADR-0068).
+                    <span className="tag story-outcome-tag">
+                      Label: {categoryName(o.named.category)}
+                    </span>
+                  )}
+                  {/* Why the trace stopped is said once: by the line with the button under the list where it is this limit. */}
+                  {outcomeNames(t, o, advanced) && !(further && !advanced && o.group === "open" && o.plainNames.every((n) => /^We stopped here after/.test(n))) && (
+                    <span className="muted small story-outcome-names" title={(advanced ? o.names : o.plainNames).join("; ")}>
+                      {" · "}
+                      <StoryText text={outcomeNames(t, o, advanced)!} />
+                    </span>
+                  )}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+        {answer.rest > 0n && (
+          <li className="story-outcome story-outcome-rest">
+            <span className="story-share">
+              <span className="swatch swatch-rest" aria-hidden="true" />
+              {formatShare(answer.rest, answer.total)}
+            </span>
+            <span className="story-outcome-text muted">Fees and amounts too small to follow.</span>
+          </li>
+        )}
+      </ul>
+      {/* Beside the bar of the swaps, never above the answer: often a small part of the money. */}
+      {swapLine && (
+        <p className="story-note story-swapped">
+          {swapLine}{" "}
+          <button type="button" className="linklike story-opens" onClick={() => openMore(swapPart)}>
+            Who was paid
+          </button>
+        </p>
+      )}
+      {further && (
+        <div className="story-further">
+          {isMock ? (
+            <button type="button" className="btn" disabled title="The demo holds recorded traces: in the app this traces again">
+              {further.label} (not in the demo)
+            </button>
+          ) : (
+            // At a busy address paid the thing to do is to report it, and reading on the second choice;
+            // one just past the limit is read on first (the report's button is then a plain one).
+            <a className={readsOnFirst(t) ? "btn primary" : "btn"} href={href(further.route)}>
+              {further.label}
+            </a>
+          )}
+          {/* Under the button: on a short window the words filled the view and the button was cut in half. */}
+          <p>{further.line}</p>
+        </div>
+      )}
+      {back && <BackwardSummaryBox summary={back} />}
+      {(offer || offerCopies) && (
+        // One line of what to do: the words to send first, then where a name may be found. The other ways to a
+        // name are with this end, under "What you can do now".
+        <div className="story-name-offer">
+          {offer && <p>{offer.line}</p>}
+          {offerCopies && copyEnd(offerSteps!)}
+          {offer?.explorer && !offer.who && (
+            <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener" title={offer.explorer.then}>
+              Look it up on {offer.explorer.link.name}
+            </a>
+          )}
+        </div>
+      )}
+    </>
+  );
+
   return (
-    <div className="story-view">
+    <div className={quiet && !after ? "story-view story-one" : "story-view"}>
       {past === "sweep" ? <LookPastBox trace={t} /> : past === "service" || past === "chain" ? <ThroughServiceBox backward={!forward} chain={past === "chain"} /> : startsAtMatch() ? <MatchedStartBox /> : null}
       {/* A token its issuer can freeze, perhaps still at the address paid (ADR-0084): what to do today
           comes first, its place kept while the address is read. */}
@@ -560,13 +705,13 @@ export function StoryView({
         {known && feePayer.map((n) => <FeePayerNotice key={n.found.address} note={n} />)}
         {known && paysInto.map((n) => <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
         {/* ADR-0104, ADR-0125: a payment into a swap service, its record and what the other chain shows. */}
-        {known && swaps.map((n) => <SwapNotice key={n.found.deposit_tx} note={n} />)}
+        {known && swaps.map((n, i) => <SwapNotice key={n.found.deposit_tx} note={n} first={onFirst && swaps.findIndex((x) => x.outs.some((o) => o.next)) === i} />)}
         {/* ADR-0134: the payment out possibly made for a payment into FixedFloat or SideShift. */}
         {known && payouts.map((n) => <PayoutMatchNotice key={`${n.found.deposit_tx}:${n.found.address}`} note={n} />)}
         {past === null && <CarryOnLines trace={t} />}
-        {((line && !atStart) || shares || sayOwn) && (
+        {((line && !atStart && !quiet) || (shares && !quiet) || sayOwn) && (
           <div className="story-lede">
-            {line && !atStart && (
+            {line && !atStart && !quiet && (
               <p className="story-sub">
                 <StoryText text={line} />
               </p>
@@ -574,7 +719,7 @@ export function StoryView({
             {/* What is a share is said beside the answer in a word; pressed, it opens "More about
                 this answer" at its sentence (before: the word could no
                 longer be pressed for its explanation). */}
-            {shares && (
+            {shares && !quiet && (
               <button type="button" className="linklike story-opens" onClick={() => openMore(sharesPart)}>
                 {sharesLine(t, advanced)}
               </button>
@@ -627,131 +772,18 @@ export function StoryView({
             </button>
           </p>
         )}
-        {/* The bars are the answer's picture: right under its words, before any offer or note, so
-            they are on the first screen of a low window. */}
-        <ShareBar trace={t} />
-        {answer.way && (
-          // The address the answer opens with has the first bar (ADR-0141); the bars under it say where the
-          // trace stopped, another question, so their shares do not add up with this one.
-          <>
-            <ul className="story-outcomes story-way">
-              <li>
-                <button
-                  type="button"
-                  className={`story-outcome${leadIndex !== null && throughWay.includes(leadIndex) ? " on" : ""}`}
-                  aria-pressed={leadIndex !== null && throughWay.includes(leadIndex)}
-                  disabled={throughWay.length === 0}
-                  onClick={() => onChooseLead(throughWay[0]!)}
-                  title="Tell the largest route through this address"
-                >
-                  <span className="story-share">
-                    <span className="swatch" style={{ background: labelColour(answer.way.category) }} aria-hidden="true" />
-                    {formatShare(answer.way.equiv, answer.total)}
-                  </span>
-                  <span className="story-outcome-text">
-                    <strong>
-                      <StoryText text={wayLabel(answer.way)} />
-                    </strong>
-                    {answer.way.category && (
-                      <span className="tag story-outcome-tag">
-                        Label: {categoryName(answer.way.category)}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              </li>
-            </ul>
-            <p className="small muted story-stopped-at">Where the trace stopped:</p>
-          </>
-        )}
-        <ul className="story-outcomes">
-          {answer.outcomes.map((o) => {
-            const on = leadIndex !== null && o.leads.includes(leadIndex);
-            return (
-              <li key={o.key}>
-                <button
-                  type="button"
-                  className={`story-outcome${on ? " on" : ""}`}
-                  aria-pressed={on}
-                  onClick={() => onChooseLead(o.leads[0]!)}
-                  title={o.leads.length === 1 ? "Tell the route to this end" : "Tell the route to the largest of these ends"}
-                >
-                  <span className="story-share">
-                    <span className="swatch" style={{ background: outcomeColour(t, o) }} aria-hidden="true" />
-                    {formatShare(o.equiv, answer.total)}
-                  </span>
-                  <span className="story-outcome-text">
-                    <strong>
-                      <StoryText text={o.label} />
-                    </strong>
-                    {o.named?.category && (
-                      // The labelled stop the headline leads with, in its label's colour; the
-                      // words beside it say what the colour stands for (ADR-0068).
-                      <span className="tag story-outcome-tag">
-                        Label: {categoryName(o.named.category)}
-                      </span>
-                    )}
-                    {/* Why the trace stopped is said once: by the line with the button under the list where it is this limit. */}
-                    {outcomeNames(t, o, advanced) && !(further && !advanced && o.group === "open" && o.plainNames.every((n) => /^We stopped here after/.test(n))) && (
-                      <span className="muted small story-outcome-names" title={(advanced ? o.names : o.plainNames).join("; ")}>
-                        {" · "}
-                        <StoryText text={outcomeNames(t, o, advanced)!} />
-                      </span>
-                    )}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-          {answer.rest > 0n && (
-            <li className="story-outcome story-outcome-rest">
-              <span className="story-share">
-                <span className="swatch swatch-rest" aria-hidden="true" />
-                {formatShare(answer.rest, answer.total)}
-              </span>
-              <span className="story-outcome-text muted">Fees and amounts too small to follow.</span>
-            </li>
-          )}
-        </ul>
-        {/* Beside the bar of the swaps, never above the answer: often a small part of the money. */}
-        {swapLine && (
-          <p className="story-note story-swapped">
-            {swapLine}{" "}
-            <button type="button" className="linklike story-opens" onClick={() => openMore(swapPart)}>
-              Who was paid
-            </button>
-          </p>
-        )}
-        {further && (
-          <div className="story-further">
-            {isMock ? (
-              <button type="button" className="btn" disabled title="The demo holds recorded traces: in the app this traces again">
-                {further.label} (not in the demo)
-              </button>
-            ) : (
-              // At a busy address paid the thing to do is to report it, and reading on the second choice;
-              // one just past the limit is read on first (the report's button is then a plain one).
-              <a className={readsOnFirst(t) ? "btn primary" : "btn"} href={href(further.route)}>
-                {further.label}
-              </a>
+        {quiet ? (
+          <details className="fold story-after" open={after} onToggle={(e) => setAfter(e.currentTarget.open)}>
+            <summary>Where the money may have gone next, as estimated shares</summary>
+            {line && (
+              <p className="story-sub">
+                <StoryText text={line} />
+              </p>
             )}
-            {/* Under the button: on a short window the words filled the view and the button was cut in half. */}
-            <p>{further.line}</p>
-          </div>
-        )}
-        {back && <BackwardSummaryBox summary={back} />}
-        {(offer || offerCopies) && (
-          // One line of what to do: the words to send first, then where a name may be found. The other ways to a
-          // name are with this end, under "What you can do now".
-          <div className="story-name-offer">
-            {offer && <p>{offer.line}</p>}
-            {offerCopies && copyEnd(offerSteps!)}
-            {offer?.explorer && !offer.who && (
-              <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener" title={offer.explorer.then}>
-                Look it up on {offer.explorer.link.name}
-              </a>
-            )}
-          </div>
+            {bars}
+          </details>
+        ) : (
+          bars
         )}
         {tell && <p className="small story-tell">{tell}</p>}
         {warnsOfRecovery(t, past) && <p className="small muted">{RECOVERY_SCAM}</p>}
@@ -819,7 +851,7 @@ export function StoryView({
         )}
       </section>
 
-      {story && lead && (
+      {story && lead && (!quiet || after) && (
         <section className="story-route" aria-labelledby={routeHead}>
           <div className="story-route-main">
             <h2 id={routeHead} className="story-kicker">

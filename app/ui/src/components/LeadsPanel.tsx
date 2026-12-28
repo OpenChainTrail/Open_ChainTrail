@@ -75,8 +75,9 @@ function LeadRow({
   const pct = Math.min(100, Number(shareBasisPoints(lead.equiv, total)) / 100);
   const swapped = assetKey(lead.asset) !== assetKey(trace.seedAsset);
   // A stop at a labelled address wears its label's colour, as on the graph and in the Story's bar.
-  const colour =
-    lead.kind.kind === "at_rest"
+  const colour = lead.swapped
+    ? categoryColor("swap_service")
+    : lead.kind.kind === "at_rest"
       ? "var(--n-at_rest)"
       : lead.stopLabel
         ? labelColour(lead.stopLabel.category)
@@ -359,6 +360,8 @@ export function outcomeColour(t: Trace, o: Outcome): string {
   switch (o.group) {
     case "held":
       return "var(--n-at_rest)";
+    case "swapped":
+      return categoryColor("swap_service");
     case "open":
     case "past_chain":
       return "var(--n-unexplored)";

@@ -16,7 +16,7 @@ import { transferBlocks } from "./reportParts";
 import { transfersTable } from "./workbook";
 import { RECOVERY_SCAM, nextSteps, recordsFrom, requestLetter, warnsOfRecovery, whoToTell } from "./nextSteps";
 import { nameNotChecked, traceReport } from "./report";
-import { storyAnswer } from "./story";
+import { namesNobody, storyAnswer } from "./story";
 import { OWN_NOTES, REPORT_SECTIONS } from "./reportSections";
 import { COMPACT_SERVICES, shortReport, shortRequestBlocks } from "./reportShort";
 import { routeTable } from "./routeTable";
@@ -66,6 +66,29 @@ describe("whom to ask for records", () => {
     expect(text).toContain("Transaction: x");
     expect(text).toContain("not proof");
     for (const s of n.steps) expect(text).not.toContain(s);
+    for (const d of n.give) expect(text).toContain(`${d.label}: ${d.value}`);
+  });
+});
+
+const nobody = toTrace(tronInPart as never);
+
+describe("an answer that names nobody", () => {
+  it("is known as one, and stops being one where a real part is at a named end", () => {
+    const a = storyAnswer(nobody);
+    expect(namesNobody(nobody, a)).toBe(true);
+    const [busy, open, ...rest] = a.outcomes;
+    const named = { ...open!, group: "exchange" as const, equiv: a.total / 5n };
+    expect(namesNobody(nobody, { ...a, outcomes: [busy!, named, ...rest] })).toBe(false);
+    expect(namesNobody(ten, storyAnswer(ten))).toBe(false);
+  });
+
+  it("writes no letter without a recipient at its ends", () => {
+    const l = nobody.leads.find((x) => isBusyOnly(x) && recordsFrom(x) !== null)!;
+    const n = nextSteps(nobody, l);
+    const text = requestLetter(nobody, l, n, recordsFrom(l)!, ["Transaction: x"]);
+    expect(text).toMatch(/^A payment I am reporting:/);
+    expect(text).not.toMatch(/^To |whoever runs|this address is yours/m);
+    expect(text).toContain("Please find out who runs that address.");
     for (const d of n.give) expect(text).toContain(`${d.label}: ${d.value}`);
   });
 });

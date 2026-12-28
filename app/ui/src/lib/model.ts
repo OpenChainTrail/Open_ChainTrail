@@ -56,6 +56,7 @@ import { REST_LABELLED, labelledStopKind, labelledStopTitle, plainStopTitle, bus
 import { nameInTitle, quoted, shortLabel } from "./names";
 import { categoryName } from "./meaning";
 import { href } from "./route";
+import { type SwappedEnd, asSwapped } from "./swaps";
 
 export interface MAsset {
   /** As shown (`tokenSymbol`). */
@@ -103,10 +104,13 @@ export interface MNodeLead {
   contract?: boolean;
   /** It is a busy wallet, or one that pays many people, nobody has named: it need not be a service (`isBusyOnly`). */
   busy?: boolean;
+  /** A coin a swap service credited: drawn as that service's, not as money still held (`MLead.swapped`). */
+  swapped?: boolean;
 }
 
 /** What a point's lead is beyond its kind: a contract, or a busy wallet, that nobody has named. */
-function endMarks(l: MLead | undefined): Pick<MNodeLead, "contract" | "busy"> {
+function endMarks(l: MLead | undefined): Pick<MNodeLead, "contract" | "busy" | "swapped"> {
+  if (l?.swapped) return { swapped: true };
   if (!l || l.kind.kind !== "endpoint") return {};
   return isPlainContract(l) ? { contract: true } : isBusyOnly(l) ? { busy: true } : {};
 }
@@ -210,6 +214,8 @@ export interface MLead {
   stopLabel?: MLabelSeen | null;
   /** Money still held at an address a label names (never a low-confidence one): the label. */
   restLabel?: MLabelSeen;
+  /** A coin a swap service has credited and paid out for, still unspent: whose it is now (`lib/swaps.ts`). */
+  swapped?: SwappedEnd;
   /** An end the trace found by behaviour whose address carries a label the trace did not stop
    * on (a low-confidence one): the label, said with its source. The end stays inferred. */
   possibly?: MLabelSeen | null;
@@ -433,7 +439,8 @@ export function changeAlsoEnd(t: Pick<Trace, "leads">, role: { role: string }, t
 
 /** A lead's kind in a word or two, for lists and tables: a stop at a labelled address is called
  * that, never only "Not followed". */
-export function leadKind(t: Pick<Trace, "chain" | "direction">, l: Pick<MLead, "kind" | "stopLabel">): string {
+export function leadKind(t: Pick<Trace, "chain" | "direction">, l: Pick<MLead, "kind" | "stopLabel" | "swapped">): string {
+  if (l.swapped) return "Swapped";
   return l.stopLabel ? labelledStopKind(t.direction) : leadKindName(l.kind, t.chain);
 }
 
@@ -604,6 +611,7 @@ export function fromBtc(view: TraceView): Trace {
     path: l.path,
   }));
   const leads = nameLeads(r.direction, r.config.max_hops, unnamed, labelsSeen, view.label_notes?.labels ?? []);
+  for (const s of view.swaps ?? []) for (const i of s.leads) if (leads[i]) leads[i] = asSwapped(leads[i], s);
   // A busy end whose own payments show a swap network's vault is said as that everywhere (ADR-0148).
   for (const v of view.swap_vaults ?? []) for (const i of v.leads ?? []) if (leads[i]) leads[i] = asVault(leads[i], v);
   const vaultAt = (address: string | null) => view.swap_vaults?.find((v) => v.address === address);
@@ -1462,8 +1470,10 @@ export function isAllocated(
 }
 
 /** Whether how sure we are of an end, and how it is known, is worth saying: that the trace stopped is certain and a
- * fact, and "Certain" or "On-chain fact" beside "Not followed" read as if the end were known. */
-export function saysConfidence(l: Pick<MLead, "kind" | "claim">): boolean {
+ * fact, and "Certain" or "On-chain fact" beside "Not followed" read as if the end were known. Nor at a swap
+ * service's coin: the fact is that it is unspent, while the swap is the service's own record's statement. */
+export function saysConfidence(l: Pick<MLead, "kind" | "claim" | "swapped">): boolean {
+  if (l.swapped) return false;
   return l.kind.kind !== "unexplored" || l.claim.kind !== "fact";
 }
 

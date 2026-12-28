@@ -17,7 +17,7 @@ import { payoutChainNotes } from "./payoutChain";
 import { feePayerNotes } from "./feePayer";
 import { SWAP_PAYEES_HEADING, SWAP_PAYEES_MEANS, swapPayeeNotes } from "./swapPayees";
 import { paysIntoNotes } from "./paysInto";
-import { swapNotes } from "./swaps";
+import { heldMeaning, swapNotes } from "./swaps";
 import { MATCHED_START_TEXT, MATCHED_START_TITLE, payoutMatchNotes } from "./payoutMatch";
 import { type FreezeReading, freezeRouteBlocks } from "./freezeRoute";
 import { lookalikeReportLines } from "./lookalike";
@@ -897,7 +897,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
                 { label: "Confidence", value: `${CONFIDENCE_NAMES[l.confidence]}: ${CONFIDENCE_MEANING[l.confidence]}` },
                 { label: "How it is known", value: `${c.kind}. ${c.headline}${record ? ` ${labelStatement(record)}` : ""}` },
               ]
-            : [{ label: "What is known", value: knownAtStop(l.kind, t.direction) }]),
+            : [{ label: "What is known", value: heldMeaning(t, t.leads.indexOf(l)) ?? knownAtStop(l.kind, t.direction) }]),
           ...(from ? [{ label: "Where the name is from", value: from.says }] : []),
           ...(linksAt(t, l).length > 0 ? [{ label: "Linked company", value: linksText(linksAt(t, l)) }] : []),
           ...(caution ? [{ label: "Caution", value: caution }] : []),
