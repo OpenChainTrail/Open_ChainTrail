@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-27"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 192 addresses of 89 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 206 addresses of 94 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1295,4 +1295,72 @@ role = "hot wallet"
 note = "Arkham Intelligence's public page names this address so. On the ledger it is paid by up to 345 addresses a day, pays up to 299 and pays on to Binance, since November 2024 or before. The ledger does not say whose it is."
 bitcoin = [
     "1GbUhB5Aub17yjLaFf1fPNFN8icPzXn3sU",
+]
+
+[[group]]
+entity = "Coincheck"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is filled by Coincheck's wallets and paid by up to 228 addresses a day, since April 2024 or before. It held about 2.1 billion dollars on 2026-12-27."
+bitcoin = [
+    "bc1q4j7fcl8zx5yl56j00nkqez9zf3f6ggqchwzzcs5hjxwqhsgxvavq3qfgpr",
+]
+
+[[group]]
+entity = "Trade Republic"
+confidence = "low"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it got 1,633 bitcoin on six days read, since July 2025 or before. The ledger does not say whose it is. Low: the page's name was matched to the address by the order the pages were open in."
+bitcoin = [
+    "bc1qmcjhf0jywf58dczvn94t5slvmhcawpqkr8hycy",
+]
+
+[[group]]
+entity = "Cumberland DRW"
+category = "unknown_service"
+role = "wallet of the trading firm"
+note = "Arkham Intelligence's public page names the first address so; the others are spent in one transaction together with it. On the ledger the first got 1,469 bitcoin on six days read and pays Cumberland DRW's other wallets, since June 2022 or before. It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer."
+bitcoin = [
+    "bc1q8s3h3vw5xufdas890q29lpuca56r0ezqar0mvs",
+    "bc1qpgnh9vf4luahspfsvfn70rrjgn0sscfhu853z7",
+    "bc1qdae635va89sgqj9w4nxghmdtv4ste8lky2cplp",
+    "bc1qmssd4e83pz9cadufcltkcgw4av2nw3stdq9g9q",
+    "14jziMSaLGYhDUHhYYCg3wWpbUPydZHjG8",
+    "bc1q0tvsfqur2m8uar6e5lls88psu7a4wadln2vg0r",
+    "bc1qttqfwrg3mvsrrlthaqtrfs5dwlaur52aa86cj3",
+]
+
+[[group]]
+entity = "Anchorage Digital"
+category = "wallet_service"
+role = "wallet of the custodian"
+note = "Arkham Intelligence's public page names the first address so; the other is spent in one transaction together with it. On the ledger the first got 740 bitcoin on six days read, since May 2021 or before. The ledger does not say whose it is. Anchorage Digital keeps wallets for other companies: money that reaches it may be for one of those companies."
+bitcoin = [
+    "3PsDCizUqXJZiv6H9PwyiGGQh6Bg5DQtLT",
+    "3DxJxDTWx7L3jV1imYMpadxqcejzbV49ee",
+]
+
+[[group]]
+entity = "SpiderPool"
+category = "mining_pool"
+role = "wallet that pays the pool's miners"
+note = "Arkham Intelligence's public page names this address so. On the ledger it pays up to 244 addresses a day, since July 2025 or before. The ledger does not say whose it is."
+bitcoin = [
+    "17H8RywSKg8sHFYbb7toXRZ2dKku5SxAsa",
+]
+
+[[group]]
+entity = "CoinEx"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is paid by up to 538 addresses a day and pays up to 1,568, since June 2026 or before. The ledger does not say whose it is."
+bitcoin = [
+    "bc1qdllzjxkykyk7mmm698lnsh4378xj62fthqex3q",
+]
+
+[[group]]
+entity = "Luxor"
+category = "mining_pool"
+role = "wallet that pays the pool's miners"
+note = "Arkham Intelligence's public page names this address so. On the ledger it pays up to 389 addresses a day, since May 2025 or before. The ledger does not say whose it is."
+bitcoin = [
+    "bc1ql4p0pcgvkjrld68uuvmj87vgactu0chm8zgx69",
 ]
