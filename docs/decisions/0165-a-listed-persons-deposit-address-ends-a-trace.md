@@ -17,8 +17,8 @@ the service's payments to other customers.
    Medium, five of them Low because few payments were read.
 2. `LabelIndex::lookup`, the one place a trace asks for a name, gives the service's label where the first label is a
    sanctions list's entry for a person and another label of the address, above Low, calls it a deposit address at a service.
-   Every rule that reads a label then stops there as at any other address of the service. The engines, the reference
-   implementations and recorded traces are unchanged: a recording keeps the label it was told. The label's note says that
+   Every rule that reads a label then stops there as at any other address of the service. Recorded traces are
+   unchanged: a recording keeps the label it was told. The label's note says that
    a sanctions list gives the address for the person paying in, so the engine still reads a sweep of 20 to 49 addresses with
    one of them as a service's, as it did from the listing itself (TRACING.md §3.3a).
 3. The listing is said first wherever the answer is given: `LabelIndex::listed_customer` gives both labels to the notes
