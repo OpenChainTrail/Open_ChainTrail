@@ -382,3 +382,10 @@ spent alone or with the same company only in 80 of 100 spends.
    415,000 BTC to 134 receivers, five of them under 10 BTC, mostly to exchanges. Medium.
 33. **Four single wallets.** Kraken's that pays ether into staking, two customers' addresses at Binance, and the wallet AntPool
    paid its miners from in 2017. 27 more names from the same search had no proof on the ledger and are left out.
+34. **Bitbank, Bittrex and B2C2 on Bitcoin.** Bitbank stopped withdrawals for three days in August 2026 and said when. Ten wallets
+   emptied themselves in the hour after, paid nobody until the hour it opened again, and are its hot wallets. The wallet they emptied
+   into collects customers' deposits: 5,887 deposit addresses paid it, or the one before it, and nothing else in that payment. 35 of
+   them were read again and led to three earlier collecting wallets, five in a row since 2018 whose months do not overlap. Bittrex's
+   wallet for coins of the Omni layer gave Tether 69.2 million USDT on the day of Bittrex's announced move to Ethereum; 2,399
+   addresses spent together with it are its deposit addresses. B2C2: a wallet that got 1,788 of its 2,530 BTC from B2C2's named
+   wallets, and 62 addresses spent together with it. All Medium.

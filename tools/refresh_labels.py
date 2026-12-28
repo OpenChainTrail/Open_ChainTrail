@@ -82,6 +82,7 @@ LEFT_OUT = [
     ("Services' Bitcoin wallets from the whole ledger", "made from a regrouping of the whole ledger, about 12 GB of working data: with each regrouping"),
     ("Tron deposit addresses by who pays their fees", "a photograph of six days read by the linking study: with each study"),
     ("Tron wallets that pay one company's fees only", "judged over every period the linking study read: with each study"),
+    ("Elliptic's theft list", "one theft, a list of 43,000 kept as address sets: before a release"),
     ("Codatta's public sample", "a fixed file of 2025-12-08: nothing to read again"),
     ("ShapeShift's deposit addresses of 2019 and 2020", "a fixed file of 2021: nothing to read again"),
     ("Mining pools read from the chain", "tens of thousands of requests: before a release"),
@@ -248,6 +249,8 @@ SOURCES = [
            cloned("opensource-observer/oss-directory", "import_oss_directory.py"), False, keeps=True),
     Source("defihacklabs", "DeFiHackLabs' incidents", ["defihacklabs-attackers"],
            cloned("SunWeb3Sec/DeFiHackLabs", "import_incidents.py", *RPCS), False),
+    Source("israel-seizure-orders", "Israel's seizure orders, from OpenSanctions", ["israel-seizure-orders"],
+           lambda c: run(tool("import_israel_elliptic.py", c.out, "--only", "israel"), 600), False),
     Source("tayvano", "One researcher's theft notes", ["tayvano-thefts", "tayvano-service-deposits"],
            cloned("tayvano/lazarus-bluenoroff-research", "import_thefts.py", *ETH), False),
 ]

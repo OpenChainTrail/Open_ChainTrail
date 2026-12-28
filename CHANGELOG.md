@@ -13,9 +13,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
-<<<<<<< HEAD
 - A label says what an address is thought to be and how sure that is, and no longer who gave the name; its warnings are shorter (ADR-0169).
-=======
 - The words to copy for a company list every address the money reached there, with the total, and for USDT and USDC what the issuer can freeze and
   what was read of the balance; before, they had one address (ADR-0166).
 - The name a trace is saved under and its headline always name the same place, and the short and the full report show the same main route (ADR-0166).
@@ -27,7 +25,6 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - In the PDF reports long ids are cut into even lines, and amounts get the room they need instead of breaking in two.
 - A proxy on port 80 or 443 can be saved. "Forget my data" also deletes settings files set aside as damaged. A recovery phrase is taken out of a
   box with words in front of it too.
->>>>>>> origin/main
 - A trace that reaches a sanctioned person's deposit address at an exchange ends at that exchange, and the sanctions listing is said first
   on screen, in reports and in the words to copy; before, it went on into other customers' money (ADR-0165).
 - The Story and the reports say what the traced payment was worth in dollars when it was made, as an estimate with its source; nothing is shown
@@ -202,6 +199,10 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A trace that meets a wallet too busy to read is a finished result: it is kept and opens again, its limit said once.
 
 **Labels**
+- New names: CoinSwitch's and Hotcoin's own wallets, two more of Bybit's, wallets of Bitcasino, Gamdom and Pluang, and 627 addresses the FBI
+  published for the theft from Binance of October 2026. At low confidence: 799 addresses named in seizure orders and 42,772 that
+  possibly hold money from the same theft; neither ever ends a trace (ADR-0168).
+- On Bitcoin, Bitbank's wallets have names, with 5,887 of its deposit addresses, 2,399 more of Bittrex's, and wallets of Bitmain and B2C2 (ADR-0137).
 - Luno, Gamba, BitGo and 1win have named wallets on Ethereum (ADR-0135, ADR-0137).
 - Once a week the installed app fetches new address labels by itself, signed and checked before they are used. The start
   page says so before the first time, Settings switches it off, and all labels stay built in as before (ADR-0130).

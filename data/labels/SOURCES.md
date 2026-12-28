@@ -240,6 +240,8 @@ were last listed.
 | `ex-bitstamp` | 1120 | 73 | 3 | 1 | 532 | 2026-12-27 | https://www.bitstamp.net/api/v2/wallet_transparency/ | the same API, all pages |
 | `ex-kraken` | 1 | 0 | 0 | 0 | 0 | 2026-12-22 | https://www.kraken.com/kbtc/whitepaper | the same page |
 | `ex-bitget` | 3 | 0 | 0 | 0 | 0 | 2026-12-22 | https://www.bitget.com/protection-fund | the script that page loads |
+| `ex-coinswitch` | 30 | 212 | 10 | 7 | 142 | 2026-05-25 | https://coinswitch.co/building-blocks/coinswitch-publishes-sixth-proof-of-reserves-report-maintains-613-crore-surplus-above-customer-holdings/ | the same post, and the five editions before it, from 2023-01 (the newest is named in the tool: a new edition is a new post) |
+| `ex-hotcoin` | 3 | 2 | 4 | 0 | 0 | 2026-12-28 | https://www.hotcoin.com/en_US/insurance-fund/ | the same page |
 | `ex-block` | 117 | 0 | 0 | 0 | 0 | 2026-09-23 | https://block.xyz/proof-of-reserves | the proof archive that page links |
 
 ### Exchange publications considered and not used
@@ -387,7 +389,7 @@ account number is stored.
 | `named-wallets.toml` | 758 addresses (89 Bitcoin, 657 Ethereum, 11 Tron, 1 Base) of 69 services that ChainTrail matched to the service one at a time from 2026-12-23 to 2026-12-26, each group with the test it passed in its note: the wallet a confirmed theft emptied, the wallet that pays the sales a service publishes, a wallet that collects the deposit addresses of a labelled one, one hot wallet per coin beside the tagged wallets of Kraken, Upbit and Bithumb. The project's match (`derived`), Medium, Low where one sign carries it (ADR-0135 point 8) | built in 2026-12-24 (labels go in on their own once they pass the checks: the owner's decision of that day) |
 | `named-wallets-reported.toml` | 229 addresses (136 Bitcoin, 46 Ethereum, 47 Tron) of 105 services whose name, or the name of the deposit addresses emptied into them, Arkham Intelligence's public pages give; read by a person, one page at a time, and each tested on the ledger (the note says what was read). A third party's name (`third_party`, `named_by`), Medium, Low where the test showed nothing (ADR-0135 points 3 and 8) | built in 2026-12-24 by the owner's decision of that day |
 | `service-published-wallets.toml` | 187 addresses (3 Bitcoin, 86 Ethereum, 7 Tron, 33 Arbitrum One, 28 OP Mainnet, 30 Base) that 43 bridge, swap, lending and payment services print in their own documentation or interface (Orbiter Finance's maker addresses, NEAR Intents' treasury addresses, USDT0's deployments, Allbridge Core, Butter Network, Rango, Unit, Bitrefill and others; the page is named with each group, read 2026-12-23 and 2026-12-24). The services' own statements, High (ADR-0135 point 8, ADR-0137 point 3) | built in 2026-12-24 |
-| `matched-company-wallets.toml` | 4,338 addresses (3,605 Ethereum, two of them on the rollups too, 355 Tron, 378 Bitcoin) of 145 services, matched by how they work: who lends their deposit addresses energy or pays their fees, whose payment program's settings they carry, whose treasury fills them, or two signs each for bridges, routers and trading firms; the test is in each group's note. The project's match (`derived`), Medium, Low where one sign carries it (ADR-0137) | built in 2026-12-25 (labels go in on their own once they pass the checks: the owner's decision of 2026-12-24) |
+| `matched-company-wallets.toml` | 12,706 addresses (3,605 Ethereum, two of them on the rollups too, 355 Tron, 8,746 Bitcoin, 8,286 of those the deposit addresses of Bitbank and Bittrex) of 147 services, matched by how they work: who lends their deposit addresses energy or pays their fees, whose payment program's settings they carry, whose treasury fills them, or two signs each for bridges, routers and trading firms; the test is in each group's note. The project's match (`derived`), Medium, Low where one sign carries it (ADR-0137) | built in 2026-12-25 (labels go in on their own once they pass the checks: the owner's decision of 2026-12-24) |
 | `matched-company-wallets-reported.toml` | 571 addresses (141 Ethereum, 41 Tron, 389 Bitcoin) of 40 services by the same tests, where the service's name is Arkham Intelligence's (`third_party`, `named_by`; ADR-0137 point 4) | built in 2026-12-25 |
 | `poison-operators.toml` | 251 Ethereum wallets that hand a little ether to 20 or more wallets, at least 10 of them and a fifth of all copies of an address the person they write to had paid before (address poisoning), and 14 Tron wallets that set up such copies with their first payment (4 of them Low). The project's own finding (`derived`), Medium, category `scam`: what the wallet did, never who holds it (ADR-0137, addendum of 2026-12-25) | built in 2026-12-25 (labels go in on their own once they pass the checks) |
 | `thorchain-past-vaults.toml` | 2,145 vaults (2,009 THORChain, 136 Maya Protocol) that were open between 2021-04-13 and 2026-12-24 and that `thorchain.toml` and `mayachain.toml` lack: 2,145 addresses on Bitcoin, 2,135 on Ethereum, 114 on Arbitrum One, 739 on Base, 358 on Tron. Found by the notes the networks write into every Bitcoin payment out of a vault; the addresses on the other chains come from the same public key. The project's own finding (`derived`), Medium (ADR-0137, addendum of 2026-12-26) | built in 2026-12-26 (labels go in on their own once they pass the checks) |
@@ -582,6 +584,13 @@ addresses are, and the addresses are in `data/labels/sets` as sorted fixed-width
 |---|---|---:|---|---|
 | `bitmex-reserves` | bitcoin (p2sh) | 306707 | 2022-11-15 | https://s3-eu-west-1.amazonaws.com/public.bitmex.com/data/porl/20221115-reserves-763269-20221115D113036434534000.yaml |
 | `bitmex-reserves` | bitcoin (p2wsh) | 29496 | 2022-11-15 | https://s3-eu-west-1.amazonaws.com/public.bitmex.com/data/porl/20221115-reserves-763269-20221115D113036434534000.yaml |
+| `elliptic-theft-list` | bitcoin (p2pkh) | 870 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
+| `elliptic-theft-list` | bitcoin (p2sh) | 28 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
+| `elliptic-theft-list` | bitcoin (p2tr) | 1413 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
+| `elliptic-theft-list` | bitcoin (p2wpkh) | 19964 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
+| `elliptic-theft-list` | bitcoin (p2wsh) | 7 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
+| `elliptic-theft-list` | ethereum | 9498 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
+| `elliptic-theft-list` | tron | 10992 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 6197 | 2026-12-22 | https://intel.arkm.com/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 4940 | 2026-12-22 | https://intel.arkm.com/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 8 | 2026-12-22 | https://intel.arkm.com/ |
@@ -1401,13 +1410,13 @@ As of 2026-09-25: 761 wallets and 24037 customers' deposit addresses of
 90 services. Tagged wallets an exchange also lists itself: 79, the same exchange named in
 79. Left out: 253 another pack names.
 
-Tags on another chain's page (ADR-0103): 2214 wallets on Ethereum, each an account with no code
+Tags on another chain's page (ADR-0103): 2223 wallets on Ethereum, each an account with no code
 and a nonce of one or more there (the node's answers in `tools/fixtures/etherscan_tags/
-ethereum-accounts.json`). Not taken: 168 contracts, 637 that never sent anything on
-Ethereum, 273 another pack names, 0 without a saved answer. Both pages name the
+ethereum-accounts.json`). Not taken: 146 contracts, 624 that never sent anything on
+Ethereum, 310 another pack names, 0 without a saved answer. Both pages name the
 same service in 866 of 871 wallets tagged on both; an exchange's own list names the
 same exchange in 201 of 201.
-Carried to the rollups (ADR-0103 addendum): 2826 wallets taken on Ethereum that are accounts
+Carried to the rollups (ADR-0103 addendum): 2835 wallets taken on Ethereum that are accounts
 which have signed there, on each of Arbitrum One, OP Mainnet and Base where the copy holds no tag for the
 address and no other pack names it. Tagged on Ethereum and on a rollup: the same service in 8
 of 8.
@@ -1750,3 +1759,20 @@ Ledger facts, no licence needed.
 
 As of 2026-12-26: 27 addresses of 16 companies.
 <!-- END generated by tools/import_change_addresses.py -->
+
+<!-- BEGIN generated by tools/import_israel_elliptic.py; edit the tool, not this section -->
+## Israel's seizure orders, and Elliptic's theft list
+
+`israel-seizure-orders.toml` and `elliptic-theft-list.toml`, written by `tools/import_israel_elliptic.py`, by the owner's decision of
+2026-12-28: Israel's orders as OpenSanctions carries them (CC BY-NC 4.0, non-commercial), and the list Elliptic
+publishes on the theft from Binance of 2026-10-29 (no licence stated). Both Low, both with a caution, and neither
+ever ends a trace.
+<!-- END generated by tools/import_israel_elliptic.py -->
+
+<!-- BEGIN generated by tools/look_up_wallets.py; edit the tool, not this section -->
+## Wallets named in the weekly look-up
+
+`weekly-look-ups.toml`, written by `tools/look_up_wallets.py` (ADR-0168): busy wallets of `data/wanted-wallets.tsv` that a source
+already used here names when it is asked about that one wallet. Medium at most, third party, with a caution;
+each name was read before it was merged. As of 2026-12-28: 1 wallets.
+<!-- END generated by tools/look_up_wallets.py -->

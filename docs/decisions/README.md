@@ -170,4 +170,5 @@ Numbers 0069 and 0071 have no record: the numbers were skipped in the sequence a
 | [0164](0164-what-a-payment-was-worth.md) | What the traced payment was worth in dollars when it was made: one price, an estimate with its source and time, never part of the amounts or the facts |
 | [0165](0165-a-listed-persons-deposit-address-ends-a-trace.md) | A sanctioned person's address that is a deposit address at a service ends a trace at that service, the listing said first |
 | [0166](0166-one-rule-for-the-name-and-the-route.md) | One rule for the name an answer gives (title and headline), the main route of both reports, the words to copy and the time of an end; a saved view read back whole |
-| [0169](0169-a-label-does-not-say-who-gave-the-name.md) | A label's name, role and caution say what the address is thought to be and how sure that is, never who said so; the source stays in the project's records | Accepted |
+| [0168](0168-weekly-look-ups-of-the-most-wanted-wallets.md) | The most wanted unnamed wallets are looked up every week in a fixed list of sources; names are proposed in a draft and read first; switched off until the owner has seen it |
+| [0169](0169-a-label-does-not-say-who-gave-the-name.md) | A label's name, role and caution say what the address is thought to be and how sure that is, never who said so; the source stays in the project's records |
