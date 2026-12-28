@@ -347,8 +347,10 @@ spent alone or with the same company only in 80 of 100 spends.
    empty it are that company's, one often taking over from the other. Three or more shared addresses are asked. Of the wallets that already had
    a name, 43 pairs at 19 companies share some and none joins two companies (every day from 30 October 2020 to the end of 2025, counted once;
    a frozen test on days not read yet is running). 45 more of Garantex are in at Medium, where a tenth or more of the payers paid its
-   named wallets too; no wallet of 84 other companies shares even one such address with it. 15 of other companies are in, six of them Low
-   for few shared addresses or a named wallet that is itself Low.
+   named wallets too; no wallet of 84 other companies shares even one such address with it. 18 of other companies are in, eight of them Low
+   for few shared addresses, a named wallet that is itself Low, or a swap service.
+   **Limit:** the sign is not for swap or bridge services. They send ether to their own users, who then look like deposit addresses: it joins
+   a wallet of Relay with one of Layerswap (3 shared addresses), the one wrong pair known.
 26. **Deposit addresses at Bullish, on Bitcoin.** Bullish spends up to dozens of its customers' deposit addresses in one transaction, most often
    into the hot wallet a third party's page names. 91 were found from four of them: 22 spent together in two or more payments are Medium, 69 seen once
    are Low. The labels say "customer deposit address"; whose account it is stays unsaid. Six wallets spent two or more times with Flow Traders' are in

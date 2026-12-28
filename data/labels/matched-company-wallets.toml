@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,868 addresses of 133 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,871 addresses of 134 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -7869,7 +7869,7 @@ ethereum = [
 [[group]]
 entity = "Dex-Trade"
 role = "wallet that collected customers' deposits"
-note = "15 of the one-use deposit addresses it emptied were also emptied by 0x4081a867b3f3fb8761a054024d09d2575d81d381, a wallet the built-in packs name Dex-Trade, and others by 1 more of its wallets. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use from 10 December 2020 to 20 May 2022. Read on the public ledger copy."
+note = "15 of the one-use deposit addresses it emptied were also emptied by 0x4081a867b3f3fb8761a054024d09d2575d81d381, a wallet the built-in packs name Dex-Trade, and others by 1 more of its wallets. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). In use from 10 December 2020 to 20 May 2022. Read on the public ledger copy."
 ethereum = [
     "0x5ef6cb30bdeb7417eff861e68bb405dc4a0b46c6",
 ]
@@ -7878,7 +7878,7 @@ ethereum = [
 entity = "Paykassa"
 category = "payment_processor"
 role = "wallet that collected customers' deposits"
-note = "15 of the one-use deposit addresses it emptied were also emptied by 0x5d9fe07813a260857cf60639dac710ebb9531a20, a wallet the built-in packs name Paykassa. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. Seen from 27 October 2021 to the end of the days read, December 2025. Read on the public ledger copy."
+note = "15 of the one-use deposit addresses it emptied were also emptied by 0x5d9fe07813a260857cf60639dac710ebb9531a20, a wallet the built-in packs name Paykassa. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). Seen from 27 October 2021 to the end of the days read, December 2025. Read on the public ledger copy."
 ethereum = [
     "0x8b8a4abc707f16da24b795e3e46ed22975a9d329",
 ]
@@ -7887,7 +7887,7 @@ ethereum = [
 entity = "Bit2Me"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-note = "7 of the one-use deposit addresses it emptied were also emptied by 0x4637ac1282a183dcc2e254543437fb6f95bf959e, a wallet the built-in packs name Bit2Me. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use from 17 November 2021 to 23 April 2025. Read on the public ledger copy."
+note = "7 of the one-use deposit addresses it emptied were also emptied by 0x4637ac1282a183dcc2e254543437fb6f95bf959e, a wallet the built-in packs name Bit2Me. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). In use from 17 November 2021 to 23 April 2025. Read on the public ledger copy."
 ethereum = [
     "0xe22619f6d538de6e0b6c1845174d45e90cbd3576",
 ]
@@ -7896,7 +7896,7 @@ ethereum = [
 entity = "MaskEX"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-note = "4 of the one-use deposit addresses it emptied were also emptied by 0xbe921ea3bd0c879a8688b7fabe6b3c8a471df90d, a wallet the built-in packs name MaskEX. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use from 20 November 2021 to 25 January 2022. Read on the public ledger copy."
+note = "4 of the one-use deposit addresses it emptied were also emptied by 0xbe921ea3bd0c879a8688b7fabe6b3c8a471df90d, a wallet the built-in packs name MaskEX. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). In use from 20 November 2021 to 25 January 2022. Read on the public ledger copy."
 ethereum = [
     "0x7e9ad59efe267356c22d6f7cdb59d2a55ec739ce",
 ]
@@ -7905,7 +7905,7 @@ ethereum = [
 entity = "Stake.com"
 category = "gambling"
 role = "wallet that collected customers' deposits"
-note = "14 of the one-use deposit addresses it emptied were also emptied by 0x974caa59e49682cda0ad2bbe82983419a2ecc400, a wallet the built-in packs name Stake.com. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use from 30 June 2022 to 26 July 2022. Read on the public ledger copy."
+note = "14 of the one-use deposit addresses it emptied were also emptied by 0x974caa59e49682cda0ad2bbe82983419a2ecc400, a wallet the built-in packs name Stake.com. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). In use from 30 June 2022 to 26 July 2022. Read on the public ledger copy."
 ethereum = [
     "0xb2723beacce4bc54f23544343927f048cef6bd5a",
 ]
@@ -7914,7 +7914,7 @@ ethereum = [
 entity = "Stake.com"
 category = "gambling"
 role = "wallet that collected customers' deposits"
-note = "89 of the one-use deposit addresses it emptied were also emptied by 0x974caa59e49682cda0ad2bbe82983419a2ecc400, a wallet the built-in packs name Stake.com. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use from 27 July 2022 to 13 August 2022. Read on the public ledger copy."
+note = "89 of the one-use deposit addresses it emptied were also emptied by 0x974caa59e49682cda0ad2bbe82983419a2ecc400, a wallet the built-in packs name Stake.com. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). In use from 27 July 2022 to 13 August 2022. Read on the public ledger copy."
 ethereum = [
     "0xdebfbe80c8aeba98a32968278463ccb639c6c4e3",
 ]
@@ -7923,7 +7923,7 @@ ethereum = [
 entity = "CoinsPaid"
 category = "payment_processor"
 role = "wallet that collected customers' deposits"
-note = "18 of the one-use deposit addresses it emptied were also emptied by 0xdce92f40cadde2c4e3ea78b8892c540e6bfe2f81, a wallet the built-in packs name CoinsPaid, and others by 3 more of its wallets. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use from 18 July 2024 to 17 June 2025. Read on the public ledger copy."
+note = "18 of the one-use deposit addresses it emptied were also emptied by 0xdce92f40cadde2c4e3ea78b8892c540e6bfe2f81, a wallet the built-in packs name CoinsPaid, and others by 3 more of its wallets. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). In use from 18 July 2024 to 17 June 2025. Read on the public ledger copy."
 ethereum = [
     "0xf4a2dc58ca56608d9454df8810ad287e893139f6",
 ]
@@ -7933,7 +7933,7 @@ entity = "YouHodler"
 category = "wallet_service"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-note = "4 of the one-use deposit addresses it emptied were also emptied by 0x2f1f7fc76e6cf5ab3e186a2a2fd4fc31952a77cc, a wallet the built-in packs name YouHodler. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use from 13 January 2025 to 9 December 2025. Read on the public ledger copy."
+note = "4 of the one-use deposit addresses it emptied were also emptied by 0x2f1f7fc76e6cf5ab3e186a2a2fd4fc31952a77cc, a wallet the built-in packs name YouHodler. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). In use from 13 January 2025 to 9 December 2025. Read on the public ledger copy."
 ethereum = [
     "0x331a3b7f3d26259436672b0db276d132b3b464ec",
 ]
@@ -7943,7 +7943,7 @@ entity = "UPay"
 category = "payment_processor"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-note = "5 of the one-use deposit addresses it emptied were also emptied by 0x76b8c86e26ce0b8da968b37ab97b4b80481209db, a wallet the built-in packs name UPay. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use from 25 July 2025 to 17 December 2025. Read on the public ledger copy."
+note = "5 of the one-use deposit addresses it emptied were also emptied by 0x76b8c86e26ce0b8da968b37ab97b4b80481209db, a wallet the built-in packs name UPay. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). In use from 25 July 2025 to 17 December 2025. Read on the public ledger copy."
 ethereum = [
     "0xcd312aa4aabbee2d0cd9e1f228ea2cb32fce218d",
 ]
@@ -7951,7 +7951,7 @@ ethereum = [
 [[group]]
 entity = "BtcTurk"
 role = "wallet that collected customers' deposits"
-note = "11 of the one-use deposit addresses it emptied were also emptied by 0xb334a61a6209f14b5fa5f1684a4ed7621f66e1ef, a wallet the built-in packs name BtcTurk. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use on 16 August 2025. Read on the public ledger copy."
+note = "11 of the one-use deposit addresses it emptied were also emptied by 0xb334a61a6209f14b5fa5f1684a4ed7621f66e1ef, a wallet the built-in packs name BtcTurk. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). In use on 16 August 2025. Read on the public ledger copy."
 ethereum = [
     "0xb89be6b34d61576e78be45f2e7958ec54427b11f",
 ]
@@ -7961,7 +7961,7 @@ entity = "YouHodler"
 category = "wallet_service"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-note = "5 of the one-use deposit addresses it emptied were also emptied by 0x2f1f7fc76e6cf5ab3e186a2a2fd4fc31952a77cc, a wallet the built-in packs name YouHodler. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use from 11 November 2025 to 23 December 2025. Read on the public ledger copy."
+note = "5 of the one-use deposit addresses it emptied were also emptied by 0x2f1f7fc76e6cf5ab3e186a2a2fd4fc31952a77cc, a wallet the built-in packs name YouHodler. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). In use from 11 November 2025 to 23 December 2025. Read on the public ledger copy."
 ethereum = [
     "0x82c730c9e10d7c1596cead413dbe3db534054a2e",
 ]
@@ -7970,7 +7970,31 @@ ethereum = [
 entity = "MaskEX"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-note = "5 of the one-use deposit addresses it emptied were also emptied by 0xbe921ea3bd0c879a8688b7fabe6b3c8a471df90d, a wallet the built-in packs name MaskEX. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. Seen from 17 December 2025 to the end of the days read, December 2025. Read on the public ledger copy."
+note = "5 of the one-use deposit addresses it emptied were also emptied by 0xbe921ea3bd0c879a8688b7fabe6b3c8a471df90d, a wallet the built-in packs name MaskEX. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). Seen from 17 December 2025 to the end of the days read, December 2025. Read on the public ledger copy."
 ethereum = [
     "0xe17eff36d88df136529764b2517e9c8cc6113f4f",
+]
+
+[[group]]
+entity = "Tapbit"
+role = "wallet that collected customers' deposits"
+note = "In one row with 0x33b9b598fb490f17426da7b7d344ead1bc3915dd, a wallet the built-in packs name Tapbit: four wallets, each beginning when the one before ends, that emptied 266 of the same one-use deposit addresses. This one was in use from 2 November 2022 to 9 September 2024. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). Read on the public ledger copy."
+ethereum = [
+    "0x49a2fcfcf2b2025c667732ef0435f548aa6cd9dd",
+]
+
+[[group]]
+entity = "Tapbit"
+role = "wallet that collected customers' deposits"
+note = "In one row with 0x33b9b598fb490f17426da7b7d344ead1bc3915dd, a wallet the built-in packs name Tapbit: four wallets, each beginning when the one before ends, that emptied 266 of the same one-use deposit addresses. This one was in use from 9 September to 21 November 2024. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). Read on the public ledger copy."
+ethereum = [
+    "0xb5bdaade5affe2d67b3f71980126c56e7bf05f33",
+]
+
+[[group]]
+entity = "Tapbit"
+role = "wallet that collected customers' deposits"
+note = "In one row with 0x33b9b598fb490f17426da7b7d344ead1bc3915dd, a wallet the built-in packs name Tapbit: four wallets, each beginning when the one before ends, that emptied 266 of the same one-use deposit addresses. This one was in use from 16 October 2025 on. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). Read on the public ledger copy."
+ethereum = [
+    "0x272ee341a4d30e57dd7ecbf4d137a7e274a8e5a6",
 ]

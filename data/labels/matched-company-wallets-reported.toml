@@ -853,7 +853,7 @@ ethereum = [
 entity = "BVNK"
 category = "payment_processor"
 role = "wallet that collected customers' deposits"
-note = "The wallet that BVNK's named wallet 0x82b3e30d22ac5a9002e9f30f15429e9617f06ee6 took over from: that one starts on 17 October 2024, two days after the last day of this one, and emptied 183 of the same one-use deposit addresses. In its first years it may have been run by a company before BVNK. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use from 4 November 2020 to 15 October 2024. Read on the public ledger copy."
+note = "The wallet that BVNK's named wallet 0x82b3e30d22ac5a9002e9f30f15429e9617f06ee6 took over from: that one starts on 17 October 2024, two days after the last day of this one, and emptied 183 of the same one-use deposit addresses. In its first years it may have been run by a company before BVNK. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). In use from 4 November 2020 to 15 October 2024. Read on the public ledger copy."
 ethereum = [
     "0x897b425dab19eb886dc6ae2010fe2a0de85308fa",
 ]
@@ -861,8 +861,9 @@ ethereum = [
 [[group]]
 entity = "Swapster"
 category = "swap_service"
-role = "wallet that collected customers' deposits"
-note = "It emptied 5 one-use deposit addresses that 0xc99952b7590fd628b4f7be03ac3d73a4ea5790cc emptied too and 2 that 0xd64ffec0465eddebfe008695b41d62ebcb02ed74 did, later wallets of this service. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use from 22 April 2022 to 23 May 2022. Read on the public ledger copy."
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "It emptied 5 one-use deposit addresses that 0xc99952b7590fd628b4f7be03ac3d73a4ea5790cc emptied too and 2 that 0xd64ffec0465eddebfe008695b41d62ebcb02ed74 did, later wallets of this service. Low: Swapster is a swap service, and for such services this sign is known to have joined two companies once. In use from 22 April 2022 to 23 May 2022. Read on the public ledger copy."
 ethereum = [
     "0x997c05d96daa61f33a38888f9bfa27aea046bd59",
 ]
@@ -870,8 +871,9 @@ ethereum = [
 [[group]]
 entity = "Swapster"
 category = "swap_service"
-role = "wallet that collected customers' deposits"
-note = "It emptied 13 one-use deposit addresses that 0xc99952b7590fd628b4f7be03ac3d73a4ea5790cc emptied too and 3 that 0xd64ffec0465eddebfe008695b41d62ebcb02ed74 did, later wallets of this service. No such address was ever emptied by the named wallets of two companies: 43 pairs at 19 companies read, every day from 30 October 2020 to the end of 2025; counted once, no frozen test. In use from 25 May 2022 to 15 July 2022. Read on the public ledger copy."
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "It emptied 13 one-use deposit addresses that 0xc99952b7590fd628b4f7be03ac3d73a4ea5790cc emptied too and 3 that 0xd64ffec0465eddebfe008695b41d62ebcb02ed74 did, later wallets of this service. Low: Swapster is a swap service, and for such services this sign is known to have joined two companies once. In use from 25 May 2022 to 15 July 2022. Read on the public ledger copy."
 ethereum = [
     "0x76966952b23520786f87f31914cc7233d091448e",
 ]
