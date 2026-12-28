@@ -1,6 +1,6 @@
 # 0162: A payment to a deposit address ends there, however the service spends it
 
-**Status:** Proposed (2026-12-27). One clause of the rule in `wallet_named`, `crates/ct-trace/src/btc.rs`; it extends
+**Status:** Proposed (2026-12-27). Approved by the owner on condition that the old build and the new are compared first. One clause of the rule in `wallet_named`, `crates/ct-trace/src/btc.rs`; it extends
 ADR-0105 and replaces point 3 of ADR-0140.
 
 ## Context
