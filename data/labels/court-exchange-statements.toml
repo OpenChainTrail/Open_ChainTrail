@@ -16,13 +16,14 @@ description = "Addresses an exchange said were its own when answering a subpoena
 category = "exchange"
 confidence = "medium"
 basis = "entity_published"
-caution = "Kraken said in July 2023, in a reply to a subpoena that was later filed in a US court, that these addresses are institutional addresses it uses. That held then; Kraken publishes no list of them, and may have retired some since."
+# In its source's words: Kraken said in July 2023, in a reply to a subpoena that was later filed in a US court, that these addresses are institutional addresses it uses. That held then; Kraken publishes no list of them, and may have retired some since.
+caution = "One of the exchange's own addresses in July 2023. It may have retired some since."
 
 [[group]]
 entity = "Kraken"
-role = "institutional address Kraken said it uses (a hot wallet), July 2023"
+role = "institutional address (a hot wallet), July 2023"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.cand.418792/gov.uscourts.cand.418792.1.2.pdf"
-note = "N.D. Cal. 4:23-mc-80248, Document 1-2 (exhibits to a motion to compel Kraken, filed 2023-09-28). Exhibit E, page 104: the subpoena of 2023-06-28 in S.D.N.Y. 1:23-cv-01346 defines the \"Hot Wallets\" as these 14 Ethereum addresses and one Terra address. Exhibit G, page 129: Kraken's reply of 2023-07-28, \"The 15 digital asset addresses defined as the 'Hot Wallets' are institutional addresses used by Kraken, not addresses that correspond to a specific client account.\" Each address as printed passes its EIP-55 checksum; the Terra address is not taken."
+note = "N.D. Cal. 4:23-mc-80248, Document 1-2 (exhibits to a motion to compel Kraken, filed 2023-09-28). Exhibit E, page 104: the subpoena of 2023-06-28 in S.D.N.Y. 1:23-cv-01346 defines the \"Hot Wallets\" as these 14 Ethereum addresses and one Terra address. Exhibit G, page 129: Kraken's reply of 2023-07-28, \"The 15 digital asset addresses defined as the 'Hot Wallets' are institutional addresses used by Kraken, not addresses that correspond to a specific client account.\" Each address as printed passes its EIP-55 checksum; the Terra address is not taken. In its source's words: institutional address Kraken said it uses (a hot wallet), July 2023"
 ethereum = [
     "0x0a869d79a7052c7f1b55a8ebabbea3420f0d1e13",
     "0x267be1c1d684f78cb4f6a176c4911b741e4ffdc0",

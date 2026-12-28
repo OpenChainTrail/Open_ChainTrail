@@ -11,7 +11,8 @@ description = "WalletExplorer.com's author named these wallets from his own test
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
-caution = "WalletExplorer.com, a third party, named this wallet in or before 2016 from its author's own test payments; the service itself has not confirmed it."
+# In its source's words: WalletExplorer.com, a third party, named this wallet in or before 2016 from its author's own test payments; the service itself has not confirmed it.
+caution = "The service has not confirmed it. The name dates from 2016 or before and may be out of date."
 named_by = "WalletExplorer.com"
 
 [[group]]

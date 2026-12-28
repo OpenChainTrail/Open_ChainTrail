@@ -11,7 +11,8 @@ description = "Addresses that sextortion spam e-mails asked their victims to pay
 category = "scam"
 confidence = "medium"
 basis = "research"
-caution = "A research dataset or a security firm's list names this address as one printed in sextortion spam e-mails; it says nothing about who controls it."
+# In its source's words: A research dataset or a security firm's list names this address as one printed in sextortion spam e-mails; it says nothing about who controls it.
+caution = "Printed in sextortion spam e-mails. It says nothing about who controls the address."
 
 [[set]]
 entity = "Sextortion spam (payment address)"

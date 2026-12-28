@@ -11,7 +11,8 @@ description = "6,052 Ethereum addresses that Etherscan lists on its label page f
 category = "exchange"
 confidence = "medium"
 basis = "derived"
-caution = "OpenChainTrail's own match, not Deribit's statement: Etherscan lists the address under Deribit and the ledger shows it paying Deribit's own wallet. A deposit address belongs to whichever customer was given it; only Deribit can say whose it is."
+# In its source's words: OpenChainTrail's own match, not Deribit's statement: Etherscan lists the address under Deribit and the ledger shows it paying Deribit's own wallet. A deposit address belongs to whichever customer was given it; only Deribit can say whose it is.
+caution = "OpenChainTrail's own match, not Deribit's statement: the address was seen paying Deribit's own wallet. A deposit address belongs to whichever customer was given it; only Deribit can say whose it is."
 
 [[group]]
 entity = "Deribit"

@@ -11,7 +11,8 @@ description = "Wallets named here as Arkham Intelligence's public pages name the
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note."
+# In its source's words: Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note.
+caution = "The service has not confirmed it."
 named_by = "Arkham Intelligence"
 
 [[group]]
@@ -48,7 +49,8 @@ category = "gambling"
 confidence = "low"
 role = "wallet that collects customers' deposits"
 note = "2 of the 12 Ethereum deposit addresses of BC.Game that run on Tron with the same key pay it."
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
+# In its source's words: Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace.
+caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
 tron = [
     "TC2HpoDr6T4eiBmmYbSTm2NkJ7JTNjNUxT",
     "TNLqH5t3PnWZRqqEzQ7cNUqgFqGn1fsLsw",
@@ -113,7 +115,8 @@ category = "gambling"
 confidence = "low"
 role = "wallet that collects customers' deposits"
 note = "The one deposit address that Arkham Intelligence's public page names as BetFury's is emptied into it; one deposit address is little to go by."
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
+# In its source's words: Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace.
+caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x52a258ed593c793251a89bfd36cae158ee9fc4f8",
 ]
@@ -273,7 +276,8 @@ category = "gambling"
 confidence = "low"
 role = "wallet that collects customers' deposits"
 note = "The one deposit address that Arkham Intelligence's public page names as Dicey's is emptied into it; one deposit address is little to go by."
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
+# In its source's words: Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace.
+caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0xc97d453fc87b5e4c82f755aa460da5f984b5d9d4",
 ]
@@ -573,7 +577,8 @@ entity = "Shakepay"
 confidence = "low"
 role = "hot wallet"
 note = "Arkham Intelligence's public page names three addresses that fund it as Shakepay's; our own test of it showed nothing either way."
-caution = "Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace."
+# In its source's words: Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note. Low: one sign only, so this name never ends a trace.
+caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
 bitcoin = [
     "3GVTZpqjdk9rXmXfuc8dN9BGDP7vhEQ3Jz",
 ]
@@ -1232,7 +1237,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "hot wallet"
-caution = "Arkham Intelligence, a third party, gives this name on its public page for this address; it is not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: Arkham Intelligence, a third party, gives this name on its public page for this address; it is not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Arkham Intelligence's public page names this address so. On the ledger 1,016 addresses paid it from 27 March to 10 September 2023; 532 of them also paid wallets named Garantex here, and four of those emptied 20 of its one-use deposit addresses, one of them (0xd8500c63…) on the United States' sanctions list."
 ethereum = [
     "0xa26e9795af46d9d85762f016664b8d4fe4189a03",

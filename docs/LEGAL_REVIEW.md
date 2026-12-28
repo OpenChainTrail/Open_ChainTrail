@@ -24,6 +24,7 @@ Research on `main` at 1ce0ec1. This is a risk review, not legal advice. Points m
 - **Fix, if taken up later:** email Tronscan to ask for written consent, and keep the reply. Until consent arrives, either make Tronscan opt-in (off by default, with its terms linked and the excluded countries named) or replace it as Tron's second source. Correct the docs either way.
 
 ### 2. Crime labels shown as fact without a caution (defamation / false light) (lawyer)
+- **Status (2026-12-28): changed by the owner's decision (ADR-0169).** A label no longer names who accuses; its caution still says that it is unproven and does not say who holds the address. The source stays in the pack. Naming the accuser was part of the fix below, so a lawyer should see this change.
 - **Status (2026-12-13): fixed.** Every crime label now has a basis and a caution (a test enforces it); the endpoint wording names the source; source and date show beside crime tags; the weakest sets are low confidence and marked not verified.
 - None of the 41 `gs-*` packs (imported from GraphSense) has a `basis` or a `caution`. That includes:
   - `gs-ransomwhere`: 7,457 crowdsourced addresses

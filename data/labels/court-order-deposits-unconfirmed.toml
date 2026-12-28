@@ -13,7 +13,8 @@ as_of = "2026-12-14"
 description = "Addresses a court order lists as deposit addresses at a named exchange, on the plaintiff's tracing alone."
 category = "exchange"
 confidence = "low"
-caution = "Named in a US court order in a private civil case, on the plaintiff's tracing; the exchange has not confirmed the address. The ledger does not confirm it."
+# In its source's words: Named in a US court order in a private civil case, on the plaintiff's tracing; the exchange has not confirmed the address. The ledger does not confirm it.
+caution = "The exchange has not confirmed the address, and the ledger does not confirm it."
 basis = "third_party"
 
 [[group]]

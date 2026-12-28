@@ -10,11 +10,13 @@ description = "6,306 Bitcoin addresses that ShapeShift, the swap service, gave c
 category = "swap_service"
 confidence = "medium"
 basis = "third_party"
-caution = "Named by researchers, not by ShapeShift: they matched the swaps ShapeShift's public interface listed in 2019 and 2020 to payments on the ledger. The address was given to one customer for one swap; what was paid in left ShapeShift as another coin, to an address only its records name. ShapeShift stopped holding customers' funds in 2021."
+# In its source's words: Named by researchers, not by ShapeShift: they matched the swaps ShapeShift's public interface listed in 2019 and 2020 to payments on the ledger. The address was given to one customer for one swap; what was paid in left ShapeShift as another coin, to an address only its records name. ShapeShift stopped holding customers' funds in 2021.
+caution = "ShapeShift has not confirmed it. The address was given to one customer for one swap; what was paid in left ShapeShift as another coin, to an address only its records name. ShapeShift stopped holding customers' funds in 2021."
 
 [[group]]
 entity = "ShapeShift"
-role = "deposit address of one swap, 2019 to 2020, as a research data set names it"
+role = "deposit address of one swap, 2019 to 2020"
+note = "In its source's words: deposit address of one swap, 2019 to 2020, as a research data set names it"
 bitcoin = [
     "31h5mf8zvjK4QqbcoUsf6tynhTeMPEHewS",
     "31hW29UY1upYaHT2zhuxzjpJkSACNh7Q7M",

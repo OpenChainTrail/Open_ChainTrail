@@ -13,7 +13,8 @@ basis = "entity_published"
 
 [[group]]
 entity = "Cash App (Block)"
-role = "Block's own corporate bitcoin, not customer funds, in Block's proof of reserves"
+role = "Block's own corporate bitcoin, not customer funds"
+note = "In its source's words: Block's own corporate bitcoin, not customer funds, in Block's proof of reserves"
 listed_from = "2026-09-23"
 bitcoin = [
     "325W9rL7cGC11155Q6Dedcs9zD76DVHoAP",
@@ -49,7 +50,8 @@ bitcoin = [
 
 [[group]]
 entity = "Cash App (Block)"
-role = "cold wallet holding Cash App customers' bitcoin, in Block's proof of reserves"
+role = "cold wallet holding Cash App customers' bitcoin"
+note = "In its source's words: cold wallet holding Cash App customers' bitcoin, in Block's proof of reserves"
 listed_from = "2026-09-23"
 bitcoin = [
     "32KSnqTdweKC1EEH4aqgxALy9MYxy7tZ8X",
@@ -135,7 +137,8 @@ bitcoin = [
 
 [[group]]
 entity = "Cash App (Block)"
-role = "cold wallet of the reserve Block names \"SQUARE\", in Block's proof of reserves"
+role = "cold wallet of the reserve \"SQUARE\""
+note = "In its source's words: cold wallet of the reserve Block names \"SQUARE\", in Block's proof of reserves"
 listed_from = "2026-09-23"
 bitcoin = [
     "38ka4zNfy6hc3a1zfJKi7xi5cybwWafySz",

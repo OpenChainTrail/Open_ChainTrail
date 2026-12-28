@@ -10,11 +10,13 @@ description = "The wallets DefiLlama lists for the exchanges it tracks, read fro
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
-caution = "DefiLlama, a public dashboard, lists this address among the exchange's wallets to count what the exchange holds. Its file gives no source for a single address, and this project has not checked this address itself. Such a list can also hold a wallet the exchange keeps for a client or shares with a partner."
+# In its source's words: DefiLlama, a public dashboard, lists this address among the exchange's wallets to count what the exchange holds. Its file gives no source for a single address, and this project has not checked this address itself. Such a list can also hold a wallet the exchange keeps for a client or shares with a partner.
+caution = "The exchange has not confirmed this address. It can also be a wallet the exchange keeps for a client or shares with a partner."
 
 [[group]]
 entity = "Arkham Exchange"
-role = "listed among Arkham Exchange's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Arkham Exchange's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1qlnkyrrupehgw5evu43erlgkhhagv0uj3yyhacvc65n3ud6qeas0sa958ps",
 ]
@@ -26,7 +28,8 @@ ethereum = [
 
 [[group]]
 entity = "Biconomy"
-role = "listed among Biconomy's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Biconomy's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "3PYizTwdQy34GbpzC2D5QmfatUeetc2sEE",
     "bc1q7dyf3uqpr4s5a87a4gkcw7t74u0rxzr76mgmxv",
@@ -49,7 +52,8 @@ tron = [
 
 [[group]]
 entity = "BigONE"
-role = "listed among BigONE's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among BigONE's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "1L5D4Eq2RkEKuN717Gc817MH1Sxs5WwMQh",
     "bc1qu02z43yduyjx6saeea4l54qqulvz568qnzgaes",
@@ -64,7 +68,8 @@ tron = [
 
 [[group]]
 entity = "BingX"
-role = "listed among BingX's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among BingX's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1q302u45q2hqafhdaehkkzqkf0l0vkz5l7exx307",
     "bc1q3h8dk28faa94e9gmw4p0lvywqkw2sazyt3pl05",
@@ -100,7 +105,8 @@ base = [
 
 [[group]]
 entity = "Bitcointry"
-role = "listed among Bitcointry's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Bitcointry's wallets in DefiLlama's adapter for the exchange"
 ethereum = [
     "0x13cb26668e11b39290acae7bb8bff1ec0b4dcaad",
     "0xeb4b2ecaa3e732da97d5fa922634138b9c2be6b9",
@@ -118,7 +124,8 @@ base = [
 
 [[group]]
 entity = "Bitfinex"
-role = "listed among Bitfinex's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Bitfinex's wallets in DefiLlama's adapter for the exchange"
 arbitrum = [
     "0x77134cbc06cb00b66f4c7e623d5fdbf6777635ec",
 ]
@@ -128,7 +135,8 @@ optimism = [
 
 [[group]]
 entity = "Bitget"
-role = "listed among Bitget's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Bitget's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "12US8Zpaz4kDccmsQMhxTCEBkjQdjysDDk",
     "19E7ErLwXbACKhfNoBAngYK6DBPukmx9V1",
@@ -181,7 +189,8 @@ tron = [
 
 [[group]]
 entity = "BitKan"
-role = "listed among BitKan's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among BitKan's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "18qZ6nkZAQNCVktMixd9Kb3YJ5KPx4E5ov",
     "1E2tKutAWLWtBSwrH2T8XGr1ZjDqrQ6SdN",
@@ -197,7 +206,8 @@ tron = [
 
 [[group]]
 entity = "Bitkub"
-role = "listed among Bitkub's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Bitkub's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "12ken5PwHeA6YnD3272S1beaSdGN46cEBh",
     "15ZAumgvBkRBpBkvuB699FszE8KW7sUqof",
@@ -753,7 +763,8 @@ base = [
 
 [[group]]
 entity = "Bitlo"
-role = "listed among Bitlo's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Bitlo's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "3392g7wWA64L8apgSLKHdDN7JxK9eeH6Sc",
     "33DtinVYzZcK5pg1AjCnGRefrDgXgrEZyw",
@@ -770,7 +781,8 @@ tron = [
 
 [[group]]
 entity = "BitMart"
-role = "listed among BitMart's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among BitMart's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "37RJkdkzPXCMYSTq74berJYj9FmNn7wFP5",
     "bc1qmzaf7207zp2mvm8f2f5qaa4va0hxpgpmpc2ryp",
@@ -783,7 +795,8 @@ ethereum = [
 
 [[group]]
 entity = "BitMEX"
-role = "listed among BitMEX's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among BitMEX's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "3EX1HHEwPtkxitrcYpymHFWu91LNsn8wD4",
     "3JBM969wvpxEnfYLQ3LYayB3DVk52ZZpGq",
@@ -799,7 +812,8 @@ tron = [
 
 [[group]]
 entity = "Bitrue"
-role = "listed among Bitrue's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Bitrue's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "18uhzy546Qz7CxRNkHohg4W9VSkfTkbSvY",
     "bc1pfwf7eszm57uqlnfuctxl688aypzpes2dyc6eekxzwyfytte7xtdsyug6xw",
@@ -816,7 +830,8 @@ tron = [
 
 [[group]]
 entity = "Bitunix"
-role = "listed among Bitunix's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Bitunix's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "3D7pZri6kLqXDQMbf5G8De39K36eBaNKBG",
     "bc1qdg5fr2zq0w0r8l3hggm25uhdc7rjqs5r0az508",
@@ -860,7 +875,8 @@ base = [
 
 [[group]]
 entity = "Bitvavo"
-role = "listed among Bitvavo's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Bitvavo's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "37biYvTEcBVMoR1NGkPTGvHUuLTrzcLpiv",
     "bc1q2mxgw09mcc6ypupkmlgk3jtkwfye6vlq7da5v2",
@@ -893,7 +909,8 @@ base = [
 
 [[group]]
 entity = "BitVenus"
-role = "listed among BitVenus's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among BitVenus's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1qrm2a7u9xyeffvulm6e589qvesmt0v0rjxqfkhv",
     "bc1qvht34dma2uy23l9j862nnqr38a42kjr66e6lec",
@@ -908,7 +925,8 @@ tron = [
 
 [[group]]
 entity = "BloFin"
-role = "listed among BloFin's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among BloFin's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "12QXuVZgtKX778BaEDkxLGwQgNWicuqPLz",
     "13fYEp6iYQcpLzbV3HQLAkqrhiN3ZMfdem",
@@ -989,7 +1007,8 @@ base = [
 
 [[group]]
 entity = "Brasil Bitcoin"
-role = "listed among Brasil Bitcoin's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Brasil Bitcoin's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "1BrasiLb2KMbdtuhb1chAVnS2FvcNGfV9J",
     "bc1qpy7j4ck2ytthl8lcu5cm6ryjeu0nr7sk76q4zx",
@@ -1007,14 +1026,16 @@ base = [
 
 [[group]]
 entity = "BTSE"
-role = "listed among BTSE's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among BTSE's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1qaxyju6n2x2tednv8e7hgnhnz44vrfcmuhjxpfk",
 ]
 
 [[group]]
 entity = "BYDFi"
-role = "listed among BYDFi's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among BYDFi's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "12F3fSv4zRmw7L1z5M1vFkdYabeETqxisp",
     "bc1qan8q94rc3hl2jfc0vn8vtfsen0r6e58q80dqf0",
@@ -1026,7 +1047,8 @@ ethereum = [
 
 [[group]]
 entity = "CEX.IO"
-role = "listed among CEX.IO's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among CEX.IO's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "32L7Yo5JzwnGtRgeGxrXxc8LT6CpQsL3d4",
     "3E4ujC6LQVFxhEcZ1E7ZTGYhcb67WFAuoC",
@@ -1044,7 +1066,8 @@ tron = [
 
 [[group]]
 entity = "CoinDCX"
-role = "listed among CoinDCX's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among CoinDCX's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "12T8i8tpeczk5JGf8ppZf1w6SFBRwEa9y4",
     "12hGEyxk4zMLquxiMiFrkvYSohsXz2D3uZ",
@@ -1096,7 +1119,8 @@ tron = [
 
 [[group]]
 entity = "CoinEx"
-role = "listed among CoinEx's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among CoinEx's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "31nXEifPqiUL3hqfTP5epd93s3ShNLnWL4",
     "bc1qqz623jyqdsh2w5y5kdmzk2ws6mzr2mt2etv5gx",
@@ -1111,7 +1135,8 @@ tron = [
 
 [[group]]
 entity = "Coinsquare"
-role = "listed among Coinsquare's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Coinsquare's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "1P7cDFGeWm6ezez6XGXTAjvm8qcsGiMXe7",
     "bc1q0k5rpdwf7wnq3fuk7dfjqd59p3ke7ufqmlkfp4",
@@ -1127,7 +1152,8 @@ bitcoin = [
 
 [[group]]
 entity = "Coinstore"
-role = "listed among Coinstore's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Coinstore's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1q4w3drxrdhcsxlrhrqpl7kecesn53pf455muj30",
 ]
@@ -1141,7 +1167,8 @@ arbitrum = [
 
 [[group]]
 entity = "CoinW"
-role = "listed among CoinW's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among CoinW's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "14Z9KSmCo1UjvBiXj2j9er35GmGmaFxsmE",
     "1KYBKqRjGbRynSiyoiHndULssXrEeWhvU8",
@@ -1164,7 +1191,8 @@ tron = [
 
 [[group]]
 entity = "Crypto.com"
-role = "listed among Crypto.com's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Crypto.com's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1qcdqj2smprre85c78d942wx5tauw5n7uw92r7wr",
     "bc1qjqy709gqpse60hdsm2d2v0dzzu7yp5dej7fdrpl2x3taccvujq4s0vzsyd",
@@ -1183,7 +1211,8 @@ optimism = [
 
 [[group]]
 entity = "Deribit"
-role = "listed among Deribit's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Deribit's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "34ZHV8dd6uucEUABUydWpKi6F4qKQntEUf",
     "bc1q2qkuk5hr6yjw2jshtrfqw29tyy3x62rqk3ep6x",
@@ -1211,7 +1240,8 @@ ethereum = [
 
 [[group]]
 entity = "EXMO"
-role = "listed among EXMO's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among EXMO's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1qa6ztklpcshk048mv5f2f877rudmyv2jaq05n5k",
     "bc1qgq64fzjjk4rsh008rdq542hve5vmz2uaep7lmx",
@@ -1226,7 +1256,8 @@ tron = [
 
 [[group]]
 entity = "Fastex"
-role = "listed among Fastex's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Fastex's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1qs7yen7ljpvyw7vn58ql6zfaddqf4rcjalsgmt5",
 ]
@@ -1245,7 +1276,8 @@ tron = [
 
 [[group]]
 entity = "Firi"
-role = "listed among Firi's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Firi's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1q36c0rp4ydl6uvvguhw9nr7njm49addzkgftqev",
     "bc1q3z0khuld6nd7esv46nxj9ketteqw9qz86peyeh",
@@ -1255,7 +1287,8 @@ bitcoin = [
 
 [[group]]
 entity = "Flipster"
-role = "listed among Flipster's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Flipster's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "31iAUikiV7yKEYBzbA1iHPcanHNsLBFe8C",
 ]
@@ -1284,7 +1317,8 @@ base = [
 
 [[group]]
 entity = "Gate"
-role = "listed among Gate's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Gate's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "14kmvhQrWrNEHbrSKBySj4qHGjemDtS3SF",
     "162bzZT2hJfv5Gm3ZmWfWfHJjCtMD6rHhw",
@@ -1389,7 +1423,8 @@ base = [
 
 [[group]]
 entity = "Gate US"
-role = "listed among Gate US's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Gate US's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "161jRWAM66JQCemfe2aBxfxhmfam61ZytE",
     "1EyFUCm5V5sSYqigMNHSPaJ2FmYE98k7b5",
@@ -1417,7 +1452,8 @@ base = [
 
 [[group]]
 entity = "Gemini"
-role = "listed among Gemini's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Gemini's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "38UmuUqPCrFmQo4khkomQwZ4VbY2nZMJ67",
     "3Kzh9qAqVWQhEsfQz7zEQL1EuSx5tyNLNS",
@@ -1443,7 +1479,8 @@ ethereum = [
 
 [[group]]
 entity = "HashKey"
-role = "listed among HashKey's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among HashKey's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "1DywJMqHHMWuP7xyfkRqJZCEe7GdEKFRcp",
     "bc1qyvppkaa74d9jvtz664a6uxmj09hf0eyg3uhx4h",
@@ -1463,7 +1500,8 @@ optimism = [
 
 [[group]]
 entity = "HashKey Exchange"
-role = "listed among HashKey Exchange's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among HashKey Exchange's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "18oxobhCNKnHjb7nEFDmPdXbCZthFWezrm",
     "1NfJSiqBw4fb74KgVQrPsk5W5aqitAD1Xv",
@@ -1488,7 +1526,8 @@ optimism = [
 
 [[group]]
 entity = "HiBT"
-role = "listed among HiBT's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among HiBT's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1qpxntlx09kqvpwl7vmjw9f28yvytdqkdx8xh63w",
 ]
@@ -1504,7 +1543,8 @@ tron = [
 
 [[group]]
 entity = "Hotbit"
-role = "listed among Hotbit's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Hotbit's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "1MiFZMJkFMhMrubjjo6f5oEhh7XgSwXWgp",
 ]
@@ -1521,7 +1561,8 @@ optimism = [
 
 [[group]]
 entity = "Hotcoin"
-role = "listed among Hotcoin's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Hotcoin's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "1DTxysZCJYZuHse8cYjZLdgciUAAsX23fy",
 ]
@@ -1545,7 +1586,8 @@ optimism = [
 
 [[group]]
 entity = "Huobi (HTX)"
-role = "listed among Huobi (HTX)'s wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Huobi (HTX)'s wallets in DefiLlama's adapter for the exchange"
 tron = [
     "TT5iK8oqGEyRKJAnRwrLSZ4fM5y77F2LNT",
 ]
@@ -1563,7 +1605,8 @@ optimism = [
 
 [[group]]
 entity = "Indodax"
-role = "listed among Indodax's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Indodax's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1q38fx9nxc0urh6dln2950j3eetedhwml0xhlfce",
     "bc1q6jt6s62d4hkw5gc5zmzgd6556e23k2xpanedsp",
@@ -1602,7 +1645,8 @@ base = [
 
 [[group]]
 entity = "Klever Exchange"
-role = "listed among Klever Exchange's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Klever Exchange's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1qgy5zyuvsw5wnt5lrx3m62tt2pmdl69avd5vw6n",
     "bc1qk4l4u3lh7rrufsw0z6vmkln5kesf0a9q0srnkr",
@@ -1623,7 +1667,8 @@ tron = [
 
 [[group]]
 entity = "Korbit"
-role = "listed among Korbit's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Korbit's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "15VHjDwgzYoGTQdxUH7rJw5zvzb3y143Ap",
     "161AnGzEDJvwfZ6kW5maWigyMvN4vYWyq7",
@@ -1656,7 +1701,8 @@ bitcoin = [
 
 [[group]]
 entity = "Kraken"
-role = "listed among Kraken's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Kraken's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1q02cq8du8r7ktuy5l0ltc4cv82xnaw4upaaw8y4rq6uycdp0k5nmquljtzk",
     "bc1q08n37tm63z3f0myqe6zjx7ymtng8c9qedpwpplq95qkmx0cpke7qyz4y8v",
@@ -1675,7 +1721,8 @@ bitcoin = [
 
 [[group]]
 entity = "KuCoin"
-role = "listed among KuCoin's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among KuCoin's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "33Ese6S6Q1b5X8WZZdQkkh17GTKjk5br6U",
     "35T6at7miWoR8GraWESUqGcwo3E4P6rw1E",
@@ -1894,7 +1941,8 @@ base = [
 
 [[group]]
 entity = "LAToken"
-role = "listed among LAToken's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among LAToken's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1q2cgh9nxn7cqmqhk4hc5fu6mju8nzy9a20qqqh8",
     "bc1q48amr6l7dvacdppgucvnswwuyleaqh4dus8z8h",
@@ -1914,14 +1962,16 @@ optimism = [
 
 [[group]]
 entity = "LBank"
-role = "listed among LBank's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among LBank's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "1MZwhQkkt9wy8Mwm4rx5W3AYiDCJLasffn",
 ]
 
 [[group]]
 entity = "MaskEX"
-role = "listed among MaskEX's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among MaskEX's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "39DUz1NCkLu25GczWiAjjgZBu4mUjKbdNA",
 ]
@@ -1936,7 +1986,8 @@ tron = [
 
 [[group]]
 entity = "MEXC"
-role = "listed among MEXC's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among MEXC's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "13uZyaPbt4rTwYQ8xWFySVUzWH3pk2P5c7",
     "17wgJkQ8v66fXTUawQS3sohEfzP4CCD8Xu",
@@ -2008,7 +2059,8 @@ base = [
 
 [[group]]
 entity = "NBX"
-role = "listed among NBX's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among NBX's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1qd79ypayqr03lmvcqc40udn6yuq4mve34ychy6a",
     "bc1qgxrcuzn62qjk3e3echysa9srg87la26x0qn2sa",
@@ -2016,7 +2068,8 @@ bitcoin = [
 
 [[group]]
 entity = "NonKYC"
-role = "listed among NonKYC's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among NonKYC's wallets in DefiLlama's adapter for the exchange"
 ethereum = [
     "0x5d738fbf1d8940bbe72af847d88c517064de76e7",
     "0x9a1dfd705130ef60245d6fc798411f296f641119",
@@ -2039,7 +2092,8 @@ base = [
 
 [[group]]
 entity = "OKCoin"
-role = "listed among OKCoin's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among OKCoin's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1q2s3rjwvam9dt2ftt4sqxqjf3twav0gdx0k0q2etxflx38c3x8tnssdmnjq",
 ]
@@ -2054,7 +2108,8 @@ tron = [
 
 [[group]]
 entity = "OKX"
-role = "listed among OKX's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among OKX's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "3E9GBso3ipQb2fbT3PNbeqgj8RkgJcR4X5",
     "bc1q27annpxr04hjx5kkejscr0k6ljjrt0a28g4nvfmun0p7qnvhreyqeedmup",
@@ -2164,7 +2219,8 @@ base = [
 
 [[group]]
 entity = "OrangeX"
-role = "listed among OrangeX's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among OrangeX's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "17k46YbLif28mDx56VK33zPxGN2B2oJFaW",
     "1C7bgas1p8Xp58EXLipn85j2VLG9FQX9Bv",
@@ -2179,7 +2235,8 @@ ethereum = [
 
 [[group]]
 entity = "OSL"
-role = "listed among OSL's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among OSL's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "31iBm5secmMm6Gt1yRU9NnUxUmoozJsdye",
     "31m4rGmokAqWKb3R8ZvNJ2sjyFBtrRwh4Q",
@@ -2923,7 +2980,8 @@ base = [
 
 [[group]]
 entity = "OURBIT"
-role = "listed among OURBIT's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among OURBIT's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1q2cvpg2c74puqke4py0ufr0aauj4m5vdeaqpjxv",
 ]
@@ -2940,7 +2998,8 @@ optimism = [
 
 [[group]]
 entity = "P2B"
-role = "listed among P2B's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among P2B's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1qsllhrk7w4e4kprc5qhqtqg9p6e83ektc2d7qma",
 ]
@@ -2954,7 +3013,8 @@ ethereum = [
 
 [[group]]
 entity = "Phemex"
-role = "listed among Phemex's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Phemex's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "39rotuMW6jxjPrZ3Fn7DJJkPZZstWZh6ck",
     "3PiGxVdpMjWSsH8X8BypdwcsmPW5cmE4Ta",
@@ -2981,7 +3041,8 @@ base = [
 
 [[group]]
 entity = "Pionex"
-role = "listed among Pionex's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Pionex's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "17UcdCaVWpmgpuZsKfKdWRUUViAzoQFY3H",
     "1A4Ag6y473avEbjVm5N4HAqiVCE6NxLRCS",
@@ -3057,7 +3118,8 @@ optimism = [
 
 [[group]]
 entity = "Poloniex"
-role = "listed among Poloniex's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Poloniex's wallets in DefiLlama's adapter for the exchange"
 ethereum = [
     "0x29065a4c1f2f20d1e263930088890d6f49fe715a",
 ]
@@ -3077,7 +3139,8 @@ optimism = [
 
 [[group]]
 entity = "ProBit"
-role = "listed among ProBit's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among ProBit's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "17PpCEuQUT7xxP1ocfhvFdwQyrB5dG1dQP",
     "19AtrEvJv7UY75tvWkXMxLUAYibxpZhFfN",
@@ -3091,7 +3154,8 @@ tron = [
 
 [[group]]
 entity = "Robinhood"
-role = "listed among Robinhood's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Robinhood's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1ql49ydapnjafl5t2cp9zqpjwe6pdgmxy98859v2",
     "bc1qmxcagqze2n4hr5rwflyfu35q90y22raxdgcp4p",
@@ -3112,7 +3176,8 @@ base = [
 
 [[group]]
 entity = "SwissBorg"
-role = "listed among SwissBorg's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among SwissBorg's wallets in DefiLlama's adapter for the exchange"
 arbitrum = [
     "0x0926a7b610b9fc2d1e3f09fcba52ba3bedcffd91",
     "0x28cc933fecf280e720299b1258e8680355d8841f",
@@ -3128,7 +3193,8 @@ optimism = [
 
 [[group]]
 entity = "Tapbit"
-role = "listed among Tapbit's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Tapbit's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "1HSRxFoxC7HYbNutGyxCNXmGT1FG3M2Bt3",
     "1PUvhYpjgvgjzmiwSCuGNqKQjKde29eFbH",
@@ -3139,7 +3205,8 @@ ethereum = [
 
 [[group]]
 entity = "Toobit"
-role = "listed among Toobit's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Toobit's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "3926KKKCqcLaWpAau73TMo19sNv23s1wji",
     "bc1q6ln9rpknwmvaur2qrfeqztz7kjz003kzr3h30n",
@@ -3158,7 +3225,8 @@ ethereum = [
 
 [[group]]
 entity = "Tothemoon"
-role = "listed among Tothemoon's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Tothemoon's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1q50uxvgu5paqj22fg27s352wggev70xs9f8lhnk",
 ]
@@ -3210,14 +3278,16 @@ optimism = [
 
 [[group]]
 entity = "TradeOgre"
-role = "listed among TradeOgre's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among TradeOgre's wallets in DefiLlama's adapter for the exchange"
 tron = [
     "TBQc1xRWp2G6iUQTD51Lczrk7zbjTRoGRE",
 ]
 
 [[group]]
 entity = "VALR"
-role = "listed among VALR's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among VALR's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "32d8mJBoCjDNTNGhewpdgFirF5gD8hKAhf",
     "37d9BCaP6kDqZEuRrF2Cp4etu62M4R5b9o",
@@ -3239,7 +3309,8 @@ tron = [
 
 [[group]]
 entity = "Websea"
-role = "listed among Websea's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Websea's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "39u712JCmQ1GfqWQtKdQHTyQA9pv2qNnGm",
     "bc1q730a2njpypegll9ef6566vmdpakuf8t2au70dk",
@@ -3263,7 +3334,8 @@ arbitrum = [
 
 [[group]]
 entity = "WEEX"
-role = "listed among WEEX's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among WEEX's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "1KKXSMqYsuZPpmnEz2cx8tQAQ2ukFmyeBb",
     "3MPcH8RakXZBD39ggF556qMn6NGh9K274r",
@@ -3349,7 +3421,8 @@ base = [
 
 [[group]]
 entity = "Woo X"
-role = "listed among Woo X's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Woo X's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "bc1qh78w4qq9v2dqntjtxne97kp9u2485jdqrfsghh",
     "bc1qm4hycszv0v0qel3swxqyp57nkpnnrda4rc55lm",
@@ -3373,7 +3446,8 @@ optimism = [
 
 [[group]]
 entity = "Zoomex"
-role = "listed among Zoomex's wallets in DefiLlama's adapter for the exchange"
+role = "wallet of the exchange"
+note = "In its source's words: listed among Zoomex's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
     "1PhvgKg6FVMf2D7jxdSyJQJS8yVqKYuF8T",
 ]

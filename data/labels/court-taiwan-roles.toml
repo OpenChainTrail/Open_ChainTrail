@@ -11,11 +11,13 @@ description = "690 addresses that a researcher's data set takes from Taiwanese f
 category = "scam"
 confidence = "low"
 basis = "third_party"
-caution = "A researcher's data set gives this role from a court judgment and does not say which one, so it cannot be checked. The role says what the address was used for in one case, not who owns it, and money it paid on can have reached people who had no part in it."
+# In its source's words: A researcher's data set gives this role from a court judgment and does not say which one, so it cannot be checked. The role says what the address was used for in one case, not who owns it, and money it paid on can have reached people who had no part in it.
+caution = "The role could not be checked. It says what the address was used for in one case, not who owns it, and money it paid on can have reached people who had no part in it."
 
 [[group]]
 entity = "Fraud platform (Taiwanese judgment)"
-role = "address of a fraud platform in a criminal judgment, as the data set has it"
+role = "address of a fraud platform"
+note = "In its source's words: address of a fraud platform in a criminal judgment, as the data set has it"
 bitcoin = [
     "18fDt44wpsz9griB3eAZeNN8D76dM8u6w5",
     "1F2LxwZtu4cWaDjxdurWcj6rUnrJCCwjSN",
@@ -530,7 +532,8 @@ tron = [
 
 [[group]]
 entity = "False coin dealer (Taiwanese judgment)"
-role = "address of a false coin dealer in a criminal judgment, as the data set has it"
+role = "address of a false coin dealer"
+note = "In its source's words: address of a false coin dealer in a criminal judgment, as the data set has it"
 ethereum = [
     "0x7c79ab9045ad6292e1c7a3c1a514fc350adcdff2",
 ]
@@ -697,7 +700,8 @@ tron = [
 
 [[group]]
 entity = "Unlicensed coin dealer (Taiwanese judgment)"
-role = "address of an unlicensed coin dealer in a criminal judgment, as the data set has it"
+role = "address of an unlicensed coin dealer"
+note = "In its source's words: address of an unlicensed coin dealer in a criminal judgment, as the data set has it"
 tron = [
     "TF4Qb37hRJWB3Wy6Krqda3c7oM5yCuhjPK",
     "TWTYvcbCNioxkeCBEqecnSUmBuUKLJyP4W",

@@ -11,7 +11,8 @@ description = "Ransomware addresses"
 category = "ransomware"
 confidence = "medium"
 basis = "research"
-caution = "A 2019 research dataset attributes this address to ransomware payments; not a finding about who controls the address."
+# In its source's words: A 2019 research dataset attributes this address to ransomware payments; not a finding about who controls the address.
+caution = "Thought to have received ransom payments. It has not been verified, and it says nothing about who controls the address."
 
 [[group]]
 entity = "7ev3n"

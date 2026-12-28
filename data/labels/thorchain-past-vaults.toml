@@ -10,7 +10,8 @@ description = "2145 vaults (2009 THORChain, 136 Maya Protocol) that were open be
 category = "bridge"
 confidence = "medium"
 basis = "derived"
-caution = "OpenChainTrail's own match from the notes in the address's payments, not the network's statement. A vault passes swaps on: whoever was paid in the end stands in the network's own record of the swap."
+# In its source's words: OpenChainTrail's own match from the notes in the address's payments, not the network's statement. A vault passes swaps on: whoever was paid in the end stands in the network's own record of the swap.
+caution = "OpenChainTrail's own match, not the network's statement. A vault passes swaps on: whoever was paid in the end stands in the network's own record of the swap."
 
 [[group]]
 entity = "Maya Protocol"

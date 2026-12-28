@@ -14,7 +14,8 @@ as_of = "2026-12-14"
 description = "Addresses a court order or a party's filing lists as deposit addresses at a named exchange, kept where every outgoing transfer of the address goes to wallets that exchange publishes as its own."
 category = "exchange"
 confidence = "medium"
-caution = "Named in a US court order or a party's filing in a private civil case, on the plaintiff's tracing; the exchange has not confirmed the address. That its funds are forwarded only to the exchange's published wallets was read from the ledger."
+# In its source's words: Named in a US court order or a party's filing in a private civil case, on the plaintiff's tracing; the exchange has not confirmed the address. That its funds are forwarded only to the exchange's published wallets was read from the ledger.
+caution = "The exchange has not confirmed the address. Its funds were seen going only to the exchange's own wallets."
 basis = "third_party"
 
 [[group]]

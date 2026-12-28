@@ -11,7 +11,8 @@ description = "Bridge, swap and payment addresses that the services themselves p
 category = "exchange"
 confidence = "medium"
 basis = "entity_published"
-caution = "The service published this address as its own on the page named, read in December 2026. A service can retire an address without saying so."
+# In its source's words: The service published this address as its own on the page named, read in December 2026. A service can retire an address without saying so.
+caution = "One of the service's own addresses in December 2026. A service can retire an address without saying so."
 
 [[group]]
 entity = "0x"

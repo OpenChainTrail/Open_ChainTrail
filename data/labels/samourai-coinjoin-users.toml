@@ -11,7 +11,8 @@ description = "Addresses of the transactions nopara73's WasabiVsSamourai study c
 category = "individual"
 confidence = "low"
 basis = "research"
-caution = "A 2019 comparison of CoinJoin wallets lists this address as one that took part in a Samourai Wallet mix: a user of a privacy wallet, which says nothing of any wrongdoing."
+# In its source's words: A 2019 comparison of CoinJoin wallets lists this address as one that took part in a Samourai Wallet mix: a user of a privacy wallet, which says nothing of any wrongdoing.
+caution = "A user of a privacy wallet, which says nothing of any wrongdoing."
 
 [[set]]
 entity = "Samourai Wallet CoinJoin participant"

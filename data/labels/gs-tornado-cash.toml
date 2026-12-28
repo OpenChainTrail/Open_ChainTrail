@@ -11,7 +11,8 @@ description = "Addresses related to Tornado.cash mixer OFAC designated Tornado C
 category = "mixer"
 confidence = "high"
 basis = "official_act"
-caution = "OFAC listed Tornado Cash on 2022-08-08 and removed it from the SDN list on 2025-03-21. This label says the contracts are Tornado Cash's, not that they are sanctioned now."
+# In its source's words: OFAC listed Tornado Cash on 2022-08-08 and removed it from the SDN list on 2025-03-21. This label says the contracts are Tornado Cash's, not that they are sanctioned now.
+caution = "The United States listed Tornado Cash on 2022-08-08 and took it off the sanctions list on 2025-03-21. This label says the contracts are Tornado Cash's, not that they are sanctioned now."
 
 [[group]]
 entity = "Tornado Cash"

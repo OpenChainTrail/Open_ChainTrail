@@ -13,6 +13,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- A label says what an address is thought to be and how sure that is, and no longer who gave the name; its warnings are shorter (ADR-0169).
 - A trace that reaches a sanctioned person's deposit address at an exchange ends at that exchange, and the sanctions listing is said first
   on screen, in reports and in the words to copy; before, it went on into other customers' money (ADR-0165).
 - The Story and the reports say what the traced payment was worth in dollars when it was made, as an estimate with its source; nothing is shown

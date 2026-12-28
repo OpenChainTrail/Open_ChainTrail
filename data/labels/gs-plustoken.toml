@@ -11,7 +11,8 @@ description = "Addresses used for scam related to Plus Token"
 category = "scam"
 confidence = "low"
 basis = "third_party"
-caution = "One blog post attributes this address to PlusToken; not verified."
+# In its source's words: One blog post attributes this address to PlusToken; not verified.
+caution = "Thought to belong to PlusToken. It has not been verified, and it says nothing about who controls the address."
 
 [[group]]
 entity = "PlusToken"

@@ -6,11 +6,12 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 4,032 addresses of 143 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 4,338 addresses of 145 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
-caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it."
+# In its source's words: OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it.
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it."
 
 [[group]]
 entity = "0x"
@@ -146,7 +147,8 @@ category = "payment_processor"
 confidence = "low"
 role = "hot wallet of the group of AlphaPo and CoinsPaid"
 note = "Its paying side uses a setting seen at five wallets only (a gas limit of 24,150 for plain ether, tip 2, cap twice the base fee): AlphaPo 8,049 times, 0xd37ac934.. 2,499, 0x1d6d074c.. 431, 0xa2050435.. 213, one other 5. Its deposit side too: of 55,955 payments with the emptying setting tip 2.0 and cap equal to the base fee, 78% go to AlphaPo, 11% to 0xd37ac934.., 5% to 0x1d6d074c.. ."
-caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+# In its source's words: OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace.
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0xd37ac934502619cee14908cef22138f4b98e06b4",
 ]
@@ -747,7 +749,8 @@ entity = "Bitstamp"
 confidence = "low"
 role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
-caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+# In its source's words: OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace.
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 tron = [
     "TBZevfC45fXiCsdLSEG3kGbof1p1RnoAhx",
     "TZJJq8hBoducroqFuuF4fAhuFSwJ6LXpoh",
@@ -1416,7 +1419,8 @@ entity = "CoinEx"
 confidence = "low"
 role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
-caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+# In its source's words: OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace.
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x973b3f250c852c7f1b1c683479e7c7a4e2a66614",
 ]
@@ -1492,7 +1496,8 @@ entity = "Crypto.com"
 confidence = "low"
 role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
-caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+# In its source's words: OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace.
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x9277abcae0e406ec0e20f244d554dd2199299ab8",
 ]
@@ -1637,7 +1642,8 @@ entity = "GMO Coin"
 confidence = "low"
 role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
-caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+# In its source's words: OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace.
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x2f47666923a9d04bd282397ff94b0021c032153e",
 ]
@@ -1699,7 +1705,8 @@ entity = "HiBT"
 confidence = "low"
 role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
-caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+# In its source's words: OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace.
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0xfcb94fc1c17d99363c44fd3268abb5fa86a1ba93",
 ]
@@ -2213,7 +2220,8 @@ entity = "Netcoins"
 confidence = "low"
 role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
-caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+# In its source's words: OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace.
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0xd404b3b330c339a966384425769da9ed0fb07c63",
 ]
@@ -2441,7 +2449,8 @@ entity = "OKX"
 confidence = "low"
 role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
-caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+# In its source's words: OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace.
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x5d47603902a8cadbf3337abbc6df8f67a251d821",
 ]
@@ -2621,7 +2630,8 @@ entity = "Robinhood"
 confidence = "low"
 role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
-caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+# In its source's words: OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace.
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0xf133a091b1c20f6c047fab0f099db16d463d8681",
 ]
@@ -2769,7 +2779,8 @@ entity = "Upbit"
 confidence = "low"
 role = "hot wallet"
 note = "Half or more of its money comes from a labelled wallet of this service that itself pays 60 addresses or fewer, seen in one period only."
-caution = "OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+# In its source's words: OpenChainTrail's own match, not the service's statement: the address passed the test its note names. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace.
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 tron = [
     "TBxki7rq3PdRmKYBoj5epr2TZhnJjzRM5Y",
 ]
@@ -5817,7 +5828,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 16 September 2022 and 17 December 2022. Read on the public ledger copy."
 ethereum = [
     "0xce130a156f268f6e26c059cd8ab3373521e4f05f",
@@ -5826,7 +5838,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 20 or more, and 25 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and a wallet of the row gave it its first ether or it paid into a payout wallet that lives on the row. The first sign came up in 10 of 6,503 readings of other companies' wallets, the second was not measured. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 15 September 2022 and 16 October 2022. Read on the public ledger copy."
 ethereum = [
     "0x0cf81462a687bba52125fe953766388b0a2b6275",
@@ -5836,7 +5849,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 16 October 2022 and 17 December 2022. Read on the public ledger copy."
 ethereum = [
     "0x0b3e4b4a913849248b9815d31b2b20f31ab29b73",
@@ -5846,7 +5860,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 20 or more, and 25 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and a wallet of the row gave it its first ether or it paid into a payout wallet that lives on the row. The first sign came up in 10 of 6,503 readings of other companies' wallets, the second was not measured. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 17 December 2022 and 5 January 2023. Read on the public ledger copy."
 ethereum = [
     "0x30a6e17b8bc82f80342dc925d5dc4dba1953d231",
@@ -5858,7 +5873,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 23 January 2023 and 31 January 2023. Read on the public ledger copy."
 ethereum = [
     "0xcbf82454c07e1a9a8162ac1262bcae08eec2c078",
@@ -5867,7 +5883,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 20 or more, and 25 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and a wallet of the row gave it its first ether or it paid into a payout wallet that lives on the row. The first sign came up in 10 of 6,503 readings of other companies' wallets, the second was not measured. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 5 January 2023 and 1 February 2023. Read on the public ledger copy."
 ethereum = [
     "0x510760efc0c306e5538dbf67049dc8076d74826d",
@@ -5882,7 +5899,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 8 February 2023 and 24 April 2024. Read on the public ledger copy."
 ethereum = [
     "0x1bfbbb3662a8c7adbed666dcfb7b78a0c6b2be45",
@@ -5891,7 +5909,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 20 or more, and 25 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and a wallet of the row gave it its first ether or it paid into a payout wallet that lives on the row. The first sign came up in 10 of 6,503 readings of other companies' wallets, the second was not measured. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 1 February 2023 and 1 March 2023. Read on the public ledger copy."
 ethereum = [
     "0x003fc0fabbbddd97c5638f18918c932908e6269d",
@@ -5913,7 +5932,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 13 March 2023 and 24 January 2024. Read on the public ledger copy."
 ethereum = [
     "0x52cf1b0272475c3bfe756b12f473c285705bf6d9",
@@ -5924,7 +5944,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 11 March 2023 and 24 January 2024. Read on the public ledger copy."
 ethereum = [
     "0x122c33e73169f08ce77504c601cdfda3aa5144fb",
@@ -5933,7 +5954,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 20 or more, and 25 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and a wallet of the row gave it its first ether or it paid into a payout wallet that lives on the row. The first sign came up in 10 of 6,503 readings of other companies' wallets, the second was not measured. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 1 March 2023 and 1 April 2023. Read on the public ledger copy."
 ethereum = [
     "0x1a271b5af888269408b39ef068ccf390dfc93ca9",
@@ -5962,7 +5984,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 4 April 2023 and 1 May 2023. Read on the public ledger copy."
 ethereum = [
     "0xaa4ce9ed7a3ba5c21f0b15b08f0954958e8dcaaa",
@@ -5975,7 +5998,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 20 or more, and 25 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and a wallet of the row gave it its first ether or it paid into a payout wallet that lives on the row. The first sign came up in 10 of 6,503 readings of other companies' wallets, the second was not measured. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 6 April 2023 and 29 April 2023. Read on the public ledger copy."
 ethereum = [
     "0xb40251ae4e6a55ce0b817e885ea7c527fa37842e",
@@ -5986,7 +6010,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 1 May 2023 and 4 May 2023. Read on the public ledger copy."
 ethereum = [
     "0x2af7082e61714f68679755bab41cde8794890cd2",
@@ -5996,7 +6021,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 4 May 2023 and 11 May 2023. Read on the public ledger copy."
 ethereum = [
     "0x4bcc66550f0fcb07afb2a617a0f84a929ea04fa6",
@@ -6007,7 +6033,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 20 or more, and 25 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and a wallet of the row gave it its first ether or it paid into a payout wallet that lives on the row. The first sign came up in 10 of 6,503 readings of other companies' wallets, the second was not measured. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 11 May 2023 and 6 July 2023. Read on the public ledger copy."
 ethereum = [
     "0x7191ecc7abd7f6189330754cf335c08d45648fde",
@@ -6022,7 +6049,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 20 or more, and 25 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and a wallet of the row gave it its first ether or it paid into a payout wallet that lives on the row. The first sign came up in 10 of 6,503 readings of other companies' wallets, the second was not measured. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 3 June 2023 and 2 July 2023. Read on the public ledger copy."
 ethereum = [
     "0x975051e7867fd867ae9fb48f4ac0aef1291bdf75",
@@ -6033,7 +6061,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 15 July 2023 and 3 August 2023. Read on the public ledger copy."
 ethereum = [
     "0xc1afb5cebcf7f37cd77ae0a58236ee68988ccfa3",
@@ -6044,7 +6073,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 20 or more, and 25 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and a wallet of the row gave it its first ether or it paid into a payout wallet that lives on the row. The first sign came up in 10 of 6,503 readings of other companies' wallets, the second was not measured. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 2 July 2023 and 10 July 2023. Read on the public ledger copy."
 ethereum = [
     "0x9e3927e17316c37c66c900e44210ed0141db57b6",
@@ -6054,7 +6084,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 8 August 2023 and 23 August 2023. Read on the public ledger copy."
 ethereum = [
     "0x6b20081b27ce8c1317dd8ec529f36ffe0deb461e",
@@ -6065,7 +6096,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 20 or more, and 25 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and a wallet of the row gave it its first ether or it paid into a payout wallet that lives on the row. The first sign came up in 10 of 6,503 readings of other companies' wallets, the second was not measured. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 3 August 2023 and 2 September 2023. Read on the public ledger copy."
 ethereum = [
     "0xfee853b7d646717898d570411f64bb374cd8b204",
@@ -6076,7 +6108,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 10 September 2023 and 6 October 2023. Read on the public ledger copy."
 ethereum = [
     "0x38d3363e45478854a836bbb9670a1a690c017488",
@@ -6087,7 +6120,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 20 or more, and 25 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and a wallet of the row gave it its first ether or it paid into a payout wallet that lives on the row. The first sign came up in 10 of 6,503 readings of other companies' wallets, the second was not measured. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 2 September 2023 and 30 October 2023. Read on the public ledger copy."
 ethereum = [
     "0x758199b0b2d51adeea38a785600e83a93df1a01b",
@@ -6097,7 +6131,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 6 October 2023 and 5 November 2023. Read on the public ledger copy."
 ethereum = [
     "0xef7cbd7d0522f40877038d2476791032fd9e4dd0",
@@ -6112,7 +6147,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 1 November 2023 and 2 January 2024. Read on the public ledger copy."
 ethereum = [
     "0xbe4353f090e5c609f4e57471897e780289d0b0e5",
@@ -6138,7 +6174,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 22 November 2023 and 11 December 2023. Read on the public ledger copy."
 ethereum = [
     "0xb7220f4f50063d5cd5abb601839ca126dcb95724",
@@ -6148,7 +6185,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 3 December 2023 and 6 November 2024. Read on the public ledger copy."
 ethereum = [
     "0xbd02338683c7517344d73fa9bf404c7fe17d33dd",
@@ -6183,7 +6221,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 3 December 2023 and 27 December 2023. Read on the public ledger copy."
 ethereum = [
     "0xf24050ad09ba686d229d30b4c29bd5fabdd3ab0f",
@@ -6195,7 +6234,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 2 January 2024 and 3 February 2024. Read on the public ledger copy."
 ethereum = [
     "0x42cbce71c7400e62705e40a54154ccea98484e42",
@@ -6246,7 +6286,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 5 January 2024 and 24 January 2024. Read on the public ledger copy."
 ethereum = [
     "0x1c103260d8a1eb6da5811f7b90fa58ff37b48d43",
@@ -6259,7 +6300,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 2 February 2024 and 14 March 2024. Read on the public ledger copy."
 ethereum = [
     "0x23e145e9e45825f36a1c7429f41664ed6fe80c6e",
@@ -6307,7 +6349,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 14 February 2024 and 17 February 2024. Read on the public ledger copy."
 ethereum = [
     "0x615024eae8057488a2b2e391fe12acd82dff2510",
@@ -6317,7 +6360,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 4 March 2024 and 1 April 2024. Read on the public ledger copy."
 ethereum = [
     "0xc313f0574001fd8da38f7285520b075c9402c596",
@@ -6343,7 +6387,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 3 March 2024 and 28 March 2024. Read on the public ledger copy."
 ethereum = [
     "0x0f19039bcd8d879d0b5a399b101b186b00250f2f",
@@ -6356,7 +6401,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 1 April 2024 and 11 September 2024. Read on the public ledger copy."
 ethereum = [
     "0x9820a38021d105ac686f22702f1aa344acb57822",
@@ -6394,7 +6440,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 7 April 2024 and 26 April 2024. Read on the public ledger copy."
 ethereum = [
     "0xba97de6963977bc6f9b0d7547c3d17b39cc235ec",
@@ -6407,7 +6454,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 1 May 2024 and 18 June 2024. Read on the public ledger copy."
 ethereum = [
     "0x7bedd0fed7732eec3286352416595d4d69140846",
@@ -6437,7 +6485,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 4 May 2024 and 29 May 2024. Read on the public ledger copy."
 ethereum = [
     "0xcb6c19e915a7bae704bb0450c96acddb59e3fa10",
@@ -6447,7 +6496,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 2 June 2024 and 10 July 2024. Read on the public ledger copy."
 ethereum = [
     "0xde52bcedad21ee1059ffe8651a8b5a6e2976c57f",
@@ -6469,7 +6519,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 4 June 2024 and 10 July 2024. Read on the public ledger copy."
 ethereum = [
     "0xaf51ee98b6f52f3d98ddf8bb11a4f00756c58851",
@@ -6479,7 +6530,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 9 July 2024 and 3 September 2024. Read on the public ledger copy."
 ethereum = [
     "0x52919099e80f2acb391e47a5cf134dcd6ec85d2d",
@@ -6501,7 +6553,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 26 July 2024 and 27 July 2024. Read on the public ledger copy."
 ethereum = [
     "0x539c77e36b2a9d4ffa627da45a5da72d390aec70",
@@ -6510,7 +6563,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 1 August 2024 and 25 September 2024. Read on the public ledger copy."
 ethereum = [
     "0x9c027e76c1f0ed8d2295ab8b8df2529bf30f3295",
@@ -6529,7 +6583,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 3 September 2024 and 26 October 2024. Read on the public ledger copy."
 ethereum = [
     "0x4577f268b239a6f92b546c18c98c084f7e7ba2a3",
@@ -6550,7 +6605,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 1 October 2024 and 8 November 2024. Read on the public ledger copy."
 ethereum = [
     "0xacbb2b6d4513d88caf42aba04903942f7a623fa0",
@@ -6574,7 +6630,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 2 October 2024 and 3 October 2024. Read on the public ledger copy."
 ethereum = [
     "0xb7cb637aa4f66e55503fadc39099fc42cb6dc1f7",
@@ -6583,7 +6640,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 2 November 2024 and 27 December 2024. Read on the public ledger copy."
 ethereum = [
     "0xdae4eed3aa9c76e0f0fb8982a164eb228d6297ab",
@@ -6608,7 +6666,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 11 November 2024 and 15 November 2024. Read on the public ledger copy."
 ethereum = [
     "0xf49d8418ad1d2f08ae50bac047f677070b126d4d",
@@ -6618,7 +6677,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 1 December 2024 and 2 January 2025. Read on the public ledger copy."
 ethereum = [
     "0x5f8aa3e436baad9bf911ef65fb5c5cd320f6d962",
@@ -6643,7 +6703,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 5 December 2024 and 8 January 2025. Read on the public ledger copy."
 ethereum = [
     "0xd2231e2177f436cfb492e1cea7f58084f467f45f",
@@ -6654,7 +6715,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 2 January 2025 and 29 January 2025. Read on the public ledger copy."
 ethereum = [
     "0xc4d96d2c75971c42059fab4d3446e09349b01943",
@@ -6668,7 +6730,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 8 January 2025 and 31 January 2025. Read on the public ledger copy."
 ethereum = [
     "0x0d7752e2ded6f9c92778ecb339d0f68ac8367443",
@@ -6677,7 +6740,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 20 or more, and 25 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and a wallet of the row gave it its first ether or it paid into a payout wallet that lives on the row. The first sign came up in 10 of 6,503 readings of other companies' wallets, the second was not measured. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 7 January 2025 and 2 February 2025. Read on the public ledger copy."
 ethereum = [
     "0xf8640bafc7475159f4f5f112af4aaa39bcff74e7",
@@ -6687,7 +6751,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 6 February 2025 and 3 March 2025. Read on the public ledger copy."
 ethereum = [
     "0x7931c88cecd87d8aa134f8868a63071499ad1e3f",
@@ -6698,7 +6763,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. 5 or more, and 10 in 100 or more, of the addresses that paid it also paid another wallet of the same row, and money was passed on between it and another one through one-use addresses. The two signs came together in 3 of 6,503 readings of other companies' wallets. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 4 March 2025 and 5 March 2025. Read on the public ledger copy."
 ethereum = [
     "0xe415e4dc78a17cb5716fa4a5f1e522970da062d1",
@@ -6708,7 +6774,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "wallet that probably collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It gave one-use deposit addresses their gas and then took the money out of them, most of these wallets for a few days or weeks, until the next one took over. Two signs tie it to the row, but it shares few payers with the others or worked for longer than they did, so this is only likely. The row begins with 26 wallets a US complaint lists as the exchange's (E.D. Va. 1:26-cv-03091). At work between 5 March 2025 and 6 March 2025. Read on the public ledger copy."
 ethereum = [
     "0xb2aa237aeb72953f0302ecb6cb81be02670c7c3a",
@@ -6717,7 +6784,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "payout wallet"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Two or more of the exchange's collecting wallets filled it, it gave two or more others their first ether, and 75 in 100 or more of its money came from them (December 2022 to March 2025). Read on the public ledger copy."
 ethereum = [
     "0x27731ff733210fe8d7444da3694cfb1beee42c90",
@@ -6746,7 +6814,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "probably a payout wallet"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Two or more of the exchange's collecting wallets filled it, it gave two or more others their first ether, and 50 to 74 in 100 of its money came from them (December 2022 to March 2025). Read on the public ledger copy."
 ethereum = [
     "0x4f44ab9485b7ebe67da11b943686f902afe8b164",
@@ -6763,7 +6832,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "earlier main wallet"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "The exchange's address on the US sanctions list (0x7ff9cfad3877f21d41da833e2f775db0569ee3d9) paid it 30 times, 826,863 dollars in all, between January 2021 and September 2022. Since 2020 it had also paid the fees of the deposit addresses behind four other addresses of the exchange, and the listed address had funded two of those itself."
 ethereum = [
     "0x71191c6199d5d5178822c5cc19fab83634929a5b",
@@ -6773,7 +6843,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "probably an earlier main wallet"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Took over the customers of 0x71191c6199d5d5178822c5cc19fab83634929a5b in April 2022: 311 of the 971 addresses that had paid that one in its last 20 days paid this one."
 ethereum = [
     "0x822a7ba4ab73e34b77b0b73358878815b52fbc1e",
@@ -6783,7 +6854,8 @@ ethereum = [
 entity = "Garantex"
 confidence = "low"
 role = "probably an earlier payout wallet"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Gave the wallet 0x71191c6199d5d5178822c5cc19fab83634929a5b its ether and paid 2,660 addresses."
 ethereum = [
     "0x45fb09468b17d14d2b9952bc9dcb39ee7359e64d",
@@ -7019,7 +7091,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collects customers' deposits; it is the company's own address at Binance"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "One address of the company, 0x71191c6199d5d5178822c5cc19fab83634929a5b, had given 67 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 7 days, 27 February 2021 to 23 September 2021). It sent the money on to Binance: a customer's money is with Garantex, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
 ethereum = [
     "0x0823beba3f1f0caad19ce9e5724c4f5ce0a2fb97",
@@ -7028,7 +7101,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collects customers' deposits; it is the company's own address at Huobi (HTX)"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "One address of the company, 0x71191c6199d5d5178822c5cc19fab83634929a5b, had given 89 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 6 days, 3 February 2020 to 6 January 2021). It sent the money on to Huobi (HTX): a customer's money is with Garantex, and Huobi (HTX) knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
 ethereum = [
     "0x22852cdfdda5eb9b0e25d6581bdb82a156ac4c40",
@@ -7037,7 +7111,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collects customers' deposits; it is the company's own address at Binance"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "One address of the company, 0x71191c6199d5d5178822c5cc19fab83634929a5b, had given 88 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 13 days, 8 January 2020 to 1 February 2021). It sent the money on to Binance: a customer's money is with Garantex, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
 ethereum = [
     "0xcbc3736eddf113ca6713cf503944ab845e0b0f93",
@@ -7046,7 +7121,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collects customers' deposits; it is the company's own address at Binance"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "One address of the company, 0x71191c6199d5d5178822c5cc19fab83634929a5b, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 4 days, 29 February 2020 to 17 May 2020). It sent the money on to Binance: a customer's money is with Garantex, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
 ethereum = [
     "0xf65dda664bdecca7888a781aff6ca14febd2ec82",
@@ -7680,7 +7756,8 @@ bitcoin = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (128 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 14 January 2023 and 22 January 2023. Read on the public ledger copy."
 ethereum = [
     "0x956a7388b1e09dc55cd040c98ee27c6afc954f76",
@@ -7689,7 +7766,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (27 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 17 February 2023 and 18 February 2023. Read on the public ledger copy."
 ethereum = [
     "0x0c2970e018e4fd5f7a201d519a46025dc52c1cf5",
@@ -7698,7 +7776,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (29 to 79 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 2 April 2023 and 24 April 2023. Read on the public ledger copy."
 ethereum = [
     "0xf5156bc6dcc37d17be71d9be7a44a6070195ea44",
@@ -7710,7 +7789,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (49 to 76 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 13 June 2023 and 28 June 2023. Read on the public ledger copy."
 ethereum = [
     "0xf9c7186742db09ebd9e3834520d1544bc9192bee",
@@ -7722,7 +7802,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (60 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 10 July 2023 and 14 July 2023. Read on the public ledger copy."
 ethereum = [
     "0x4aae81ddabbed838ef45277c0b1be8976c34a39e",
@@ -7731,7 +7812,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (9 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 9 November 2023 and 21 November 2023. Read on the public ledger copy."
 ethereum = [
     "0x896b8f5fd6cc4ea25806dab33f3a2bed7905e1b8",
@@ -7740,7 +7822,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (3 to 11 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 12 January 2024 and 24 January 2024. Read on the public ledger copy."
 ethereum = [
     "0x23fdba72ab2c7961e4fc45cede30de8b19f74ee5",
@@ -7752,7 +7835,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (5 to 8 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 7 February 2024 and 9 February 2024. Read on the public ledger copy."
 ethereum = [
     "0xec7a163bac6be39c7e6a12161d21d997e7693222",
@@ -7762,7 +7846,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (3 to 4 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 10 March 2024 and 23 March 2024. Read on the public ledger copy."
 ethereum = [
     "0xb859bd4840e3c7a463388eae6ee4f953ac2fedbc",
@@ -7772,7 +7857,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (3 to 7 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 7 April 2024 and 19 April 2024. Read on the public ledger copy."
 ethereum = [
     "0xbf8395ddda626bd51b34dfb85aea8c047418424b",
@@ -7783,7 +7869,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (4 to 5 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 13 May 2024 and 11 June 2024. Read on the public ledger copy."
 ethereum = [
     "0x761e9c396dcf09ab8e1a22284418f92373c70eee",
@@ -7793,7 +7880,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (7 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 12 June 2024 and 9 July 2024. Read on the public ledger copy."
 ethereum = [
     "0x81fc5411c69f7fa24a7e17a7dc77ce9277de33a6",
@@ -7802,7 +7890,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (4 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 11 July 2024 and 23 July 2024. Read on the public ledger copy."
 ethereum = [
     "0x640f3d7fc70605ab9e91aaf1d3a7231f694d9181",
@@ -7811,7 +7900,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (4 to 40 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 10 September 2024 and 11 October 2024. Read on the public ledger copy."
 ethereum = [
     "0x4916bfdcf554d45e5cab5884844ca331e5e08ef5",
@@ -7824,7 +7914,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (6 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 15 October 2024 and 18 October 2024. Read on the public ledger copy."
 ethereum = [
     "0x7311d15f3c2a9ccdeaa79ed62c6b16991436c57d",
@@ -7833,7 +7924,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (4 to 25 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 6 November 2024 and 1 December 2024. Read on the public ledger copy."
 ethereum = [
     "0xb4147ec1cbd8c49d329e59a00da02eb4b06c165d",
@@ -7844,7 +7936,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (3 to 12 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 2 December 2024 and 30 December 2024. Read on the public ledger copy."
 ethereum = [
     "0x56ef929df8494bcd22686c0e1898bc6c7dcba434",
@@ -7860,7 +7953,8 @@ ethereum = [
 [[group]]
 entity = "Garantex"
 role = "wallet that collected customers' deposits"
-caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+# In its source's words: OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there.
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (7 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 6 January 2025 and 7 January 2025. Read on the public ledger copy."
 ethereum = [
     "0xfd805a0a0af280a8f93d4300de718b9d694ee248",
@@ -8964,4 +9058,350 @@ role = "hot wallet"
 note = "It gives gas to and empties the same 1,631 one-use deposit addresses as the wallet named 1win on a third party's public page: a sign a frozen test found right for 27 wallets and wrong for none. It began on 20 August 2026, the day the other stopped, and got what the other held. Read on 2026-12-28."
 ethereum = [
     "0x6e1ce87c65b682fa160dfd7736567c7e332168a3",
+]
+
+[[group]]
+entity = "Bitmain"
+category = "unknown_service"
+role = "wallet of the company that makes mining machines"
+note = "AntPool paid one address of this wallet 7,850 BTC in 27 payments (2016 to 2017) and HashNest another 4,930 BTC in 16 (2015); both businesses are Bitmain's, and both also paid its cold storage in May 2017. The money goes on in large round sums, mostly to exchanges, and to no crowd of customers: a company that takes payments and sells them. Bitmain has published nothing about these addresses. Read on 2026-12-28."
+bitcoin = [
+    "1PFBGeyAUH6ncVXmW3F7AYC1ieNGz9Fuks",
+    "1MiQrT5sEKTUGNMbd9WS3yPPkSjWdpYA2r",
+    "1KwA4fS4uVuCNjCtMivE7m5ATbv93UZg8V",
+    "1N6syVXHuQ7h6nikuQADi1MBXX2thd4BRv",
+    "1FiNKAPsNr96qyqptb9JYU7zcKjATAJCzf",
+]
+
+[[group]]
+entity = "Bitmain"
+category = "unknown_service"
+role = "address emptied into the company's wallet"
+note = "Spent in one transaction together with 1KwA4fS4uVuCNjCtMivE7m5ATbv93UZg8V, the wallet that collects Bitmain's payments, or with another address of it. A payment here is probably a purchase from the company or a deposit at one of its services. Read on 2026-12-28."
+bitcoin = [
+    "12AqPMkHKhaeHcsmhwsvWXNggxZ6AYBVgD",
+    "12FrCyUABWYgHkYUW1wa9eu15GT3DhxR3j",
+    "12K58cjysewxVcfoTXAMZKSJuPVrFLQwJf",
+    "12M8QXq8TuFKD3dEDCUo2urFUHJuvuoEcw",
+    "12MYnzPdE8oTP7kWJ7YSL9EwQvPrTLfCcA",
+    "12PuQu181U8zo1DCsV7NjVte1nskjiWNxP",
+    "12SQnbwZYxLkHu3wsh37YRyqfDQ2atESVW",
+    "12X3UHUhmgqoA8GaPDP6KURirVAswduMjW",
+    "12ZmkDzKQubE5c3w9skJv64vFvL8BoLMXj",
+    "12fuDFPMrBJXQFYL8Dn7dLKHKXBPc1GfdC",
+    "12hUWD2FT26EosmZWZ3vwkHQshNCuuKGL9",
+    "12txarSJCivdF4AjVJe4H8a2PuMrY4Jzp3",
+    "12vmXf8AARhNiTjuRFYT6nnYtCXi8psHHf",
+    "12xMdCHJJRdSagdmTdLw247gSTdHfM8THa",
+    "132FdXPSKK46mqPgD8KXSpySDrbDxjYXHd",
+    "1362mqqGKywxGFL6amj9PYoZH2T47UGeG3",
+    "139KkYRVJ9HPBNEJGdaYJyEhRds1Z5AnE3",
+    "139qBiTPTgpKAJxkhfWXNNEi8t6KAvjekx",
+    "13ALPHbCmLqiePAYnNRkvvmv8dVumVHUtt",
+    "13KLhwBDEUGCTtJYi5exFDvCff79ZpAQMv",
+    "13W1HstGjb2V9Ax2kDYzMisU21APDceM3J",
+    "13WyLoLbvp2SUysgb5WmNYRrLDsGTKWppK",
+    "13cnjoovHhkYxHNnJ9sigAoq1gM1Kszsft",
+    "13f5dyB3gHmLvArA2U6nvNWzXY9jSQufQd",
+    "13juGQBab6Ph6umX5CfWxRyqYfSdPuUuJW",
+    "13wyBRiJxNfXt5L6B5mzxPb8XhXyJ4SjQ1",
+    "13ySuXME9JnyHiwwpsWeZxPkfmeyNUW1eC",
+    "13zHEiEAX9JaPCMp7hbtKZv78Yzw6ZhPLJ",
+    "14EWcTWjoKokzFVtSmM7wisaX8Fg4QFDAi",
+    "14Er2Di5dBUfPSYqa6cba7CBaavu9MXBWD",
+    "14T93fzWUxN1XER4s2mqmHcd2zBvUufyBV",
+    "14Xb3KyjJ35s6rJa4ppEK84FRi9FqzCFxr",
+    "14eKuySpNoSgx3aKDkhsNofGDG75MnGc1f",
+    "14hWwr3cGFjuaa7KfNyNDwntqxkRTufWW6",
+    "14o7Bbt2R5WSCn5zpFyyBtBtqWYEjM8fnK",
+    "14vZTAPumBeBMiCC4fZ6P3P3wnJatrNwbu",
+    "156WPqsQxnrT4E5WU5XgpwDnDiAwK7ZEmQ",
+    "15DGbP3XTtiLp55d2w99V2ZxyMLS5XknMc",
+    "15EcpKJ7WYsHC5viJcE3seubyzFt7A9ZPj",
+    "15NYnrmEtnt9NuSDphQrXDzBNwThtctzwB",
+    "15PpHToZScq4DP3fdj1ofj168JXZYCXNny",
+    "15VUW39jGndkXcD5THWmgBjQBEjEzfE4b1",
+    "15Y4NbGsg81TphZREtTJjrxFkWzK28yY7A",
+    "15astNVrnUw2wnyWE7ZwJLvQPDiBufr17v",
+    "15bXK5nF218PeEWYrLDMnk8Qmyoh1VqXT8",
+    "15c2SGALSUbK6pX3NwvsWiXVYi7yTeerDv",
+    "15cwkLycwYPLw2NCGmd5rAkx6hxuKsFBGB",
+    "15eN3XCNDJEmSAB33DkRNxZjBi1CbzzUmr",
+    "15noo3MXuUieLzYDBKN6o9oMpLkoY2tA2D",
+    "15u85bUjhUMMnoqZevN9iYKmkrQJMcDEa4",
+    "169sWf5aYiHgpXAx524VeoP8AapKdvPs9K",
+    "16BX6bSCFzaS3ujLX8P5V4woCzb1ooX3yx",
+    "16Se7PnVcrFjS3kwWikxUUpDshAxqSDSe6",
+    "16Yg6dREYfXYqLRbWWV8fuVupdCkpkBaWx",
+    "16aUyRxH3wM1Myy6PtFUEgg63vRZvY775B",
+    "16g1LyoCsk13aC1JQLgSEmcebDawFZMdhL",
+    "16g21eoVEX8H4V6sHW5Je4VWuPuSMcGG5b",
+    "16hxUkxetrEoEoj65D3HWHGAeQ7pjazYk",
+    "16mCfpi5hGkATGw8rudjwyt5zEsufQSZyw",
+    "16qPsQBcF2CYDJPAzYQW84jb1J5SCbyStn",
+    "16uK9AZZ5YPQdDnioq7xozXtjxooJ7qXF3",
+    "16uWDW5hhqWR3XjhM8akJkBVangUfx6iww",
+    "16uXSNMCX8MXBhmnZRnU41hK3usBw1szyw",
+    "173gTFnvZrdCpxChFfWsxTqhDGzkASKN2b",
+    "173h2tHo7P1UW67t3ZVhJSWyCq6xZ4MVXi",
+    "178oLtJ5QDbkW3r82Rx5qzFAb78R5Gf1Q4",
+    "17BSD3nkmgmR9sw8nPxvAT9xGDH6M1uUWE",
+    "17Bhdd7HXTymxiU4LKWbXaRTYhBK69wFMY",
+    "17E8bFqYsgi9BZUt24exV2VJdQKFrz8BAJ",
+    "17H9yDdcFed2evX1z3KW81Dzb8bRNuAq9d",
+    "17Vd9uBuNsseVhzsJKPsSw99ysYQfBy9pm",
+    "17ZTyBHsKHBKkWppmNRcrNvZ2adYrLNNua",
+    "17buvV3Xf2Xbe9tcs1MJB1YK4wCqK52HgW",
+    "17dtduTtZxpxpE4gS1bLMHyNw7jxctu9Ug",
+    "17n6RwkLWAfDX12CTqPHwoPV735sm6wqKi",
+    "17oChND9V2rjhUJtk9UXfLJAV4CkCbS8Hy",
+    "17q6Lk6GEhAfJHZzxEmcEWGJ4bS3C16oBV",
+    "17t1mznHfVttFY25kAaooNTGTJza2jKyiW",
+    "17wP1XhpLRS98KqrcsSNFeXgBns6PDFdeX",
+    "186BWLC7v59fyFrPSfVgifz4oGV2kW6GST",
+    "18Bub6Vp14fC1dzUXjPqc2ySDkqWsp7jzH",
+    "18C16e6JJYvrL5NZqkNwhu3anZCdPBW8so",
+    "18CNxmPV2Fetx4ohRyR4gywVKJonpuUAvR",
+    "18H6M3PxAhYZDjFWy1UyUHPosxP15dj5jw",
+    "18VdCEv6aRohvZwtJ4W5FGGW3pRwBcS1HJ",
+    "18XYsvp1969BEd8ZiHEZSnLmVHpPJfRdRz",
+    "18YJspnYUFmkPvqUMjk1VAn1Fdpp12J3vg",
+    "18ZgUYJTgGU8KAuar1ysffHFtTrB3PENNY",
+    "18bFJWr8q8Zg6b7gvMMRFJLaUPrJtCpNEe",
+    "18gw1MszduhvBak1VMymPEVKuqK6cTNdCa",
+    "18hmQfdX4RDCqN2nRQXWap6uftRqDfjuHp",
+    "18i4m5Ghg9JRE5LGrd5nxhTSQ4UZPgzNnn",
+    "18mjZnhN5doMkK8rNEiZXJ6BGha8sT5qAQ",
+    "18oJBbrfUD8yh6ZNEaQNbrZ3kqbmLB94bP",
+    "18tFSYdTqXeE2w7KJ4rg7jWHR2zxUica4b",
+    "18vc6cqJoWPwCGUET5ZWxBsXbsBuyyxWkd",
+    "18xGDNmK9xPArSVzV5m955ovTkJFobPYM3",
+    "1923tbdco8zoqLw2aa9gLYZUJXYeof8Vyv",
+    "194aLtGSj2gRX85NDXrndUVpSG54PyDvuy",
+    "19Cg8oBEA1YufT5poBLNV7LjJmsCw6LHQB",
+    "19Fnn8mYxVtdjpABayTFuaiGjY5Bf7oJm9",
+    "19N7vaeDZRtqD7J6GdTj5ERvMziLS5aXbN",
+    "19Vcro8sn1dFLA5kuSDa8xf952un54Qaqc",
+    "19WFnEeuiVoSjo4mmuEzuAV9dnGPiTRE43",
+    "19WVQNzoHJFmGQxurMpmYdEs4u46uPAf4R",
+    "19YNiSuRri14eGfJbqRWcPBUXKxupGXDPv",
+    "19bjv3aky83rVksUzyYwaKV1buS3DLjKCd",
+    "19dfPXen1uoMYzyiSJWM1Pr1UoGkb4cUTV",
+    "19h2oE3QsjnCuF62KtAHgReLCuykQcitNp",
+    "19hmcA63fotEfeRy64nh8iv4XCW7gVRcY4",
+    "19iKACEbqyDQTzdLt4UzKWQPjpaNd9kKyz",
+    "19kXHkBjeNzEpBxzEZzhzXg35eoRMaFrbR",
+    "19mPdEDsPD7qUCGbv9V8VCrzkSbhV6bC5T",
+    "19mPfvfET8ccULfjTVhdRkG6Yrb7eYqsk3",
+    "19muwkNw1k55tD4s69ZtJAPoV3ASjDHJ2d",
+    "19qeVUtmeAtHYeAjv1pZTftZqvHEKJLNHe",
+    "19sD7RG8oq6VTbmUn1tAqazH3LuTpAxxtK",
+    "19w2VaQF5kMgvoenaC1NAZrESfMwxFs4Nq",
+    "1A2raThpxxmgZXWPD5Mf2FnhmvuVTzTsLM",
+    "1AAPJFyiiyV2tKQC11RCxyxQKVF77WaYzT",
+    "1AJ8x78nEBHYvaNMZLryP7epbN99BT6JUT",
+    "1AJxtFcpLkEQEdtfgT21sjQf3bntDYQmfC",
+    "1AT99ZM2w7r5HyX9TtRpa7YSx4Bxizv6vR",
+    "1AVW3BTb4KL2wVh4HzG3ZA683AdeUtKWYk",
+    "1AcUqicradZZ3eJp9MDPbnefv88LeQt38Y",
+    "1AgtvfXJSHnxS2xKvprTYxfViWBkiMgdf1",
+    "1AixewFMZ4pupgKrNJp4VqXh5EKvjsHoSX",
+    "1Aq3XL9eGJVfEHrCUYHM98huMrxQcpkHz8",
+    "1AvkBCcGwi94iS8SitwSeANyBXUaQ7tFCJ",
+    "1BAmwe3AQuCVUcNn8oLADiWFuy9gLkg3sf",
+    "1BBwDyH1oPqbVak6BdvEeveAcD3etHbjcH",
+    "1BGiKFf1whUpDouDtHHsXFBYEP7cgsAYgi",
+    "1BHd3dHmg7GQARXX2EwazaQhpKJSsoGB9R",
+    "1BMTFxvdFgFRHkrjeGUqRe12BiuFD4Xv2J",
+    "1BZ2q2CwgjMgYmvwgu35DRQBUS8Njk2aJT",
+    "1Ba86Kysc7JL1wa4YXcnGiYTG33arSXr89",
+    "1Bdqitpdh9ksUByGPoGm3sWrKSVnrJksjG",
+    "1Bs9WnnkBgubGerNwhAtaJncztCinx2jDS",
+    "1BwowJFPv3Sqn4cZs32qVEDd4xxipFA7AL",
+    "1BxwcdQn2PHMcAqYSPtKF7fkpK6xRjNk3J",
+    "1C1kLCJudx65dDbTqnZAyjUquTDbATysg2",
+    "1C5ofe8cTDimUjCdA71doSMUhmmT5yXTrG",
+    "1CAQW1ox2X7kuZRBcGofCEQtyYW9MFZdiz",
+    "1CHvcAsmWzk8BbxFay4dN8YGbBt7rxJB3r",
+    "1CNxY84kjyjTKpzZHWT2jFj4WVj9UjDoZq",
+    "1CPwSK3QPFsNJH8gPbqFHSZ3nFonH1brmC",
+    "1CST9n1n7UVgLRBPY7PqYRWfwcnWGcyxxP",
+    "1Cc4aN3qsiBzepX7iC9T3tgQ5Aw4DSRiRx",
+    "1CdjwBpoMtAWTRSKRUMUMrW7uTosFXmCFv",
+    "1CfUmv5LpzH98wxbGF2nzCKKpJM33m2ANQ",
+    "1CpmLqAVyggEuDWd8zcz4Yb6gZ2kYRdNdJ",
+    "1CqWyoZBxE6nm8TZEUPXCRS7WVJY7YPhLh",
+    "1CrJjdZ9J8gtjA7dDbac1wQVNQz21RiZPb",
+    "1Cx8RPzoMh1rNh4rpuEcy3LzCeZq4UrWxK",
+    "1D1Tc6dce95mhDEQ4jdnRFce9cpzMhASGW",
+    "1D32FUC2gsdfbDivhWTBkqJrTAcaZMFFzF",
+    "1D4Wra6n51hee3Lh5AQfQY2z98EaW4Czb2",
+    "1D64VqiLEJ6icioTT383rez7eTHRoiAh9h",
+    "1D6uJekzMXVW6k3qQBbcmztboaHQeRJzbN",
+    "1D8UNNcFBFioTdrmTEMrCk8wSTWZ719qmH",
+    "1DAJyvxKg3G5vhL8JuKuNfFPA9A5DczWzF",
+    "1DC1neQTjpCbq7A9B8hfZky26ayXv8rYDR",
+    "1DXUycWBC2tuAK1P417GqxRUKBLFNSBa7Z",
+    "1DczNtGPbobaQM9qKF3KhVWosh7gMRBiBP",
+    "1DeThkbPLMUKmzkS1SPA2mQfDXDAoy1ote",
+    "1Dfd9ZLYCTLeXvKtp7vBVSzQUuP94CQWCN",
+    "1DhQRepfeWCgKkN6wzhq6ke5wnYANHVoor",
+    "1DjeBXKVWJa1Hym5me8DmP3XAseUJkS6vp",
+    "1DpkoSSBWnz1f49dE7etdmwbcqdV7Hnsh1",
+    "1DsezddFaRzQdx2Nsp2wuQDSGsejLJU2yJ",
+    "1E2xQnq7jrXJdqgugmWCyB1JhQcEGY2pAe",
+    "1E4ZHDTnMDE1U4gEw6b6dpw1Eh8rowaJGE",
+    "1EBPKuWQWRcpn5ziCbTJjXUnFj1q1SJMuH",
+    "1EEAhzAFvj1WCiQWuNy9SU8GcFBaPTCxDy",
+    "1EHFgTNTMjsZAQupSpaJ6vASWZ4hRFm7Xc",
+    "1EM96zWMhqJk9Unmshzvgs17YBmaumsaRB",
+    "1ENFm1hMfb91KbboUDZV1FA2vWpn3jqtdU",
+    "1ESxT33WCsPiMHaScjyfd8LA51xbfuEfYg",
+    "1EVi8QFErJK7ZYp1VNiNvLYTMFNUzhZHYo",
+    "1EecqizdfUd2CjgwrbwifRD3LhnvCw21uk",
+    "1EqtPRV8EdoHmACSSH4CfkqSk2Ld9V8gnz",
+    "1EuqaZw68zMDRm2gDz7As71ZSX37aVd3n8",
+    "1F5VuwA5gonzr8w38GbdbioCPwmVNrzzuL",
+    "1F9Gz5YqmnpSQif5Z1XG7Mx1pjQdw8Gbpb",
+    "1FC7AdBTpUCPpUA1JPWumiZmBRke4aQgUL",
+    "1FN3DHR3YBpcxXHwsFsQn7gUK4ESE8wmn5",
+    "1FUDFFT8fyRN96SsQY8e8g1c2G6WA3c116",
+    "1FXvHtmdDbXc8WVJKdRrWihSijjc8KxrRK",
+    "1FY4U92S5yRsWvcCua17endupQXbmhxJXu",
+    "1Ffo25uUvYbsc8GXR1qJBbWdtkiEoVveR3",
+    "1FmQ414zSL3ckAdhvfg4xM8vynb5d4NNaS",
+    "1FvuVdgcPRjotjrvVMebMZi1eHsZNULXeY",
+    "1G35UaMtgzwydjWdNYTfCFDCoF42EGpAvc",
+    "1GCJoBYXk9rqajFd4s9hpdE6kZQeYd1wzh",
+    "1GdysRimqwZRBg2BMwaCjAEzRmrR665RXK",
+    "1Ggdq8Yv26Ln9J5VuVkWjj9VuBJ3vBuqvE",
+    "1GhBqHAkvBBgtgDzmBbpUxn4xbdZZ4ZCHL",
+    "1GkUMxEJ2aCPu1a9w6vRx39T5b4BGGQ9r3",
+    "1GmYJ9jPaYSpfz8KZj7aDi65rt6XBQhKVJ",
+    "1GpZLnKkbVwKESJv5tA14urpwjL9KDUz6o",
+    "1GsEdNVPqU8DDpf44wgQzrkLntmCdjf6vS",
+    "1H1oMc6j1JALG6wvVx7xih1qHFp7n8C8fU",
+    "1HGVTrWodBVYYZpdHSVcW2ZwHPta8AA1ik",
+    "1HPB8iqpMsk8r1rRmdhf3heDpLcRZgojcG",
+    "1HXr3MchceYHojGmqAxaapBCd3QU8sUmTG",
+    "1HYFjbvyvtjMHucXtJosQwQwDW2VKCs4xa",
+    "1HbmDAhsWQrVuNBugbypm9zWheBxJe9vFk",
+    "1Hf8Pboeqov8vENb2T3H7pZQrmENvrXYKu",
+    "1HhhacQWTVadwP1bFAacfLoBhtoHpgS5JB",
+    "1HmvPhVmfxNyTgKYaL3EqJM2Q1ygKBJge",
+    "1HpfoBxZFhehnPwegtc1XumoJU7uhXGMVp",
+    "1HsPhYuwxHjVM69s1mAWR8BPZHktLVsZyA",
+    "1J34wgJQTiXT3nTEBVqG1QHXeVgJHPGwqe",
+    "1J4ma6fowM5Pcs7BfY4m3fVTFmLHjxbAnv",
+    "1J66jrxxnFhBaoKiC7SW89tTLJ7gmE7XXM",
+    "1J7xnvYAtsNtVCYFEWRXcXGDm79asNLtNa",
+    "1J8T5SUjFQTESKKGsQe7c11nvHjWgRbaK9",
+    "1JF1LK3wP24f7mEMQHYFYBPjyX821G9SDB",
+    "1JHeKk4pSK4gHDfjqRskffzLnNnnDa3WgE",
+    "1JLJneTgpTkTGLSBsRdAUL1J8jkzdjxvgD",
+    "1JSxPi8CoNwvjzRnbugkbpHaX452cfzsae",
+    "1JUqui3CyWCzAPeDWii7MK71JSdM2Dkor4",
+    "1JWoWvMrFLQp5BbPLAsQ5DCzcEjswxAUyg",
+    "1Jas5MF39twrBtzAYL74BdLvZmyU8PPwMv",
+    "1JdzfDLA81RmX3MUsBHZoNmX5pS8pKTNuy",
+    "1JnxeWx6aqBUs6R7ixZ7nZ31HVKBoPeJ7v",
+    "1JwCuoVyh4pbrgks85S6KkX7rKBow4KCB",
+    "1Jzhgwqau9nN6a4LpqHMdfXTZ3KTStN9oH",
+    "1KEGmbgLAHuFcNXndgagrMyvqoTbVHvBu8",
+    "1KEeoD4mbUVCKDZeXtiGS4HTPkpvsF3MKW",
+    "1KFu5htsD8jf21HMhkU7JX4yfrVBoGjsac",
+    "1KgEF4GPAoAMUUEokhB9fxE9Afj7zbznfV",
+    "1Kp4agGX1WWsKRfvzAKgrJtb93VXKUddbT",
+    "1KxQpAJo7WdNLo9RBVBvifbUh1fQuHwZfp",
+    "1KyiXZk5PvNwQnsPqCQMmsvT71irwj7Lv",
+    "1L5tjHAY3wcgu73WtxQCcVRj31ixQ1vSZ2",
+    "1L7hgMgiso4DNmSqmVoKVXgs2dNta28xnd",
+    "1LFC9pPcRcdZSmp2vkhUShVgJaPLJdrceX",
+    "1LJHjKPFf4MEy9KkZTBzpt6P9nsmefua9t",
+    "1LSZRS8dJv5gfzHkjAwFd2oAGvchZMRoXc",
+    "1LTMDqECNsUVkDMz3kPjUoFLJtBuGVobK9",
+    "1LUNfmYMVNJZchHXcEHUNGV9RiMc9H72ar",
+    "1LVzFaNv3FYMWVBDn4oWZSHM1HtnnM2S7R",
+    "1LWRTnSACNNxjTvF1WuvKSkzrYKL1dgijQ",
+    "1LYArtzeWJRduP9GBAazkHqgSBcUfgYNHX",
+    "1LZ676J2LgB9Bumpyt5RfqdkY1mWFr3TtJ",
+    "1LrJSFvkwicNhWHRwhKHA37RmsW1GJVGm6",
+    "1LtukMPir7p1hJ3c6hQH1LcCJoMY6bR29n",
+    "1MH9jaMi2FRoCkVEVAHD97CEDmrKBFsu3V",
+    "1MLyZnqyhKaTRb3AaEgAoq3hUVPuuXMqcy",
+    "1MRwxwuwGcJZug8898pVRa1wu9kTw7Wbjo",
+    "1MSegGxHHZTJjvXT4NHnmR7bikxjJNY94d",
+    "1MWrn9UvLhKaVXPrL4EL669Jn6feJjUNAs",
+    "1MaiF7QW8VoXk3dBdGGrNgoNg8h5pu1HJD",
+    "1Md2Jg5t6oKhreT8mmQjvroS55RJDGEKRG",
+    "1MgGoN2d7jYkfX4nzx7SHsQtpKSQehEaJq",
+    "1MkVnGedzgqqc3AQrr7LNr2P43vx95Xc1V",
+    "1MmXyxxRCXWfEEtUuhD4kXMQxfi9qa8jiB",
+    "1Mv5iraZ2FC4Yu9pgjYZa4NVdP6Kgx5RTd",
+    "1MyYFQDvJ2CpHQMperoaE4ig8UXUdSu3u7",
+    "1MzBpyjpSweEt31hB88uNCykdkZjVEckgZ",
+    "1N2f9x9eGaa4Fan11kAwPcn3dGP1fRte8d",
+    "1N7xuwDec8zgRvSKewnVRcPtzVw1XS75PU",
+    "1ND9qmqdU3thLzW3sUJsRaUSbicDKVxdsZ",
+    "1NMaMkFVcYzFWdDdmgw6m9SdYsvVWbh1Lp",
+    "1NMrDXFrvkMW18MnswCQsAomXGAF4VssU9",
+    "1NS5V67i1tKtfEx19RwbnNjFonVbBSQwVw",
+    "1NVcPoW9piA2cLCQjHSDu6ooMQhVRkssdq",
+    "1NawRNoH2yXof5KCMXhe3zuvetZ6pzJKEu",
+    "1NeACyJvqNBJbSBcW7TbwwMXwS1LWW32A9",
+    "1NhxjUqLHqCNYGxNAhBAhJU4LMTEo1ubga",
+    "1Nkum2CPdoFKH25JCfGctnDAmttkJAkWtp",
+    "1NoniaC72cuAwXunjqcN3XJGQy4eHYphFT",
+    "1Ns4D4PtNiUAqbeMve9onJMsoWKn9L9pNJ",
+    "1NzF7Wnb7GL1Ujqxo7bdKtba8uym4vxCJ6",
+    "1Nzd2j8mkpcV1bxe5tTRaxfZ7w39jJZcMG",
+    "1P7xWNmGrZh18aHaBtyCucKwq4B8XqRWcS",
+    "1PBysnhEh8VU4N6RdLbkkrX8XkFdL7guMh",
+    "1PLsUfMgnJLs9gGaQhGXzimZXdzLnLh2Mj",
+    "1PN8WVwG8kBgM4qQ9YLEdjZ7mRcSG31bt3",
+    "1PRQmtbcYF7v3JLwh9xUr43N4QEGz9Wmxo",
+    "1PV7kvPdaTn8DETpdhbkXqPKE8XyTaCNwx",
+    "1PYFN9oS4M89bYcQgiEANsf57xAk2Xpy2X",
+    "1PfgQXRKi7XrVaQU1QX84ieddN4wLw2vVu",
+    "1PxnBWRypLdWwxJ7zB6dVP1daM5vUszGVX",
+    "1PzkwipDb1sx444Viu5jHFGL8phSJwQLw3",
+    "1Q2cz8tWvtXKVSFP6E1RkhDtcs5CuuZpL4",
+    "1Q4k5zW5KAx2hE2UizgaBHZh4bkmj7BVii",
+    "1Q9v7mtw1n9GhZHJNUgoGAc7jYy1Hu4Ngk",
+    "1Q9xb82kAN1ixgvy6BAt9t2dtGTm4ECWM6",
+    "1QA4dy3mypm5QmAEBTpCfz5HqcqAf91Hyz",
+    "1QDVNodVsBpoXcHaMnTUBzU2UNd2og3iQt",
+    "1QDh8Tg7ym3urM88aUWuynjRu8M2QovAe8",
+    "1QK7yDmd8HA58cDt4CkR7GP5Lj3TSRbwrQ",
+    "1ZTEFWQrsmZABmd8BjFMvDJcPNskCyeNb",
+    "1ga57ASbn5M6XcjbQq3QmhhayJsZxAoCd",
+    "1qY4sAFTmFnYMqjSNjni6nsJSkiPnKC6m",
+]
+
+[[group]]
+entity = "Kraken"
+category = "exchange"
+role = "wallet that pays ether into staking"
+note = "On the days read (12, from 2023 to 2026) all its income, 12,800 ether, came from a labelled Kraken wallet, and it pays out only in multiples of 32 ether, into staking. Read on 2026-12-28."
+ethereum = [
+    "0xa40dfee99e1c85dc97fdc594b16a460717838703",
+]
+
+[[group]]
+entity = "Binance"
+category = "exchange"
+role = "address at Binance, a customer's"
+note = "On the days read, up to 2026, every dollar it sent went on to labelled Binance wallets. The address is one Binance gives a customer, not Binance's own wallet: whose account it is, the ledger does not say. Read on 2026-12-28."
+ethereum = [
+    "0x4801e920fa49e214220d1f00f03f9714b2f7123e",
+    "0x3c53dc26c6ea6f1f4350eb93f21e209bc7712a59",
+]
+
+[[group]]
+entity = "AntPool"
+category = "mining_pool"
+role = "wallet that pays the miners, 2017"
+note = "AntPool's labelled addresses filled it on 55 days between May and October 2017, nobody else did on the three days read in full, and each payment read pays 100 addresses. Read on 2026-12-28."
+bitcoin = [
+    "1F4JZYZr4rQhFeJ9P4N9ZL2cHe5cPsbnxw",
 ]

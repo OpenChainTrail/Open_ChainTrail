@@ -10,12 +10,14 @@ description = "The named services in the 10,000-row public sample of Codatta's a
 category = "unknown_service"
 confidence = "low"
 basis = "third_party"
-caution = "From a public sample of Codatta's address annotations, a data set gathered from contributors and other collections. The sample states no source for a name, so this project could not check it. Read it as a pointer to look into, not as a finding."
+# In its source's words: From a public sample of Codatta's address annotations, a data set gathered from contributors and other collections. The sample states no source for a name, so this project could not check it. Read it as a pointer to look into, not as a finding.
+caution = "This name could not be checked. Read it as a pointer to look into, not as a finding."
 
 [[group]]
 entity = "0xMons"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0xabd9c0bd5628c90db7a8cf787c2580d1ef105026",
 ]
@@ -23,7 +25,8 @@ ethereum = [
 [[group]]
 entity = "Aave"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0xfc0eace19aa7498e0f36ef1607d282a8d6debbdd",
 ]
@@ -31,7 +34,8 @@ ethereum = [
 [[group]]
 entity = "Alchemist Coin"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x93c31fc68e613f9a89114f10b38f9fd2ea5de6bc",
 ]
@@ -39,7 +43,8 @@ ethereum = [
 [[group]]
 entity = "AltCoinTrader"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "bc1q7dgnjrzzrjdzq5fu06y5eklskfyg45j960rnxa",
 ]
@@ -47,7 +52,8 @@ bitcoin = [
 [[group]]
 entity = "Augmented Finance"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x3621506cd4b70818848392d01837e20e3edd5340",
 ]
@@ -55,7 +61,8 @@ ethereum = [
 [[group]]
 entity = "Aura Finance"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0xd9e863b7317a66fe0a4d2834910f604fd6f89c6c",
 ]
@@ -63,7 +70,8 @@ ethereum = [
 [[group]]
 entity = "Bestmixer"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "13yASWD6Ej93V9L3JMbD9jhXz4hvK33on1",
     "145b13h2osjoR7htfVjw8emwuKVhmJB6eM",
@@ -74,7 +82,8 @@ bitcoin = [
 [[group]]
 entity = "Binance"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "12k5kMwLPWBG7H7cBnemkdD6AqZZX9nQ52",
     "13gjC6WydGbfopoXJTcgjNRRS2eS3ocNYb",
@@ -88,7 +97,8 @@ bitcoin = [
 [[group]]
 entity = "Binance"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
 ethereum = [
     "0x704486fc19e7cbd8d2405f94a3e4703cc1896d02",
     "0x8fa2f39b4124491df02ca86f68bff16dda861043",
@@ -98,7 +108,8 @@ ethereum = [
 [[group]]
 entity = "Bitcoin Blender"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "bc1q9j2w2hz4zcvlmcfmwwps5tawenqj4ry0ad49vr",
 ]
@@ -106,7 +117,8 @@ bitcoin = [
 [[group]]
 entity = "Bitcoin Laundry"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "bc1q27y2f7kfj3a9pzz48ucn522ayqwre03acdv39w",
     "bc1q2fka3yxzrpnk6zak3wlfctnrhe6l73mp0x8aap",
@@ -119,7 +131,8 @@ bitcoin = [
 [[group]]
 entity = "BitcoinMix"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "33P4fXDDyvneSeSfEMCz9EKr71K6r9QCeW",
     "36p1iDc7EC39avrGBxjeXMHiG1rjH8eref",
@@ -134,7 +147,8 @@ bitcoin = [
 [[group]]
 entity = "Bitfinex"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "384csCKfmtjzjkwY2HXGenkJgSzhvADXBi",
     "39d8wu2iaTwk9cQDCzz2QKQaHQKqvEuG3n",
@@ -147,7 +161,8 @@ ethereum = [
 [[group]]
 entity = "Bitfinex"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "3J9iEQgvbFcbmwhjGaNrTMnNQ26TzJSPUm",
 ]
@@ -161,7 +176,8 @@ ethereum = [
 [[group]]
 entity = "BitFlyer"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "3CbceeF92cwxXX8SciH9wEshvjpu166NfS",
 ]
@@ -169,7 +185,8 @@ bitcoin = [
 [[group]]
 entity = "BitMart"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x04f6ff3a21579c6de10ab544d2044f51396d1173",
     "0x07027cf0401033877aa517be7707560e6bd6fcd1",
@@ -292,7 +309,8 @@ ethereum = [
 [[group]]
 entity = "BitMix"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "bc1qprw933fcx5gmz2hs8xn09eqeynzdld3za4u6m3",
 ]
@@ -300,7 +318,8 @@ bitcoin = [
 [[group]]
 entity = "Bitso"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "3396TRCi4fdp2XcfMqsMc4x5fA3Ti1HAfh",
     "33FJTxUnsLmmW6zUJ6FgEo4PyrR8RLmqQQ",
@@ -324,7 +343,8 @@ bitcoin = [
 [[group]]
 entity = "Bitstamp"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "32keB13qcDTGrt7pKSfGWD2aHxQuq312p3",
     "bc1q0t0nw2d44hyrehy9lvq3n335x24p8lf8vd4s7g09arltxwy0gnwqktle4g",
@@ -336,7 +356,8 @@ ethereum = [
 [[group]]
 entity = "Bittrex"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
 ethereum = [
     "0x4bb45061f894cc982c3ba137ed8e9f921a35da68",
     "0x7967fdd11571eaaa0c8a1fc14095633bf4d22bd1",
@@ -346,7 +367,8 @@ ethereum = [
 [[group]]
 entity = "BKEX"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "1FAt2HyCTQ8WBcEHDzkNNEDXVet9f2ARVp",
 ]
@@ -354,7 +376,8 @@ bitcoin = [
 [[group]]
 entity = "BTC Blender"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "bc1q00n9zh5dpu2k04ax4xv4jlknrd0vehqtdc6wmz",
     "bc1q05wp6cj2m2z5nkfz90rmf7jzlu2y7923ttxn9r",
@@ -372,7 +395,8 @@ bitcoin = [
 [[group]]
 entity = "Celsius"
 category = "wallet_service"
-role = "named as a service that held customers' coins in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a service that held customers' coins, not checked"
+note = "In its source's words: named as a service that held customers' coins in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "bc1q7gtwjx98qwm58nrdmr7l6u64ym045q9d0h989l",
 ]
@@ -380,7 +404,8 @@ bitcoin = [
 [[group]]
 entity = "Circle"
 category = "payment_processor"
-role = "named as a payment service in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a payment service, not checked"
+note = "In its source's words: named as a payment service in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x3a519299622248d00abf8f4f9d576e2e27c6d6f0",
     "0x7edeebe40f578534edcb065afb23b8a3eae08353",
@@ -389,7 +414,8 @@ ethereum = [
 [[group]]
 entity = "Coinbase"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "1BZJTv6dgDUKrZQcP2XQz43i7jpqz46vMs",
     "1BgsRva8jV145ehBRvU8zbjnvBSycJvE1j",
@@ -564,7 +590,8 @@ bitcoin = [
 [[group]]
 entity = "CoinJoin"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "33qVWXQR9DeqkByQWKc3tJKzVCb38UXgAB",
 ]
@@ -572,7 +599,8 @@ bitcoin = [
 [[group]]
 entity = "Coinmixer.me"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "bc1q2ddcx394zzkt0z4uynnx5w3lhhd4qs4ucx5hpx",
     "bc1q3unycsu5rdrstt79tk9v5zvgcqfhrhmdzh8zjf",
@@ -585,7 +613,8 @@ bitcoin = [
 [[group]]
 entity = "Coinomize"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "17Jxf172PBx84xK5ort2cgZ3N6yLWdxJSR",
     "19zm25mYuZpVnjkjHYL4U5RcghAJ5GG4Gi",
@@ -596,7 +625,8 @@ bitcoin = [
 [[group]]
 entity = "Coinone"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x992d4ab3772418a7aa152aac9fb8717cf3464856",
 ]
@@ -604,7 +634,8 @@ ethereum = [
 [[group]]
 entity = "CoinPayments"
 category = "payment_processor"
-role = "named as a payment service in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a payment service, not checked"
+note = "In its source's words: named as a payment service in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "37pcx4hMdxZYKJwWSbj4N6Rz9FmHBaWDKH",
     "3HZXQGD4GJgGs2mpyA8AsCtRh4h8GaqBZh",
@@ -614,7 +645,8 @@ bitcoin = [
 [[group]]
 entity = "Cream Finance"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x01da76dea59703578040012357b81ffe62015c2d",
     "0x6a3b875854f5518e85ef97620c5e7de75bbc3fa0",
@@ -624,7 +656,8 @@ ethereum = [
 [[group]]
 entity = "Crypto.com"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x6d64e3ae391b5f79e526138f325a2e787027b453",
     "0xdc4c0fda463435d19962e8dd465d5eba86fd02ec",
@@ -633,7 +666,8 @@ ethereum = [
 [[group]]
 entity = "CryptoMixer"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "bc1q3s6ehtmfdztzzdqlzq354tt79l93g59u08l59a",
     "bc1q7ja6duwz9wd5zvpjars3g3fg26yxn2djywxqcf",
@@ -645,7 +679,8 @@ bitcoin = [
 [[group]]
 entity = "Cryptopay"
 category = "payment_processor"
-role = "named as a payment service in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a payment service, not checked"
+note = "In its source's words: named as a payment service in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "31ynC1gt6APK9xSSm3KqnS6NzRtA7xoDcm",
     "33dEt8ginYvXnAv5eSkw5iaUPjRAdRtxbN",
@@ -661,7 +696,8 @@ bitcoin = [
 [[group]]
 entity = "Curve.fi"
 category = "dex"
-role = "named as a decentralised exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a decentralised exchange, not checked"
+note = "In its source's words: named as a decentralised exchange in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x02b3f51ac9202aa19be63d61a8c681579d6e3a51",
 ]
@@ -669,7 +705,8 @@ ethereum = [
 [[group]]
 entity = "dYdX"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x15774d4555fefd57c9fc8b11c8beba993eafcc13",
 ]
@@ -677,7 +714,8 @@ ethereum = [
 [[group]]
 entity = "Enzyme Finance"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x8ea6ca02274e1b05b70c11058213adc667258c3d",
 ]
@@ -685,7 +723,8 @@ ethereum = [
 [[group]]
 entity = "Frax Finance"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x963f487796d54d2f27ba6f3fbe91154ca103b199",
     "0xd48cf4d7fb0824cc8bae055df3092584d0a1726a",
@@ -694,7 +733,8 @@ ethereum = [
 [[group]]
 entity = "Fringe Finance"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0xff72405b88918ff313962e6ed5119d7d9717e9e6",
 ]
@@ -702,7 +742,8 @@ ethereum = [
 [[group]]
 entity = "FTX"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "3AykBgg3kqPnePz3oJV7fJkJHVjerNN4Bt",
     "3DG5FDdmcEbEBLwCSz9wawx45heor4xBrB",
@@ -713,7 +754,8 @@ bitcoin = [
 [[group]]
 entity = "FTX"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "33ENAR73G5BLCX8SDagaqfZdPFoTus36W8",
 ]
@@ -721,7 +763,8 @@ bitcoin = [
 [[group]]
 entity = "Gate.io"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
 ethereum = [
     "0x1729dbe5b8a47d0f3c65e890efc480da1c2ddcdf",
     "0x386fe765f50efe8e2cfb372bd1822f784f4ceb96",
@@ -733,7 +776,8 @@ ethereum = [
 [[group]]
 entity = "Gemini"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "bc1qcts50gdhvfelxd7hqy79vagavq524ptnjmv32c",
 ]
@@ -744,7 +788,8 @@ ethereum = [
 [[group]]
 entity = "Gnosis"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"ground_truth\" there, no source given)"
 ethereum = [
     "0xc3aa4ced5dea58a3d1ca76e507515c79ca1e4436",
 ]
@@ -752,7 +797,8 @@ ethereum = [
 [[group]]
 entity = "HitBTC"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "32fePihg6rjm2S5J5HtRtTuVQvuqNBtaoW",
     "3349jDk81bbimmu9LZ3UkNoRW8Ta6HpCZ9",
@@ -770,7 +816,8 @@ bitcoin = [
 [[group]]
 entity = "Index Protocol"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0xe501d177fe2172e1da8a6d338a44d9f89705ed5c",
 ]
@@ -778,7 +825,8 @@ ethereum = [
 [[group]]
 entity = "KuCoin"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "33CHcNh3nWKMa7rfgFV8yw87pp7aBMxYw6",
     "33v3tPRsvaTMf954dNLLX1ZKd2tt571KGw",
@@ -802,7 +850,8 @@ bitcoin = [
 [[group]]
 entity = "MEXC"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "3Cx9CAHdaccFGFqUBBdSYnLsXCYDEs5REp",
     "3KvJ72eH4rpLCDfrwxmj3P66ZkXzgEAyqF",
@@ -811,7 +860,8 @@ bitcoin = [
 [[group]]
 entity = "Mixer.money"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "36DsFWZ6iJQsPdTYTWebiwEWx11L8ybntA",
     "36bBYH713NuQV3G8LCezzwBBqrgAHWcPa5",
@@ -823,7 +873,8 @@ bitcoin = [
 [[group]]
 entity = "Mixero"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "333TWfZCqm1d8iXBXdAcVU9KM7Xo8tJMcC",
     "33nbLBsstvMVbUfj172yWJw1g8pgoZ5tvf",
@@ -841,7 +892,8 @@ bitcoin = [
 [[group]]
 entity = "Mixtum"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "3F3MuJarPe3DR1pSPEqcmiD3KbQCoHYLZL",
     "3NM8FJ1vBE9ZNFe5H7H5bqWyAn1Xr45U3U",
@@ -850,7 +902,8 @@ bitcoin = [
 [[group]]
 entity = "Mixtura.money"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "3ARWpY7Ki51cFjyoo2D277xt8PhFNbiCKy",
     "3FNKJ2EroA1zKiAR8oF82Qpvopu1wzM23i",
@@ -860,7 +913,8 @@ bitcoin = [
 [[group]]
 entity = "MyCryptoMixer"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "16X61LLa4zuYwJyBqUDwkkQWrXPBTkfPMe",
     "19apqmvSyiZG5xrJWWDqxQcpgY4tsnSovJ",
@@ -872,7 +926,8 @@ bitcoin = [
 [[group]]
 entity = "OKX"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "1Dwoeq7uTuDrx5FtQndefapWJfWzgjhKrz",
     "1JjTozERVe85WfpV8DaVh1EG2yjQ2DHK9c",
@@ -2612,7 +2667,8 @@ ethereum = [
 [[group]]
 entity = "Origin Protocol"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0xbc0722eb6e8ba0217aeea5694fe4f214d2e53017",
 ]
@@ -2620,7 +2676,8 @@ ethereum = [
 [[group]]
 entity = "Pendle"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0xd16cb4138a0f09885defdbc1fe4a65a8f2fb3950",
     "0xf77205f5a1eeab54555b13b231fa5e4e0cf2fc1c",
@@ -2629,7 +2686,8 @@ ethereum = [
 [[group]]
 entity = "Phemex"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x4aec6af97f6644053230868a6e176faa0e7a4b92",
     "0x562e25823b73edcbf351439f46bf1d5feec0adb3",
@@ -2639,7 +2697,8 @@ ethereum = [
 [[group]]
 entity = "PoolTogether"
 category = "gambling"
-role = "named as a gambling service in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a gambling service, not checked"
+note = "In its source's words: named as a gambling service in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0xfe7205df55ba42c8801e44b55bf05f06cce8565e",
 ]
@@ -2647,7 +2706,8 @@ ethereum = [
 [[group]]
 entity = "Premia"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x45ebd0fc72e2056adb5c864ea6f151ad943d94af",
     "0x81d6f46981b4fe4a6fafadda716ee561a17761ae",
@@ -2656,7 +2716,8 @@ ethereum = [
 [[group]]
 entity = "Reflexer Finance"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x03ab458634910aad20ef5f1c8ee96f1d6ac54919",
     "0x7235a0094ed56eb2bd0de168d307c8990233645f",
@@ -2667,7 +2728,8 @@ ethereum = [
 [[group]]
 entity = "Sinbad.io"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "bc1q9mujvr0jrckacf2tmt0nkhnps2qyz3q4h0zsz3",
     "bc1qar2qccjkeps57pyfpz8z66ql24fjqu5xts9mus",
@@ -2679,7 +2741,8 @@ bitcoin = [
 [[group]]
 entity = "SushiSwap"
 category = "dex"
-role = "named as a decentralised exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a decentralised exchange, not checked"
+note = "In its source's words: named as a decentralised exchange in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x0bbc00ac5381ea65f9c5e4072610931260bb39c5",
     "0x0cc58d6838f22fa1d5c47dd6d47562858db3aa46",
@@ -2757,7 +2820,8 @@ ethereum = [
 [[group]]
 entity = "Synthetix"
 category = "defi"
-role = "named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a lending or trading protocol, not checked"
+note = "In its source's words: named as a lending or trading protocol in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x83105d7cdd2fd9b8185bff1cb56bb1595a618618",
 ]
@@ -2765,7 +2829,8 @@ ethereum = [
 [[group]]
 entity = "Typhoon.Cash"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x6f36a563b8f3e16e867e5dd71341eaee015473c2",
 ]
@@ -2773,7 +2838,8 @@ ethereum = [
 [[group]]
 entity = "UniJoin"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "bc1q4s7kp8efqry5d9w5r3vf9peqcwq6gch5nw0uud",
     "bc1q6rvk70wm8kdh28k0nanrzdwa3xm7c6yr90uuhe",
@@ -2790,7 +2856,8 @@ bitcoin = [
 [[group]]
 entity = "Uniswap"
 category = "dex"
-role = "named as a decentralised exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a decentralised exchange, not checked"
+note = "In its source's words: named as a decentralised exchange in Codatta's sample (marked \"ground_truth\" there, no source given)"
 ethereum = [
     "0x5d8d3bbe66076e844c82b989f8430fa92cf67dba",
     "0x95573f4dda0636c88a71e3cf4d8c51b74d5c36e1",
@@ -2799,7 +2866,8 @@ ethereum = [
 [[group]]
 entity = "Upbit"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x011f9a05d5899a2ecd225f0039829e0bbda54cf1",
     "0x0334bf3abd5798249ab8c9d535840b4402a388d2",
@@ -2961,7 +3029,8 @@ ethereum = [
 [[group]]
 entity = "Uphold"
 category = "payment_processor"
-role = "named as a payment service in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a payment service, not checked"
+note = "In its source's words: named as a payment service in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "16zHsef3nAfDKazLUaTCWcDGwCBzcE23bT",
 ]
@@ -2969,7 +3038,8 @@ bitcoin = [
 [[group]]
 entity = "WebMixer"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "3CVFZ1tRvLyYMGDQDiTtEsQ4EYSsMcUjjc",
 ]
@@ -2977,7 +3047,8 @@ bitcoin = [
 [[group]]
 entity = "XY Finance"
 category = "bridge"
-role = "named as a bridge in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be a bridge, not checked"
+note = "In its source's words: named as a bridge in Codatta's sample (marked \"external\" there, no source given)"
 ethereum = [
     "0x60c779b8348c0a0517f8e2b0489a88ceaf87822f",
 ]
@@ -2985,7 +3056,8 @@ ethereum = [
 [[group]]
 entity = "Yo!Mix"
 category = "mixer"
-role = "named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
+role = "thought to be a mixer, not checked"
+note = "In its source's words: named as a mixer in Codatta's sample (marked \"ground_truth\" there, no source given)"
 bitcoin = [
     "1KqRtDAptsjahW1rhaHquPoCANddrftgtg",
     "1MDjjdMRrjWa3HpT9ys9D7As78CspMQag7",
@@ -2996,7 +3068,8 @@ bitcoin = [
 [[group]]
 entity = "ZB.com"
 category = "exchange"
-role = "named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
+role = "thought to be an exchange, not checked"
+note = "In its source's words: named as an exchange in Codatta's sample (marked \"external\" there, no source given)"
 bitcoin = [
     "1HMCTiBPrfxq6jgFtjD898PTJzdGrXwCgN",
 ]

@@ -11,7 +11,8 @@ description = "The tagpack includes all Ethereum addresses that were used to tag
 category = "scam"
 confidence = "low"
 basis = "research"
-caution = "A 2022 master's thesis lists this address as fraudulent, mostly after Etherscan's public tags; not verified."
+# In its source's words: A 2022 master's thesis lists this address as fraudulent, mostly after Etherscan's public tags; not verified.
+caution = "Thought to be fraudulent. It has not been verified."
 
 [[group]]
 entity = "ATO stolen funds"

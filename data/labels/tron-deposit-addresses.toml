@@ -10,7 +10,8 @@ description = "A deposit address on Tron holds no TRX: the service that gave it 
 category = "exchange"
 confidence = "medium"
 basis = "derived"
-caution = "OpenChainTrail's own match, not the service's statement. A deposit address belongs to whichever customer was given it: the service holds the coins, and only the service can say whose the address is. That this address is one is OpenChainTrail's own match: every wallet that lent it energy or paid its fee serves this one service, and it paid no other service's wallet. On days not used to make the rule, 299,472 such matches were right and 38 wrong."
+# In its source's words: OpenChainTrail's own match, not the service's statement. A deposit address belongs to whichever customer was given it: the service holds the coins, and only the service can say whose the address is. That this address is one is OpenChainTrail's own match: every wallet that lent it energy or paid its fee serves this one service, and it paid no other service's wallet. On days not used to make the rule, 299,472 such matches were right and 38 wrong.
+caution = "OpenChainTrail's own match: every wallet that lent this address energy or paid its fee serves this one service, and it paid no other service's wallet. On days not used to make the rule, 299,472 such matches were right and 38 wrong. The service has not confirmed it. A deposit address belongs to whichever customer was given it: the service holds the coins, and only the service can say whose the address is."
 
 [[set]]
 entity = "001k.bot"

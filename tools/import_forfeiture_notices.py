@@ -37,6 +37,7 @@ import urllib.request
 
 import import_official as official
 import label_addresses as la
+import plain_words
 
 TOOL = "tools/import_forfeiture_notices.py"
 PACK = "forfeiture-notices"
@@ -142,7 +143,7 @@ def read_pack(out_dir):
     """The groups the pack already has, by entity: a notice no longer posted stays."""
     try:
         with open(os.path.join(out_dir, PACK + ".toml"), "rb") as f:
-            return {g["entity"]: g for g in tomllib.load(f).get("group", [])}
+            return {g["entity"]: g for g in map(plain_words.restore, tomllib.load(f).get("group", []))}
     except FileNotFoundError:
         return {}
 

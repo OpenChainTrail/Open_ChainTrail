@@ -10,7 +10,8 @@ description = "WalletExplorer.com joins Bitcoin addresses into one wallet when t
 category = "exchange"
 confidence = "medium"
 basis = "derived"
-caution = "OpenChainTrail's own match, not the exchange's statement and not WalletExplorer.com's name: the site groups this address into one wallet with addresses the exchange publishes as its own (spent together with one of them, directly or through other addresses, at any time), and gives that wallet no name. Most addresses of such a wallet are deposit addresses the exchange gave its customers: the exchange holds the coins, the customer is whoever was given the address. A grouping rule can join another owner's addresses to a wallet."
+# In its source's words: OpenChainTrail's own match, not the exchange's statement and not WalletExplorer.com's name: the site groups this address into one wallet with addresses the exchange publishes as its own (spent together with one of them, directly or through other addresses, at any time), and gives that wallet no name. Most addresses of such a wallet are deposit addresses the exchange gave its customers: the exchange holds the coins, the customer is whoever was given the address. A grouping rule can join another owner's addresses to a wallet.
+caution = "The exchange has not confirmed it. OpenChainTrail's own match: the address was spent together, directly or through other addresses, with addresses of the exchange. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. Another owner's address can be joined to a wallet by mistake."
 
 [[set]]
 entity = "Binance"

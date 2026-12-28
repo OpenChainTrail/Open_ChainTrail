@@ -11,7 +11,8 @@ description = "Addresses related to Binance hack"
 category = "hack"
 confidence = "medium"
 basis = "third_party"
-caution = "A news report attributes this address to the 2019 Binance hack; not a court finding."
+# In its source's words: A news report attributes this address to the 2019 Binance hack; not a court finding.
+caution = "Thought to belong to the 2019 Binance hack. It has not been verified, and it says nothing about who controls the address."
 
 [[group]]
 entity = "Binance hack (2019) attacker"

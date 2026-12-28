@@ -10,7 +10,8 @@ description = "Addresses that Bitcoin mining pools were paid block rewards to, u
 category = "mining_pool"
 confidence = "medium"
 basis = "research"
-caution = "Research data of 2019: the pool was named by the block's coinbase text or a block explorer's attribution, not by the pool. Pools often use an address for a short time only."
+# In its source's words: Research data of 2019: the pool was named by the block's coinbase text or a block explorer's attribution, not by the pool. Pools often use an address for a short time only.
+caution = "The pool has not confirmed the address, and pools often use an address for a short time only."
 
 [[group]]
 entity = "175btc"

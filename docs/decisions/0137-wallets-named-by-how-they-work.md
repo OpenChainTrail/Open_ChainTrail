@@ -376,3 +376,9 @@ spent alone or with the same company only in 80 of 100 spends.
    whose sign is one owner's keys on two chains, which no test covers yet. Names whose test still runs are held back.
 31. **1win on Ethereum.** The owner read the name of one wallet on a public page (`named-wallets-reported`). A second gives gas to and
    empties the same 1,631 one-use deposit addresses, point 25's sign, and began the day the first stopped: Medium.
+32. **Bitmain on Bitcoin.** 302 addresses: the wallet that collects the company's payments, its cold storage and the addresses spent
+   together with it. AntPool paid one of them 7,850 BTC in 27 payments and HashNest another 4,930 BTC in 16, both Bitmain's
+   businesses. What was looked for against it, a customer's address at an exchange, is ruled out by where the money goes: about
+   415,000 BTC to 134 receivers, five of them under 10 BTC, mostly to exchanges. Medium.
+33. **Four single wallets.** Kraken's that pays ether into staking, two customers' addresses at Binance, and the wallet AntPool
+   paid its miners from in 2017. 27 more names from the same search had no proof on the ledger and are left out.
