@@ -4,11 +4,11 @@
 
 Services that ChainTrail's own test traces end at, or come from when traced backward, and that no built-in label names. The first of each list is where one name helps most. A place here says only that nobody is named: not who holds the address, and nothing bad about it. Know one of them? [Suggest a name](LABEL_CORRECTIONS.md#suggesting-a-name), with proof the project can check.
 
-Read from 262 public payments kept in this repository for tests, never from a user's trace. 115 more are left aside to measure naming on (`named_ends`), and 13 could not be replayed with today's labels.
+Read from 268 public payments kept in this repository for tests, never from a user's trace. 115 more are left aside to measure naming on (`named_ends`), and 7 could not be replayed with today's labels.
 
-## Bitcoin (36)
+## Bitcoin (33)
 
-The first 25 are shown; 19 more addresses with fewer than 100 transactions are left off, since a name would serve them once.
+The first 25 are shown; 17 more addresses with fewer than 100 transactions are left off, since a name would serve them once.
 
 | # | Address | Traces | Share of the money | Movements | Payments to it seen | Known |
 |---:|---|---:|---:|---:|---:|---|
@@ -21,22 +21,22 @@ The first 25 are shown; 19 more addresses with fewer than 100 transactions are l
 | 7 | `bc1qsm5a57t55ll0wnwhw0fej82e2emapl46pqc6x7` | 1 | 47% | 29,613 | 1 | a payment traced backward came from it |
 | 8 | `1CeqdwGuLtFhRPJSJAxTML21pMZpT7kLU7` | 1 | 42% | 8,107 | 1 |  |
 | 9 | `17Facz3wsHhwKNBYT3DCJDGcNf4rdhrPgk` | 1 | 39% | 34,400 | 6 |  |
-| 10 | `16iSpEsdnQgDdktahCL1dMw9F15xaPm5W2` | 1 | 20% | 34,293 | 5 |  |
+| 10 | `16iSpEsdnQgDdktahCL1dMw9F15xaPm5W2` | 1 | 20% | 34,293 | 6 |  |
 | 11 | `3N4MLouzSwVkdayNf5UXPQG3tJZDaFHWEf` | 1 | 23% | 158 | 13 |  |
 | 12 | `1Btc2UrZTqcbjLrr8trx66K9TozQmKeDGN` | 1 | 10% | 167,824 | 2 | a payment traced backward came from it |
-| 13 | `1Jp3YswRCQKhtxH9EoYustkioSXgHh1AYr` | 1 | 13% | 7,889 | 8 |  |
-| 14 | `3GmBeHvCSF2kaabLNjYXr5eaxidw2Euq8g` | 1 | 10% | 304 | 16 |  |
-| 15 | `1L3moKent5TmMkNf8XYTgJcX1fjmbDF4go` | 1 | 14% | 238 | 12 |  |
-| 16 | `bc1q7cyrfmck2ffu2ud3rn5l5a8yv6f0chkp0zpemf` | 1 | 4% | 3,160,175 | 1 | a payment traced backward came from it |
-| 17 | `bc1q7dmjqztn342e7qyl4tlfyqc8mju8ny7me8vm4n` | 1 | 6% | 411,762 | 0 | a payment traced backward came from it |
-| 18 | `367f4YWz1VCFaqBqwbTrzwi2b1h2U3w1AF` | 1 | 8% | 331,099 | 17 |  |
-| 19 | `1PFtrRjbq4aLfM7k4tyLZ3ZAuTsgLr6Q8Q` | 1 | 3% | 160,373 | 31 |  |
-| 20 | `bc1qq9tk3uhcx58y5qvmzs50nhs49m0pdkmrfpkzs4` | 1 | 6% | 113,240 | 1 |  |
-| 21 | `344NfE2kyK5wuUPgkE7AXN9JwLWE84faFv` | 1 | 4% | 55,025 | 15 |  |
-| 22 | `1FbZccrnjboGjBpLwxyqg33335qqV1EBm7` | 1 | 2% | 30,016 | 6 |  |
-| 23 | `1MuAvwkvtqNQFufZ93ocQiD3LQXNGn85J2` | 1 | 3% | 7,446 | 7 |  |
-| 24 | `3AVd7GWg8K3TgKEMq9D1SsaU8CwZQkyYMW` | 1 | 3% | 5,711 | 5 |  |
-| 25 | `15ExapcTD4BGno5KcNRayq28VaXHZfHzj4` | 1 | 4% | 4,896 | 2 |  |
+| 13 | `1L3moKent5TmMkNf8XYTgJcX1fjmbDF4go` | 1 | 14% | 238 | 12 |  |
+| 14 | `bc1q7cyrfmck2ffu2ud3rn5l5a8yv6f0chkp0zpemf` | 1 | 4% | 3,160,175 | 1 | a payment traced backward came from it |
+| 15 | `bc1q7dmjqztn342e7qyl4tlfyqc8mju8ny7me8vm4n` | 1 | 6% | 411,762 | 0 | a payment traced backward came from it |
+| 16 | `367f4YWz1VCFaqBqwbTrzwi2b1h2U3w1AF` | 1 | 8% | 331,099 | 17 |  |
+| 17 | `1PFtrRjbq4aLfM7k4tyLZ3ZAuTsgLr6Q8Q` | 1 | 1% | 160,373 | 31 |  |
+| 18 | `bc1qq9tk3uhcx58y5qvmzs50nhs49m0pdkmrfpkzs4` | 1 | 6% | 113,240 | 1 |  |
+| 19 | `344NfE2kyK5wuUPgkE7AXN9JwLWE84faFv` | 1 | 4% | 55,025 | 15 |  |
+| 20 | `1FbZccrnjboGjBpLwxyqg33335qqV1EBm7` | 1 | 2% | 30,016 | 6 |  |
+| 21 | `1MuAvwkvtqNQFufZ93ocQiD3LQXNGn85J2` | 1 | 3% | 7,446 | 7 |  |
+| 22 | `3AVd7GWg8K3TgKEMq9D1SsaU8CwZQkyYMW` | 1 | 3% | 5,711 | 5 |  |
+| 23 | `15ExapcTD4BGno5KcNRayq28VaXHZfHzj4` | 1 | 4% | 4,896 | 2 |  |
+| 24 | `1K8sSte9Gu1jJLDsjoQDhqCmjxgHxMRTHs` | 1 | 1% | 4,805 | 1 |  |
+| 25 | `bc1qqdalgrgjyr8z53slq0xd3razcx2vf3kh9tqavg` | 1 | 3% | 3,711 | 1 |  |
 
 ## Ethereum (16)
 
@@ -59,7 +59,7 @@ The first 25 are shown; 19 more addresses with fewer than 100 transactions are l
 | 15 | `0x253553366da8546fc250f225fe3d25d0c782303b` | 1 | 2% | 10,724 | 2 | a contract |
 | 16 | `0x7ba146ff574035b437d2cdf7cb79ac7a5db756e1` | 1 | 9% | not counted | 21 |  |
 
-## Tron (10)
+## Tron (9)
 
 | # | Address | Traces | Share of the money | Movements | Payments to it seen | Known |
 |---:|---|---:|---:|---:|---:|---|
@@ -72,7 +72,6 @@ The first 25 are shown; 19 more addresses with fewer than 100 transactions are l
 | 7 | `TWSzJdEBaYuJH9CNa1gKDzCLTHspCZwXoG` | 1 | 100% | not counted | 1 | a payment traced backward came from it |
 | 8 | `TW3WXRdrzU61oVdu8uQyxzGVfYefGqkCmt` | 1 | 99% | not counted | 28 |  |
 | 9 | `TGtVmCrawZpiBPhFtTZhtwLGC24XyVuhZU` | 1 | 59% | not counted | 22 |  |
-| 10 | `TNF5wyWSmmAo4GxMd2NXZBtSHw47D2JnU4` | 1 | 45% | not counted | 23 | a payment traced backward came from it |
 
 ## OP Mainnet (2)
 

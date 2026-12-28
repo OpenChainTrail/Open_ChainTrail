@@ -6,8 +6,8 @@ title = "Addresses services publish as their own in their documentation"
 source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0135-services-wallets-named-from-the-whole-ledger.md"
 publisher = "The services named in each group (their own documentation, interface or page)"
 licence = "Published by each service for its users; only the addresses and the service's own description of them are taken (facts)"
-as_of = "2026-12-24"
-description = "Bridge, swap and payment addresses that the services themselves publish: in their documentation, in an interface that says where to pay, or on their own page. Read from 2026-12-23 to 2026-12-24; the page is named with each group. A pool or wrapper made by a service's published factory is listed where the factory itself names it. 187 addresses of 43 services."
+as_of = "2026-12-28"
+description = "Bridge, swap and payment addresses that the services themselves publish: in their documentation, in an interface that says where to pay, or on their own page. Read from 2026-12-23 to 2026-12-28; the page is named with each group. A pool or wrapper made by a service's published factory is listed where the factory itself names it. 189 addresses of 44 services."
 category = "exchange"
 confidence = "medium"
 basis = "entity_published"
@@ -1133,4 +1133,18 @@ source = "https://docs.usdt0.to/api/deployments"
 note = "The service's own documentation lists it."
 ethereum = [
     "0xb9c2321bb7d0db468f570d10a424d1cc8efd696c",
+]
+
+[[group]]
+entity = "Bybit"
+category = "exchange"
+confidence = "medium"
+role = "reserve wallet"
+source = "https://www.bybit.com/common-static/cht-static/por/Bybit_PoR_Audit_2026_Apr_22.pdf"
+note = "In the list of wallets of the audit report by Hacken that Bybit publishes (reserves of 2026-04-22), and not in the wallet lists Bybit itself serves every month (ex-bybit). Read on 2026-12-28."
+bitcoin = [
+    "1P7o14PYsuiaj57DUDWoeD8f36fsc4VgVf",
+]
+optimism = [
+    "0x1c3944173abee256456b1498299fc501ad5bbd6f",
 ]

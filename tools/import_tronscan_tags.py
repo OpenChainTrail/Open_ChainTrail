@@ -96,6 +96,7 @@ SERVICES = (
     ("dex-trade", "Dex-Trade", EXCHANGE),
     ("flipster", "Flipster", EXCHANGE),
     ("gate", "Gate", EXCHANGE),
+    ("bibox", "Bibox", EXCHANGE),
     ("gokumarket", "GokuMarket", EXCHANGE),
     ("hotcoin", "Hotcoin", EXCHANGE),
     ("iscat exchange", "iSCAT", EXCHANGE),

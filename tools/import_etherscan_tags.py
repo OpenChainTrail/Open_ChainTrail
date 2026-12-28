@@ -79,7 +79,7 @@ OTHER_CHAINS = {
 ACCOUNTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "etherscan_tags",
                         "ethereum-accounts.json")
 BATCH, PAUSE_SECONDS = 20, 1.0
-E, P, S, W = "exchange", "payment_processor", "swap_service", "wallet_service"
+E, P, S, W, G = "exchange", "payment_processor", "swap_service", "wallet_service", "gambling"
 # The name in a tag (lower case) -> (the entity as the packs write it, its category). A person
 # extends it: a name is added only when it is a service that holds its customers' funds.
 SERVICES = {
@@ -145,6 +145,8 @@ SERVICES = {
     "cryptomus": ("Cryptomus", P), "bitgo": ("BitGo", W), "matrixport": ("Matrixport", W),
     "zero hash": ("Zero Hash", W), "prime trust": ("Prime Trust", W), "wirex": ("Wirex", W),
     "freewallet": ("Freewallet", W), "cryptonator": ("Cryptonator", W), "youhodler": ("YouHodler", W),
+    # Names of wallets on the list of most wanted ones (ADR-0168, 2026-12-28).
+    "pluang": ("Pluang", E), "bitcasino": ("Bitcasino", G), "gamdom": ("Gamdom", G),
 }
 # What comes after the name's colon in a tag that names a wallet (its number already taken off).
 WALLET_ROLE = re.compile(

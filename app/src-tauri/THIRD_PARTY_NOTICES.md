@@ -50,6 +50,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | defillama-cex-wallets | https://github.com/DefiLlama/DefiLlama-Adapters | The repository states no licence; only addresses and the exchange each is listed under are taken (facts). Built in under ADR-0110; kept by the owner's decision of 2026-12-23 |
 | deposit-contracts | https://registry.opendata.aws/aws-public-blockchain/ | Ledger facts |
 | deribit-deposits | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decisions/0137-wallets-named-by-how-they-work.md | MIT (the copy, dawsbot/eth-labels) and ledger facts; the page is Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063) |
+| elliptic-theft-list | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv | Published by Elliptic for anyone to block by; no licence stated. Only the addresses are taken; built in by the owner's decision of 2026-12-28 |
 | energy-lenders | https://api.trongrid.io | Ledger facts |
 | etherscan-scams | https://etherscan.io/labelcloud | MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063) |
 | etherscan-tags | https://etherscan.io/labelcloud | MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063, ADR-0101) |
@@ -59,6 +60,8 @@ The app includes the address label packs of data/labels. Each label names its so
 | ex-bitstamp | https://www.bitstamp.net/api/v2/wallet_transparency/ | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-block | https://block.xyz/proof-of-reserves | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-bybit | https://www.bybit.com/app/user/proof-of-reserve | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-coinswitch | https://coinswitch.co/building-blocks/coinswitch-publishes-sixth-proof-of-reserves-report-maintains-613-crore-surplus-above-customer-holdings/ | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-hotcoin | https://www.hotcoin.com/en_US/insurance-fund/ | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-htx | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-kraken | https://www.kraken.com/kbtc/whitepaper | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-okx | https://www.okx.com/proof-of-reserves/download | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
@@ -112,6 +115,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | gs-walletexplorer | https://github.com/graphsense/graphsense-tagpacks/blob/master/packs/walletexplorer.yaml | MIT (GraphSense TagPacks); facts attributed to the original source |
 | gs-wasabi-fees | https://github.com/nopara73/WasabiVsSamourai/blob/master/WasabiVsSamourai/CoinJoinIndexer.cs#L24 | MIT (GraphSense TagPacks); facts attributed to the original source |
 | hop-bridge | https://github.com/hop-protocol/hop/blob/3ae90badbed5708d72cec46d0efeb004a4d0c587/packages/sdk/src/addresses/mainnet.ts | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from hop-protocol/hop (MIT) |
+| israel-seizure-orders | https://www.opensanctions.org/datasets/il_mod_crypto/ | OpenSanctions: CC BY-NC 4.0 (non-commercial). Only the address, the order's number and its link are taken; built in by the owner's decision of 2026-12-28 |
 | justlend | https://docs.justlend.org/developers/contracts.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken |
 | kucoin-rollup-wallets-2022 | https://www.kucoin.com/blog/transparency-and-trust-a-detailed-list-of-kucoin-s-wallets | Published by the exchange so that anyone can verify its holdings; only the addresses and the exchange's own description of them are taken (facts) |
 | l2beat-escrows | https://github.com/l2beat/l2beat/tree/883586fdf0bb8fdd10c5a25bdf7284c0317ad603/packages/config/src/projects | MIT |
@@ -168,6 +172,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | walletexplorer-wallets | https://www.walletexplorer.com/info | Addresses and the wallet's name only, read from the site's own CSV export (facts, attributed to the site); built in by the owner's decisions (ADR-0063 addenda of 2026-12-19) |
 | wanchain | https://docs.wanchain.org/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
 | wbtc-custody | https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract | Read from the Ethereum ledger (public facts) |
+| weekly-look-ups | https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/data/wanted-wallets.tsv | Addresses and the name only (facts), each with its source, taken from sources that are built in already by the owner's decisions (ADR-0063, ADR-0101) |
 | wormhole | https://github.com/wormhole-foundation/wormhole-sdk-ts/blob/74fd69af7ced3d6a43770ee60a3e60c6c078117a/core/base/src/constants/contracts/core.ts | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from wormhole-foundation/wormhole-sdk-ts (Apache-2.0) |
 | zksync-bridge | https://github.com/matter-labs/zksync-docs/blob/8a19fbb2c0a23f1973e2ffb5ef008afd744bfa7e/content/20.zksync-protocol/20.contracts/10.l1-contracts/30.zk-chain-addresses.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from matter-labs/zksync-docs (MIT or Apache-2.0) |
 
