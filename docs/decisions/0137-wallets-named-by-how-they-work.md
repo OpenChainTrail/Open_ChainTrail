@@ -343,3 +343,9 @@ spent alone or with the same company only in 80 of 100 spends.
    Low because the wallet they pay has only a likely name.
 24. **15 more around named wallets**, each with its partners read: two or more signs, or everything it got sent on to the company's hot wallet. The
    latter can also be a customer's deposit address, and the label says so. Five are Low. Trading desks that deal with several of these companies stay unnamed.
+25. **Wallets that empty the same one-use deposit addresses, on Ethereum.** Such an address belongs to one company, so two wallets that both
+   empty it are that company's, one often taking over from the other. Three or more shared addresses are asked. Of the wallets that already had
+   a name, 43 pairs at 19 companies share some and none joins two companies (every day from 30 October 2020 to the end of 2025, counted once;
+   a frozen test on days not read yet is running). 45 more of Garantex are in at Medium, where a tenth or more of the payers paid its
+   named wallets too; no wallet of 84 other companies shares even one such address with it. 15 of other companies are in, six of them Low
+   for few shared addresses or a named wallet that is itself Low.
