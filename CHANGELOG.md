@@ -202,7 +202,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - 281 more Ethereum addresses are named: 221 busy deposit addresses at Binance, HTX, Kraken and others, and 60 wallets of SimpleSwap, WazirX, Revolut, CEX.IO and others; where one company has its account at another, the label says both (ADR-0137).
 - A Bitcoin address OFAC lists is also named as a customer's deposit address at HTX; the sanctions entry stays first (ADR-0137).
 - 60 more Ethereum wallets are named because they emptied the same deposit addresses as a company's named wallet: 45 of Garantex and 15 of Swapster, Stake.com, YouHodler, MaskEX and others (ADR-0137).
-- 16 more wallets are named, 13 on Bitcoin and three on Ethereum, of Garantex, Swapster, Paxos, BIT.com, Coinbase, F2Pool, AntPool, Robinhood, CoinSpot, Bullish, Flow Traders and Nexo (ADR-0135).
+- 23 more wallets are named, 20 on Bitcoin and three on Ethereum, of Garantex, Swapster, Paxos, BIT.com, Coinbase, F2Pool, AntPool, Robinhood, CoinSpot, Bullish, Flow Traders, Nexo, Coincheck, Upbit, Cobo, Ledn, n.exchange, Belqi.net and Boerse Stuttgart Digital (ADR-0135).
 - 26 more Ethereum addresses are named, 13 of them Upbit's, most by the small test payment a company makes when it opens a wallet (ADR-0137).
 - 22 more Ethereum wallets are named, five of Independent Reserve and payout wallets of Celsius, GMO Coin, Bitcoin Suisse, BlockFi, KuCoin, Indodax, Exmo and Bitbuy, with the years they were in use (ADR-0137).
 - Three more wallets are named, RedotPay's payout wallet and two of Shuffle.com's, and four deposit addresses at Binance and Circle that a payment company uses (ADR-0137).

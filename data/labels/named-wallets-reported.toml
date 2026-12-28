@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-27"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 185 addresses of 85 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 192 addresses of 89 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1236,4 +1236,63 @@ caution = "Arkham Intelligence, a third party, gives this name on its public pag
 note = "Arkham Intelligence's public page names this address so. On the ledger 1,016 addresses paid it from 27 March to 10 September 2023; 532 of them also paid wallets named Garantex here, and four of those emptied 20 of its one-use deposit addresses, one of them (0xd8500c63…) on the United States' sanctions list."
 ethereum = [
     "0xa26e9795af46d9d85762f016664b8d4fe4189a03",
+]
+
+[[group]]
+entity = "Boerse Stuttgart Digital"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is paid by up to 307 addresses a day and pays up to 309, since October 2023 or before. The ledger does not say whose it is."
+bitcoin = [
+    "bc1qx50zkrplewc060xjyljjhlem90vcrpxn08ayks",
+]
+
+[[group]]
+entity = "Coincheck"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it pays up to 1,020 addresses a day, since July 2020 or before. The ledger does not say whose it is."
+bitcoin = [
+    "bc1qnsupj8eqya02nm8v6tmk93zslu2e2z8chlmcej",
+]
+
+[[group]]
+entity = "Cobo"
+category = "wallet_service"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is filled by Cobo's wallets and paid by up to 301 addresses a day, since October 2023 or before. Cobo keeps wallets for other companies: money that reaches it may be for one of those companies."
+bitcoin = [
+    "3BHXygmhNMaCcNn76S8DLdnZ5ucPtNtWGb",
+]
+
+[[group]]
+entity = "Upbit"
+role = "wallet of the exchange"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is filled by Upbit's wallets, is paid by up to 282 addresses a day and pays up to 300, since April 2024 or before. The page calls it a cold wallet, though it pays many addresses."
+bitcoin = [
+    "1Ay8vMC7R1UbyCCZRVULMV7iQpHSAbguJP",
+]
+
+[[group]]
+entity = "n.exchange"
+category = "swap_service"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is filled by Bitfinex, Bybit and Binance and pays up to 1,264 addresses a day, since January 2026 or before. The ledger does not say whose it is."
+bitcoin = [
+    "bc1qy0dahf95e9su0s9ycfmr0v60aat554laxfvt46",
+]
+
+[[group]]
+entity = "Ledn"
+category = "wallet_service"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it was paid by up to 1,344 addresses a day and paid up to 195, since June 2022 or before. The ledger does not say whose it is."
+bitcoin = [
+    "3BTZQxHH3Ucwtfu6bZR9ynVvo5rvoywbLV",
+]
+
+[[group]]
+entity = "Belqi.net"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is paid by up to 345 addresses a day, pays up to 299 and pays on to Binance, since November 2024 or before. The ledger does not say whose it is."
+bitcoin = [
+    "1GbUhB5Aub17yjLaFf1fPNFN8icPzXn3sU",
 ]
