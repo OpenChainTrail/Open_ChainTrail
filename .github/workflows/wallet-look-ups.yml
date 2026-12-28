@@ -11,7 +11,7 @@ name: Wallet look-ups
 # Leads, which are not names, stay in the run's report.
 #
 # Three jobs, so that no job has more than it needs. `switch` looks whether to run. `look` reads the outside
-# world: it can write nothing, and the one key it holds, Tronscan's, reaches one step. `propose` may open
+# world: it can write nothing, and the two keys it holds, Tronscan's and Blockscout's, reach one step. `propose` may open
 # the pull request: it has no key, and takes nothing but the label files named in it.
 on:
   schedule:

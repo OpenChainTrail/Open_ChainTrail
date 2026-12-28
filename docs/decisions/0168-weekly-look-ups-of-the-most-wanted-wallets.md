@@ -68,9 +68,8 @@ payments held out for `named_ends`, so that count stays an honest measure (ADR-0
 | Tronscan's name tag | 130 | 3: Bibox, its name now in the tool's table; HiFiSwap, a lead; a warning mark |
 | WalletExplorer's wallet name | 150 | none |
 | The open lists | 664 | 9 wallets. Three (Bitcasino, Gamdom, Pluang) are built in through the tag pack's own table; the rest are leads |
+| US court filings | 200 | 1 Bitcoin wallet, printed in filings of one civil case; a lead |
 | Blockscout's name tag, in the test of the source, a longer list of Ethereum wallets | 626 | 30 wallets, all leads |
-
-The court filings were still being read when this was written.
 
 ## Consequences
 

@@ -584,6 +584,13 @@ addresses are, and the addresses are in `data/labels/sets` as sorted fixed-width
 |---|---|---:|---|---|
 | `bitmex-reserves` | bitcoin (p2sh) | 306707 | 2022-11-15 | https://s3-eu-west-1.amazonaws.com/public.bitmex.com/data/porl/20221115-reserves-763269-20221115D113036434534000.yaml |
 | `bitmex-reserves` | bitcoin (p2wsh) | 29496 | 2022-11-15 | https://s3-eu-west-1.amazonaws.com/public.bitmex.com/data/porl/20221115-reserves-763269-20221115D113036434534000.yaml |
+| `elliptic-theft-list` | bitcoin (p2pkh) | 870 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
+| `elliptic-theft-list` | bitcoin (p2sh) | 28 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
+| `elliptic-theft-list` | bitcoin (p2tr) | 1413 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
+| `elliptic-theft-list` | bitcoin (p2wpkh) | 19964 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
+| `elliptic-theft-list` | bitcoin (p2wsh) | 7 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
+| `elliptic-theft-list` | ethereum | 9498 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
+| `elliptic-theft-list` | tron | 10992 | 2026-12-28 | https://data-cdn.elliptic.co/blocklists/binance-hack-blocklist.csv |
 | `ledger-wallets-reported` | bitcoin (p2pkh) | 6197 | 2026-12-22 | https://intel.arkm.com/ |
 | `ledger-wallets-reported` | bitcoin (p2sh) | 4940 | 2026-12-22 | https://intel.arkm.com/ |
 | `ledger-wallets-reported` | bitcoin (p2wpkh) | 8 | 2026-12-22 | https://intel.arkm.com/ |

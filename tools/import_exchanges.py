@@ -412,6 +412,10 @@ def parse_coinswitch(files):
         out.add(chain, address, "reserve wallet")
     if not out.rows:
         raise ValueError("CoinSwitch: no wallet linked in the post")
+    published = re.search(r'property="article:published_time" content="(\d{4}-\d\d-\d\d)T', page)
+    if not published:
+        raise ValueError("CoinSwitch: the post does not say when it was published")
+    out.as_of = published[1]
     return out
 
 

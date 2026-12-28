@@ -167,6 +167,7 @@ class Parsers(unittest.TestCase):
 
     def test_coinswitch_takes_our_chains_and_leaves_other_companies_out(self):
         p = parse("coinswitch")
+        self.assertEqual(p.as_of, "2026-05-25")  # the post's own day, not the run's
         self.assertEqual(p.invalid, [])
         self.assertTrue({"ethereum", "bitcoin"} <= chains(p) <= set(ie.CHAINS))
         page = read(os.path.join(FIXTURES, "coinswitch.html"))

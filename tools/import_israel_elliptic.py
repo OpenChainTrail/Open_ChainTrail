@@ -156,7 +156,7 @@ def write_elliptic(out, body, date):
         "elliptic-theft-list", "Elliptic's theft list: the theft from Binance of October 2026", ELLIPTIC, "Elliptic",
         "Published by Elliptic for anyone to block by; no licence stated. Only the addresses are taken; built in by the "
         "owner's decision of 2026-12-28", date,
-        f"{total} addresses the tracing company Elliptic ties to the theft from Binance of 2026-10-29. Of the 627 addresses the "
+        f"{total:,} addresses the tracing company Elliptic ties to the theft from Binance of 2026-10-29. Of the 627 addresses the "
         "FBI published for that theft, 573 were on this list on 2026-12-28. The addresses are in data/labels/sets as "
         "sorted records (ADR-0062).", "hack",
         "Possibly holds money from the theft from Binance of 2026-10-29. This single address was not confirmed. A person "
@@ -216,6 +216,7 @@ def main():
         "2026-12-28: Israel's orders as OpenSanctions carries them (CC BY-NC 4.0, non-commercial), and the list Elliptic",
         "publishes on the theft from Binance of 2026-10-29 (no licence stated). Both Low, both with a caution, and neither",
         "ever ends a trace."]))
+    sets.write_sources(a.out_dir)
     if failed:
         sys.exit(f"failed: {', '.join(failed)}")
 

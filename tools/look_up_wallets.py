@@ -24,7 +24,7 @@ third refusal in a row. The first half of what a run may ask is always the top o
 moves on every week, so that the whole list is seen in turn. A find a reader turned down stands in
 `data/look-ups-left-out.tsv` (address, source, why) and is not proposed again.
 
-The one key used is CT_TRONSCAN_KEY, from the environment, sent to Tronscan only. Standard library, git and
+Two keys are used, from the environment, each sent to its own service only: CT_TRONSCAN_KEY and CT_BLOCKSCOUT_KEY. Standard library, git and
 the import tools beside this file.
 """
 import argparse
@@ -47,6 +47,7 @@ ROOT = os.path.dirname(TOOLS)
 sys.path.insert(0, TOOLS)
 import import_address_sets as sets  # noqa: E402
 import import_defillama_cex as defillama  # noqa: E402
+import import_israel_elliptic as lists  # noqa: E402
 import import_official as official  # noqa: E402
 import import_tronscan_tags as tronscan  # noqa: E402
 import label_addresses as la  # noqa: E402
@@ -134,9 +135,10 @@ def wanted(path=WANTED):
 
 
 def unnamed(wallets, out):
-    """The wallets no built-in label names, in order."""
-    named = set(refresh.other_names(out, {(c, a, "") for c, a in wallets}, ()))
-    named |= {(h[3][0], h[0]) for h in refresh.in_sets(out, [(c, a, "") for c, a in wallets])}
+    """The wallets no built-in label names, in order. An order or a theft list that holds an address does not say
+    whose it is, so those two packs name nobody."""
+    named = set(refresh.other_names(out, {(c, a, "") for c, a in wallets}, ("israel-seizure-orders", "elliptic-theft-list")))
+    named |= {(h[3][0], h[0]) for h in refresh.in_sets(out, [(c, a, "") for c, a in wallets]) if h[2] != lists.ELLIPTIC_NAME}
     return [w for w in wallets if w not in named]
 
 

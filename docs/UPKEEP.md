@@ -42,8 +42,8 @@ is there: every name in it, against its source. What holds goes in without the o
 2026-12-27; a name that does not hold, or that nobody read, stays out. The same for `labels/look-ups`, the names the weekly look-up of
 the most wanted wallets proposes ([ADR-0168](decisions/0168-weekly-look-ups-of-the-most-wanted-wallets.md)): its draft, and
 the leads in the run's report, of which the unsure ones go to the owner. Then ask the sources whose terms forbid passing their
-content on: `python3 -B tools/look_up_wallets.py ask data/labels --work DIR --only held-lists,cryptolabel`, with DIR among the project's
-private files. Each find is a lead to prove, by the ledger or a source that may be used. Then write the owner one page:
+content on: `python3 -B tools/look_up_wallets.py ask data/labels --work DIR --only held-lists,cryptolabel`, with DIR a scratch
+folder (whole repositories are cloned into it); only its finds.json goes to the project's private files. Each find is a lead to prove, by the ledger or a source that may be used. Then write the owner one page:
 1. **Labels:** added, taken out, new services; of other people's lists, how many names were read, let in and left out, and why; wallets looked up, named, and leads. **GitHub:** answered, waiting. **Checks:** what failed and what was done.
 2. **The month's three improvements:** where each stands. The month's first report names the next three, in this order: wrong
    facts, wrong labels, things that stop people, missing names, speed, new ideas. They go out when the owner says yes.
