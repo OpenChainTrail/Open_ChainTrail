@@ -13,8 +13,10 @@ own records: naming the sources beside every address confuses more than it expla
 
 1. The three texts of a label the app shows (`entity`, `role`, `caution`) name no source. A caution keeps its meaning: "The
    service has not confirmed that this address is its own", "an allegation, not a judgment", "It has not been verified".
-2. A finding is not a source and stays: a sanctions listing, a seizure or a theft, without docket numbers. Addresses of
-   different forfeiture cases therefore share one name, "Property in a US forfeiture case".
+2. A finding is not a source and stays: a sanctions listing, a seizure or a theft, without docket numbers. A forfeiture
+   case is told from another by its year, where the source gives it, and a number of the project's own:
+   "Property in a US forfeiture case (2026, our no. 60688)". One case has one name in every pack, and a test holds that two
+   cases never share one.
 3. "OpenChainTrail's own match" stays, because it says how sure the name is: nobody but the project says it.
 4. The source, its date and its own words stay in the pack: `source`, `as_of` and `note` as before, a name or role as the
    source wrote it at the end of `note`, a caution as it was in a comment above the new one. The app shows none of them

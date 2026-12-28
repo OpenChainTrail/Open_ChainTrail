@@ -16,7 +16,7 @@ caution = "The role could not be checked. It says what the address was used for 
 
 [[group]]
 entity = "Fraud platform (Taiwanese judgment)"
-role = "address of a fraud platform"
+role = "said to be the address of a fraud platform"
 note = "In its source's words: address of a fraud platform in a criminal judgment, as the data set has it"
 bitcoin = [
     "18fDt44wpsz9griB3eAZeNN8D76dM8u6w5",
@@ -532,7 +532,7 @@ tron = [
 
 [[group]]
 entity = "False coin dealer (Taiwanese judgment)"
-role = "address of a false coin dealer"
+role = "said to be the address of a false coin dealer"
 note = "In its source's words: address of a false coin dealer in a criminal judgment, as the data set has it"
 ethereum = [
     "0x7c79ab9045ad6292e1c7a3c1a514fc350adcdff2",
@@ -700,7 +700,7 @@ tron = [
 
 [[group]]
 entity = "Unlicensed coin dealer (Taiwanese judgment)"
-role = "address of an unlicensed coin dealer"
+role = "said to be the address of an unlicensed coin dealer"
 note = "In its source's words: address of an unlicensed coin dealer in a criminal judgment, as the data set has it"
 tron = [
     "TF4Qb37hRJWB3Wy6Krqda3c7oM5yCuhjPK",

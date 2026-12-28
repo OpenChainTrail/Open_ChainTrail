@@ -12,6 +12,7 @@ stays, without docket numbers. Running it twice changes nothing.
 """
 
 import glob
+import hashlib
 import json
 import os
 import re
@@ -39,7 +40,8 @@ CAUTIONS = {
     "court-case-captions": f"The United States seeks to forfeit what was held at this address. {ALLEGED}",
     "court-defendant-property": f"The United States seeks to forfeit or seize what was held at this address. {ALLEGED}",
     "court-exchange-statements": "One of the exchange's own addresses in July 2023. It may have retired some since.",
-    "court-exchange-wallets": "The exchange has not confirmed the address.",
+    "court-exchange-wallets": "The exchange has not confirmed the address. That it is the exchange's is an allegation, not a "
+                              "finding.",
     "court-order-deposits-unconfirmed": "The exchange has not confirmed the address, and the ledger does not confirm it.",
     "court-order-deposits": "The exchange has not confirmed the address. Its funds were seen going only to the exchange's "
                             "own wallets.",
@@ -49,7 +51,7 @@ CAUTIONS = {
                           "and money it paid on can have reached people who had no part in it.",
     "defihacklabs-attackers": "The sender of an attack transaction. Some senders are front-running bots, or returned the funds.",
     "defillama-cex-wallets": "The exchange has not confirmed this address. It can also be a wallet the exchange keeps for a "
-                             "client or shares with a partner.",
+                             "client or shares with a partner. OpenChainTrail has not checked this address itself.",
     "deribit-deposits": "OpenChainTrail's own match, not Deribit's statement: the address was seen paying Deribit's own wallet. "
                         "A deposit address belongs to whichever customer was given it; only Deribit can say whose it is.",
     "etherscan-scams": "Not verified. The address can be a contract, and money it paid on can have reached people who had no "
@@ -81,11 +83,11 @@ CAUTIONS = {
     "gs-twitter-hack-2020": f"Thought to belong to the 2020 Twitter hack scam. {CRIME}",
     "gs-walletexplorer": f"{UNCONFIRMED} The name dates from 2016 or before and may be out of date.",
     "kucoin-rollup-wallets-2022": "One of the exchange's hot and cold wallets on 11 November 2022. It may have retired the "
-                                  "wallet since.",
+                                  "wallet since. The chain is OpenChainTrail's own reading, from the balance there.",
     "ledger-wallets-reported": f"{UNCONFIRMED} OpenChainTrail's own match: the address was spent together, directly or through "
                                f"other addresses, with the wallet's other addresses. {SHARED}",
     "ledger-wallets": f"{UNCONFIRMED} OpenChainTrail's own match: the address was spent together, directly or through other "
-                      f"addresses, with the wallet's other addresses. {SHARED}",
+                      f"addresses, with the wallet's other addresses. {SHARED} If the wallet's name is wrong, so is this one.",
     "matched-company-wallets-reported": f"OpenChainTrail's own match, from how the address is used. {UNCONFIRMED}",
     "matched-company-wallets": f"OpenChainTrail's own match, from how the address is used. {UNCONFIRMED} {CUSTOMER}",
     "named-wallets": f"OpenChainTrail's own match, from how the address is used. {UNCONFIRMED} {CUSTOMER}",
@@ -95,7 +97,7 @@ CAUTIONS = {
                         "not who holds it, and these wallets are not one operator's. That it paid for copied addresses does "
                         "not show that any one payment was stolen.",
     "romiti-mining-pools-2019": "The pool has not confirmed the address, and pools often use an address for a short time only.",
-    "samourai-coinjoin-users": "A user of a privacy wallet, which says nothing of any wrongdoing.",
+    "samourai-coinjoin-users": "Thought to be a user of a privacy wallet, which says nothing of any wrongdoing.",
     "service-published-wallets": "One of the service's own addresses in December 2026. A service can retire an address without "
                                  "saying so.",
     "sextortion-spam": "Printed in sextortion spam e-mails. It says nothing about who controls the address.",
@@ -138,7 +140,7 @@ GROUP_CAUTIONS = [
      "it does not say who holds the keys."),
     (r"says scammers gave out", "Said to have been given out by scammers to take payments. That is an allegation, not a "
      "judgment, and it does not say who holds the keys."),
-    (r"identifies the Bitcoin Fog wallet", "It says nothing about who paid into the mixer."),
+    (r"identifies the Bitcoin Fog wallet", "The name says nothing about who paid into the mixer."),
     (r"not the filing's statement", "OpenChainTrail's own match, from the transactions on the ledger. The exchange has not "
      "confirmed the address."),
     (r"on the word of a tracing", "The exchange has not confirmed the address, and the name rests on one sign only."),
@@ -166,16 +168,30 @@ GROUP_CAUTIONS = [
 
 COURT = (r"(?:[A-Z]\.(?:[A-Z]\.)*(?: ?[A-Z][a-z]+\.?)?|D\. [A-Z][a-z]+\.?|M\.D\.|W\.D\.|N\.D\.|S\.D\.|E\.D\.|CourtListener)")
 FORFEIT = "Property in a US forfeiture case"
+
+
+def _case(found):
+    """A forfeiture case by its year, where the source gives it, and a number of our own, made from the court's number: two
+    cases never read as one, and one case has the same name wherever it is listed."""
+    old = found[0]
+    docket = re.search(r"\d:\d\d-(?:cv|cr|mj|mc)-\d+", old, re.I)
+    year = (re.search(r"(?:filed|warrant of|-)\s?(20\d\d)\b", old) or re.search(r"\b\d:(\d\d)-(?:cv|cr|mj|mc)-", old, re.I)
+            or re.search(r"\b(\d\d)(?:-sz-|-FBI-| CR\. | Civ\. | M |-\d{5}-)", old))
+    number = int(hashlib.sha256((docket[0].lower() if docket else old).encode()).hexdigest(), 16) % 100_000
+    known = f"20{year[1][-2:]}, " if year else ""
+    return f"{FORFEIT} ({known}our no. {number:05})"
+
+
 ENTITIES = [
     (r"^(?:Defendant property|Property to be seized|Property named in a forfeiture case|Property in a US forfeiture notice)\b.*$",
-     FORFEIT),
+     _case),
     (r"^Stolen funds, .*first addresses the stolen funds went to$", "Stolen funds: the first addresses they went to"),
     (r"^Silk Road \(2012\): addresses a forfeiture complaint says received", "Silk Road (2012): addresses said to have received"),
     (r"^(Colonial Pipeline ransom \(2021\)): the FBI's \"Subject Address\"$", r"\1: address it was seized at"),
     (r"^(Colonial Pipeline ransom \(2021\)): addresses on the affidavit's trail$", r"\1: addresses on its way"),
     (r"^(Theft of \d{4}-\d\d-\d\d) \(per public research notes\)$", r"\1"),
     (r"^(Bybit theft of 2025-02-21 \(North Korean TraderTraitor actors), per the FBI\)$", r"\1)"),
-    (r"^Reported scam address \(the report names only a contact address\)$", "Scam address, reported once"),
+    (r"^Reported scam address \(the report names only a contact address\)$", "Reported scam address (one report only)"),
     (rf" \({COURT}[^()]*\d[^()]*\)$", ""),
 ]
 
@@ -193,7 +209,7 @@ ROLES = [
     (r"^input address of a transaction that spends a wallet the exchange publishes", "address spent together with a wallet of the "
      "exchange"),
     (r"^listed on .* proof-of-reserves page with a balance", "reserve wallet with a balance"),
-    (r"^(address of .*) in a criminal judgment, as the data set has it$", r"\1"),
+    (r"^(address of .*) in a criminal judgment, as the data set has it$", r"said to be the \1"),
     (r"^(deposit address of one swap, 2019 to 2020), as a research data set names it$", r"\1"),
     (r"^address (.*?) lists as its own, holding under (.*?) when listed \(a customer deposit address, as a rule\)$",
      r"address at \1 (a customer's deposit address, as a rule)"),

@@ -40,7 +40,7 @@ class PlainWords(unittest.TestCase):
         self.assertEqual((first["entity"], first["role"]), ("Binance", 'known as "Binance 14"'))
         self.assertEqual(first["note"], pw.KEEP + 'tagged "Binance 14" by Etherscan')
         self.assertEqual(first["ethereum"], ["0x00"])
-        self.assertEqual(second["entity"], pw.FORFEIT)
+        self.assertRegex(second["entity"], rf"^{pw.FORFEIT} \(2026, our no\. \d{{5}}\)$")
         self.assertTrue(second["note"].startswith("Seen 2026-12-13. "))
 
     def test_twice_changes_nothing(self):
@@ -50,6 +50,19 @@ class PlainWords(unittest.TestCase):
     def test_an_import_tool_finds_the_sources_words_again(self):
         old, new = (tomllib.loads(t)["group"] for t in (TAGS, pw.rewrite(TAGS)))
         self.assertEqual([pw.restore(g) for g in new], old)
+
+    def test_two_forfeiture_cases_never_share_a_name(self):
+        named = {}
+        for pack in ("court-case-captions", "court-defendant-property", "forfeiture-notices"):
+            with open(os.path.join(PACKS, f"{pack}.toml"), "rb") as f:
+                for group in tomllib.load(f)["group"]:
+                    if group["entity"].startswith(pw.FORFEIT):
+                        named.setdefault(group["entity"], set()).add(pw.restore(group)["entity"])
+        self.assertGreater(len(named), 60)
+        self.assertEqual([old for old in named.values() if len(old) > 1], [])
+        same = [pw._first(pw.ENTITIES, t) for t in ("Defendant property, D.D.C. 1:26-cv-01922",
+                "Property in a US forfeiture notice (US Attorney's Offices, court case 1:26-CV-01922)")]
+        self.assertEqual(same[0], same[1])
 
     def test_a_finding_stays(self):
         for key in ("matched-company-wallets", "gs-tornado-cash"):

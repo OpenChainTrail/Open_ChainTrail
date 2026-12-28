@@ -17,7 +17,7 @@ caution = "The United States seeks to forfeit or seize what was held at this add
 basis = "official_act"
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2020, our no. 78816)"
 category = "hack"
 role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/opa/press-release/file/1310421/dl"
@@ -199,7 +199,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2025, our no. 51082)"
 category = "scam"
 role = "bitcoin the United States seeks was held here before"
 source = "https://www.justice.gov/usao-edny/media/1416266/dl"
@@ -233,7 +233,7 @@ bitcoin = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2025, our no. 26102)"
 category = "terrorist_financing"
 role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/usao-dc/media/1459826/dl"
@@ -256,7 +256,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2025, our no. 52926)"
 category = "hack"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.286839/gov.uscourts.dcd.286839.7.0.pdf"
@@ -312,7 +312,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 01141)"
 category = "terrorist_financing"
 role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/usao-sdny/media/1461216/dl"
@@ -331,7 +331,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2025, our no. 68827)"
 category = "terrorist_financing"
 role = "property the United States seeks to forfeit"
 source = "https://www.courtlistener.com/docket/71318896/"
@@ -339,7 +339,7 @@ note = "The caption names the address. The Justice Department's press release of
 tron = ["TTyRaPB6TQT9MEpwwRux4naX31Rov8e648"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 21720)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://www.courtlistener.com/docket/72130367/"
@@ -347,7 +347,7 @@ note = "The caption names the address. The Justice Department's release of 2026-
 ethereum = ["0x14358cf97cd504da3d2c293fa68d1a69400180e1"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 90410)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://www.courtlistener.com/docket/73695194/"
@@ -355,7 +355,7 @@ note = "The caption names the address. The Justice Department's release of 2026-
 ethereum = ["0x1ea3eb07180e408d2742821aa7d94f6c06064fcd"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2020, our no. 40439)"
 category = "hack"
 role = "address the property was seized from"
 source = "https://www.justice.gov/usao-ndca/press-release/file/1334771/dl"
@@ -376,7 +376,7 @@ bitcoin = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2024, our no. 47843)"
 category = "hack"
 role = "property the United States seeks to forfeit"
 source = "https://regmedia.co.uk/2024/10/07/deribit_hack_court_documents.pdf"
@@ -404,7 +404,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2025, our no. 17900)"
 category = "hack"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.276610/gov.uscourts.dcd.276610.1.0.pdf"
@@ -437,7 +437,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2024, our no. 63565)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/usao-ednc/media/1395056/dl"
@@ -455,7 +455,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 53247)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.nced.227677/gov.uscourts.nced.227677.1.1.pdf"
@@ -465,7 +465,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2025, our no. 73905)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.vaed.571105/gov.uscourts.vaed.571105.1.0.pdf"
@@ -476,7 +476,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 11130)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.flmd.452159/gov.uscourts.flmd.452159.1.0.pdf"
@@ -487,7 +487,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 98426)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.ilnd.498067/gov.uscourts.ilnd.498067.1.0.pdf"
@@ -499,7 +499,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 84934)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.almd.90107/gov.uscourts.almd.90107.1.0.pdf"
@@ -514,7 +514,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 36215)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.mad.296816/gov.uscourts.mad.296816.1.0.pdf"
@@ -530,7 +530,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 46032)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.hid.177501/gov.uscourts.hid.177501.1.0.pdf"
@@ -541,7 +541,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 84857)"
 category = "forfeiture"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.nmd.570190/gov.uscourts.nmd.570190.1.0.pdf"
@@ -554,7 +554,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2025, our no. 23314)"
 category = "hack"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.cod.249490/gov.uscourts.cod.249490.1.0.pdf"
@@ -565,7 +565,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 68671)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.294905/gov.uscourts.dcd.294905.1.0.pdf"
@@ -575,7 +575,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2025, our no. 07491)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/usao-dc/media/1412676/dl"
@@ -641,7 +641,7 @@ bitcoin = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2020, our no. 76806)"
 category = "hack"
 role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/opa/press-release/file/1253491/dl"
@@ -762,7 +762,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2024, our no. 46998)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/usao-ndil/media/1341831/dl"
@@ -776,7 +776,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2025, our no. 90928)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.cod.240356/gov.uscourts.cod.240356.1.0_1.pdf"
@@ -788,7 +788,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 17317)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.mad.296988/gov.uscourts.mad.296988.1.1_2.pdf"
@@ -802,7 +802,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2024, our no. 59231)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.vtd.37830/gov.uscourts.vtd.37830.1.2.pdf"
@@ -812,7 +812,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2025, our no. 04216)"
 category = "forfeiture"
 role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/opa/media/1477276/dl"
@@ -822,7 +822,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2023, our no. 25636)"
 category = "forfeiture"
 role = "property the United States seeks to forfeit"
 source = "https://www.justice.gov/opa/media/1477281/dl"
@@ -832,7 +832,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 80453)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.294650/gov.uscourts.dcd.294650.1.0.pdf"
@@ -848,7 +848,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2025, our no. 12356)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.286730/gov.uscourts.dcd.286730.1.0.pdf"
@@ -867,7 +867,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 00502)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.299900/gov.uscourts.dcd.299900.1.0.pdf"
@@ -878,7 +878,7 @@ tron = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 58382)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.ncmd.106780/gov.uscourts.ncmd.106780.1.0.pdf"
@@ -888,7 +888,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 47661)"
 category = "scam"
 role = "property the United States seeks to forfeit"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.scd.324066/gov.uscourts.scd.324066.1.0.pdf"
@@ -903,7 +903,7 @@ category = "mixer"
 confidence = "medium"
 role = "address that identifies the Bitcoin Fog wallet"
 # In its source's words: A US court order names this address as the one that identifies the Bitcoin Fog wallet. It says nothing about who paid into the mixer.
-caution = "It says nothing about who paid into the mixer."
+caution = "The name says nothing about who paid into the mixer."
 source = "https://storage.courtlistener.com/recap/gov.uscourts.cadc.41492/gov.uscourts.cadc.41492.01208775760.1.pdf"
 note = "Preliminary order of forfeiture, D.D.C. 1:21-cr-00399 (entered 2024-11-04): about 1,354 BTC \"currently held in the Bitcoin Fog wallet, identified by root address\" this one."
 bitcoin = [

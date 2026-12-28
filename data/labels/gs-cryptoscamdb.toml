@@ -15952,7 +15952,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Scam address, reported once"
+entity = "Reported scam address (one report only)"
 note = "In its source's words: Reported scam address (the report names only a contact address)"
 source = "https://cryptoscamdb.org/"
 ethereum = [

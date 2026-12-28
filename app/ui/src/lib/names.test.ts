@@ -16,6 +16,7 @@ describe("names for lines", () => {
 
   it("cuts a court caption to its first words, and leaves any other name as it is", () => {
     expect(shortLabel("Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396)")).toBe("Defendant property");
+    expect(shortLabel("Property in a US forfeiture case (2026, our no. 60688)")).toBe("US forfeiture case, our no. 60688");
     expect(shortLabel("Property in a US forfeiture notice (US Attorney's Offices, court case 8:25-CR-00106)")).toBe("Property in a US forfeiture notice");
     expect(shortLabel("Property named in a forfeiture case, W.D. Wash. (CourtListener docket 68127400)")).toBe("Property named in a forfeiture case");
     expect(shortLabel("Binance")).toBe("Binance");

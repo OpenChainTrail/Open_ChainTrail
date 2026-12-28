@@ -17,7 +17,7 @@ category = "exchange"
 confidence = "medium"
 basis = "entity_published"
 # In its source's words: KuCoin listed this address among its hot and cold wallets on 11 November 2022. That held then; KuCoin has published no list since, and may have retired the wallet. The post names no chain: OpenChainTrail read it from the block height beside the address, and the balance at that block agrees.
-caution = "One of the exchange's hot and cold wallets on 11 November 2022. It may have retired the wallet since."
+caution = "One of the exchange's hot and cold wallets on 11 November 2022. It may have retired the wallet since. The chain is OpenChainTrail's own reading, from the balance there."
 
 [[group]]
 entity = "KuCoin"

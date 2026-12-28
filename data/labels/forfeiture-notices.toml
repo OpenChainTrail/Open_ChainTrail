@@ -15,62 +15,62 @@ caution = "Seized funds were held at this address, or the United States seeks to
 basis = "official_act"
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 60688)"
 role = "held by the United States, or sought by it"
 note = "Official notification of the FBI on forfeiture.gov, seen 2026-12-13; asset 26-FBI-004588. Names of persons in the notice are not kept. In its source's words: Property in a US forfeiture notice (FBI, asset 26-FBI-004588) | named in an official forfeiture notice"
 tron = ["TUqLjko8L29NiaZSdw1At1GhYrh715wJHt"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 65299)"
 role = "held by the United States, or sought by it"
 note = "Official notification of the FBI on forfeiture.gov, seen 2026-12-13; asset 26-FBI-004590. Names of persons in the notice are not kept. In its source's words: Property in a US forfeiture notice (FBI, asset 26-FBI-004590) | named in an official forfeiture notice"
 tron = ["TEp7KweqqumfTE2pW6qS8xknN9ub2YBfSK"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 42762)"
 role = "held by the United States, or sought by it"
 note = "Official notification of the Secret Service on forfeiture.gov, seen 2026-12-13; asset 107-2026-002-0001. Names of persons in the notice are not kept. In its source's words: Property in a US forfeiture notice (Secret Service, asset 107-2026-002-0001) | named in an official forfeiture notice"
 ethereum = ["0x9b44c34e5fb054005614798ae19eef9494ccedc8"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 60945)"
 role = "held by the United States, or sought by it"
 note = "Official notification of the Secret Service on forfeiture.gov, seen 2026-12-13; asset 145-2026-003-0001. Names of persons in the notice are not kept. In its source's words: Property in a US forfeiture notice (Secret Service, asset 145-2026-003-0001) | named in an official forfeiture notice"
 tron = ["THvX6FFfKK6ZsVB4ArtYTFR4SSMU2S11Gu"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 71421)"
 role = "held by the United States, or sought by it"
 note = "Official notification of the US Attorney's Offices on forfeiture.gov, seen 2026-12-13; court case 1:26-CV-01922. Names of persons in the notice are not kept. In its source's words: Property in a US forfeiture notice (US Attorney's Offices, court case 1:26-CV-01922) | named in an official forfeiture notice"
 tron = ["TBSfqRB3LQxsFq125hEnCUNtJvG3DfDonM"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 27073)"
 role = "held by the United States, or sought by it"
 note = "Official notification of the US Attorney's Offices on forfeiture.gov, seen 2026-12-22; court case 1:26-CV-04150. Names of persons in the notice are not kept. In its source's words: Property in a US forfeiture notice (US Attorney's Offices, court case 1:26-CV-04150) | named in an official forfeiture notice"
 ethereum = ["0x5227f603c1ee34ce3c06efe6477003bdfccb2f8c", "0xa97bf7836f8a08f9ed91d41453d371493fae8d10", "0xb3ddec0ccc5c3ba733fcdf5a15f98c95ec5a5fdb", "0x8c1c499b1796d7f3c2521ac37186b52de024e58c"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 89721)"
 role = "held by the United States, or sought by it"
 note = "Official notification of the US Attorney's Offices on forfeiture.gov, seen 2026-12-27; court case 26 CR. 269. Names of persons in the notice are not kept. In its source's words: Property in a US forfeiture notice (US Attorney's Offices, court case 26 CR. 269) | named in an official forfeiture notice"
 tron = ["TUmPkeMXUhr56PPPcPGsdrcHBYcYuh1MZL"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 80346)"
 role = "held by the United States, or sought by it"
 note = "Official notification of the US Attorney's Offices on forfeiture.gov, seen 2026-12-13; court case 2:26-CV-02476-DAD-CKD. Names of persons in the notice are not kept. In its source's words: Property in a US forfeiture notice (US Attorney's Offices, court case 2:26-CV-02476-DAD-CKD) | named in an official forfeiture notice"
 tron = ["TJCaXo9kCxmXXcD4yrELjvzPvAPjg2Tvhe", "TKKrYKhyaLRd6oVqjCAL31akjvDkwwMHf6"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 37115)"
 role = "held by the United States, or sought by it"
 note = "Official notification of the US Attorney's Offices on forfeiture.gov, seen 2026-12-13; court case 2:26-CV-04581. Names of persons in the notice are not kept. In its source's words: Property in a US forfeiture notice (US Attorney's Offices, court case 2:26-CV-04581) | named in an official forfeiture notice"
 ethereum = ["0xad5cd161399b3686461164d2e086055dc8e53c55"]
 tron = ["TTZYkTHii7FktVtnMGb14cnAVn3BwUg2AF", "TKHf6n5ngMpA1SmhmvV1YdtHNimfDPM59r", "TUsXPpG2QoyrpkQzMkbMEbcfttEga88juH"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2025, our no. 76233)"
 role = "held by the United States, or sought by it"
 note = "Official notification of the US Attorney's Offices on forfeiture.gov, seen 2026-12-13; court case 8:25-CR-00106. Names of persons in the notice are not kept. In its source's words: Property in a US forfeiture notice (US Attorney's Offices, court case 8:25-CR-00106) | named in an official forfeiture notice"
 bitcoin = ["bc1qgpfm0t3f8y4l096eemjl5mdat89kz98mwwk8ld"]
@@ -78,7 +78,7 @@ ethereum = ["0x390825dcb6344ad9571a94773d059e62f718d3e8", "0xa1e7ad43aac5b0c8274
 tron = ["TQVhi2tecDHbtatHBuEsHAavr7GzRhgP7m", "TTHD8p5kzfAZwgB4LzpJenQ8JoZadenJ5K"]
 
 [[group]]
-entity = "Property in a US forfeiture case"
+entity = "Property in a US forfeiture case (2026, our no. 48548)"
 role = "held by the United States, or sought by it"
 note = "Official notification of the US Attorney's Offices on forfeiture.gov, seen 2026-12-22; court case CV 26-15037-PGL. Names of persons in the notice are not kept. In its source's words: Property in a US forfeiture notice (US Attorney's Offices, court case CV 26-15037-PGL) | named in an official forfeiture notice"
 ethereum = ["0xa1fc3db9f4f380f7d219e8d70d702d6f7630d77f", "0x16c751ce06bad336a65d44508e9b9e1b2012c710"]

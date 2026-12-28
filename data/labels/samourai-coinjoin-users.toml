@@ -12,7 +12,7 @@ category = "individual"
 confidence = "low"
 basis = "research"
 # In its source's words: A 2019 comparison of CoinJoin wallets lists this address as one that took part in a Samourai Wallet mix: a user of a privacy wallet, which says nothing of any wrongdoing.
-caution = "A user of a privacy wallet, which says nothing of any wrongdoing."
+caution = "Thought to be a user of a privacy wallet, which says nothing of any wrongdoing."
 
 [[set]]
 entity = "Samourai Wallet CoinJoin participant"

@@ -32,6 +32,9 @@ export const LINE_MAX = 40;
 /** A label's name for a line: a court caption's first words, a long name cut to what tells it
  * apart, a short one as it is (with curly quotes inside). Display only. */
 export function shortLabel(name: string): string {
+  // "Property in a US forfeiture case (2026, our no. 60688)": the number tells one case from another.
+  const ours = /^Property in a (US forfeiture case) \((?:\d{4}, )?(our no\. \d+)\)$/.exec(name);
+  if (ours) return `${ours[1]}, ${ours[2]}`;
   for (const re of CAPTIONS) {
     const m = re.exec(name);
     if (m) return m[1]!;

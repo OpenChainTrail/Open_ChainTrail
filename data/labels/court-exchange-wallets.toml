@@ -20,7 +20,7 @@ description = "Deposit addresses a complaint says are held at an exchange, and w
 category = "exchange"
 confidence = "medium"
 # In its source's words: Taken from a US court filing read with the ledger. A filing is an allegation, not a finding, and the exchange has not confirmed the address.
-caution = "The exchange has not confirmed the address."
+caution = "The exchange has not confirmed the address. That it is the exchange's is an allegation, not a finding."
 basis = "official_act"
 
 [[group]]

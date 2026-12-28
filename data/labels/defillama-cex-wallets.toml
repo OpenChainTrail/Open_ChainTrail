@@ -11,7 +11,7 @@ category = "exchange"
 confidence = "medium"
 basis = "third_party"
 # In its source's words: DefiLlama, a public dashboard, lists this address among the exchange's wallets to count what the exchange holds. Its file gives no source for a single address, and this project has not checked this address itself. Such a list can also hold a wallet the exchange keeps for a client or shares with a partner.
-caution = "The exchange has not confirmed this address. It can also be a wallet the exchange keeps for a client or shares with a partner."
+caution = "The exchange has not confirmed this address. It can also be a wallet the exchange keeps for a client or shares with a partner. OpenChainTrail has not checked this address itself."
 
 [[group]]
 entity = "Arkham Exchange"
