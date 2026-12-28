@@ -259,7 +259,13 @@ pub async fn account_trace(
         };
         return Ok(crate::trace_cmd::Traced { text, verified });
     }
-    let mut text = render(&report, p.name())?;
+    let ends = report.leads.iter().filter_map(|l| l.address.as_ref());
+    let forward = report.direction == ct_trace::Direction::Forward;
+    let starts = std::iter::once(&report.seed_to)
+        .chain(report.starts.iter().map(|s| &s.to))
+        .filter(|_| forward);
+    let mut text = crate::trace_cmd::listed_first(labels, starts, ends);
+    text.push_str(&render(&report, p.name(), labels)?);
     if let Some(v) = &verification {
         text.push('\n');
         text.push_str(&crate::verify_cmd::render(v)?);
@@ -267,12 +273,19 @@ pub async fn account_trace(
     Ok(crate::trace_cmd::Traced { text, verified })
 }
 
-fn render_lead(out: &mut String, n: usize, l: &AccountLead, r: &AccountTraceReport) -> Result<()> {
+fn render_lead(
+    out: &mut String,
+    n: usize,
+    l: &AccountLead,
+    r: &AccountTraceReport,
+    labels: &dyn ct_core::LabelLookup,
+) -> Result<()> {
     writeln!(
         out,
-        "{n:>3}. {:>24} {:>8}  {}",
+        "{n:>3}. {:>24} {:>8}  {}{}",
         units(&l.asset, l.amount),
         crate::trace_cmd::share(l.seed_equivalent, r.seed_amount),
+        crate::trace_cmd::listed_words(labels, l.address.as_ref()),
         crate::trace_cmd::shown_title(&l.title, &l.claim)
     )?;
     let kind = match &l.kind {
@@ -873,7 +886,11 @@ fn arrival_lines(out: &mut String, x: &BridgeExit) -> Result<()> {
     Ok(())
 }
 
-fn render(r: &AccountTraceReport, source: &str) -> Result<String> {
+fn render(
+    r: &AccountTraceReport,
+    source: &str,
+    labels: &dyn ct_core::LabelLookup,
+) -> Result<String> {
     let mut out = String::new();
     let dir = match r.direction {
         Direction::Forward => "Forward trace (where did it go?)",
@@ -919,7 +936,7 @@ fn render(r: &AccountTraceReport, source: &str) -> Result<String> {
         writeln!(out, "  (none found within the limits)")?;
     }
     for (n, l) in found.iter().enumerate() {
-        render_lead(&mut out, n + 1, l, r)?;
+        render_lead(&mut out, n + 1, l, r, labels)?;
     }
     if !open.is_empty() {
         let total: u128 = open.iter().map(|l| l.seed_equivalent).sum();
@@ -955,6 +972,14 @@ fn render(r: &AccountTraceReport, source: &str) -> Result<String> {
         writeln!(out)?;
         writeln!(out, "LABELLED ADDRESSES SEEN")?;
         for l in &r.labels_seen {
+            if let Some(person) = labels.listed(&l.address) {
+                writeln!(
+                    out,
+                    "  {}  {}",
+                    l.address,
+                    crate::lookup::describe_label(&person)
+                )?;
+            }
             writeln!(
                 out,
                 "  {}  {} ({}, {} confidence)",

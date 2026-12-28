@@ -24,7 +24,7 @@ use ct_heuristics::btc::{
 use ct_providers::{BitcoinProvider, ProviderError};
 use serde::{Deserialize, Serialize};
 
-use ct_core::entity::CHANGE_COMES_BACK;
+use ct_core::entity::{CHANGE_COMES_BACK, LISTED_PERSONS_DEPOSIT};
 
 use crate::labels::LabelLookup;
 use crate::report::{
@@ -861,6 +861,14 @@ fn change_address(label: &Label) -> bool {
         n.split(';')
             .any(|p| p.trim().trim_end_matches('.') == "change address")
     })
+}
+
+/// A service's label of an address a sanctions list gives for the person paying in (ADR-0165).
+fn listed_persons_deposit(label: &Label) -> bool {
+    label
+        .note
+        .as_deref()
+        .is_some_and(|n| n.split(';').any(|p| p.trim() == LISTED_PERSONS_DEPOSIT))
 }
 
 /// A label of an address the ledger shows a wallet's change coming back to (ADR-0149).
@@ -1915,7 +1923,13 @@ impl<'a> Tracer<'a> {
                 && self.start_wallet_named(tx).is_some());
         let labelled = self.perpetrator_inputs(tx);
         // A person's listed address swept with 20 or more others (a few among many): their
-        // account at a service, even below the usual 50 addresses.
+        // account at a service, even below the usual 50 addresses. So is one that goes by the
+        // service's label already, however many (ADR-0165).
+        let deposit = !start
+            && tx.input_addresses().iter().any(|a| {
+                self.label_of(a)
+                    .is_some_and(|l| self.stops_at(&l) && listed_persons_deposit(&l))
+            });
         let raised;
         let shape = match (shape, &labelled) {
             (
@@ -1924,8 +1938,13 @@ impl<'a> Tracer<'a> {
                     confidence: Confidence::Low,
                     recipients,
                 },
-                Some((l, n, d)),
-            ) if !start && sanctioned_individual(l) && n * 2 < *d => {
+                labelled,
+            ) if deposit
+                || (!start
+                    && labelled
+                        .as_ref()
+                        .is_some_and(|(l, n, d)| sanctioned_individual(l) && n * 2 < *d)) =>
+            {
                 raised = TxShape::Consolidation {
                     distinct_inputs: *distinct_inputs,
                     confidence: Confidence::Medium,
@@ -2031,7 +2050,7 @@ impl<'a> Tracer<'a> {
 
     /// The service whose labels name the wallet that spent a start address in `tx`: at least
     /// [`START_WALLET_LABELLED_MIN`] of the *other* addresses spent with it carry a label the
-    /// trace stops at, and every such label on the transaction's inputs names one service.
+    /// trace stops at, and every such label on those others names one service.
     /// Then "its owner gathering funds" is not a second reading any more: the owner would
     /// hold the labelled addresses too. `None` for a transaction that spends no start address,
     /// and where the person asked to go on past this end ([`TraceConfig::past_start`]).
@@ -2043,12 +2062,14 @@ impl<'a> Tracer<'a> {
         let mut others = 0;
         let mut best: Option<Label> = None;
         for a in addrs {
+            // Its own label neither names nor hinders, one company under two spellings included.
+            if self.start_addresses.contains(a) {
+                continue;
+            }
             let Some(l) = self.label_of(a).filter(|l| self.stops_at(l)) else {
                 continue;
             };
-            if !self.start_addresses.contains(a) {
-                others += 1;
-            }
+            others += 1;
             match &best {
                 Some(b) if !b.entity.eq_ignore_ascii_case(&l.entity) => return None,
                 Some(b) if b.claim.confidence() >= l.claim.confidence() => {}

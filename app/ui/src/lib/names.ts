@@ -219,5 +219,11 @@ export function traceNames(t: Trace): Map<string, string> {
  * identified)"). What it is stands in the last brackets before the colon: a name can have its
  * own ("Chainflip (cross-chain swaps) (bridge)"). */
 export function nameInTitle(title: string): string | null {
-  return /^(?:Likely )?(.+?) \((?!not identified\))[^()]+\)(?::|$)/.exec(title)?.[1] ?? null;
+  return /^(?:Likely )?(.+?) \((?!not identified\))[^()]+\)(?::|$)/.exec(unlistedTitle(title))?.[1] ?? null;
 }
+
+/** The title of an end at a listed person's deposit address at a service, the listing first (ADR-0165). */
+export const listedTitle = (person: string, title: string): string => `On a sanctions list (${person}): ${title}`;
+
+/** A title without the listing it opens with. */
+export const unlistedTitle = (title: string): string => title.replace(/^On a sanctions list \(.*?\): /, "");

@@ -23,7 +23,7 @@ Both parts belong to [§2](../TRACING.md#2-endpoints-where-tracing-stops).
   payments looks the same; the note on the edge says both readings), nor a batch payout from
   it. Its label, if any, is listed. One exception, forward and with labels (ADR-0105): where
   at least three of the *other* addresses spent together with the seed address carry a label
-  the trace stops at, and every such label on the transaction's inputs names one service, the
+  the trace stops at, and every such label on those others names one service, whatever the seed address's own label says, the
   second reading is gone (an owner gathering funds would hold the service's labelled addresses
   too). The transaction is then judged like any other: where its shape is a service's, the
   trace ends there with the lead "Likely ‹service›: …" at the seed address (`label.same_wallet`,

@@ -16,6 +16,7 @@
 import type { Chain } from "../api/types";
 import { busyStartNote } from "./busyStart";
 import { crossFacts } from "./cross";
+import { listedStarts } from "./labelNotes";
 import { seedTime } from "./late";
 import { readsOnFirst } from "./goOn";
 import { leadCanBeAsked, storyAnswer } from "./story";
@@ -114,6 +115,8 @@ function happenedLines(forward: boolean, happened: string): string[] {
 export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange" | "service", first: readonly string[] = [], happened = ""): string {
   const forward = t.direction === "forward";
   const name = l.restLabel ? shortLabel(l.restLabel.entity) : nameInTitle(l.title);
+  // The listing opens the letter, whatever the end's own name (ADR-0165).
+  const listing = l.listed ? [`Please note first: this address is on a sanctions list, as an address of ${l.listed.person}. A label calls it their deposit address at ${l.listed.service}.`, ""] : listedStarts(t).flatMap((s) => [`Please note first: the address paid, ${s.address}, is on a sanctions list, as an address of ${s.person}. A label calls it their deposit address at ${s.service}.`, ""]);
   const facts = [
     ...happenedLines(forward, happened),
     ...(first.length > 0 ? [...first, ""] : []),
@@ -126,6 +129,7 @@ export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange
     return [
       `${forward ? "A payment" : "Funds"} I am reporting:`,
       "",
+      ...listing,
       forward
         ? "I followed it on the public blockchain to a busy wallet whose owner I could not find out."
         : "I traced them back on the public blockchain to a busy wallet whose owner I could not find out.",
@@ -139,6 +143,7 @@ export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange
   return [
     `${to.length === 0 ? `To the ${asked} that runs this address` : to.length === 1 ? `To ${to[0]!}` : `To ${to[0]!} (send the same letter to ${to.slice(1).join(" and ")})`}:`,
     "",
+    ...listing,
     forward
       ? `I am reporting a payment. I followed it on the public blockchain to ${known}.`
       : `I am asking about funds that I traced back on the public blockchain to ${known}.`,

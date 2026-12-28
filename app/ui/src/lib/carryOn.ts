@@ -6,6 +6,7 @@
 // across chains, and the first trace's ends and amounts stay as they are. Pure: which traces, in
 // what order, and the words; the board starts them.
 
+import { listedFirst } from "./labelNotes";
 import { CHAIN_NAMES } from "./assets";
 import type { Chain } from "../api/types";
 import { bridgedAmount, continueRoute } from "./cross";
@@ -85,7 +86,7 @@ export function carryRunning(c: Pick<CarryOn, "chain" | "by" | "record" | "infer
 export function carryLine(first: Trace, c: Pick<CarryOn, "chain" | "by" | "equiv" | "record" | "inferred">, result: Trace): string {
   const share = `${formatShare(c.equiv, first.shareBase)} of this`;
   const how = c.by === "bridge" ? "through a bridge" : `through a swap (${c.inferred ? "which payment there is this one's is inferred" : c.record ? `named by ${c.record}` : "the network's own record, not a ledger fact"})`;
-  return `${share} went on to ${CHAIN_NAMES[c.chain]} ${how}. Traced on there, as a trace of its own: ${storyAnswer(result).short}`;
+  return `${share} went on to ${CHAIN_NAMES[c.chain]} ${how}. Traced on there, as a trace of its own: ${listedFirst(result)}${storyAnswer(result).short}`;
 }
 
 // Which results have just finished in this window: the board starts a carry-on only for those,

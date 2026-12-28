@@ -27,6 +27,7 @@ import { stepOf,
   labelPlace,
   labelRecord,
   leadName,
+  listedPersons,
   severalStarts,
   traceLabels,
   saysConfidence,
@@ -486,7 +487,7 @@ function Exposure({
 /** Labelled addresses the funds went through (the trace went on): indirect exposure, with
  * the traced amount that passed there. Names come from third-party labels. */
 function PassedThrough({ trace }: { trace: Trace }) {
-  const all = trace.labelsSeen
+  const all = [...listedPersons(trace), ...trace.labelsSeen]
     .map((l) => {
       // An address can be drawn once per asset (account chains): add them up.
       const nodes = trace.graph.nodes.filter((x) => x.address === l.address);

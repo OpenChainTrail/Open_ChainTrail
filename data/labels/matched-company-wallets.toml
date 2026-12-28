@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,882 addresses of 134 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 4,031 addresses of 142 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -8092,4 +8092,867 @@ role = "wallet that probably collected customers' deposits"
 note = "6 of the one-use deposit addresses it emptied were also emptied by 0x2f1f7fc76e6cf5ab3e186a2a2fd4fc31952a77cc and another wallet the built-in packs name YouHodler. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 5 November 2026 to 14 December 2026. Read on the public ledger copy."
 ethereum = [
     "0x4f9f4b7f7c5719a3ec235cbaad8f14e17ea273f2",
+]
+
+[[group]]
+entity = "Binance"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name Binance: 15 to 446 of them on the newest page of its history. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "12aNKp2iDKuhEde2YfPdd4DFGenRUTKupL",
+    "1Kys8fqDen8NGFUJ6AFcXfFW5qquuTH4eh",
+    "1DT3tenf14cxz9WFNxmYrXFbB6TFiVWA9U",
+    "158treVZBGMBThoaympxccPdZPtqUfYrT9",
+    "1FCNgfZWpYMeYhy9t18AAkTBu8AsdoAc1Z",
+    "bc1qrskwdw9unhlkt87ltcqq2d5pn9s6w2f35gz3z6",
+    "1NaRX1GZgtZ7E8iXo8YUdTtnb8rAK5QFJa",
+    "1MLPqwaFFUBZePTjpR3nxRoK19Cv9mPCc7",
+    "18gaXypKj9M23S2zT9qZfL9iPbLFM372Q5",
+    "1GXeCkFQq7SYo6B7wdLAPkkri6NFTFB7No",
+    "1JGPiQGK78xTxAVoxA1MjK3Z15M84Rj6BL",
+    "1MTndG4K51RRMvkzyvguaHnQpiMLnxFGzM",
+    "1DfyWkiXVVqWfcSduj23qTDis9kb2qvRDa",
+    "15Zt2mKuQ5Qy6DEXfDcbtsEVneoGQQXrS4",
+    "1BUXxhcwzFukm9CUxnhag85sSXDkMRbXse",
+]
+
+[[group]]
+entity = "Bitfinex"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name Bitfinex: 10 to 63 of them on the newest page of its history. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "17ezuJoT3XBbdcwFZbkTnrXbup11F4uhiy",
+    "1Q6saNmqKkyFB9mFR68Ck8F7Dp7dTopF2W",
+    "39NG2LcGRHXxSr1irpEVnJMw4ydL231sEn",
+    "12NpCkhddSNiDkD9rRYUCHsTT9ReMNiJjG",
+    "3EQoMXw6Xi8zNzY8tLfJbkWjV5EXsQP4Es",
+]
+
+[[group]]
+entity = "Bitstamp"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name Bitstamp: 558 to 873 of them on the newest page of its history. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "33Kja69SQVc8kozpoP7Qw6HFtGxHkiWzTz",
+    "3MkUNScqf21EcfWq6T4x2MFgBeSTqhB5t6",
+]
+
+[[group]]
+entity = "CoinCola"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name CoinCola: 54 to 173 of them on the newest page of its history. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "134r8iHv69xdT6p5qVKTsHrcUEuBVZAYak",
+    "15YK647qtoZQDzNrvY6HJL6QwXduLHfT28",
+    "1PfwHNxUnkpfkK9MKjMqzR3Xq3KCtq9u17",
+    "14kqryJUxM3a7aEi117KX9hoLUw592WsMR",
+    "1F2Gdug9ib9NQMhKMGGJczzMk5SuENoqrp",
+    "1EfMVkxQQuZfBdocpJu6RUsCJvenQWbQyE",
+]
+
+[[group]]
+entity = "Paxful"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name Paxful: 170 of them on the newest page of its history. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "3F2sZ4jbhvDKQdGbHYPC6ZxFXEau2m5Lqj",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name Huobi (HTX): 260 to 882 of them on the newest page of its history. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "1AXUTu9y3H8w4wYx4BjyFWgRhZKDhmcMrn",
+    "1Hn9ErTCPRP6j5UDBeuXPGuq5RtRjFJxJQ",
+    "1HmqvgSXUVES1jn4TQPzk9dxo1NE8wim2T",
+]
+
+[[group]]
+entity = "Poloniex"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name Poloniex: 289 to 941 of them on the newest page of its history. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "12udabs2TkX7NXCSj6KpqXfakjE52ZPLhz",
+    "1AeSq93WDNdLoEJ92sex7T8xQZoYYm8BtS",
+]
+
+[[group]]
+entity = "BTC-e"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name BTC-e: 92 of them on the newest page of its history. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "1Fz29BQp82pE3vXXcsZoMNQ3KSHfMzfMe3",
+]
+
+[[group]]
+entity = "Bittrex"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name Bittrex: 286 to 735 of them on the newest page of its history. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "18Qj1THHuETfYhuRDZycXJbWwDMGw73Poa",
+    "1C7RpJNE19HgefzWVCSaUqRTHAwGAFkbYV",
+]
+
+[[group]]
+entity = "Kraken"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name Kraken: 741 to 894 of them on the newest page of its history. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "3HqA7i3ttECLvgqvq69HNxxUP5BL7Z5YgA",
+    "386wa1UM6nA798AWNh64jdrejZyedeXgUN",
+]
+
+[[group]]
+entity = "OKX"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name OKX: 1,146 to 8,213 of them on the newest page of its history. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "3PKiHs4GY4rFg8dpppNVPXGPqMX6K2cBML",
+    "3B7S6zrgxQVQUHTU8wstM23tB9afE7ojuX",
+    "3NNcbBcMZokPB2JC2dxYuZrpgcetvyGeJn",
+    "38TftW1heYPqvKbiAhT4ttNBqkUPpooXad",
+    "bc1qkfqh5p2qsakseg5gnwen6zh5xf3elmku2xaup29mw3l0wnncy3es880dss",
+    "3NU9zkD8CCVGVmYnNNSN7PbU9sSFQBm5UV",
+    "3HePkztPU6UsdENxnyQHFrdZA6eVKeMtvz",
+    "3NEcQKZ8RwL2eDNhmMPpZ4td9vPsQh9JwM",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name KuCoin: 407 to 667 of them on the newest page of its history. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "32pTjxTNi7snk8sodrgfmdKao3DEn1nVJM",
+    "37fKFZQGMqdBkjSUub1jCDWGgSHwv9VxfZ",
+]
+
+[[group]]
+entity = "Bitfinex"
+confidence = "low"
+role = "deposit address of one customer at the service"
+note = "Spent in one transaction together with addresses the built-in packs name Bitfinex: 5 of them on the newest page of its history. Low: few of them. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+bitcoin = [
+    "3FgaJMgxCfU3qqQ3Yiqv3Xw8rmLDDkByeo",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "low"
+role = "deposit address of one customer at the service"
+note = "At least nine in ten of its newest payments out go to Binance's wallet TDqSquXBgUCLYvYC4XZgrprLK589dkhSCf or TV6MuMXfmLbBqPZvBHdwFsDnQeVfnmiuSi (1 to 5 payments read). Low: few payments. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+tron = [
+    "TAbbVaBKgH4VBLXgWqACuwoKF4cH1HinQh",
+    "TBcLqqqyZjNj1ptuXFgj5H768NhNU5nDyn",
+    "TDFj8tYzfLDkwEMo4MJ2DfrbpMztuCCnan",
+]
+
+[[group]]
+entity = "Binance"
+role = "deposit address of one customer at the service"
+note = "At least nine in ten of its newest payments out go to Binance's wallet TDqSquXBgUCLYvYC4XZgrprLK589dkhSCf or TV6MuMXfmLbBqPZvBHdwFsDnQeVfnmiuSi (18 to 200 payments read). Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+tron = [
+    "TEsxMcVocweTM82Mdmc5diKC6qyCWqSpPv",
+    "TBHTJqAy4DhHhmT3dNceJYNRz4SdLofLre",
+    "TBFW9gF4oDX5cG44gS7AoxQeujScmm3z6h",
+    "TCifMAMwst3oEJx8GaNfqZw75dkFUa8vjG",
+    "TWJmTGhquvdp1jhBmgeGxBBwefteGZUQYW",
+    "THwbVuBBb26abe5TrAsYUpYz9mhWnBppdz",
+    "TCUmMCHQEbFFdGvfdg2LeS64QfzUKP2AgW",
+    "TBEmt7kPSwAv6NJTYKNdBVW524bUfPwJpJ",
+]
+
+[[group]]
+entity = "Bitfinex"
+role = "deposit address of one customer at the service"
+note = "At least nine in ten of its newest payments out go to Bitfinex's wallet 0x876eabf441b2ee5b5b0554fd502a8e0600950cfa (11 payments read). Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+ethereum = [
+    "0xd882cfc20f52f2599d84b8e8d58c7fb62cfe344b",
+]
+
+[[group]]
+entity = "Binance"
+role = "deposit address of one customer at the service"
+note = "At least nine in ten of its newest payments out go to Binance's wallet 0x28c6c06298d514db089934071355e5743bf21d60 (16 to 40 payments read). Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+ethereum = [
+    "0xb6f5ec1a0a9cd1526536d3f0426c429529471f40",
+    "0x9c2bc757b66f24d60f016b6237f8cdd414a879fa",
+    "0xe1e4c5e5ed8f03ae61b581e2def126025f2b9401",
+    "0x038989cbb1710c72b9920dc4fa529158f463e72c",
+    "0x4f428c11dc82388fa5136d636e613ad923eb700b",
+]
+
+[[group]]
+entity = "CoinsPaid"
+category = "payment_processor"
+role = "deposit address of one customer at the service"
+note = "At least nine in ten of its newest payments out go to CoinsPaid's wallet 0x292f04a44506c2fd49bac032e1ca148c35a478c8 (40 payments read). Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+ethereum = [
+    "0xf3701f445b6bdafedbca97d1e477357839e4120d",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "low"
+role = "deposit address of one customer at the service"
+note = "At least nine in ten of its newest payments out go to Binance's wallet 0x28c6c06298d514db089934071355e5743bf21d60 (4 payments read). Low: few payments. Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+ethereum = [
+    "0x1d19b52b54e7ef5ea1a4b40b616165e798eac9f8",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "deposit address of one customer at the service"
+note = "At least nine in ten of its newest payments out go to Huobi (HTX)'s wallet TFTWNgDBkQ5wQoP8RXpRznnHvAVV8x5jLu (194 payments read). Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+tron = [
+    "TCV4qdpTxoMyqkn7sSPeRrXmhH5JFxMvmT",
+]
+
+[[group]]
+entity = "Bybit"
+role = "deposit address of one customer at the service"
+note = "At least nine in ten of its newest payments out go to Bybit's wallet TU4vEruvZwLLkSfV9bNw12EJTPvNr7Pvaa (200 payments read). Read on 2026-12-28. The United States' sanctions list gives the address as its customer's, so both labels hold. Its payments out are the service's own, for other customers."
+tron = [
+    "TFksjBcHPYqgAax2USheQuaT1ydRKyZRdg",
+]
+
+[[group]]
+entity = "BVNK"
+category = "payment_processor"
+role = "wallet that collected customers' deposits"
+note = "7 one-use deposit addresses it emptied were also emptied by 2 wallets the built-in packs name BVNK: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 6 September 2019 to 28 August 2020. Read on the public ledger copy."
+ethereum = [
+    "0x24e4b3596c46e19373c09e4697e34a0722ebe7ef",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "3 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 31 January 2023 to 3 February 2023. Read on the public ledger copy."
+ethereum = [
+    "0x9d176c682b0b3bb9511b6138db80bd71b8d762bc",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "21 one-use deposit addresses it emptied were also emptied by 5 wallets the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 7 February 2023 to 8 February 2023. Read on the public ledger copy."
+ethereum = [
+    "0xaafcb6f21c45bb771f3c166a687bc81dc15db190",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "15 one-use deposit addresses it emptied were also emptied by 4 wallets the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 17 February 2023 to 18 February 2023. Read on the public ledger copy."
+ethereum = [
+    "0x318f13976ce51bdcee20c9fac2148cd35517b113",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "7 one-use deposit addresses it emptied were also emptied by 2 wallets the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 19 February 2023 to 20 February 2023. Read on the public ledger copy."
+ethereum = [
+    "0xb0290eca8170c6ad7b3d3ddb66172d07b9fac415",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "11 one-use deposit addresses it emptied were also emptied by 3 wallets the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 21 February 2023 to 23 February 2023. Read on the public ledger copy."
+ethereum = [
+    "0xefe476afea6b513ba6495e9be5e9943e30832a2d",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "3 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen on 23 February 2023. Read on the public ledger copy."
+ethereum = [
+    "0x762490b7d7ec9e55ed5ca85552118372c7fae99b",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "9 one-use deposit addresses it emptied were also emptied by 3 wallets the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 10 April 2023 to 11 April 2023. Read on the public ledger copy."
+ethereum = [
+    "0x8ae9adc4297b3c50291c48e2a5fc335b512eda02",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "15 one-use deposit addresses it emptied were also emptied by 4 wallets the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 27 April 2023 to 28 April 2023. Read on the public ledger copy."
+ethereum = [
+    "0x8e648f735164e39eb8a085f424ddf1e25e29d0cb",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "11 one-use deposit addresses it emptied were also emptied by 3 wallets the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen on 16 June 2023. Read on the public ledger copy."
+ethereum = [
+    "0xf518968d9dae4d524ef3f3689d863cc599ab53b6",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "26 one-use deposit addresses it emptied were also emptied by 7 wallets the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 29 June 2023 to 30 June 2023. Read on the public ledger copy."
+ethereum = [
+    "0xfafda3e68fc8d7c7c6a1b22828f47502f89ecaf2",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "25 one-use deposit addresses it emptied were also emptied by 7 wallets the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 25 July 2023 to 28 July 2023. Read on the public ledger copy."
+ethereum = [
+    "0x9170886078e22d8b3f1b18eee466b54900aeab19",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "14 one-use deposit addresses it emptied were also emptied by 3 wallets the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 15 August 2023 to 16 August 2023. Read on the public ledger copy."
+ethereum = [
+    "0x8840947ca83fed88ca95eca3a1fb1c12f241bf34",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "3 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 28 September 2023 to 16 October 2023. Read on the public ledger copy."
+ethereum = [
+    "0x953d988458caca8ff1a7e0f4c6303fa88aa5be45",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "17 one-use deposit addresses it emptied were also emptied by 5 wallets the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 30 October 2023 to 31 October 2023. Read on the public ledger copy."
+ethereum = [
+    "0xc42164ae1e0b3818136cac9e1deb8c73b2650a91",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "3 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 2 November 2023 to 4 November 2023. Read on the public ledger copy."
+ethereum = [
+    "0x838f12a00a1a21302ba8f5772a99b00c1b2a72ae",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "10 one-use deposit addresses it emptied were also emptied by 3 wallets the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 24 November 2023 to 29 November 2023. Read on the public ledger copy."
+ethereum = [
+    "0x507e3eced57b81cab187a04b41a9292e8ff4ab2d",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "3 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 30 January 2024 to 20 February 2024. Read on the public ledger copy."
+ethereum = [
+    "0x7a2f0c3f3977b5955a619516e89f075d01da9b72",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "3 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen on 26 February 2024. Read on the public ledger copy."
+ethereum = [
+    "0xd34d7534ce685230de3eb866e72ad367932fa221",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "4 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 22 April 2024 to 7 May 2024. Read on the public ledger copy."
+ethereum = [
+    "0xefcdb13eeffd81df8765b0c5c30c4e65dde25d34",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "4 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 27 October 2024 to 5 November 2024. Read on the public ledger copy."
+ethereum = [
+    "0xcdc98283315d003b33fad4951443e36cfc2b2b95",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "3 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 10 November 2024 to 14 November 2024. Read on the public ledger copy."
+ethereum = [
+    "0xfefa150cf03f63c624ba230b6c2c63c598b256b8",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "3 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen on 26 December 2024. Read on the public ledger copy."
+ethereum = [
+    "0xf4f40a895543fb8b7d5128304406f5205014b90d",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "15 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 14 February 2025 to 17 February 2025. Read on the public ledger copy."
+ethereum = [
+    "0x7a6bf9bebb1146fddc4fe1c3727348f1bbd98440",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "6 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 18 February 2025 to 19 February 2025. Read on the public ledger copy."
+ethereum = [
+    "0x6c4ef9cc05025823d73445a124729e227ff45236",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "9 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 19 February 2025 to 22 February 2025. Read on the public ledger copy."
+ethereum = [
+    "0xb598e98dd91266e4897fac6a55edd5312d1349da",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+note = "9 one-use deposit addresses it emptied were also emptied by 1 wallet the built-in packs name Garantex: the sign a frozen test on 1,386 other days found right for 27 wallets and wrong for none, here over all 3,274 days read (2018 to 2026). Seen from 23 February 2025 to 28 February 2025. Read on the public ledger copy."
+ethereum = [
+    "0x0a1c2f1e865d71005e0d89f3ebde8539da183b2d",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "1,069 of its 1,069 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Cryptomus: a tested sign, 240 named wallets right and none wrong in the same reading. Seen from 5 December 2024 to 12 December 2024, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TSeKCBEc2VKkzhLobFRnJ1GDpqL4J1fNWU",
+]
+
+[[group]]
+entity = "XT.com"
+role = "wallet that collects customers' deposits"
+note = "832 of its 872 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name XT.com: a tested sign, 240 named wallets right and none wrong in the same reading. Seen from 22 June 2023 to 18 July 2024, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TWT3L694985N2sF8aCQpMbtpxCUgRPsfME",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "753 of its 807 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 18 June 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TYjNrdXAeESGJqCTEBWhxAEUA54ij9GARd",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "695 of its 762 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 25 June 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TFd5JZPCYELYaybw64P3t3SJPBzNvFF2Wx",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "582 of its 627 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 23 July 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TVYHXY36985c1YdynRcmLCwxrPA8cd47oi",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "559 of its 608 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 16 July 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TRCTAXM7gNsiCwKDf27aRnwET74hYcmfit",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "480 of its 509 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 18 June 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TKdbz6Hr4Sv7RNKnW99KydjZExsiRvYUDD",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "474 of its 506 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 13 August 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TDRBLuFDpwo1HyUrfWn1Nmazo8dSDyTCMp",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "449 of its 449 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name AlphaPo or CoinsPaid: a tested sign, 240 named wallets right and none wrong in the same reading. Seen from 15 June 2023 to 20 July 2023, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TGx3Lyc6rR14keStqfAK8u37euNFaq8uZ4",
+]
+
+[[group]]
+entity = "Lucky.fun"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "381 of its 493 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Lucky.fun: a tested sign, 240 named wallets right and none wrong in the same reading. Seen from 2 April 2026 to 25 June 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TZFhE9zDEXAGLMuD9P2vRKgCAK2S8FDCPg",
+]
+
+[[group]]
+entity = "BVNK"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "379 of its 483 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name BVNK: a tested sign, 240 named wallets right and none wrong in the same reading. Seen from 31 October 2024 to 26 February 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TMtJLkzFwcqckKtToU5fexZ3EYgoMWAZ55",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "328 of its 344 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 10 September 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TWXWmyzemva4daZrxcTgrjzxeTkpL5Tdap",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "268 of its 285 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 20 August 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TKGvS6q6TUp49ewbEDLUHUMQJt1V7svsCk",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "234 of its 257 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 25 June 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TDbct3sD1MbqotxpjL7cARS1WLfYV8MPrn",
+]
+
+[[group]]
+entity = "Lucky.fun"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "218 of its 330 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Lucky.fun: a tested sign, 240 named wallets right and none wrong in the same reading. Seen from 9 July 2026 to 13 August 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TD51cj3MW2oUSJuEpVm1b6u63oRqBHe5db",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "173 of its 180 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 8 October 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TUiZ8YvsB7wY233svXz5fSobEfLnPBh7sD",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "170 of its 190 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 16 July 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TPsXfK4uwjtYrf9M3ZGLMwCE4vDRubYxoM",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "123 of its 137 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 23 July 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TWjo3hb6HNG6TRtH9fPiBSERsmym14q5iQ",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "98 of its 108 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 13 August 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TYTyeAFSVpBeBaUe2a6xoifvKT7yu21Lki",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "98 of its 106 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 20 August 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TDKLKbuRwRyHxrznTaMbE5be21iy8Rt2rW",
+]
+
+[[group]]
+entity = "BitMart"
+role = "wallet that collects customers' deposits"
+note = "96 of its 96 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name BitMart: a tested sign, 240 named wallets right and none wrong in the same reading. Seen from 15 June 2023 to 5 December 2024, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TQNheVnmrtnJ2KRUuePBhJWQWhFmPjX7iH",
+]
+
+[[group]]
+entity = "Lucky.fun"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "81 of its 106 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Lucky.fun: a tested sign, 240 named wallets right and none wrong in the same reading. Seen from 21 August 2025 to 4 September 2025, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TUFMeCiwGoA5qiT7sY8Zebc6gv2HUDW4xH",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "65 of its 72 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 13 August 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TRy8RZHiXdVTUekeXLQAA92jjrjxAuDyes",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "65 of its 65 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 3 December 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TU57QHxfSAVR9itK6e3p5FtrBH8DSf9cUG",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "58 of its 77 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Cryptomus: a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 8 October 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TJ7Zu1TyDwXjWpJMyCEok6tHQBPBqRgxoT",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "51 of its 51 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 5 November 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TPtdt5FckrVZr2frXxZTvEuhypjv4wa8ZL",
+]
+
+[[group]]
+entity = "Lucky.fun"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "49 of its 64 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Lucky.fun: a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 11 September 2025, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TAyrSyctyBKfZF9doT2hkwhi9kAZbZej7a",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "46 of its 46 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 8 October 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TUHi1jr3q6u2yURMZ44cEgRn9Z1FoXjX6V",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "46 of its 49 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 23 July 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TFprUFPa8w1C8nW3AwedVNdkfe3SHfRt3i",
+]
+
+[[group]]
+entity = "Rainbet"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "43 of its 53 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Rainbet: a tested sign, 240 named wallets right and none wrong in the same reading. Seen from 30 January 2025 to 24 April 2025, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TFAQRgty9ZDdo3HPXAiQZckLY2miwutj9o",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "41 of its 50 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 25 June 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TJVC1CMqEBSsNLit41LqNj6o6m4YmJdcDo",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "41 of its 42 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 3 December 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "THa31Nk6SVmnQhTyEHqjE6DjsEbu6tXfQh",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "38 of its 39 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 18 June 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TE219Pk1cAsXc3SJPJ77yUew9ANVYoK6GD",
+]
+
+[[group]]
+entity = "Rainbet"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+note = "36 of its 46 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Rainbet: a tested sign, 240 named wallets right and none wrong in the same reading. Seen from 1 May 2025 to 29 May 2025, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TPr71yBcb7YSHSh6s1a7Pdf4QudcJhfo1F",
+]
+
+[[group]]
+entity = "Heleket"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "36 of its 37 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Heleket: a tested sign, 240 named wallets right and none wrong in the same reading. Seen on 10 September 2026, on the weekly days read. Read on 2026-12-28."
+tron = [
+    "TJzHLmtKMfgu2DDdoB6qijpACWQCZoo8Rj",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "491 of its 653 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Read on 2026-12-28."
+tron = [
+    "TBpFQvd1e6KnjLHGNipZDWZWUaDkVFKeRq",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "29 of its 57 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Read on 2026-12-28."
+tron = [
+    "TAMbtDMyzrkmgDsaNZfAw1Zi4Qv276KfBT",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "166 of its 353 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Read on 2026-12-28."
+tron = [
+    "TQdi1dm4CfKttCvJyR4TCNQweiBemfau3Z",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "99 of its 205 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Read on 2026-12-28."
+tron = [
+    "TV3TZjqaXKcGpqVde4caxRmLXb1vSS8uUi",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "430 of its 588 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Read on 2026-12-28."
+tron = [
+    "TNYC2X2U3DMdNr4FhKMM1BEZdfzA2q4Wsc",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "91 of its 227 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Read on 2026-12-28."
+tron = [
+    "TH3tmqxMGeCmnPQGY29p7FoUxLswNWHUzy",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "39 of its 90 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Read on 2026-12-28."
+tron = [
+    "TGcsACc8mrM2bNXqF1yRGj8mT4sTVJtLU7",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "178 of its 391 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Read on 2026-12-28."
+tron = [
+    "TAXdRaQ9oHa2iTC1pP88FBygqTy6pCATJS",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "226 of its 463 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Read on 2026-12-28."
+tron = [
+    "TDo5TZsEWBsASeeWykUUkEmRr74wg67WZ2",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "405 of its 412 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Found in a second reading, with the wallets the first had added. Read on 2026-12-28."
+tron = [
+    "TXiWyTAfoWzKb5szxJWaSAKdr1jptWw7Wb",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "393 of its 408 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Found in a second reading, with the wallets the first had added. Read on 2026-12-28."
+tron = [
+    "TPrDzzjSTUuNC5PDhLNYpe11a8UxVA8Lnx",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "303 of its 322 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Found in a second reading, with the wallets the first had added. Read on 2026-12-28."
+tron = [
+    "TKRJLJ11se9FqxC1F4fGkHQTwcjk2jeW1C",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "61 of its 62 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name Huobi (HTX): a tested sign, 240 named wallets right and none wrong in the same reading. Found in a second reading, with the wallets the first had added. Read on 2026-12-28."
+tron = [
+    "TR8jMAxoSoafhyvE6GxoWQNqWJmwm7DenM",
+]
+
+[[group]]
+entity = "BVNK"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "116 of its 129 payers with one owner, deposit addresses, also emptied into wallets the built-in packs name BVNK: a tested sign, 240 named wallets right and none wrong in the same reading. Found in a second reading, with the wallets the first had added. Read on 2026-12-28."
+tron = [
+    "TUbojUPizaRHJCVTuE1oESff8r6iyCMyrK",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+confidence = "low"
+role = "wallet that probably collects customers' deposits"
+note = "Two of its deposit addresses are run by the same keys as deposit addresses that empty into UPay's wallet on Tron, and two wallets named UPay sent it $1.48 million. Low: read by hand, no test covers shared keys across chains. Read on 2026-12-28."
+ethereum = [
+    "0x5ffd9d9abb139f97566ed3d215688ea4abaa5e47",
+]
+
+[[group]]
+entity = "VIR8"
+category = "unknown_service"
+confidence = "low"
+role = "wallet that probably collects customers' deposits"
+note = "Four of its deposit addresses are run by the same keys as deposit addresses that empty into the Tron wallet Tronscan tags VIR8 Hot Wallet 1. Low: one sign, no test covers shared keys across chains. Read on 2026-12-28."
+ethereum = [
+    "0xd9581a4320b1abd962923e21023fa2de1058df46",
 ]

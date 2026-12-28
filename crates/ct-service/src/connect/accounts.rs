@@ -226,10 +226,10 @@ async fn between(
     let (mut links, mut aside, mut looked, mut left) = (Vec::new(), Vec::new(), 0, 0);
     for (a, used) in order {
         let (address, used_by) = (a.to_string(), names(&used));
-        if let Some(l) = labels.lookup(a) {
+        if let Some(entity) = labels.shown_name(a) {
             aside.push(ConnectSetAsideView::Named {
                 address,
-                entity: l.entity,
+                entity,
                 used_by,
             });
             continue;

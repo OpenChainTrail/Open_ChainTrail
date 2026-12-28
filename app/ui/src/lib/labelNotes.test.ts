@@ -2,11 +2,17 @@ import { describe, expect, it } from "vitest";
 import type { AccountTraceView, Claim, EntityCategory, TraceView } from "../api/types";
 import payoutChain from "../../fixtures/btc_trace_payout_chain.json";
 import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
-import { againstListing, listingNotes, listingSentence, senderText, startLabelText, timesAt } from "./labelNotes";
-import { fromAccount, toTrace } from "./model";
-import { listingBlocks, routeSteps } from "./reportParts";
+import { againstListing, listedCustomerText, listedFirst, listingNotes, listingSentence, senderText, startLabelText, timesAt } from "./labelNotes";
+import { fromAccount, leadName, toTrace, traceLabels } from "./model";
+import { nameInTitle } from "./names";
+import { nextSteps, requestLetter } from "./nextSteps";
+import { savedTitle } from "./savedTitle";
+import { answerBlocks, listingBlocks, routeSteps } from "./reportParts";
 import { traceBlocks, usedPacks } from "./report";
-import { storyRoute } from "./story";
+import { shortReport } from "./reportShort";
+import { summaryBlocks } from "./workbook";
+import { drawnStyle } from "./meaning";
+import { finishedSummary, storyAnswer, storyRoute } from "./story";
 
 const RECIPIENT = "0x57efff6c3ef1891662c04adfd0fb92aeda736456";
 const SOURCE = "0x53e74eb71fbe7f37e430b812d8951b7b0360c1ae";
@@ -35,6 +41,94 @@ describe("who sent a payment", () => {
     expect(sent("exchange")).toContain("a withdrawal from an account there");
     expect(sent("exchange", "bridge")).toMatch(/not proof of who holds it\.$/);
     expect(sent("hack")).toMatch(/not proof of who holds it\.$/);
+  });
+});
+
+describe("a listed person's deposit address at a service (ADR-0165)", () => {
+  const trace = (listed: boolean, role = "deposit address of one customer at the exchange") => {
+    const v = structuredClone(payoutChain) as unknown as TraceView;
+    const at = [...v.report.leads].sort((a, b) => b.amount - a.amount)[0]!;
+    at.kind = { kind: "endpoint" };
+    at.title = "An Exchange (exchange)";
+    at.claim = { kind: "attribution", source: "test-wallets", confidence: "medium", as_of: null };
+    at.category = "exchange";
+    const address = at.address!.value;
+    const label = { entity: "An Exchange", category: "exchange", pack: "test-wallets", confidence: "medium", role };
+    v.label_notes = {
+      start: [],
+      listings: listed ? [{ address, entity: "A PERSON", pack: "test-sdn", listed_from: "2020-03-02", listed_to: null }] : [],
+      labels: [{ address, label }, ...(listed ? [{ address, label: { entity: "A PERSON", category: "sanctioned", pack: "test-sdn", confidence: "high" } }] : [])],
+    } as unknown as TraceView["label_notes"];
+    return { view: v, t: toTrace(v), address };
+  };
+  const { view, t, address } = trace(true);
+  const lead = t.leads.findIndex((l) => l.address === address);
+  const FIRST = /^On a sanctions list/;
+
+  it("opens the answer of every report, before the headline", () => {
+    const text = listedCustomerText(t)!;
+    expect(text).toMatch(FIRST);
+    expect(text).toContain(`A PERSON, listed from 2020-03-02, with the address ${address}. A label calls that address their deposit address at An Exchange`);
+    const blocks = answerBlocks(t).filter((b) => b.kind !== "heading");
+    expect(blocks[0]).toEqual({ kind: "text", text, style: "warn" });
+    expect(blocks[1]!.kind).toBe("callout");
+    for (const all of [traceBlocks(view), shortReport(view).blocks, summaryBlocks(traceBlocks(view)), summaryBlocks(shortReport(view).blocks)]) {
+      const at = all.findIndex((b) => b.kind === "text" && b.text === text);
+      expect(at).toBeGreaterThanOrEqual(0);
+      expect(at).toBeLessThan(all.findIndex((b) => b.kind === "callout" && b.text.includes("An Exchange")));
+    }
+  });
+  it("is said first too where the trace starts at such an address and goes on", () => {
+    const v = structuredClone(view);
+    const paid = v.report.seed_outputs[0]!.address!.value;
+    v.label_notes!.listings[0]!.address = paid;
+    for (const l of v.label_notes!.labels!) l.address = paid;
+    const s = toTrace(v);
+    expect(s.leads.some((l) => l.listed)).toBe(false);
+    // A remainder still there changes nothing: the rest of the money went on.
+    const rest = structuredClone(v);
+    rest.report.leads.push({ ...structuredClone(rest.report.leads[0]!), kind: { kind: "at_rest" }, address: { chain: "bitcoin", value: paid } });
+    expect(listedCustomerText(toTrace(rest))).toContain("what follows may be payments");
+    expect(listedCustomerText(toTrace(rest))).not.toContain("does not go on");
+    const text = listedCustomerText(s)!;
+    expect(text).toMatch(FIRST);
+    expect(text).toContain(`with the address paid, ${paid}. A label calls that address their deposit address at An Exchange`);
+    expect(answerBlocks(s).filter((b) => b.kind !== "heading")[0]).toEqual({ kind: "text", text, style: "warn" });
+    expect(finishedSummary(s, false, false)).toMatch(/^On a sanctions list: A PERSON\. /);
+  });
+  it("is said by the point in every picture, in the danger colour", () => {
+    const n = t.graph.nodes.find((x) => x.address === address)!;
+    expect([n.entity, n.label, n.category]).toEqual(["Sanctioned person at An Exchange", "Sanctioned person at An Exchange", "sanctioned"]);
+    expect(drawnStyle(t, n)).toBe("sanctioned");
+    expect(toTrace(trace(false).view).graph.nodes.find((x) => x.address === address)!.category).not.toBe("sanctioned");
+    expect(traceLabels(t).filter((l) => l.address === address).map((l) => l.entity)).toEqual(["A PERSON", "An Exchange"]);
+  });
+  it("opens the end's name in the lists, the Route heading, the details and the files", () => {
+    const l = t.leads[lead]!;
+    for (const advanced of [true, false]) expect(leadName(l, advanced)).toBe("On a sanctions list (A PERSON): An Exchange (exchange)");
+    // The service's name is still read from it, for the headline and the words to send.
+    expect(nameInTitle(l.title)).toBe("An Exchange");
+    expect(storyAnswer(t).headline).toContain("An Exchange");
+  });
+  it("opens the copied letter, the spoken line and a saved trace's title", () => {
+    const l = t.leads[lead]!;
+    const letter = requestLetter(t, l, nextSteps(t, l), "exchange");
+    expect(letter.split("\n\n")[0]).toBe("To An Exchange:");
+    expect(letter.split("\n\n")[1]).toMatch(/^Please note first: this address is on a sanctions list, as an address of A PERSON\./);
+    expect(finishedSummary(t, false, false)).toMatch(FIRST);
+    expect(savedTitle(t)).toMatch(FIRST);
+  });
+  it("is not said where nobody is listed, or where the label says something else of the address", () => {
+    for (const { t: other } of [trace(false), trace(true, "hot wallet")]) {
+      expect(listedCustomerText(other)).toBeNull();
+      expect(listedFirst(other)).toBe("");
+      expect(other.leads.some((l) => FIRST.test(l.title))).toBe(false);
+    }
+  });
+  it("says a listing without a date as one", () => {
+    const [n] = listingNotes({ ...t, listings: [{ address, entity: "A PERSON", pack: "p", listed_from: null, listed_to: null }] });
+    expect(n!.dates).toBe("listed (since when is not recorded)");
+    expect(n!.against).not.toContain("while the source listed");
   });
 });
 

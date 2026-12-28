@@ -493,10 +493,10 @@ async fn between(
     let mut looked = 0;
     for (a, users) in order {
         let (address, used_by) = (a.to_string(), names(users.keys()));
-        if let Some(l) = labels.lookup(a) {
+        if let Some(entity) = labels.shown_name(a) {
             out.set_aside.push(ConnectSetAsideView::Named {
                 address,
-                entity: l.entity,
+                entity,
                 used_by,
             });
             continue;

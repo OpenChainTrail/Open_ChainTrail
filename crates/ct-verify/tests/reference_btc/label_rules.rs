@@ -157,7 +157,15 @@ pub fn persons_sweep(tx: &UtxoTx, labels: &Labels, stop: Confidence) -> bool {
         && ins
             .iter()
             .filter_map(|a| labels.get(*a))
-            .any(|l| person(l) && l.claim.confidence() >= stop)
+            .any(|l| (person(l) || persons_deposit(l)) && l.claim.confidence() >= stop)
+}
+
+/// §3.3a: a service's label whose note says a sanctions list gives the address for the person.
+fn persons_deposit(l: &Label) -> bool {
+    l.note.as_deref().is_some_and(|n| {
+        n.split(';')
+            .any(|p| p.trim() == "on a sanctions list for the person paying in here")
+    })
 }
 
 /// The labels the trace stops at on the transaction's inputs, one an address, in input order.
@@ -232,7 +240,7 @@ pub fn shape_name(
 
 /// §2 "Exact rules", the exception at the start (ADR-0105): "at least three of the *other*
 /// addresses spent together with the seed address carry a label the trace stops at, and every such
-/// label on the transaction's inputs names one service". `past`: "not in a trace the person asked
+/// label on those others names one service". `past`: "not in a trace the person asked
 /// to take on past that end".
 pub fn start_named(
     tx: &UtxoTx,
@@ -245,7 +253,11 @@ pub fn start_named(
     if past && !m.label_start_past {
         return false;
     }
-    let all = stopping(tx, labels, stop, m);
+    let mut all = stopping(tx, labels, stop, m);
+    // "The start address's own label then neither names nor hinders."
+    if !m.label_start_hinders && !m.label_start_own {
+        all.retain(|l| !start(&l.address));
+    }
     let others = all
         .iter()
         .filter(|l| m.label_start_own || !start(&l.address))

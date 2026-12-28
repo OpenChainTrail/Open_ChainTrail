@@ -160,7 +160,13 @@ pub async fn btc_trace(
         } + "\n";
         return Ok(Traced { text, verified });
     }
-    let mut text = render(&report, p.name())?;
+    let starts = report.seed_outputs.iter().filter(|_| !args.backward);
+    let mut text = listed_first(
+        labels,
+        starts.filter_map(|o| o.address.as_ref()),
+        report.leads.iter().filter_map(|l| l.address.as_ref()),
+    );
+    text.push_str(&render(&report, p.name(), labels)?);
     if let Some(v) = &verification {
         text.push('\n');
         text.push_str(&crate::verify_cmd::render(v)?);
@@ -186,6 +192,33 @@ impl Traced {
     }
 }
 
+/// The listed persons whose deposit address at a service a forward trace starts or ends at, said
+/// before its answer (ADR-0165).
+pub fn listed_first<'a>(
+    labels: &dyn ct_core::LabelLookup,
+    starts: impl Iterator<Item = &'a Address>,
+    ends: impl Iterator<Item = &'a Address>,
+) -> String {
+    let mut said = std::collections::HashSet::new();
+    let ends: Vec<_> = ends.collect();
+    // What went on from a start is not at its end, a remainder still there or not.
+    let all = starts
+        .filter(|a| ends.iter().any(|e| e != a))
+        .map(|a| (a, false));
+    all.chain(ends.iter().map(|a| (*a, true)))
+        .filter(|(a, _)| said.insert(*a))
+        .filter_map(|(a, end)| {
+            let (person, service) = (labels.listed(a)?, labels.lookup(a)?);
+            Some(format!(
+                "ON A SANCTIONS LIST: {}, with the address {a}.\n  A label calls that address their deposit address at {}: {}.\n\n",
+                crate::lookup::describe_label(&person),
+                service.entity,
+                if end { "the trace ends there" } else { "what follows may be its payments to other customers" }
+            ))
+        })
+        .collect()
+}
+
 /// Unfinished branches listed individually; the rest are summarised.
 const SHOW_OPEN: usize = 5;
 
@@ -203,12 +236,26 @@ pub fn shown_title<'a>(title: &'a str, claim: &Claim) -> &'a str {
     }
 }
 
-fn render_lead(out: &mut String, n: usize, l: &Lead, seed_amount: u64) -> Result<()> {
+/// What opens the name of an end at a listed person's deposit address (ADR-0165).
+pub fn listed_words(labels: &dyn ct_core::LabelLookup, a: Option<&Address>) -> String {
+    a.and_then(|a| labels.listed(a))
+        .map(|p| format!("On a sanctions list ({}): ", p.entity))
+        .unwrap_or_default()
+}
+
+fn render_lead(
+    out: &mut String,
+    n: usize,
+    l: &Lead,
+    seed_amount: u64,
+    labels: &dyn ct_core::LabelLookup,
+) -> Result<()> {
     writeln!(
         out,
-        "{n:>3}. {:>18} {:>8}  {}",
+        "{n:>3}. {:>18} {:>8}  {}{}",
         btc(l.amount),
         share(l.amount.into(), seed_amount.into()),
+        listed_words(labels, l.address.as_ref()),
         shown_title(&l.title, &l.claim)
     )?;
     let kind = match &l.kind {
@@ -308,7 +355,7 @@ pub(crate) fn share(part: u128, whole: u128) -> String {
     format!("{}.{:02}%", bps / 100, bps % 100)
 }
 
-fn render(r: &TraceReport, source: &str) -> Result<String> {
+fn render(r: &TraceReport, source: &str, labels: &dyn ct_core::LabelLookup) -> Result<String> {
     let mut out = String::new();
     let dir = match r.direction {
         Direction::Forward => "Forward trace (where did it go?)",
@@ -359,7 +406,7 @@ fn render(r: &TraceReport, source: &str) -> Result<String> {
         writeln!(out, "  (none found within the limits)")?;
     }
     for (n, l) in found.iter().enumerate() {
-        render_lead(&mut out, n + 1, l, r.seed_amount)?;
+        render_lead(&mut out, n + 1, l, r.seed_amount, labels)?;
     }
 
     if !open.is_empty() {
@@ -404,6 +451,14 @@ fn render(r: &TraceReport, source: &str) -> Result<String> {
             "LABELLED ADDRESSES PASSED THROUGH (not treated as endpoints)"
         )?;
         for l in &r.labels_seen {
+            if let Some(person) = labels.listed(&l.address) {
+                writeln!(
+                    out,
+                    "  {}  {}",
+                    l.address,
+                    crate::lookup::describe_label(&person)
+                )?;
+            }
             writeln!(
                 out,
                 "  {}  {} ({}, {} confidence)",
@@ -459,6 +514,36 @@ fn render(r: &TraceReport, source: &str) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
+    /// ADR-0165: the listing opens what a trace prints, once for each address.
+    #[test]
+    fn a_listed_persons_deposit_address_is_said_first() {
+        let labels = ct_labels::LabelIndex::with_builtin().unwrap();
+        let at = |a| ct_core::Address::parse(ct_core::Chain::Bitcoin, a).unwrap();
+        let (listed, other) = (
+            at("17UVSMegvrzfobKC82dHXpZLtLcqzW9stF"),
+            at("1BoatSLRHtKNngkdXEeobR76b53LETtpyT"),
+        );
+        let text = super::listed_first(
+            &labels,
+            [].into_iter(),
+            [&other, &listed, &listed].into_iter(),
+        );
+        assert_eq!(text.matches("ON A SANCTIONS LIST: ").count(), 1);
+        assert!(text.contains("their deposit address at Huobi (HTX): the trace ends there"));
+        let text = super::listed_first(&labels, [&listed].into_iter(), [&other].into_iter());
+        assert!(text.contains("at Huobi (HTX): what follows may be"));
+        let text = super::listed_first(
+            &labels,
+            [&listed].into_iter(),
+            [&other, &listed].into_iter(),
+        );
+        assert!(text.contains("what follows may be") && !text.contains("ends there"));
+        assert_eq!(
+            super::listed_first(&labels, [&other].into_iter(), [].into_iter()),
+            ""
+        );
+    }
+
     /// A trace whose `--verify` failed is printed and then an error (a non-zero exit); one
     /// that passed, or was not verified, is only printed.
     #[test]

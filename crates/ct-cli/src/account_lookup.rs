@@ -33,10 +33,7 @@ fn kind(k: TransferKind) -> &'static str {
 
 /// `address` plus its label, if any.
 fn named(labels: &dyn LabelLookup, a: &Address) -> String {
-    match labels.lookup(a) {
-        Some(l) => format!("{a} [{}]", describe_label(&l)),
-        None => a.to_string(),
-    }
+    format!("{a}{}", crate::lookup::label_marks(labels, a, " "))
 }
 
 pub async fn account_address(
@@ -67,6 +64,9 @@ pub async fn account_address(
     }
     let native = Asset::native(chain);
     writeln!(out, "Address   {address}")?;
+    if let Some(l) = labels.listed(&address) {
+        writeln!(out, "Label     {}", describe_label(&l))?;
+    }
     if let Some(l) = labels.lookup(&address) {
         writeln!(out, "Label     {}", describe_label(&l))?;
     }

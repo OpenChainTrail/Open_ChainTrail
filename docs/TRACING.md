@@ -380,6 +380,10 @@ labels name ends there, as "Likely" that service (ADR-0105, ADR-0162). The order
 - An address on a sanctions list as an **individual** (OFAC "Individual" entries) is a
   person's wallet: it is followed through like a perpetrator's and shown as sanctions
   exposure. Sanctioned **entities** (exchanges, mixers, markets) stop the trace.
+- A listed person's address that a label of at least Medium confidence calls a **deposit address at a service** goes by
+  the service's label, so it stops the trace: the money paid in is the service's to move, and what is paid out of it
+  goes to other customers. The label data decides this before the engine asks (`LabelIndex::lookup`), and the person's
+  entry is said first: before the answer, in every report and in the words to copy. With a Low label the address is followed as before (ADR-0165).
 - An address labelled as a perpetrator, an individual or named in a forfeiture case is
   **followed through** whatever its activity: the busy-wallet check is not applied to it (the 2020 Twitter-hack scam address
   collected hundreds of victim payments and later dust, so it looks "busy").
@@ -809,7 +813,9 @@ least half of its input addresses. A few among many are that person's deposits a
 service: the trace stops there, and the lead says whose deposit it is ("deposit of … swept
 together with …") with the label's source. A sanctioned person's address swept with 20 or
 more others (Low by shape) is such a deposit too (Medium): OFAC lists persons' exchange
-deposit addresses. This raising is forward only: a backward trace reads such a consolidation
+deposit addresses. Where such an address goes by the service's label (§2, ADR-0165), the label's note says so ("on a
+sanctions list for the person paying in here") and the sweep is raised the same, however many of its inputs are such
+addresses, also at the start where labels name the start's wallet. This raising is forward only: a backward trace reads such a consolidation
 by its shape alone, at the shape's own level.
 
 Small fan-outs are not treated as services because launderers also spread funds over a few
@@ -867,7 +873,7 @@ Tx0, one input address other than the coin's own with a label the trace stops at
 amount ends at its address, "Likely ‹service›: spent from the same wallet" (`label.same_wallet`), named by the
 most certain of those labels (of equally certain ones the last in input order), at most Medium. Not where one of these holds:
 - a start address of the trace is among the inputs, unless at least three of the other input addresses have a label
-  the trace stops at and every such label on the inputs names one service, as for the start's own sweep (ADR-0162),
+  the trace stops at and every such label on those others names one service, as for the start's own sweep (ADR-0162),
   and the person has not asked to go on past that end (`past_start`, "Trace onward through this service" or "… this wallet").
   The start address's own label then neither names nor hinders: a listed person's deposit address is still the service's;
 - an input address, the coin's own included, has a label at the stop level or above that is followed through (a perpetrator's,

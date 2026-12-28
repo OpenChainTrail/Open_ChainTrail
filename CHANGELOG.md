@@ -13,6 +13,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- A trace that reaches a sanctioned person's deposit address at an exchange ends at that exchange, and the sanctions listing is said first
+  on screen, in reports and in the words to copy; before, it went on into other customers' money (ADR-0165).
 - The Story and the reports say what the traced payment was worth in dollars when it was made, as an estimate with its source; nothing is shown
   where no close price is known (ADR-0164).
 - An answer whose end is an unnamed busy wallet is short: what is known, the words to copy and the report; estimated shares further on are behind one line (ADR-0163).
@@ -220,6 +222,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - 132 more collecting wallets and addresses of 27 services are named on Ethereum, Tron and Bitcoin, found by the deposit addresses that moved to them: Huobi (HTX), Cryptomus, Heleket, BC.Game and others (ADR-0137).
 - Eleven more wallets carry the name a public page gives them, among them Quidax, Okpay, Crypto Bot, YoBit, Robinhood and Crypto.com (ADR-0137).
 - Ether withdrawn from Upbit since April 2023 is named: 342 of its paying wallets and the wallet that fills them (ADR-0137).
+- 72 addresses on the US sanctions list are also named as customers' deposit addresses at an exchange, and 78 more company wallets are named
+  on Ethereum and Tron (ADR-0137).
 - 367 more addresses from public US court filings: 91 wallets of the exchange Garantex, 41 deposit addresses at Binance, OKX, Kraken, MEXC, Coinbase and others, and 235 that held seized or stolen funds.
 - 17 newer Ethereum wallets are named, of CEX.IO, Revolut, Kraken, Bitkub and others: each took over payments from a wallet of the company that already had a name (ADR-0137).
 - 465 wallets the exchange Garantex used on Ethereum between 2021 and 2025 are named, matched by their shared customers and the money passed on between them; the uncertain ones say "probably" (ADR-0137).

@@ -66,6 +66,9 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-2-labels).
       wallet's first payments can be read without a request per transaction
 - [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
       an OFAC refresh, the court-record reader, incident packs from open datasets; an entity register; time-aware endpoint decisions for ended listings
+- [ ] A payment that goes straight to a labelled deposit address: end the trace there by that label alone, on every chain.
+      Now Bitcoin asks for three other labelled addresses in a sweep, and Ethereum and Tron follow one step on (ADR-0165);
+      a wider rule, so it needs its own measurement and the owner's yes
 - [ ] Rule 15 on ether: a sweep that leaves a fixed fee reserve fails the 1% test (36 of 37 tagged Binance deposit
       addresses missed); a change needs its own measurement and decision record (ADR-0101 point 7)
 - [ ] Still to find a route for: the full wbtc.network list, ProBit's wallets (no list of its own,

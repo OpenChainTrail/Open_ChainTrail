@@ -11,7 +11,7 @@
 import type { EntityCategory, ListingView } from "../api/types";
 import { formatInt, formatUtcDate } from "./format";
 import { CONFIDENCE_NAMES, categoryName } from "./meaning";
-import type { MLabelSeen, Trace } from "./model";
+import { listedAt, type MLabelSeen, type Trace } from "./model";
 
 /** The start's label in one line, said as a label ("labelled … : a lead, not proof"); null when
  * the trace's start has none the record does not already show. */
@@ -110,7 +110,7 @@ export function againstListing(days: string[], listing: Pick<ListingView, "liste
     const gap = daysBetween(from, first);
     return `${head}: ${first === last && gap > 0 ? `${dayWord(gap)} ` : ""}${gap > 0 ? "after" : "on or after"} the listing date.`;
   }
-  return `${head}: while the source listed the address.`;
+  return to ? `${head}: while the source listed the address.` : `${head}.`;
 }
 
 export interface ListingNote {
@@ -131,7 +131,9 @@ export function listingNotes(t: Trace): ListingNote[] {
         ? `listed from ${l.listed_from} to ${l.listed_to}`
         : l.listed_from
           ? `listed from ${l.listed_from}`
-          : `listed until ${l.listed_to}`;
+          : l.listed_to
+            ? `listed until ${l.listed_to}`
+            : "listed (since when is not recorded)";
     return {
       address: l.address,
       entity: l.entity,
@@ -145,6 +147,53 @@ export function listingNotes(t: Trace): ListingNote[] {
 /** A listing note as one sentence, for lines and reports. */
 export function listingSentence(n: ListingNote): string {
   return `${n.entity} (${n.address}): on a sanctions list, ${n.dates} as the “${n.pack}” pack records it. ${n.against}`;
+}
+
+/** The addresses a forward trace was paid to that are a listed person's deposit address at a service. A trace
+ * follows its own start whatever its label, so it goes on there (a remainder still at the address, too); one
+ * that ends there and nowhere else is `MLead.listed` alone. */
+export function listedStarts(t: Trace): { address: string; person: string; service: string }[] {
+  if (t.direction !== "forward") return [];
+  const whole = (a: string) => t.leads.length > 0 && t.leads.every((l) => l.address === a);
+  const paid = t.graph.nodes.flatMap((n) => (n.seed && n.address ? [n.address] : []));
+  // A trace of a whole Bitcoin transaction starts at the transaction's point.
+  if (t.source.kind === "bitcoin") paid.push(...t.source.view.report.seed_outputs.flatMap((o) => (o.address ? [o.address.value] : [])));
+  return [...new Set(paid)].filter((a) => !whole(a)).flatMap((address) => {
+    const at = listedAt(t.source.view.label_notes, address);
+    return at ? [{ address, ...at }] : [];
+  });
+}
+
+/** The ends at a listed person's deposit address at a service (ADR-0165): the listing, said before the answer
+ * itself. One sentence an address, the largest first; null where the trace has none. */
+export function listedCustomerText(t: Trace): string | null {
+  const notes = listingNotes(t);
+  const lines = new Map<string, string>();
+  for (const s of listedStarts(t)) {
+    const n = notes.find((x) => x.address === s.address);
+    lines.set(
+      s.address,
+      `On a sanctions list: ${s.person}${n ? `, ${n.dates}` : ""}, with the address paid, ${s.address}. A label calls that address their deposit address at ${s.service}: what is paid out of it is the service's own money, so what follows may be payments to its other customers.`,
+    );
+  }
+  for (const l of [...t.leads].sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0))) {
+    if (!l.address || !l.listed || lines.has(l.address)) continue;
+    const n = notes.find((x) => x.address === l.address);
+    lines.set(
+      l.address,
+      `On a sanctions list: ${l.listed.person}${n ? `, ${n.dates}` : ""}, with the address ${l.address}. A label calls that address their deposit address at ${l.listed.service}: what is paid out of it is the service's own money, so the trace does not go on from there.`,
+    );
+  }
+  const more = lines.size - LISTED_SHOWN;
+  return lines.size === 0 ? null : `${[...lines.values()].slice(0, LISTED_SHOWN).join(" ")}${more > 0 ? ` The same at ${formatInt(more)} more address${more === 1 ? "" : "es"}.` : ""}`;
+}
+
+const LISTED_SHOWN = 2;
+
+/** The same in a few words, to open a line that gives the answer in one; "" where there is nothing to say. */
+export function listedFirst(t: Trace): string {
+  const who = [...new Set([...listedStarts(t).map((s) => s.person), ...t.leads.flatMap((l) => (l.listed ? [l.listed.person] : []))])];
+  return who.length === 0 ? "" : `On a sanctions list: ${who[0]}${who.length > 1 ? ` and ${formatInt(who.length - 1)} more` : ""}. `;
 }
 
 /** The note for one address, if it has one. */

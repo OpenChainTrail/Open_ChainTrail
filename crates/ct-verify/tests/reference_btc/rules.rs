@@ -354,6 +354,7 @@ mutations! {
     label_start_four => "label: the start's own sweep needing four addresses",
     /// §2 (ADR-0105): the start address's own label is one of the three.
     label_start_own => "label: the start's own label counted for its sweep",
+    label_start_hinders => "label: the start's own label hinders the name of its sweep",
     /// §3.3a: a sanctioned person's address in a Low sweep raises nothing.
     label_person_low => "label: a sanctioned person's deposit in a small sweep followed",
     /// §3.3a: "This raising is forward only".

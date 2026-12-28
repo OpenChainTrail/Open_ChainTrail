@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isMock } from "../api/client";
 import type { TraceProgress, Verification } from "../api/types";
+import { listedFirst } from "../lib/labelNotes";
 import { limitNotes, partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
 import { BeforeCheck, CheckProgress } from "./CheckProgress";
@@ -308,7 +309,7 @@ export function FollowedSection({
   onChecked: (v: Verification) => void;
 }) {
   const s = entry.state;
-  const answer = useMemo(() => (s.kind === "done" ? storyAnswer(s.trace).short : null), [s]);
+  const answer = useMemo(() => (s.kind === "done" ? `${listedFirst(s.trace)}${storyAnswer(s.trace).short}` : null), [s]);
   const local = offset !== undefined && selectedLead !== null && selectedLead >= offset ? selectedLead - offset : null;
   const mine = s.kind === "done" && local !== null && local < s.trace.leads.length ? local : null;
   return (

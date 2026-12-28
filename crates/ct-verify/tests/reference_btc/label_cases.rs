@@ -25,6 +25,8 @@ const SCAM: Put = ("Pretender", Scam, High);
 const COMPANY: Put = ("Listed Exchange", Sanctioned, Certain);
 /// A sanctioned person's (the note says so, [`label`]).
 const PERSON: Put = ("PERSON, Listed", Sanctioned, Certain);
+/// A sanctioned person's deposit address at a service (the note says so, [`label`]).
+const LISTED_DEPOSIT: Put = ("Alpha", EntityCategory::PaymentProcessor, Medium);
 /// Named as the property in a court record: no crime, no holder.
 const FORFEITED: Put = ("Someone", EntityCategory::Forfeiture, High);
 const FORFEITED_CERTAIN: Put = ("Someone", EntityCategory::Forfeiture, Certain);
@@ -50,7 +52,13 @@ fn label(a: &Address, (entity, category, confidence): Put) -> Label {
             as_of: None,
             url: None,
         },
-        note: person.then(|| "program; Individual".into()),
+        note: if person {
+            Some("program; Individual".into())
+        } else if (entity, category, confidence) == LISTED_DEPOSIT {
+            Some("deposit address; on a sanctions list for the person paying in here".into())
+        } else {
+            None
+        },
     }
 }
 
@@ -689,6 +697,16 @@ const SWEEPS: &[Sweep] = &[
     },
     Sweep {
         n: 30,
+        ins: &[(LISTED_DEPOSIT, 1)],
+        ..SWEEP
+    },
+    Sweep {
+        n: 30,
+        ins: &[(LISTED_DEPOSIT, 16)],
+        ..SWEEP
+    },
+    Sweep {
+        n: 30,
         ins: &[(PERSON, 1), (ALPHA, 1)],
         ..SWEEP
     },
@@ -873,6 +891,8 @@ fn start_sweep(w: &mut World, turn: usize) -> Case {
         (30, &[(ALPHA, 3)], None),
         (50, &[(BETA_MEDIUM, 3)], Some(ALPHA_LOW)),
         (50, &[(SCAM, 25), (ALPHA, 3)], None),
+        (30, &[(ALPHA, 3)], Some(LISTED_DEPOSIT)),
+        (30, &[(ALPHA, 2)], Some(LISTED_DEPOSIT)),
     ];
     let k = turn % plans.len();
     let (n, labels, start) = plans[k];
