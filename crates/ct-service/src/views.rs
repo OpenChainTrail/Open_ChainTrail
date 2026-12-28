@@ -280,6 +280,10 @@ pub struct TraceRequest {
     /// later spends are ignored.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub as_of_height: Option<u64>,
+    /// Go on past a service whose labels end the trace at its start ("Trace onward through this
+    /// service", ADR-0162).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub past_start: bool,
 }
 
 /// One more start of a Bitcoin trace from several: an output, or the payment to an address.

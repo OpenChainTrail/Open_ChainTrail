@@ -118,6 +118,7 @@ export function rerunRoute(
         share: r.share_sats ?? undefined,
         mixed: r.mixed_in ?? undefined,
         from: r.continued_from ?? undefined,
+        pastStart: r.past_start === true ? true : undefined,
         asOf,
         run: true,
       },

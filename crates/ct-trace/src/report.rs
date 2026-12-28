@@ -57,6 +57,10 @@ pub struct TraceConfig {
     /// payments past the one that spent the coin.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub batch_runs: bool,
+    /// Forward: labels beside a start address do not end the trace there (TRACING.md §2, ADR-0162):
+    /// the person was shown that end and asked to go on through the service.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub past_start: bool,
 }
 
 impl Default for TraceConfig {
@@ -75,6 +79,7 @@ impl Default for TraceConfig {
             max_chain_steps: None,
             change_card: false,
             batch_runs: false,
+            past_start: false,
         }
     }
 }

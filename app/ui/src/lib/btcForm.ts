@@ -38,6 +38,8 @@ export interface FormState {
   look?: boolean;
   /** Traced on through a service (route `through`, ADR-0077). */
   through?: boolean;
+  /** Past an end at the start itself (route `pastStart`, ADR-0162). */
+  pastStart?: boolean;
   /** Past a possible payout chain (route `chained`). */
   chained?: boolean;
   /** Starts at a payment out possibly made for the money traced before (route `matched`, ADR-0134). */
@@ -85,6 +87,7 @@ export function fromParams(p: TraceParams | null): FormState {
     asOf: p?.asOf,
     look: p?.look,
     through: p?.through,
+    pastStart: p?.pastStart,
     chained: p?.chained,
     matched: p?.matched,
     own: p?.own,
@@ -185,5 +188,6 @@ export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField>
     mixed_in: f.mixed ?? null,
     continued_from: f.from ?? null,
     as_of_height: f.asOf ?? null,
+    ...(f.pastStart ? { past_start: true } : {}),
   };
 }

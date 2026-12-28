@@ -221,9 +221,12 @@ async fn a_block_id_from_tronscan_is_the_node_s_or_not_taken() {
         let part = "/api/block?number=";
         let inner = Fixtures::new("trongrid", "tx_block_refused");
         let wrong = Arc::new(Altered { inner, part, alter });
+        let asked = wrong.clone();
         let t = TronGrid::with_transport("api.trongrid.io", "https://api.trongrid.io", wrong)
             .with_tronscan_blocks(SCAN, "https://apilist.tronscanapi.com");
         assert_eq!(t.tx(TRX_TX).await.unwrap().block.unwrap(), node);
+        // The listing at another time still carries the right id: only the node's own answer counts.
+        assert_eq!(asked.inner.requested("/wallet/getblock"), 1);
     }
 }
 

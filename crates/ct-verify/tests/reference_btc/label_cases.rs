@@ -65,7 +65,8 @@ pub fn case(i: usize, base: u64) -> Case {
     match i % 10 {
         0..=2 => own_wallet(&mut w, turn * 3 + i % 10),
         3 | 4 => sweep(&mut w, turn * 2 + i % 10 - 3),
-        5 => start_sweep(&mut w, turn),
+        5 if turn.is_multiple_of(3) => start_spent(&mut w, turn / 3),
+        5 => start_sweep(&mut w, turn - turn / 3 - 1),
         6 => ends(&mut w),
         7 if turn.is_multiple_of(4) => deposit(&mut w, turn / 4),
         7 if turn % 4 == 1 => vault(&mut w, turn / 4),
@@ -128,6 +129,12 @@ struct Own {
     small: bool,
     /// The coin comes from the start address, which is spent again beside it.
     start: bool,
+    /// The trace starts at the coin itself: `held` is the start address.
+    direct: bool,
+    /// The person asked to go on past the end at the start.
+    past: bool,
+    /// Labels of more addresses spent beside.
+    more: &'static [Put],
 }
 
 const OWN: Own = Own {
@@ -143,6 +150,9 @@ const OWN: Own = Own {
     parts: 1,
     small: false,
     start: false,
+    direct: false,
+    past: false,
+    more: &[],
 };
 
 /// Nothing is paid back to the labelled address.
@@ -365,9 +375,81 @@ const OWN_PLANS: &[Own] = &[
     },
 ];
 
+/// A start address spent beside labelled ones (ADR-0162).
+const START_PLANS: &[Own] = &[
+    // Two more labelled ones, one fewer, two names; its own label.
+    Own {
+        start: true,
+        more: &[ALPHA, ALPHA_CASE],
+        ..AWAY
+    },
+    Own {
+        start: true,
+        more: &[ALPHA],
+        ..AWAY
+    },
+    Own {
+        start: true,
+        more: &[ALPHA, ALPHA, BETA],
+        ..AWAY
+    },
+    Own {
+        start: true,
+        other: Some(SCAM),
+        more: &[ALPHA, ALPHA, ALPHA],
+        ..AWAY
+    },
+    Own {
+        start: true,
+        more: &[ALPHA, ALPHA, POOL],
+        ..AWAY
+    },
+    // The start's own coin.
+    Own {
+        direct: true,
+        more: &[ALPHA, ALPHA],
+        ..AWAY
+    },
+    Own {
+        direct: true,
+        more: &[ALPHA],
+        ..AWAY
+    },
+    // The same, asked to go on past it.
+    Own {
+        direct: true,
+        past: true,
+        more: &[ALPHA, ALPHA],
+        ..AWAY
+    },
+    Own {
+        start: true,
+        past: true,
+        more: &[ALPHA, ALPHA, ALPHA],
+        ..AWAY
+    },
+    Own {
+        direct: true,
+        held: Some(PERSON),
+        more: &[ALPHA, ALPHA],
+        ..AWAY
+    },
+    Own {
+        direct: true,
+        parts: 5,
+        more: &[ALPHA, ALPHA],
+        ..AWAY
+    },
+];
+
 fn own_wallet(w: &mut World, turn: usize) -> Case {
     let k = turn % OWN_PLANS.len();
     own_planned(w, &OWN_PLANS[k], &format!("own-wallet-{k}"), None)
+}
+
+fn start_spent(w: &mut World, turn: usize) -> Case {
+    let k = turn % START_PLANS.len();
+    own_planned(w, &START_PLANS[k], &format!("start-spent-{k}"), None)
 }
 
 /// `forward`: which way the trace goes; without it, either.
@@ -378,7 +460,7 @@ fn own_planned(w: &mut World, p: &Own, name: &str, forward: Option<bool>) -> Cas
     let (mut start_tx, mut coins_of_start) = (None, None);
     // Two of a perpetrator's among four inputs: exactly half.
     let fourth = p.held.is_some() && w.rng.chance(50);
-    for k in 0..3 + usize::from(fourth) {
+    for k in 0..3 + usize::from(fourth) + p.more.len() {
         let mut v = w.rng.range(1_000_000, 90_000_000);
         if p.small && k == 2 {
             v = 20_000;
@@ -410,6 +492,9 @@ fn own_planned(w: &mut World, p: &Own, name: &str, forward: Option<bool>) -> Cas
     }
     let at = |k: usize| coins[k].address.clone().expect("a paid address");
     let (held, hot, other) = (at(0), at(1), at(2));
+    let more = (0..p.more.len())
+        .map(|k| at(coins.len() - 1 - k))
+        .collect::<Vec<_>>();
     let total: u64 = coins.iter().map(|c| c.value).sum();
     let (payee, away) = (w.addr(), w.addr());
     let pay = total / 3 + w.rng.below(total / 7);
@@ -432,7 +517,13 @@ fn own_planned(w: &mut World, p: &Own, name: &str, forward: Option<bool>) -> Cas
         w.busy.push((hot.clone(), (20_000, 2_000)));
     }
     let forward = forward.unwrap_or_else(|| w.rng.chance(50));
-    let (dir, seed) = if let Some(txid) = start_tx {
+    let (dir, seed) = if p.direct {
+        let seed = Seed::Payment {
+            txid: first,
+            address: held.clone(),
+        };
+        (Direction::Forward, seed)
+    } else if let Some(txid) = start_tx {
         (Direction::Forward, Seed::Output { txid, vout: 0 })
     } else if forward {
         (Direction::Forward, Seed::Tx { txid: first })
@@ -448,10 +539,12 @@ fn own_planned(w: &mut World, p: &Own, name: &str, forward: Option<bool>) -> Cas
     let mut cfg = config(w, dir);
     cfg.check_addresses = p.checks;
     cfg.stop_confidence = p.stop;
+    cfg.past_start = p.past;
     let mut put: Vec<(Address, Put)> = Vec::new();
     for (a, l) in [(held, p.held), (hot, p.hot), (other, p.other)] {
         put.extend(l.map(|l| (a, l)));
     }
+    put.extend(more.into_iter().zip(p.more.iter().copied()));
     labelled(w, name, seed, cfg, &put)
 }
 

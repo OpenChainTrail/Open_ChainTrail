@@ -2033,10 +2033,11 @@ impl<'a> Tracer<'a> {
     /// [`START_WALLET_LABELLED_MIN`] of the *other* addresses spent with it carry a label the
     /// trace stops at, and every such label on the transaction's inputs names one service.
     /// Then "its owner gathering funds" is not a second reading any more: the owner would
-    /// hold the labelled addresses too. `None` for a transaction that spends no start address.
+    /// hold the labelled addresses too. `None` for a transaction that spends no start address,
+    /// and where the person asked to go on past this end ([`TraceConfig::past_start`]).
     fn start_wallet_named(&self, tx: &UtxoTx) -> Option<Label> {
         let addrs = tx.input_addresses();
-        if !addrs.iter().any(|a| self.start_addresses.contains(a)) {
+        if self.config.past_start || !addrs.iter().any(|a| self.start_addresses.contains(a)) {
             return None;
         }
         let mut others = 0;
@@ -2058,15 +2059,22 @@ impl<'a> Tracer<'a> {
     }
 
     /// The label naming the service whose wallet holds `addr`, from the other addresses spent
-    /// with it in `tx`, paid back to or not (TRACING.md §3.3b, ADR-0140). `None` where a start
-    /// address is spent ([`Tracer::start_wallet_named`] decides there), where a label is one
-    /// followed through or can stand on other people's addresses, where labels name two
-    /// services, and where several parties may have built the payment.
+    /// with it in `tx`, paid back to or not (TRACING.md §3.3b, ADR-0140). `None` where a label is
+    /// one followed through or can stand on other people's addresses, where labels name two
+    /// services, and where several parties may have built the payment. A payment that spends a
+    /// start address needs what its sweep needs ([`Tracer::start_wallet_named`], ADR-0162), and
+    /// the start's own label then neither names nor hinders: a listed person's deposit address
+    /// is still the service's.
     fn wallet_named(&self, tx: &UtxoTx, shape: &TxShape, addr: &Address) -> Option<Label> {
+        let inputs = tx.input_addresses();
+        let at_start = inputs.iter().any(|a| self.start_addresses.contains(a));
+        if at_start && self.start_wallet_named(tx).is_none() {
+            return None;
+        }
         let mut best: Option<Label> = None;
-        for a in tx.input_addresses() {
+        for a in inputs {
             if self.start_addresses.contains(a) {
-                return None;
+                continue;
             }
             let label = self.label_of(a);
             let Some(l) = label.filter(|l| l.claim.confidence() >= self.config.stop_confidence)

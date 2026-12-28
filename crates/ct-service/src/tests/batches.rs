@@ -125,6 +125,7 @@ async fn the_app_has_the_rule_on() {
         mixed_in: None,
         continued_from: None,
         as_of_height: None,
+        past_start: false,
     };
     let view = service.btc_trace(request, &mut |_| {}).await.unwrap();
     assert!(view.report.config.batch_runs);

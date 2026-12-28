@@ -5,7 +5,7 @@
 import { whose } from "./format";
 import type { MLead, Trace } from "./model";
 import { labelCaution, labelStatement } from "./labelBasis";
-import { nameRecord } from "./model";
+import { nameRecord, ownLabel } from "./model";
 import { shortLabel } from "./names";
 import { canBeAsked, outcomeGroup } from "./story";
 
@@ -48,12 +48,13 @@ export function nameQualityNote(t: Trace): string | null {
   const caution = labelCaution(r.label);
   if (!caution) return null;
   const first = /^.*?\.(?=\s+[A-Z]|$)/.exec(caution)?.[0] ?? caution;
-  return `Where the name “${shortLabel(r.label.entity)}” comes from${r.from ? " (its label is on another address)" : ""}: ${first} A lead, not proof.`;
+  const from = !r.from ? "" : ownLabel(t, l!)?.same ? " (taken here from the label on another address)" : " (its label is on another address)";
+  return `Where the name “${shortLabel(r.label.entity)}” comes from${from}: ${first} A lead, not proof.`;
 }
 
 /** What an inferred name rests on, for a report's details and the lead's own card: the address that carries
  * the label, who says so and what it does not establish. Null for an end with a label of its own. */
-export function nameFromText(t: Trace, l: Pick<MLead, "address" | "claim">): { address: string; says: string; caution: string | null } | null {
+export function nameFromText(t: Trace, l: Pick<MLead, "address" | "claim" | "title">): { address: string; says: string; caution: string | null } | null {
   const r = nameRecord(t, l);
   if (!r?.from) return null;
   const { label } = r;
@@ -62,7 +63,7 @@ export function nameFromText(t: Trace, l: Pick<MLead, "address" | "claim">): { a
     : "";
   return {
     address: r.from,
-    says: `The label is on another address, ${r.from}. Of that address: ${labelStatement(label)}${who}`,
+    says: `${ownLabel(t, l)?.same ? `A label on this address gives the same name. The end was worked out from the label on another address, ${r.from}` : `The label is on another address, ${r.from}`}. Of that address: ${labelStatement(label)}${who}`,
     caution: labelCaution(label),
   };
 }

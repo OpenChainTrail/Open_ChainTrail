@@ -28,7 +28,8 @@ Both parts belong to [§2](../TRACING.md#2-endpoints-where-tracing-stops).
   too). The transaction is then judged like any other: where its shape is a service's, the
   trace ends there with the lead "Likely ‹service›: …" at the seed address (`label.same_wallet`,
   the lower of the shape's and the label's level). A label on the seed address alone never
-  does this, and one or two labelled addresses do not either (they could be another party's
+  does this, nor do any labels in a trace the person asked to take on past that end (`past_start`, "Trace onward through
+  this service", ADR-0162), and one or two labelled addresses do not either (they could be another party's
   inputs in a transaction two parties build together). Measured on held-out labels: the same
   service at 130 of 131 addresses where the two sides' labels have unrelated sources (the one
   other is the same company's mining pool; ADR-0105, recomputed with no request by
@@ -205,7 +206,8 @@ text in the order given, joined by "; "); `seed_amount`, the amount traced; `see
   amount.
 - A coin is *exempt* (never an endpoint; forward, no shape of a transaction it goes into is a
   service stop, step 10) when it is a seed output of a trace from one output or a payment, or
-  its address is a start address.
+  its address is a start address. Forward, labels on three other addresses spent with a start address can end it all
+  the same ([§3.3b](../TRACING.md#33b-the-wallet-that-spent-the-coin), ADR-0105 and ADR-0162).
 
 **Order of work.**
 - The queue holds coins (forward) or branches, a transaction with its traced outputs

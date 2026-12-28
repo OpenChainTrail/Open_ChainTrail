@@ -25,7 +25,7 @@ from. A service that sends its change to a new address, as most do, is still pas
    (`SAME_WALLET_EQUAL_OUTPUTS`). A mixer's label, or a mining pool's: their lists hold other people's
    addresses (4,257 of 189,868 payments mix two pools'). A sanctions list's label: it can be the listed
    company's account at another one (SUEX's at Binance).
-3. **The start is as before.** A payment that spends an address the person traces from is never read this way; ADR-0105's three
+3. **The start is as before** (since ADR-0162 it is asked too, with ADR-0105's three labelled addresses). A payment that spends an address the person traces from is never read this way; ADR-0105's three
    labelled addresses and a service's shape stay its rule.
 4. **A sweep or a payout is named as before**, from its inputs first and its destination only then.
 5. **After ADR-0139.** Its rule is asked first; this one only where it stops nothing.

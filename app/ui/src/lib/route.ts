@@ -112,6 +112,9 @@ export interface TraceParams {
   /** Traced on through a service ("Trace onward through this service", or onward from a trace
    * that was): every payment from here is the service's own, from pooled funds (ADR-0077). */
   through?: boolean;
+  /** Asked to go on past an end at the very address the trace starts at ("Trace onward through this
+   * service", ADR-0162): the engine then does not end it there again. */
+  pastStart?: boolean;
   /** Taken on from an end reached through what is possibly a service's payout chain (ADR-0098):
    * the money may be another person's payment from there on. */
   chained?: boolean;
@@ -328,6 +331,7 @@ export function parseRoute(hash: string): Route {
           asOf: num("asof"),
           look: q.get("look") === "sweep" ? true : undefined,
           through: q.get("via") === "service" ? true : undefined,
+        pastStart: q.get("past") === "1" ? true : undefined,
         chained: q.get("via") === "chain" ? true : undefined,
           matched: q.get("via") === "payout" ? true : undefined,
           own: q.get("own") === "1" ? true : undefined,
@@ -433,6 +437,7 @@ export function href(route: Route): string {
       if (p.through) q.set("via", "service");
       else if (p.chained) q.set("via", "chain");
       else if (p.matched) q.set("via", "payout");
+      if (p.pastStart) q.set("past", "1");
       if (p.own) q.set("own", "1");
       if (p.run) q.set("run", "1");
       return `#/trace?${queryText(q)}`;
@@ -627,6 +632,7 @@ export function sameTrace(a: TraceParams, b: TraceParams): boolean {
       p.share ?? "",
       p.mixed ?? "",
       p.asOf ?? "",
+      p.pastStart ? "past" : "",
       encodeMore(p.more) ?? "",
     ].join("|");
   return key(a) === key(b);

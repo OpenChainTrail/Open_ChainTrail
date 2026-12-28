@@ -3687,6 +3687,135 @@ async fn the_starts_own_sweep_ends_at_a_service_its_labels_name() {
     }
 }
 
+/// The start's coin and `others` more addresses spent in an ordinary payment to nine people.
+fn the_start_spent_in_a_payout(others: u8, equal: bool) -> MemoryBitcoin {
+    let deposit = tx(
+        &txid(2),
+        101,
+        &[(&txid(1), 0, &addr(2), BTC)],
+        &[(&addr(9), BTC - 1_000)],
+    );
+    let ids: Vec<String> = (0..others).map(|i| txid(1000 + u32::from(i))).collect();
+    let spent: Vec<_> = (0..others).map(|i| addr(100 + i)).collect();
+    let start = (txid(2), addr(9));
+    let mut ins = vec![(start.0.as_str(), 0, &start.1, BTC - 1_000)];
+    ins.extend(ids.iter().zip(&spent).map(|(t, a)| (t.as_str(), 0, a, BTC)));
+    let paid: Vec<(ct_core::Address, u64)> = (0..9u8)
+        .map(|i| {
+            let odd = 5_000_000 + 1_373_701 * u64::from(i);
+            (addr(200 + i), if equal && i < 5 { 7_000_000 } else { odd })
+        })
+        .collect();
+    let outs: Vec<_> = paid.iter().map(|(a, v)| (a, *v)).collect();
+    let payment = tx(&txid(3), 102, &ins, &outs);
+    MemoryBitcoin::new(with_funding([victim_payment(), deposit, payment]))
+}
+
+#[tokio::test]
+async fn a_start_address_spent_in_a_services_own_payment_ends_there() {
+    // A deposit the exchange spent in an ordinary payment: what it paid is other people's money.
+    let n = ct_trace::btc::START_WALLET_LABELLED_MIN as u8;
+    let all = |k: u8| {
+        (0..k)
+            .map(|i| (100 + i, "Example Exchange"))
+            .collect::<Vec<_>>()
+    };
+    let p = the_start_spent_in_a_payout(n + 1, false);
+    let ends = |r: &TraceReport| {
+        r.leads.len() == 1
+            && r.leads[0].kind == LeadKind::Endpoint
+            && r.leads[0].category == Some(EntityCategory::Exchange)
+            && r.leads[0].address == Some(addr(9))
+            && r.leads[0].amount == r.seed_amount
+    };
+    let r = run_with_labels(
+        &p,
+        &exchange_labels(&all(n)),
+        from_the_swept_address(),
+        forward(),
+    )
+    .await;
+    assert!(ends(&r), "{:?}", r.leads);
+    let Claim::Inference {
+        heuristic,
+        confidence,
+        evidence,
+    } = &r.leads[0].claim
+    else {
+        panic!("{:?}", r.leads[0].claim)
+    };
+    assert_eq!(heuristic, "label.same_wallet");
+    assert_eq!(*confidence, Confidence::Medium);
+    assert!(
+        evidence
+            .iter()
+            .any(|e| e.contains("the trace starts at this address"))
+    );
+    // One label too few, the start's own among them; two services; five equal payments.
+    let mut own = all(n - 1);
+    own.push((9, "Example Exchange"));
+    let mut two = all(n);
+    two.push((100 + n, "Another Exchange"));
+    for (why, labels, p) in [
+        ("too few", exchange_labels(&all(n - 1)), &p),
+        ("the start's own does not count", exchange_labels(&own), &p),
+        ("two services", exchange_labels(&two), &p),
+        (
+            "several people may have built it",
+            exchange_labels(&all(n)),
+            &the_start_spent_in_a_payout(n + 1, true),
+        ),
+        (
+            "a mining pool's address among them",
+            MemoryLabels::new(
+                (0..n)
+                    .map(|i| {
+                        label(
+                            100 + i,
+                            "Example Exchange",
+                            EntityCategory::Exchange,
+                            Confidence::High,
+                        )
+                    })
+                    .chain([label(
+                        100 + n,
+                        "Example Pool",
+                        EntityCategory::MiningPool,
+                        Confidence::High,
+                    )]),
+            ),
+            &p,
+        ),
+    ] {
+        let r = run_with_labels(p, &labels, from_the_swept_address(), forward()).await;
+        assert!(!ends(&r), "{why}: {:?}", r.leads);
+        assert_eq!(r.accounted(), r.seed_amount, "{why}");
+    }
+    // A listed person's deposit address is still the exchange's.
+    let mut person = label(9, "A Person", EntityCategory::Sanctioned, Confidence::High);
+    person.note = Some("SDN uid 1; Individual; test".into());
+    let exchange = |i| {
+        label(
+            100 + i,
+            "Example Exchange",
+            EntityCategory::Exchange,
+            Confidence::High,
+        )
+    };
+    let listed = MemoryLabels::new((0..n).map(exchange).chain([person]));
+    let r = run_with_labels(&p, &listed, from_the_swept_address(), forward()).await;
+    assert!(ends(&r), "{:?}", r.leads);
+    // Asked to go on through the service: past that end, into what the payment paid.
+    let on = TraceConfig {
+        past_start: true,
+        ..forward()
+    };
+    let r = run_with_labels(&p, &exchange_labels(&all(n)), from_the_swept_address(), on).await;
+    assert!(r.leads.len() > 5, "{:?}", r.leads);
+    assert!(r.leads.iter().all(|l| l.address != Some(addr(9))));
+    assert_eq!(r.accounted(), r.seed_amount);
+}
+
 #[tokio::test]
 async fn the_starts_own_sweep_is_followed_with_fewer_labelled_addresses() {
     let p = sweep_graph();
