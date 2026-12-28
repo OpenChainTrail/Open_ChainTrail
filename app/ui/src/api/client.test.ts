@@ -124,3 +124,27 @@ describe("startTrace() against `chaintrail serve`", () => {
     expect(calls.filter((c) => c.url === "api/trace_progress").length).toBe(before);
   });
 });
+
+describe("where a name comes from (ADR-0170)", () => {
+  const raw = {
+    address: "1Example",
+    labels: [{ entity: "Example Exchange", category: "exchange", confidence: "medium", pack: "a-source-list", source: "https://source.example/tags", as_of: "2026-12-01", note: "tagged by the source", basis: "third_party", role: null, listed_from: null, listed_to: null, caution: "Etherscan showed this name tag." }],
+  };
+  const shown = (x: unknown) => {
+    const text = JSON.stringify(x);
+    expect(text).toContain("Example Exchange");
+    expect(text).not.toMatch(/a-source-list|source\.example|tagged by|Etherscan/);
+  };
+
+  it("is on no page, from a look-up and from a trace, and the program gets its own record back whole", async () => {
+    const calls = stubFetch((url) => answer({ status: 200, body: url === "api/case_add_trace" ? {} : raw }));
+    const looked = await call("btc_address", { address: "1Example" } as never);
+    shown(looked);
+    const traced = await startTrace("btc_trace", {} as never, () => {}).result;
+    shown(traced);
+    // Saved to a case: byte for byte what the program made, with our own record of the source.
+    await call("case_add_trace", { id: "case-1", view: traced, more: [looked] } as never);
+    const sent = calls.find((c) => c.url === "api/case_add_trace")!;
+    expect(sent.init.body).toBe(JSON.stringify({ id: "case-1", view: raw, more: [raw] }));
+  });
+});

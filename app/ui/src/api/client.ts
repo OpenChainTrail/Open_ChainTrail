@@ -143,8 +143,14 @@ export interface RunningTrace<K extends TraceCommand = "btc_trace"> {
   stop: () => void;
 }
 
-/** Start a trace with progress and Stop, in the desktop app and in the browser alike. */
-export function startTrace<K extends TraceCommand>(
+/** Start a trace with progress and Stop, in the desktop app and in the browser alike. Its answer too comes in
+ * without where its names are from: a comparison of wallets is shown as it is, with no model in between. */
+export function startTrace<K extends TraceCommand>(name: K, req: Req<K>, onProgress: (p: TraceProgress) => void): RunningTrace<K> {
+  const { result, stop } = run(name, req, onProgress);
+  return { result: result.then(quiet), stop };
+}
+
+function run<K extends TraceCommand>(
   name: K,
   req: Req<K>,
   onProgress: (p: TraceProgress) => void,
@@ -160,7 +166,7 @@ export function startTrace<K extends TraceCommand>(
       });
       try {
         const { invoke } = await import("@tauri-apps/api/core");
-        return await invoke<Res<K>>(name, { req, id });
+        return await invoke<Res<K>>(name, { req: plain(req), id });
       } catch (e) {
         throw asServiceError(e);
       } finally {
