@@ -36,7 +36,7 @@ describe("an end whose address has a label of its own", () => {
     expect(nextSteps(x, l).steps[0]).toContain(`A label names this address ${who} itself, and how it moved the funds says the same`);
     expect(lookups(x, l, "exchange_likely")).toEqual([]);
     expect(nameOffer(x, l)).toBeNull();
-    expect(said(x)).not.toMatch(/not labelled itself|No label is on this address|does not name/);
+    expect(said(x)).not.toMatch(/not labelled itself|No label is on this address|No label here names/);
   });
 
   it("the start's own label, which the trace lists beside itself, counts too", () => {
@@ -47,7 +47,7 @@ describe("an end whose address has a label of its own", () => {
     const x = own("Somebody Else");
     expect(ownLabel(x, l)).toMatchObject({ same: false, entity: "Somebody Else" });
     expect(nextSteps(x, l).steps[0]).toMatch(/^This address has another label, “Somebody Else”, but how it moved the funds ties it to an address labelled/);
-    expect(nameOffer(x, l)?.line).toMatch(new RegExp(`^The label on this address does not name ${who}: a label names another address ${who}.*“Somebody Else”`));
+    expect(nameOffer(x, l)?.line).toMatch(new RegExp(`^No label here names ${who}: a label names another address ${who}.*“Somebody Else”`));
     expect(said(x)).not.toMatch(/not labelled itself|No label is on this address/);
   });
 

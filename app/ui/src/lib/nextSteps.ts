@@ -219,7 +219,7 @@ export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = nu
   const said = other && byItsKey(other.claim) ? (who ? "" : ` Its key points to ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; inferred, ${other.claim.kind === "inference" ? other.claim.confidence : "low"} confidence).`) : other ? ` The address carries another label: ${quoted(shortLabel(other.entity))} (${categoryName(other.category).toLowerCase()}; a label, not proof).` : "";
   return {
     chain: w.chain,
-    line: `${who ? (byItsCode(l.claim) || byItsKey(l.claim) ? `No label names this address: ${who} is inferred from ${tieOf(l, "")}.` : `${other ? `The label on this address does not name ${who}` : "No label is on this address itself"}: a label names another address ${who}, and how the money moved ties this one to it (inferred).`) : other ? "No label says which service this is." : "No label names this end."}${said}`,
+    line: `${who ? (byItsCode(l.claim) || byItsKey(l.claim) ? `No label names this address: ${who} is inferred from ${tieOf(l, "")}.` : `${other ? `No label here names ${who}` : "No label is on this address itself"}: a label names another address ${who}, and how the money moved ties this one to it (inferred).`) : other ? "No label says which service this is." : "No label names this end."}${said}`,
     who,
     explorer:
       x?.kind === "explorer"
