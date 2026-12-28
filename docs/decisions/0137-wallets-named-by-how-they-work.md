@@ -326,3 +326,44 @@ spent alone or with the same company only in 80 of 100 spends.
    This was no frozen test: the rule was shaped on the same row. What it had not been shown is three wallets the US sanctions list
    added in August 2025, the only ones of its new addresses there that collect deposits; it found all three, one with a single sign.
    54 more wallets stay out. No customer is named or listed.
+22. **A collecting wallet named by who pays its depositors' fees, on Ethereum.** One address of a company gives its one-use deposit
+   addresses the ether they need, so the wallet they are emptied into collects for that company, also where that wallet is an account
+   at another exchange. On 98 single days, 2020 to 2026, the sign was right for all 124 wallets that already had a name (counted once, not
+   frozen beforehand). Payers of fees that also pay customers are left out, and so is a wallet whose payers
+   were sent dollars by the fee payer itself: those are withdrawals, not deposit addresses (four names were taken out again). 40 are in: Medium where one address paid for 40 in 100 or
+   more of the payers, otherwise Low. Fifteen are a company's own address at another one (SimpleSwap at Binance and KuCoin, WazirX and
+   Voyager at Binance, BitoPro at FTX); the label names the company the customers dealt with and says where the address is. Four are
+   Garantex's of 2020 and 2021, which raises its earlier main wallet to Medium: it paid the fees of all four. Read the other way, from a named
+   collecting wallet to who pays its depositors' fees (81 of 81 right), five fee payers are in too (Pionex, Bitunix, BloFin,
+   Brasil Bitcoin and, Low, NanoGPT).
+23. **Busy deposit addresses at exchanges.** 20 or more addresses pay it in a day, and on every day read, two or more, 95 in 100 or more
+   of the money goes on to one company's wallet. A frozen test on new days found 35 at the right company and one that was another firm's
+   account there, too few cases for the 100 it asked, so it did **not** pass as a sign of ownership. It is therefore used only for what
+   the money itself shows: "busy deposit address at X", with the note that it may be another company's account. 221 are in, two of them
+   Low because the wallet they pay has only a likely name.
+24. **15 more around named wallets**, each with its partners read: two or more signs, or everything it got sent on to the company's hot wallet. The
+   latter can also be a customer's deposit address, and the label says so. Five are Low. Trading desks that deal with several of these companies stay unnamed.
+25. **Wallets that empty the same one-use deposit addresses, on Ethereum.** Such an address belongs to one company, so two wallets that both
+   empty it are that company's, one often taking over from the other. Three or more shared addresses are asked. Of the wallets that already had
+   a name, 43 pairs at 19 companies share some and none joins two companies (every day from 30 October 2020 to the end of 2025, counted once).
+   A frozen test, run once on 1,386 days not read before (2018 to October 2020, and 2026 without 10 to 12 December), named 27 wallets of 11
+   companies right and none wrong; it brought 11 more names (WhiteBIT, Tapbit, YouHodler, AlphaPo or CoinsPaid, Bidesk; three Low). 45 more of Garantex are in at Medium, where a tenth or more of the payers paid its
+   named wallets too; no wallet of 84 other companies shares even one such address with it. 18 of other companies are in, eight of them Low
+   for few shared addresses, a named wallet that is itself Low, or a swap service.
+   **Limit:** the sign is not for swap or bridge services. They send ether to their own users, who then look like deposit addresses: it joins
+   a wallet of Relay with one of Layerswap (3 shared addresses), the one wrong pair known.
+26. **Deposit addresses at Bullish, on Bitcoin.** Bullish spends up to dozens of its customers' deposit addresses in one transaction, most often
+   into the hot wallet a third party's page names. 91 were found from four of them: 22 spent together in two or more payments are Medium, 69 seen once
+   are Low. The labels say "customer deposit address"; whose account it is stays unsaid. Six wallets spent two or more times with Flow Traders' are in
+   too; 29 seen once are left out, since they could be a partner's.
+27. **FalconX on Bitcoin, and a wrong CoinW.** DefiLlama's list puts bc1q42kvqt0e3f27qhd2ucnprarl5ywpuj7tu0h9v2 among CoinW's wallets. The ledger shows a
+   dealer's main wallet: 3,521 bitcoin from only 31 addresses in a day, 75 payments out to large desks, no dealings with CoinW's other wallets, and all the
+   money of the wallet a third party's page names FalconX. It is named FalconX now. 155 addresses whose money goes only there, or back to that
+   wallet, are its deposit addresses: Medium on two or more days or shared spends, 11 Low. 86 seen once and never spent with it are left
+   out: each could be a customer's own wallet.
+28. **LMAX Digital and Cumberland DRW on Bitcoin.** Addresses spent together with a wallet a third party's page names, in transactions of up to 40 inputs,
+   and with the wallets so found. LMAX Digital: 72, Medium where three or more of the group were spent with it (68). Cumberland DRW: 42 Medium, spent with
+   the named wallet twice or more; 19 Low, spent with three or more of the group; the rest are left out.
+   One wallet that received only from BIT.com is Low, "possibly". On Ethereum LMAX Digital's deposit
+   contracts keep their owner in their own storage: 21 of 24 payers read name the same wallet, which is therefore the exchange's
+   (Medium); the 27 such contracts read so far are its deposit addresses.

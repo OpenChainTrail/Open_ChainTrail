@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-27"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 140 addresses of 29 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 571 addresses of 40 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -774,4 +774,668 @@ role = "hot wallet"
 note = "Around 9 December 2026 2 payees, private wallets that a named wallet of the company had been paying, were paid from this one instead (old: 0xd47a1bdc6872ad2fd16e50149baa9924c653e624). It also paid 124 others that the old one had paid. The same reading was right for all 79 wallets that already had a name. The old wallet also filled it, 108 times in the days read. Read on 7 days of the public ledger copy, 2026-11-14 to 2026-12-12."
 ethereum = [
     "0x407c05fa442d8058b5d841059acad2bed82c4545",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "address at AlphaPo or CoinsPaid: its own collecting wallet, or a customer's deposit address there"
+note = "738 addresses paid it, and all of it went on in 1,127 payments to the company's wallet 0x407c05fa442d8058b5d841059acad2bed82c4545. Read on 3 days of the public ledger copy, 9 December 2026 to 12 December 2026."
+ethereum = [
+    "0x0cd7e522a19ed0a4e4f9c4e9ecc9e8e80c7871a3",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "wallet between two of the company's"
+note = "83 of every 100 dollars came from AlphaPo's named wallet 0xd47a1bdc6872ad2fd16e50149baa9924c653e624, and 97 of every 100 went to 0x407c05fa442d8058b5d841059acad2bed82c4545. Read on 5 days of the public ledger copy, 14 November 2026 to 10 December 2026."
+ethereum = [
+    "0xe43cc3d23b5884e4eab88acb0be0acac124bd2eb",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+confidence = "low"
+role = "wallet that probably collects customers' deposits"
+note = "1,664 addresses paid it. It shares 16 of 181 payees with a named wallet of the company and took over one private payee from it, so this is only likely. Read on 4 days of the public ledger copy, 8 October 2025 to 5 November 2025."
+ethereum = [
+    "0x38e6dccd5b81444e09fdbbf1c74ff70031123a4c",
+]
+
+[[group]]
+entity = "BVNK"
+category = "payment_processor"
+role = "address at BVNK: its own collecting wallet, or a customer's deposit address there"
+note = "Bitso and one unnamed address filled it, and all of it went on to two wallets of BVNK. Read on 5 days of the public ledger copy, 5 February 2026 to 27 March 2026."
+ethereum = [
+    "0xbe0ce8a53689fb3742717fa9d1b4757b0611da24",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "hot wallet"
+note = "87 of 283 addresses that paid it and 54 of 429 that it paid had dealt with the company's named wallets too. Read on 3 days of the public ledger copy, 23 February 2024 to 16 March 2024."
+ethereum = [
+    "0x81cb6180028ad99d42a3a8d14dd14ebe9d2bdce7",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x30238b895c21fb98d8f776ebbfa7a149d6d1d01e, had given 97 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 2 days, 19 March 2026 to 14 April 2026). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xd4a4a1b5bf403f1a431cb5cd6bd1bcf17764f05e",
+]
+
+[[group]]
+entity = "Gamdom"
+category = "gambling"
+role = "busy deposit address at Gamdom"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Gamdom. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Gamdom knows whose it is. Read on 98 single days of the public ledger copy; seen between 5 December 2025 and 14 April 2026."
+ethereum = [
+    "0x580450dff316ae00d0fbef9621a304020a046ce2",
+]
+
+[[group]]
+entity = "Swapster"
+category = "swap_service"
+role = "hot wallet"
+note = "The same operator's wallet before 0xd64ffec0465eddebfe008695b41d62ebcb02ed74, in use from 18 July to 19 December 2022, the day before that one started: 99 of its 303 one-use deposit addresses were later emptied by 0xd64ffec0…. Read on the public ledger copy."
+ethereum = [
+    "0xc99952b7590fd628b4f7be03ac3d73a4ea5790cc",
+]
+
+[[group]]
+entity = "BVNK"
+category = "payment_processor"
+role = "wallet that collected customers' deposits"
+note = "The wallet that BVNK's named wallet 0x82b3e30d22ac5a9002e9f30f15429e9617f06ee6 took over from: that one starts on 17 October 2024, two days after the last day of this one, and emptied 183 of the same one-use deposit addresses. In its first years it may have been run by a company before BVNK. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). In use from 4 November 2020 to 15 October 2024. Read on the public ledger copy."
+ethereum = [
+    "0x897b425dab19eb886dc6ae2010fe2a0de85308fa",
+]
+
+[[group]]
+entity = "Swapster"
+category = "swap_service"
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "It emptied 5 one-use deposit addresses that 0xc99952b7590fd628b4f7be03ac3d73a4ea5790cc emptied too and 2 that 0xd64ffec0465eddebfe008695b41d62ebcb02ed74 did, later wallets of this service. Low: Swapster is a swap service, and for such services this sign is known to have joined two companies once. In use from 22 April 2022 to 23 May 2022. Read on the public ledger copy."
+ethereum = [
+    "0x997c05d96daa61f33a38888f9bfa27aea046bd59",
+]
+
+[[group]]
+entity = "Swapster"
+category = "swap_service"
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "It emptied 13 one-use deposit addresses that 0xc99952b7590fd628b4f7be03ac3d73a4ea5790cc emptied too and 3 that 0xd64ffec0465eddebfe008695b41d62ebcb02ed74 did, later wallets of this service. Low: Swapster is a swap service, and for such services this sign is known to have joined two companies once. In use from 25 May 2022 to 15 July 2022. Read on the public ledger copy."
+ethereum = [
+    "0x76966952b23520786f87f31914cc7233d091448e",
+]
+
+[[group]]
+entity = "Bullish"
+role = "customer deposit address"
+note = "A customer's deposit address at the exchange: Bullish spends up to dozens of such addresses in one transaction, most often into its hot wallet 324H9uyTV9bPgAVgmdJNxPKKKZmowk5CYq. Arkham Intelligence's public pages name that wallet, and one address of the group a Bullish deposit address. Each of these was spent that way in two or more payments (on the 8th and 21st of every month, July 2023 to December 2026). Whose account it is, the ledger does not say; most are paid by trading firms."
+bitcoin = [
+    "339eE2Psesw6UbEuHU1sZfnvVCtLA6DpLd",
+    "3CdVzfAe6Aw9K4oSPYXC7BR1xLxCPkxAUs",
+    "3E84unqnU4xaH4JmuJm9rK3AVJdVMLHRZc",
+    "3N1cBEBBqwsPFay1in2vKEyV5FzPqWJD3x",
+    "32ACqiS8fbYSRRHTM5MT9d6HBtY61L9ST4",
+    "3CTpBmp8uWTcHJBjmyVe8VPPyCHTzj2hBH",
+    "31pha48EDxPJ1XgmcKRqyLWLxpYYjrMsAb",
+    "37xPD7c5x7vUxt1uhv3QdAKH2YQiLQn187",
+    "3Cwkt4DrKG8WD8YHJF23YSdxtjXd96quWu",
+    "3DJEmfZNyKhxjMJmLE5j9UfmCkBYtdR2H6",
+    "3C8eJngGJxAdB88qbNazp13g2Bfne2Ppgu",
+    "3BAM5Yb7akkLes84p5KiduDhxqEYGpRrq7",
+    "3HDEWrofgY4pMWNbqJYrB6pZRGVDmxHkWU",
+    "382cCM2mztD5PPjE9Kngh6yk2rLw4Lhjsf",
+    "3F2sBzXWhrbLbf3pzbvRHbUxZAgpokN7YL",
+    "35vpSvgsM3aCFwtZ1rqo2AZUsVsjtNF17g",
+    "3No7WTRkZ1FxMUT6jGxjNXLoLEo1ANxpKy",
+    "354jFNFce1Zr8Ncp1pfYehmB5knyh2vH22",
+    "36uadsKeuJ2kEKetDzWo2yTNNCaB3fLBKJ",
+    "35wabqaF2MvQG9rRmLRqkU41mz9aS66h2R",
+    "3GN8SaSsJcEJkYvTCRHhkF835ddYRnonD5",
+    "3BmS17N6tbQJSp1zYi97CL1q5LZQcUX3KC",
+]
+
+[[group]]
+entity = "Bullish"
+confidence = "low"
+role = "customer deposit address"
+note = "A customer's deposit address at the exchange: Bullish spends up to dozens of such addresses in one transaction, most often into its hot wallet 324H9uyTV9bPgAVgmdJNxPKKKZmowk5CYq. Arkham Intelligence's public pages name that wallet, and one address of the group a Bullish deposit address. Each of these was seen spent that way only once (on the 8th and 21st of every month, July 2023 to December 2026). Whose account it is, the ledger does not say; most are paid by trading firms."
+bitcoin = [
+    "bc1q229z302yv0ule0eh424a5z08jmwn9ay06hpx3hwed5m7r5p4wzfsuapdxd",
+    "bc1q4m0zapmn4mflav6rkjthcqrrhxltf54wcf8t4qk9ww3jdv0hmhnstal49v",
+    "bc1qhrcgcl9vftelw3ezz8a8up794kc67jw56vulh8682gztgw6z7yjskpv8fz",
+    "bc1q3qq4nskld2luusp6he005swg9aaqpmcfswd80jhcdxea6e055hnqlpfc6j",
+    "bc1q86j3de4a2p0md8de4xhh4qucf3p3u2r0n7we8e8vg5sj847vxvts2a88ad",
+    "3KySKES93ZV7r7rcrRtVVsWk1durVwHV1G",
+    "3JaRQXSfCUzA4k3PxEbYmmJw8gPMTrREFj",
+    "36bWP3iwAE2xL64dmFj5zH5Ga1JHHtjBM4",
+    "bc1qmhkvz3tstq9v9k3yql4q0s3gqn9cazs7kx2gjdfqfkmdzu6l05vs5t8mhr",
+    "bc1q3futn2dzv2q4g8nexeh6vzxf35sk8y5k487m9fua2aqxr7lvxxrs8kmay9",
+    "bc1q6y3hrqdp2jh4agdv3yvgmwluxapvktv3cuxd58tzdmls9a2jrc4q4uaf73",
+    "bc1q8khld00d9vl0tat5cm5lj7xd9naqt4fdfssvdq6h3lwcydug458srr0mtp",
+    "bc1qcs87qmmepvwvdw7w2xu3kmqgcmjtfug35hjlx2hkyjxq8a76tt6qgyfzp5",
+    "32uGXyZCwWAuLpUwLmpk2zoZfNi2SbekvY",
+    "bc1qx06lsxrwn6esh9x8x2xwd3mcdgmh8cgtj4hceh4nmnln6f8utwpqau7quv",
+    "bc1q8c4n6nkxxtaxs5y5eapy244mgwyvgmeyzzxrjfyl9xk6w02f82jqge46ce",
+    "bc1qtsqt6z69n06h8y67t95xyhcazekfdpw097k3j78lcjjav5fwlq7s593efl",
+    "bc1q29pv3gcvqu7us6ek8src9mdpc4qscm2vcevrjd7376298m0mxhyqc2ucpg",
+    "3ARRkwDr7rtg71koeQTw4AjUWhPawJkiYu",
+    "3K7JhMDVft4qnU4bwByz7M4ZrNb3wPyaxg",
+    "367HYJgcgNuF8AaJ9w8UXjRie1TYfpcEMq",
+    "3MHANbU5fFyM6G2tTkeXoZNeM4WGK2stxJ",
+    "bc1qft0pgwu8ydtk78h37pkjza8hvrg6wz2aj49n43h2e3asgyefktys6lxxt8",
+    "bc1qz7et4ar2mjh0c6l8rwhpygxtqgtsetyk0hla55nsmvcdrywd369q685c06",
+    "bc1qzwv2tkecagxp4l6wr2g0cecep7mfkd4d4lrfj0fgzkajkf5xdtvqmtsfdj",
+    "bc1qmq38zcr6d09lesg2eucm70hcqhgn0lv5zc994pfcaza7j270plks8c9lam",
+    "bc1qs40t7zwwkwffy7ccne0mrs70ypmp4gfv62r0lepmv6e2kd6ym05qax7jwu",
+    "bc1qkgn6zak530lnxhvem20yfzkp0lsj5mvr787cgr4n2t0sgy4atwmq4qkhn3",
+    "bc1qzx60sjla9sadn054wke89gcv9rcf2f2gtjl0vcqkd73hhpflqv0s7ayg38",
+    "bc1qthldw53rvxy59jrqjvu8u5tnpeay08s23s69lps5kj0cpk7l4hzq2fyjks",
+    "bc1q6rmvg5594yrhedc099k79c6utdn8a8uy6v5kqenwaeqjzypdds0szvy60a",
+    "bc1qn7fcyyha03ayrdm74gkdp82m59x4xwck6er63zppyh7sfdqwpqxs59u20s",
+    "bc1qnas354ep97vtnwf2pr8024wu8y9lswvdneyzkxhqtjrw8w704zlsmp6u6q",
+    "bc1qgfyww2zsskqtwqj8q8kkm40kgmmj5tn6q3yltm26yqxt53luj5tq80q64v",
+    "bc1q2fupxv8nnr0pk3ykgg5r4se68c48h7zttu3gm99urgmh6el54hgsgc6vgq",
+    "bc1qah4tmh2wkdz8c3pknud5ev3k4f727efap3esgdmu7sc2tnnxe3hsthrfml",
+    "bc1qe8g5kx3kr0s0yrt025cql3xqkpv40rtae5ujucl6ptkycv22fxyq86nxdp",
+    "bc1qk8vj02srmj8ckjrk098w4dlxeg5zxwgxd6narjhq8um85g0v8yxsf4nxf9",
+    "bc1q652jd735xzsj82hg6dfvsf993uydc2ka00k8czujmr6q43zts4psmcyx3k",
+    "bc1qx5x8ee9sunwf0k72re24088jvswkwz9dq87vgycr93juee35jxesnexpjj",
+    "bc1qrcugj72pg8sth8ufqgqrwpeycm00azqdcrxmew4p5985lv98sxfqsqvsuv",
+    "bc1qr5ysvfj4ptc89u284kg3rtuwdqf0vtnp2le43x4qvxhv0cmkythsjtr74a",
+    "bc1qnaf8yeq635f5f7tl2c9w5tdp8myngru08ah940xwcdeg857drz4s86wvkf",
+    "3AMfsBd3yYhCHaS3Uv7KVwR8uz1Kt7XBKS",
+    "bc1q4na24au3ur9eds32hk08mu420mle9satpxdv3jzag6wndt0teucqudrjdg",
+    "bc1q9yqk7r8hlxdzsfz07atgg4yva75qmh5hqypvxde8klytnqqsc9ms8759at",
+    "bc1qc2h340rf8avye2kqka93mhncqz3ylkph3t38547zzwflhc5m4spsfmjsd6",
+    "bc1q6sulgk7zxpuaxf2ck2nc9r74mjr0e5hekd0fxqa87k6vvtyzzr3spk7c8y",
+    "bc1qkjaksrehgzgsec4wk8rcuja303l7cgw09tncnhu23zy5dv5wry6qtpqtf5",
+    "bc1qugle56mppyw9dr46agdlp6tq82cjywpz3ezs78qqvg2v35y24zqqrtwcdw",
+    "bc1qmpqzex3xeswy7t2svzx3463pljwajsek9qg3xgcnnlj9f4kc0ztqxwwkxa",
+    "bc1qmxnmwk9xuw2ym7h6aad8s0pjw5k9jjh9lq8kvklknm9tkfe4tefs0pw9dz",
+    "bc1qn9n45wu8ncsc3vh54n4p4tfzshawmkkr5wmuuhsh9h5lv7zaapjq485tqv",
+    "bc1qaxup60e9fh6mpa02urflf9wepf98sw0k2hymsaffuq35dlv3hq9qncsyc7",
+    "bc1qv5a686y3hqlug2sp0nqdf5qehh92fv0h7zmx7xg5c49lykcut9ksf5zq3w",
+    "bc1qj0smju7q9zt8x8pymeurvan54l6gm44m808tc4y90kxmeup2tehqvv3y99",
+    "bc1q4v08yz7tyhxhc83a4am7c8cw4tq2v64hqvftcdl543wlth3z6trszqr95z",
+    "bc1qsmfk6q6dfsqzxsskevdaccmuznxh69qw67ggan9nje6jc4zqaz0spjh0ae",
+    "bc1q4hphp3jf357c6mpz63p9g2tw7l68akhms64sztum3dxnecvlv8lq3gplym",
+    "bc1qknxl27hj8grmxf3jhv9p3nynud3qae0pnn9xkwjlv0h8hz0afkwqnkyt8x",
+    "bc1qg24hgpes9tfmgv0fdp52tz2gm0k5zs95lmythsxzjj9tewlmdxfqu02cd3",
+    "bc1q5khky7nrpy8tvjgwapzq88mktckhqvacfv4cg05zg39qwn5wt08s2kf8hg",
+    "34AEavpFfMTwRDzbcsrP3WUUX1tMWqrWnG",
+    "bc1qv8wetey43vc37ykvelgh27qe9d0au6jeyudlfpt9qtdxpk9nfhus8zzrxx",
+    "bc1qqwk3qpueufgqsu8sh02sn4y0n3txfaj36yjw0m7efc5hcqr0cmps9whny3",
+    "3CWG5EsSkc5eqX6LNizsaTSYLK1crchwJe",
+    "3KFnyeEXKhgTRXjWts5vcTZMHZwL1MTPuf",
+    "33UgTFAaUATjEUwmVWsPDP7WUzURKpchjt",
+    "bc1qq5zneyge6cn7vrhvy0ccsg0tqazya7pm4etmk8zd5rlvr8fskluq6x9fks",
+]
+
+[[group]]
+entity = "Flow Traders"
+category = "unknown_service"
+role = "wallet of the trading firm"
+note = "Spent in one transaction together with 1QHDy8M5HADdb7RGhPzTgUsM4HxabCD9LY, which Arkham Intelligence's public page names Flow Traders, or with the wallet always spent beside it, two to seven times (on the 8th and 21st of every month, July 2023 to December 2026). It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer."
+bitcoin = [
+    "bc1qqwd0wda99u33lehddk5efhsujpezt0cn322l04",
+    "1LFh98xVBnJ6aGEHQhUx6KyWLdcAChNXSJ",
+    "1FKAP8U9VABqdMgyN5s521ejEsQo8MA4uw",
+    "1JsNGZx9WZKem5iC4JV1DpLMC4G1vPsMzp",
+    "17QUjTYVJ5HFvzbjSmWyRTA9kFNHYXCPwG",
+    "18BeG7MJYFnXSaRZP5RznMe2aVu8Kv5NZp",
+]
+
+[[group]]
+entity = "MoonPay"
+category = "payment_processor"
+role = "wallet that collected customers' deposits"
+note = "It collected from July 2024 to March 2025; 0xabe7931e45593679a9433add2686706a5134bf2f, which Arkham Intelligence's public page names MoonPay's hot wallet, began in April 2025. One wallet paid the fees of the deposit addresses of both, and both send large parts of their money to one same wallet. Read on the public ledger copy."
+ethereum = [
+    "0x7f227df284f35e5a244603bb1e10814c1766bf63",
+]
+
+[[group]]
+entity = "MoonPay"
+category = "payment_processor"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It gave the ether for their fees to deposit addresses that were emptied into 0xabe7931e45593679a9433add2686706a5134bf2f, which Arkham Intelligence's public page names MoonPay's hot wallet, and into the one before it: 472 and 61 of their payers on 11 days read. It sends them no dollars, and no other company's addresses were seen paid by it. Read on the public ledger copy."
+ethereum = [
+    "0x9d34c01d7e848b5c62f4677cb65aab1385b47414",
+]
+
+[[group]]
+entity = "FalconX"
+category = "unknown_service"
+role = "main wallet of the trading firm"
+note = "All the money of bc1q7lm0jvwz9sk346fyzsy4ujlycpweky3wmh6m83, which Arkham Intelligence's public page names FalconX's hot wallet, goes here. On 4 December 2026 it took 3,521 bitcoin from only 31 addresses and paid out 75 times, up to 490 bitcoin, to Coinbase, Binance and other large desks. DefiLlama's list puts it among CoinW's wallets; an exchange for the public would show thousands of small payments, and it has no dealings with CoinW's other wallets on that list. FalconX deals with companies and funds, not with the public."
+bitcoin = [
+    "bc1q42kvqt0e3f27qhd2ucnprarl5ywpuj7tu0h9v2",
+]
+
+[[group]]
+entity = "FalconX"
+category = "unknown_service"
+role = "customer deposit address"
+note = "A deposit address at FalconX: its money goes only to bc1q42kvqt0e3f27qhd2ucnprarl5ywpuj7tu0h9v2, FalconX's main wallet, or back to bc1q7lm0jvwz9sk346fyzsy4ujlycpweky3wmh6m83, which Arkham Intelligence's public page names FalconX's hot wallet (one day a month read from September 2023, one a week from March 2025, to December 2026). Seen on two or more days, or spent together with the latter two or more times. Whose account it is, the ledger does not say."
+bitcoin = [
+    "bc1q462kc9vnymx6lf05ttj4a6c0js08tfrnseqca8",
+    "bc1q7j5xg4xy9lhdcumywcuy2m9wk2aucxdtedy9xr",
+    "bc1qx4j4gdudrjsfj4ac2q9xe93dz4uzmf8fufkvtf",
+    "bc1qz6ppauc9hcatugvcwm7w25dm3e38crz9ydtzjh",
+    "bc1q2e42cev8s0ges6qf9dxnztj46297j3p9hc4j0k",
+    "bc1qctl8qrkvnr9nf3wm02n2uqzjn5lqv6n28qk5l0",
+    "bc1qar8cqnmuglw3e9tetumx5s2rc3h0ygemdfa6z6",
+    "bc1q6q0l7ks8d26tk6d9dmjrgj08kp6efplwu4x5pu",
+    "bc1q0x08vnvu0mdjrxy8r88y4yctjz95nrj6wy9n0j",
+    "bc1qk8lw890red4mrtvd065nzwh7dk7ru968rds2re",
+    "bc1qpgty4050xt4hdwhkhegsdjc0f6urddf7428kar",
+    "bc1qkyxaj66rmty0z52yg4ajtesygw228ljgx9xdsd",
+    "bc1qzm4y8jawn7hrgc63m4x6sgxre0l80p2jfmu7ne",
+    "bc1q4a590z552ynqnvwv3jwxdqp789gcwm0dtqz7ht",
+    "bc1qnajf66k86w7nlhstyzgunnpt6st8svhks3y3sn",
+    "bc1qjmm3es8c6k8q7cy57ef59v87p20lnnh4yvsmyt",
+    "bc1q82arwth2rqc9utewt5jgxzsuxksnsey937ujf4",
+    "bc1qlyhpn9kx68q239kd064788xjphsfn25thw898q",
+    "bc1qlzcenn0pl229dddpfyasvhtdyhvgmh7w7a977v",
+    "bc1qj80sphn2zvaqxgeag5ypgcpjar728t0fxh78hc",
+    "bc1qdxeup5xljpyxwrvy226j77e6remge0yj4ysv6m",
+    "bc1qta5ah89wu8vx0dlwq4yjjquvglnhh5e8c6y0l7",
+    "bc1qct6lpmzpy3lc7cg2yxs3thp6jy8az3l3gv9fs4",
+    "bc1qw0wl2gh5wuptakcha6ah88huza7vnr0n5srghw",
+    "bc1q36rvaed2nhvsg4h4hg8gupk3q0ewenrsmx7ssh",
+    "bc1qhg59fjl6tzs72spkcg8apm8ll236yqua3ellzg",
+    "bc1qzm6ralcuu5su6kv3mmjegcg3s0zu86ye6haj76",
+    "bc1q347d0v8475x62dydg9yy5sj4y03rm6xtx0e4wh",
+    "bc1qv20g6xvujk8jyf5uzk3q0x6mrywxf8qt73ca6v",
+    "bc1qsna47t5zlsnwux0saqnat9peh52hq7k4hndf0w",
+    "bc1qffq3634e8m03crr4exxeqd7yw34efvzp490z2s",
+    "bc1qruad2dzmfn308v3l0ut05cp4dm6ysx2dkjpr8s",
+    "bc1qrj7a6tzz5tx6vm2027ngaprplw7lyc9g5kkz0j",
+    "bc1q3usuvu45ds9w4xfqcqw3h7nh9pq4u9z6l8xd94",
+    "bc1q2xx3j8lvft325kvq8kek8y3kwg3nres35z65dp",
+    "bc1q7n2s5sqz78hl6t2lfu3wv2c0qk4l49mhmej8cm",
+    "bc1qvzuuadu699dehmz306umq54cy7p7hmf985pfzt",
+    "bc1qrehahgqyskdgqyg25rkky8r3sf22s92juzgvvg",
+    "bc1q2dq5e58hkrzppgmr8zpgvz9y8986sx5gfpckq4",
+    "bc1q0jcrsjcerz6at9rz95veenqdaf367h6g3re4vn",
+    "bc1qz22hck24yp20agyp57f9dtq2s5yu9cpts87qwh",
+    "bc1qyh6sldrrszchp8xn0h4f8n9urn60vw4md4p4tv",
+    "bc1q85fv0rxd8pscjj7hss8skrhnkgdk6nm3z5r7hu",
+    "bc1qvs47x2mlnjcr3nxmycvl698276ryadevxylejh",
+    "bc1qwlt78lhh0w3zg9n0mm3u9xwdt74xjuwpphr68w",
+    "bc1qvy0pqwevqh8ystnqx59fpglhf5ew9tk7x5exrd",
+    "bc1q9cv4vs2rzqy7a9q9qvv96me0m4faxnqyuex8a2",
+    "bc1q3lh93aujeyxs53r6p4najvtp4284fcuclr72y6",
+    "bc1qjvyg83j7nesnj92vdwkehf3ghxev6e65vun458",
+    "bc1qyr68la7xgy8lq0azg5y365yvwqmx4r9g973rk3",
+    "bc1qd3kkcx9wshcmsgszq6pjpska4f5qm3wj670zy0",
+    "bc1qeu6ejjft70qf7n64k4jyrawmm4kkg2lu0yr2w2",
+    "bc1q6e8f43a87uurl9cgy4cr4amartfsh9x0y3zazu",
+    "bc1qcl9jr9rjqhnlvtdnn5vrexf4shuf4m49uu3z4j",
+    "bc1q5869j4844ljqwdt668jkzyrd004md7dzkz7vt4",
+    "bc1qnuy4gxy75wefkdw06ndcrws9k9z2s7xgx0q3cq",
+    "bc1q209v9pds2f2ldz9xe5dzqkrmd7el0jqlpuzem8",
+    "bc1qq20vhj29cmm3ruy5rspg49zppakggv6rajwt7z",
+    "bc1qky9ylle63q9pla86g98p40x85fp2pj9ecr9lmt",
+    "bc1q58dze4553jpjds7fpg4zr4s25qake73u8cje5c",
+    "bc1q29qnhr9u7yfw996djzcq5keup95988nyferyh5",
+    "bc1q6w20cc36s39gyy2z65pazvqt7ffd024famwkuy",
+    "bc1qh62es5ftx8m07jht5hdnrq035hmjd63gl59qrs",
+    "bc1qusl8q7xxxqlqa6rrh6429xqvdr5uj9v83lhtge",
+    "bc1ql34jynq3570q9stj5cyl7kjaenflp4dne7ff0v",
+    "bc1qd62x6c3v86fxd32gj9pa0j6zzvlrvhxfqt7gxd",
+    "bc1ql3npc559y8ludvc7mdadmm6ctanwnj8fwgwnuy",
+    "bc1qa5ycqp390mm2h7qm7xagflmhnfpd53gtx2pdfl",
+    "bc1q385e4g4jl2k8hkpwf3cqwwhymtv77fyhtje5e7",
+    "bc1qkqha70cspdaay05xklc2vhptm6vhjlt8pu5r0v",
+    "bc1qag4auhhcmh7tl2mfkkshq8l0zws7rvd5keh7q0",
+    "bc1qdnu93j5sv2tg0k3warrx309l6a92dqpjurd3em",
+    "bc1q04dfaue3fsj6hnrg7d55l6kug0nefrlpdp8j5u",
+    "bc1qj272uwvxl0gj4pj3wf88juplxlyynmutu0khlg",
+    "bc1qtehm4whj9kxs48w5qvkv0c897jhrxhm2ul3ttw",
+    "bc1qck3few9pen7yvuwymmxejznqaycesu7rn4padt",
+    "bc1qfm45hjp3unlyl6hxygc8mhrdqrxqmd82smre0w",
+    "bc1qhy26n2uf6wju0kxntaxakqmeu5etdgej2cln2g",
+    "bc1qfyw6yl4t2f62f0fnhrtr0q9yg56a70ls7w6gzd",
+    "bc1qattshwd2dadur9keqcdkccwszfazqfrfay93rw",
+    "bc1qpyrsfajwzg25v099jszae5j2xmjprvgmc2qfpv",
+    "bc1qfxgq09977w9v7qykavza5l5ggfdc9hwtwgtef2",
+    "bc1qgh43henknvtkf6spcuqc97dznxftzskhptpfsm",
+    "bc1qxcpqyp4ryyuwvprmfs7k5pddwwc2fpfl2cvy3z",
+    "bc1q0yv4lw49zfrgsrqvhqv56ajcmaqpf2swacczya",
+    "bc1qqg28ls2lmq2jkk6w5dl2s3pz2p6fuwceu3kvxp",
+    "bc1q9hfcy8c5mcn9jx25cnu8u0lhktfks3lpaahxux",
+    "bc1q5ww50adu9pe53rg6yza9z44pcur9trqv926xyf",
+    "bc1qy6tm6ew2a6vjvzh7jwjz9hv62g9j3achety7dz",
+    "bc1qvn8gwnxap5rk0hm396m65vaup6q3jgr7rey2ze",
+    "bc1qj7cx4mafpkkj5jhj072ullgle0hc9vj9u6hf0h",
+    "bc1qc6q0ugr29lfc9qtdrak8age8yuwxaf39l8ec8r",
+    "bc1q72mkt2pyyp64lw0n5vdchr9jg7j4lqhmgf9c07",
+    "bc1qdvz8ct44tlnygc4nauaa6nzady3946e79u43sf",
+    "bc1qmdu3h4yjs3r66xxw27q5d5wf39hjd2he6s9956",
+    "bc1qqmulkkhhs5dpj5ln8c0a0d8avxmwzpkkp4fhlq",
+    "bc1qu0duzd4f8dvnkradlrrjw2u8ss57tmawkp5pzv",
+    "bc1qruu5uzt0pgm5q7gtkcmtgsjym8ufev4fyygze8",
+    "bc1qyklve3nxzdgg3w30w6jdg7eckfe2tw4aj54kma",
+    "bc1q6e2kecnvcsz03yng8awqgm9g5p368jtgu3sv4h",
+    "bc1qhmylvnrjg5xtn05cxdh0wz7f3sw2jwwh5wve8k",
+    "bc1q4zf8y6h9k72y5kpvt0lzwdnen2aj6l7yv0u2kr",
+    "bc1qyfggk82fswl4vxgu93z0mdpgpxp6eduln93zs3",
+    "bc1qnjz3jm4kzavye3v77cmkv75j4xjzexwdlrykj4",
+    "bc1q3suazu0qpwszg38k73jzqq2dz9sskm7ffccmfl",
+    "bc1q75pxvwhwhtdr6ke0lfdshlhwv63mqekn83zfth",
+    "bc1qek9cpm4rkn4jqzukja8s5scju6xjhssaqrfuqs",
+    "bc1qzec39hpdnecrym09gwuval0qyrm8j2llwlht6c",
+    "bc1qx4067dvdgt7l5raw0rnmsxd67wsrht45eq2zz6",
+    "bc1qj26t4t9m0t29p774d7l6ttx6hqh9u68dwh3ek9",
+    "bc1qglzq95yazn6sdrmz8d76ad9duddp82yvdx54ft",
+    "bc1q78j6nm6dvpe4ta5qmkmcgqvprq52kd5kenv33f",
+    "bc1q3faj88wu9fxs4qhkk6pzs0w8e2v7cdvthp8lm9",
+    "bc1qc9mrt96yw8lklf4pj6ze8re4swff9z9gme9c6c",
+    "bc1qqvxc3rgtn7v4lk563qtcwl2zttx577qh9y20e2",
+    "bc1q9ac363kluhmtgkuhygjcj6qw3u68e2jzu8q8sc",
+    "bc1q06zgrz3x9q5e4hg6auvy9re9udf9c5gug4r50x",
+    "bc1qc4mcc50gwz2h06dj7danh62rvmj7hkwqu4as4n",
+    "bc1quevcqx7zp6zut5wymvrzzze695kv20ct7wykzk",
+    "bc1qa3h6n0tdfejjwv002x5mspewg47q07xusyfzkr",
+    "bc1qcjau7yjynslxwl43m03435chxr0pj5hzhfu9xa",
+    "bc1qwgrstp72ett8yzrg390dtn8xefdvcst5gkqt49",
+    "bc1qkwfskq6vyxv0v95mr7savrpqx3z72d8gxyetm8",
+    "bc1q7mpgks7c2mc5wrma8succxneeq8ufl6pgj5z97",
+    "bc1qzkw85zqtahvd4cjv8z46qnpv2wu7nh3at4cxp0",
+    "bc1qzt34p6lgs9xtqh0cpzgvt7zq2ah7yypdmvln8m",
+    "bc1qg60pvz8cc86d4pmgl557ssruzq7gqwwrlyty7g",
+    "bc1qjkxe8drugwux8yssjmwzgedm0nk4v5mjx83unp",
+    "bc1qtndxsfr5a5v3nempq2nfha9w0mnxfmwv329743",
+    "bc1qdt34khetjaedjtceztq4swat87sgvyus8a5g8m",
+    "bc1qdf78vmhq0zldgdug8hrpcplmjmg5f2a8h3l4n0",
+    "bc1qwrn6h9eh7wavwhu2v6g02qv7ddej74ktz05nd0",
+    "bc1q7rzzyls4ytlgfy4suvsqztrcnyjw0j9zzx94ky",
+    "bc1qvn65dk2qkzgj0ze7tdkxtm65l26k7hg6geu4ug",
+    "bc1q6nch37dg080hprtajrul6n5jnjuuyak22yw4mk",
+    "bc1q47pdraz0rqh3raycag0x28vseepf322gftgskc",
+    "bc1q0w6q5cuml2kypafz698eatcx7wkwr5zuhefmvq",
+    "bc1qvtzsl4kj08k7g6h7jgk6s2p49jzr6y5jhf7zcx",
+    "bc1q5t9mqhhnen2v8zx7anwleuq824e5pqr60tyseh",
+    "bc1q9k7vphe4pt2xr4a9ceaqtjpuw3c478k7lfzgq4",
+    "bc1qc8e3ksk5dr8da7lfr58ynwyn3ds8segm80w6hv",
+    "bc1qw8ujdhcf7nesvta3zcd6kydj2jtssq2fdak6su",
+    "bc1qkkgley8uty6vqtawvnlv8v8nwqc52rhr2eqgk4",
+    "bc1q46pq3rzjdx2vh69r2nymp8sz5nz6p0euzxkhc0",
+]
+
+[[group]]
+entity = "FalconX"
+category = "unknown_service"
+confidence = "low"
+role = "customer deposit address"
+note = "A deposit address at FalconX: its money goes only to bc1q42kvqt0e3f27qhd2ucnprarl5ywpuj7tu0h9v2, FalconX's main wallet, or back to bc1q7lm0jvwz9sk346fyzsy4ujlycpweky3wmh6m83, which Arkham Intelligence's public page names FalconX's hot wallet (one day a month read from September 2023, one a week from March 2025, to December 2026). Seen on one day only, spent together with the latter once. Whose account it is, the ledger does not say."
+bitcoin = [
+    "bc1qxfeu8c6qqhu6pggfwfcqqcdnec8ccfm7aflk3z",
+    "bc1qdy877xdqwtsg2cpy78hasnntepp339sfw9uf2h",
+    "bc1qr5uqurzkme2f4nyhy8judt5kreu3vu859uxh75",
+    "bc1q9gewulddgvllgqh9rgelf8jfwj67sry9wwpa7c",
+    "bc1q2c4whtfv0zt370natvhu5ujpw94m4xa6qe9a9x",
+    "bc1qqwds28e8uq2pfyxs280j56cnesundnqz596svd",
+    "bc1qlaucnxxzxhd74hx7fqnudjyqvx54tjr7f50gnm",
+    "bc1qudvx4lg8pvn87nrtgq3q9rsa68sa8lx3x02syw",
+    "bc1qvazwr8d6ajqpw92gh5sq7w5uvrttt7ze7tk2jx",
+    "bc1qgmt83ze8l2jajkmv9q3faper045vn6sme7kj5r",
+    "bc1qmkhfvnh7dd20zn69x86lmfrfzr2y84m0plu7ke",
+]
+
+[[group]]
+entity = "Coincheck"
+role = "wallet of the exchange"
+note = "Spent in one transaction together with bc1qnsupj8eqya02nm8v6tmk93zslu2e2z8chlmcej, which Arkham Intelligence's public page names Coincheck's hot wallet, 33 times (one day a month read, September 2023 to December 2026)."
+bitcoin = [
+    "bc1qsw55gkezdyssgy6jg5fuxd6upmrc5r59llefly",
+]
+
+[[group]]
+entity = "LMAX Digital"
+role = "address at the exchange"
+note = "Spent in one transaction together with wallets of the group around bc1qt5fpquh86rejq34lklg9efzm9xhquv39wqu0qg4rqpr098ljnvpsv23ydn, which Arkham Intelligence's public page names LMAX Digital's, never with more than 40 inputs (one day a month read, one a week from March 2025). Three or more of the group's wallets were spent with it. Whether it is the company's own or a customer's address there, the ledger does not say."
+bitcoin = [
+    "1MQyGwsR4FGyr3hh4eZEh4ru4ijUmUzNLv",
+    "bc1q58p76qs3r077hh8g0g8uu03jjn6c683dzz5y0vrla06reyczc48qaaqflv",
+    "bc1qwt8q9ml2t5wvxaammspqek0jd0hjz9vl99magd9c9hu8dd0m5vpsm8u3ah",
+    "bc1qayqs8g6ljq20fcu7wuqsfndylamzfzt582286aljvsdcsmgpv5mqtrjtmx",
+    "bc1qkhkxkq05nayp4a5p7k7ppyqq76z2erjgt38ns80q3nv7uru4n0qqd5tczr",
+    "bc1q0kgw462nj3tsljea34fkpfdpx3pdupx2jhk0s485x2jhm9eq5ngs3rnh5y",
+    "bc1qys3jnfjeffd8v85zcqmu0gy3tvrftaxa4vl0pc5uqjcvqqafuwpsywpym9",
+    "bc1qg6nuukzl842x00h7x25t5x5ux8qnal4re7ah4r9xrtmgweg2gvhsxwqwas",
+    "bc1qqhaatykma5turu24txhwmma93wllxx6vuu6y0qstnl3vg3c5p4xsl2l4fd",
+    "bc1qckmemlf4ekfe94x3vx3eygu34jpacn776xuq849xtayt8hl3m9ysnhnm9w",
+    "bc1qkgny32q4stdw3m96hatj9y5nalk2mfnu39klx60mw3wjj4mjlkkql6c9ez",
+    "bc1qf2ha4745scuc3kt007gk4xgedr5393qtkry0d0t5d63h7xsl8njqm3njqg",
+    "bc1q78980l3j0lta0frz5st2nk5yp4v6vqxshx22g4kmdfxrjyzxzjese9uczg",
+    "bc1q6qlzzc5mh95g49lzerwr7tv4x8e4e3u06djvfatpv4k8jaanntaq7m9z3w",
+    "bc1qe9tkd2k5mesyqn7txem6mxqgeejjedttvm45000429wwhlzyhxms2h5uzt",
+    "bc1q7lczfl9jspjskmm73c6d7t5y2n3sf7ex8vkyknqmav36u0gkkx5sc9989w",
+    "bc1qau2cv0ch8y72zmtcrejgld38dg7z8v6p8s4a5slztfl8y3k4ur3spshgv2",
+    "bc1q0agfrz8f3tkfxzm6d8wjw5zxdnc6x9fs7rgand5z3knyjcfnar5sqr5lhm",
+    "bc1qjyc9j64lqf82k69xxjzhvctcssg2zcjz9e8tk8wuulkcdfmagyksttgqmu",
+    "bc1qahlp7j46x4yqs3xhj5luxznzgnw0x9pdhmj53md584ecrh4t8pqqw967r6",
+    "bc1qzp9xf7yht6pppgfp5jaa35w30cpj6wsunpvkf89hyjdrv7ha5c2smkrx4d",
+    "bc1qu4nh0c2dhxev0lq0ts48c2nqyvk4vkxe0r2lrsfmsjq2u9kkgpjqydd4zh",
+    "bc1qe3dyxtmmwhq8uhu794250lgpy64uku3zgmm7dnu7kjp0dzmea2mqh5nsyc",
+    "bc1qyhhsspk7mj789q5wlsv55edtjxejcmd0curv97qp2dgjlqszzd9sv9nc76",
+    "bc1qayh4serd3z5u85yfgm6f43tsv4x6hsmhr594t4qgw2w4l2jdk50qx6glv2",
+    "bc1qdnnqx56zm3sxs3rzj5k2awsg4vc00gxdn82f4x54shjwfs7tqfcq7wps3k",
+    "bc1qpfxhygsrgu6g2h28k28a0nlmhjrt9ck48ugupya8ye3zwsuz948sm9dwaw",
+    "bc1qlzrcjvpq9uggca82r7p8mz4melkkg4q46ua7cay8q3g0mhzugjwsl3hw90",
+    "bc1qs7pakemde8g4lr80kp7cnqwc0zcvcax0zakx59uyvp5pwfrkkhvquw0n06",
+    "bc1q42ug06nyj8k80c63m77ka6egk60q6zt9ptg6trmaqegqssa60zlq3qnkg5",
+    "bc1qgsgfmydnxfxm5mw7pfpv58wmwprdytkmz4xas3qfzecrunlkckaqjgljv2",
+    "bc1q6mapf39pe4esqylrwlmt08mzg8e28x3y68j99axmnxf32c2fy6qq679phd",
+    "bc1qjaewhs6qfhrc0usntlql6rfq8ktqsdcdw2aaw38kaamuljgx3jqqsd75tx",
+    "bc1qrc0wz347mtrj5gl8x2we488nhqk0g2a3z3qfuhg92qvkrug7xjfs85hhln",
+    "bc1qc9jr78jqc9979wfzchz3zkz08h2lcwfn8yjrn53yynjmlsdrxvus3jgfj4",
+    "bc1qrwjzdjxtan2c8yv9wglh34w6tajkkxtunmnltzdgrr57j9nusm7qcat7dk",
+    "bc1qa3shnrp49fvn030jfdnwjgqay395mfql9af9gcaxx4qmtyn40dcswxlst9",
+    "bc1q0yf5d3afkmews72f9ecec2zw7pfkrw7e2pchyfwyhyxzmu5jkyxsrel45q",
+    "bc1qha950jkeakn5v6uklyd4l86tqplyrduxnjqdmhy37t93huzuf7jqlzpfej",
+    "bc1qecjwakxmcxeffsxe6cg5w58rjjuvmcmrxa70alw36mturlx0jpnqaafggt",
+    "bc1q5hvpjfhapwtwntmvx6z38c0ns5gje2afw6v6cq35sx247zxed89qsw7ppx",
+    "bc1qe9c2tjtzkgcxww8rthkrdjp28z2cjsn7vxxpnpmf4jqm2gkkmrqq4yk4ja",
+    "bc1q4fn00j8374tg757hyr9ehmfqelkqn4nqrylr26lz9hudpkq3h85stj9956",
+    "bc1q5gjnhu34gwvjrkxwt6v57k4xxsgfupwlhywf55qkunk3c83wr3hsvydsgx",
+    "bc1qyep9n4htaj7qy5t3f8mettdkfe2qf3key2s5wvlsusxur3grjulqwmzs4f",
+    "bc1q79fej3ys8zcczel3l3uze3vzh2ux77gu4epq0fec3wjwdcyd58lsnjk8t3",
+    "bc1qs8xwezrud6ksgndvs8qdfxzxfdpaknfran232cv52zu55whuuwgqhzzdcl",
+    "bc1q2kwyd4qtqzc7tgdw4uv4ce4aflx8lye04esl9wz8kngn2xeglekqs89nq5",
+    "bc1qd9x08vcmy8qlne0kakwxzu22l0d9kxj0lr9u9rwlvuf95qlxd4tq0jdc6t",
+    "bc1qxs2qd60vzdhpfdfr63h2rsxqrffwarxz5r3xk3z4fxulkwtd7cvq6wmu8y",
+    "bc1q95df9d44dauct778sgp3jvvp5yp2mqdwxn2mkxvt9m0ayrgy332q7lud2q",
+    "bc1qwh0r0790pglqg090yesr5dzdqlp82vwj6475wk7jxq6eljjpne5sdppwgv",
+    "bc1qrm8vvwjnl8fcaps48pjkh2xumpr5kuzdr46675tz5uxqg454279se2nnxy",
+    "bc1q9pra0a6k9x6e39fmq2hhxsgv7w3qxu0d67vr2ue3v0a88yz73ezsfcywrs",
+    "bc1qnc6w6pxrqn4gufmahq7jp6ms8az58pehkxv4dhxd6w2s9u4fv67sc9dp8g",
+    "bc1qnwgv0mypz752d05h6wqwznej5vmttxyyzag4pjusufnawkf25jrssx7m25",
+    "bc1qpp8jvkuwl2vj5x2f3dhkr4g59lw7us3d9ktgt4mnksvp3guaw40sg6s3jr",
+    "bc1q6w2l7eu5gavpgtcmy969hz9qmujnd70gvjrayrynxztazmx3kh3st860zl",
+    "bc1qrw2mhe87uqv0hx0hn6e99ye4zkmkvpy04fvxwa8ucw0g55k0ys5s582qzc",
+    "bc1qctwk9efm655d73jj7w9f80nyfda026009pu64q68gr4mmt9chh3qejzfsu",
+    "bc1qzz2c7rakkkua2ch9llcvc64afjsq6x2h650var9rvy9mqualxrms4f0ajn",
+    "bc1qmnjcnjwehv8whdavpcmdg0fjkhqsp328wgqmvpslzvj8vrcstd9q2hxngm",
+    "bc1qyjdprk5n6pc0272wsqdwv9pt4uqs77gzenukda4rr48vak8l2xhsd8d3z7",
+    "bc1q9ym3uk4n7d8y3s4rkpsyxapsw3xzcdsyxgez5wewuns2dlr2gyash9w6kw",
+    "bc1qrrf2d8ke6gw272098uhqvdclte370m9q27ggvtsyn49hrgu34lhskkywyl",
+    "bc1qn04vvwtav49cq6l6twl9fjn049vd5la0da2e6k2n8fgchtjsg45sa0qzfs",
+    "bc1q6mtcx954adt8xy2zvazm53s9z55t6f3fntammtkd6rpvewh4m6lsd4tqrj",
+    "bc1qqrjvpmk4psq0rea0u93wd75l6p9s7wxvnuwya3s2seqa0s52k2mq8fw75w",
+]
+
+[[group]]
+entity = "LMAX Digital"
+confidence = "low"
+role = "address at the exchange"
+note = "Spent in one transaction together with wallets of the group around bc1qt5fpquh86rejq34lklg9efzm9xhquv39wqu0qg4rqpr098ljnvpsv23ydn, which Arkham Intelligence's public page names LMAX Digital's, never with more than 40 inputs (one day a month read, one a week from March 2025). Only one or two of the group's wallets were spent with it. Whether it is the company's own or a customer's address there, the ledger does not say."
+bitcoin = [
+    "bc1qfy7yrnf8ldd0qqfep2exuqtjraaz9tttyts4238ye06nyalzl3eqd7rv20",
+    "bc1qvjjfyzgcjxfvr2xpgwhgx5w6s2tv5nvydlxueyg9rfm0cue2y9qsal6ycf",
+    "bc1qx4k5x6ymu2aaffj5wqh44s4tym95x02arugucgvfazn6zq7qyqgqhh4yus",
+    "bc1qqjvnsz7sspen3tscre972m6rl5nzd6kzdawfvm0a37p2g9qptgesyf4fzk",
+]
+
+[[group]]
+entity = "Cumberland DRW"
+category = "unknown_service"
+role = "wallet of the trading firm"
+note = "Spent in one transaction together with wallets of the group around bc1q8s3h3vw5xufdas890q29lpuca56r0ezqar0mvs, which Arkham Intelligence's public page names Cumberland DRW's, never with more than 40 inputs (one day a month read). It was spent with that wallet itself two or more times. It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer."
+bitcoin = [
+    "16Uz37Q6TfvK2UFTgamn3dyRjnP2Wtf4p2",
+    "17zgokdBDVZ9giDxoaTqrqNmycFymwM47d",
+    "bc1qcqgkv0stspvxgdcqlnsx6qrvu8xrn7td5gfhyw",
+    "1NHC8FBygzXiVL8pCEiUbVjRhQzMBWrsMk",
+    "bc1q5yh2lfj6qk5yudg9nx0gffv9hrckxh2dtm06tx",
+    "1MybwCADBc7ixZh6Xqq2UFFYztVUHD7v4m",
+    "1NS9ZUBBWMs4anWNHQ2zvFt6couooAtBCe",
+    "bc1qvxrf3dh4vjs3n99saf6c0upr2szma3wvyqt223",
+    "bc1qa4qfgm03fy7gzq7lnz8ap500azrg56glngmeuc",
+    "bc1q98g2q93h9y438uw48ta38ukn7vjc5phdrfgw9r",
+    "bc1qapf62emqcz3kp0jh4q6xxemtydhpkcvvusjnk6",
+    "bc1qsld6vyjw3vnkzzcn55khdpsam64d35w0rwvfpm",
+    "15LDrw1ZkUGPqDG5hoCcknuNqrsSdFmu1r",
+    "bc1qjzx6d3mhkkrw0l3uxqzyx4ss24l769pl5yz87y",
+    "bc1qd29mxc834x9qxtzf7qx5ux02fttpjgutf6ml58",
+    "bc1q9k0d579teaxq6ta39j8az6fyhxak59u6wj2jlm",
+    "bc1qrxkmdqvyhzxu3clnd42mgat497zjxsaqunf3md",
+    "bc1q4jhcweem0cn5zu92lwrntzsugv4rrl5pqcphqw",
+    "bc1q7jhljcyfju57y4kha79askwuckedrxgp33k8ns",
+    "bc1qnmrennu3pczm9ak5x5tsm28k3c2wdktczpg29j",
+    "bc1qr5vyk9nhezhyjuk73cs0vm9czs92htxavu4v6q",
+    "bc1qnye0ewt6tdv0ze3lajhvj7v8dk895mrhfyyrew",
+    "1Mb89S3LJWsvBXnUmV44dEdmJVixrqfHLD",
+    "bc1q6e44ej2rwpp2myjkgmccfttlkfta7q6p7sgmck",
+    "bc1qcd6dqmxp49475davkskt4udpupzk9yd3qt28ec",
+    "bc1q4p0rw04ykltxncnftyrcrv7kxymd3dgxm8lasf",
+    "bc1qv732rn2jc7xl0496ar7ah9su0dma9w4xdzulew",
+    "bc1qgdzaw6v723pd5m05au5z7vltdtd4fxd2mhvhxh",
+    "bc1q6twt0dcv9pzlyzsdp8fdwypqg8kfka60g8mnt0",
+    "bc1q7tpuuvcu6tegjhskafhsnd5kut6eh48nwfcavp",
+    "bc1qava394z63wz98lpxma360955a6ma9ds4t87z9z",
+    "bc1qmfqnh2urnnefnetxjdw0qjqd7gkaa080myldpn",
+    "bc1q8y47tmmqwn0azrk867senc76vynct6ygdur3ta",
+    "bc1qg9sxpryegrwxym6d8ttnk7l7sztjdl9nhd7nla",
+    "bc1q5wa03g9m2lg425eueyw2xexwm3ly9lkfd65p4g",
+    "bc1qxee4sfc8frhpmas0aef2k97fwfned54rsjx527",
+    "bc1qnh2jnnpsmvmt37hx443rkss9pwl7uagrw7uqnj",
+    "13AqZPMswh55qgJ7EcSSKXsAkdNFuSLZed",
+    "15AKhoAobSjmiBv9YDWmkbjenfoGhB7fUp",
+    "bc1qtx3g2dnlkqd6mcjdkzyceh5gc6rzvn3n53cdxf",
+    "bc1qvlgp6hvr33argrydsjx0tenncscad7dlr9km7l",
+    "bc1qg6s3s2xvr9eagc8cv0gu50jhvwe244444xhax0",
+]
+
+[[group]]
+entity = "Cumberland DRW"
+category = "unknown_service"
+confidence = "low"
+role = "wallet of the trading firm"
+note = "Spent in one transaction together with wallets of the group around bc1q8s3h3vw5xufdas890q29lpuca56r0ezqar0mvs, which Arkham Intelligence's public page names Cumberland DRW's, never with more than 40 inputs (one day a month read). It was spent with three or more of the group's wallets, but with that wallet itself once at most. It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer."
+bitcoin = [
+    "bc1qyytzkjqwvx5magsrz49dp2554jjmrjksmpkgre",
+    "bc1qmpjs55x326wvnvtwvkwfqqzzlyljk7ffmdw32g",
+    "bc1q97pjgckmzkdhptuhwh35m2q6ta05wn9d2d02hv",
+    "bc1qqq562k08wrnkheq3tlyufwqmx9m3xyl7wz79u2",
+    "bc1qwy32dnjpvlf0jt2vvug0p42pxnkf9ve8c9avpf",
+    "bc1qmm0jznvpkp9n898jc7uzwdqcpt4aws026lvfvs",
+    "bc1q4dw06t7qj0mav0jkutk82v202xxywf7jxtkerm",
+    "bc1qht3ua6740e2uu89ht5gu2n8xuetnjxq27xr05y",
+    "bc1qelpjazn76mkujg6xqnw0522g7uu9j6rwqymrda",
+    "bc1q9upfj8cxs2vvzvyejus96apsty27qqhccc6wep",
+    "bc1qzypcmw3mzxsjgkwnz67dz5hzpashrp3e7pkq30",
+    "bc1qrde24tfd3rea48mln6vxenq25qf4xjdqwp82az",
+    "bc1qej5xdqgnvl057q2793wqlaqzz72unta670se3h",
+    "bc1q3y983zdl93m3665fkxfmhlssdt3uy7fem6m7tn",
+    "bc1q48wjh6353x7wklutr8chnultlwv450yzv2q0vj",
+    "bc1qr85lt0cyz8nkgvc5uhcgz0cpka5n7caycqm93w",
+    "bc1q5rrn5zkxscgrhqw7ppksrjj96ex9qnkqknkt9x",
+    "bc1qqal46aqedz50wkfyqhvnjkg54ucy5gm8cmc85s",
+    "bc1qd78xr44zjt96qv5vf70am2rkl05h7lg55zcnpu",
+]
+
+[[group]]
+entity = "BIT.com"
+confidence = "low"
+role = "possibly a cold wallet of the exchange"
+note = "All it got on the two days read, 1,700 bitcoin, came from BIT.com's wallet bc1q39u0yxprsz6ucq93pgtxksk7ncr4900ypvkwcw. No page names it; a large customer's own wallet would look the same."
+bitcoin = [
+    "bc1qyecppu8r0g5q633krm47h9kg5qn2932kshzctr",
+]
+
+[[group]]
+entity = "LMAX Digital"
+role = "collecting and payout wallet of the exchange"
+note = "The deposit contract 0x9a9956e3f03e40eca19d13566a1005fc8d44dc83, which Arkham Intelligence's public page names a deposit address at LMAX Digital, names this wallet as its owner in its own storage. So do 21 of the 24 addresses that paid it on six days in December 2026."
+ethereum = [
+    "0x9cbdbd7fa768ad6e9546ff57238722fa9b925329",
+]
+
+[[group]]
+entity = "LMAX Digital"
+role = "customer deposit address"
+note = "A deposit contract whose own storage names 0x9cbdbd7fa768ad6e9546ff57238722fa9b925329, LMAX Digital's collecting wallet, as its owner (read in December 2026). Whose account it is, the ledger does not say."
+ethereum = [
+    "0x000d44f4a0cffc7154b2ebcdf6130a4bd40c666e",
+    "0x0112a3d572ef9c1723e57fd241abdc71bae58cdb",
+    "0x01fcbdfb03a8d36e93f53f7050fb19dbde11bbca",
+    "0x04c0d50248ce8f93c273898d2713912e0b1fe36d",
+    "0x074d871b9fe90b6f7ec4f923260748e422d68af7",
+    "0x12f3dbc4ae58fdb11d921f9e5aee65c01df1a328",
+    "0x15f3facb0b75bd226afd636dfc545206b69c2956",
+    "0x16c7633055999351fa05f1c1d312abd66ec943da",
+    "0x1b8234bade1de42eed82b297f540b1dda784dbe9",
+    "0x1d6a584deb8fb2a8ecaa21f57a44d48cc09c1b68",
+    "0x28fd05f8b3e3b8aaafc589130f47ba2f6da7ca93",
+    "0x2da59789af13367f67dd4a925f596ba8b6153a4b",
+    "0x36e71b3fef0b30f90fafd1fe066c793239fc5396",
+    "0x49e26b059a2628ecff384d8606212a792b293acd",
+    "0x4b7c7a13a7bfaae2a6326d5dadb97543d951ffba",
+    "0x51670fdaf97162cb95bc8aaa4180d6fdb4e77ec3",
+    "0x68b75ad018353274e5ce8dcb6a0ff658e1232a69",
+    "0x8a85636b163f251e899269fb6360b3dd510f72f8",
+    "0x8bc6439aa91f4fab2cb5d453b1a2c1553ba09ce0",
+    "0x8e4136e9ed3448d6c45c97e3814c58183338f61e",
+    "0x93d737c061423cf83b6e6d042d3c79e8db2ad71c",
+    "0xa4194c5a3bf8e4400cb7639333d83ae5507f4f01",
+    "0xbf80b48b922038c1ebd6f499172d548a6efaabac",
+    "0xc631729415340918ae160423dcf37f737e928d6f",
+    "0xeb4c242a8c4cd60e8dcfd44df1cf32c0ec14dddf",
+    "0xec88a560d7ce71fe0df7e4696aa4c8e73a61177c",
+    "0xee18c6f0f34fb36170e57f2df7e5ca7f675c0eab",
+]
+
+[[group]]
+entity = "B2C2"
+category = "unknown_service"
+confidence = "low"
+role = "possibly a wallet of the trading firm"
+note = "It sends money both ways with 0xc333e80ef2dec2805f239e3f1e810612d294f771, which Arkham Intelligence's public page names B2C2 Group's: 274 payments on four days of November and December 2026, each the other's largest partner by far, while it deals with about 100 clients. Another firm that trades with B2C2 every day could look the same. B2C2 deals with companies and has no private customers, so money that reaches it was not paid in by a customer."
+ethereum = [
+    "0xa29e963992597b21bcdcaa969d571984869c4ff5",
+]
+
+[[group]]
+entity = "Zero Hash"
+category = "wallet_service"
+role = "hot wallet of the payment company"
+note = "One owner with bc1qmxaaz6g07re55ekmtlmtrc5kj0kpj3lngy5y60: spent in one transaction together 603 times on 22 days read, January 2023 to October 2024. Arkham Intelligence's public page names that address Zero Hash's hot wallet. Zero Hash pays out for other companies: a customer's account may be with one of those."
+bitcoin = [
+    "bc1qsatlphjcgvzlt9xhsgn0dnjus5jgwg83dr05c6",
 ]

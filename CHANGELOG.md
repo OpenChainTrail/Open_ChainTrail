@@ -213,6 +213,14 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - 367 more addresses from public US court filings: 91 wallets of the exchange Garantex, 41 deposit addresses at Binance, OKX, Kraken, MEXC, Coinbase and others, and 235 that held seized or stolen funds.
 - 17 newer Ethereum wallets are named, of CEX.IO, Revolut, Kraken, Bitkub and others: each took over payments from a wallet of the company that already had a name (ADR-0137).
 - 465 wallets the exchange Garantex used on Ethereum between 2021 and 2025 are named, matched by their shared customers and the money passed on between them; the uncertain ones say "probably" (ADR-0137).
+- 281 more Ethereum addresses are named: 221 busy deposit addresses at Binance, HTX, Kraken and others, and 60 wallets of SimpleSwap, WazirX, Revolut, CEX.IO and others; where one company has its account at another, the label says both (ADR-0137).
+- A Bitcoin address OFAC lists is also named as a customer's deposit address at HTX; the sanctions entry stays first (ADR-0137).
+- Three wallets named AlphaPo read "AlphaPo or CoinsPaid" now: what names them fits both companies (ADR-0137).
+- 74 more Ethereum wallets are named because they emptied the same deposit addresses as a company's named wallet: 45 of Garantex and 29 of WhiteBIT, Tapbit, Swapster, Stake.com, YouHodler, MaskEX and others (ADR-0137).
+- 72 more Bitcoin addresses at LMAX Digital, its collecting wallet and 27 deposit addresses on Ethereum, and 61 of Cumberland DRW are named, each spent together with a named one (ADR-0137).
+- A wrong name is corrected: a Bitcoin wallet called CoinW is FalconX's main wallet. 155 customer deposit addresses at FalconX are named with it (ADR-0137).
+- 91 customer deposit addresses at Bullish and six more wallets of Flow Traders are named on Bitcoin, by the payments they were spent in together (ADR-0137).
+- 60 more wallets are named, 51 on Bitcoin and nine on Ethereum, of Garantex, Swapster, Paxos, BIT.com, Coinbase, F2Pool, AntPool, Robinhood, CoinSpot, Bullish, Flow Traders, Nexo, Coincheck, Upbit, Cobo, Ledn, n.exchange, Belqi.net, Boerse Stuttgart Digital, Trade Republic, Cumberland DRW, Anchorage Digital, SpiderPool, CoinEx, Luxor, Duel.com, Blockchain.com, Kraken, MoonPay, FalconX, Bridgers, Galaxy Digital, LMAX Digital, Fidelity Digital Assets, B2C2, Zero Hash and Copper (ADR-0135).
 - 26 more Ethereum addresses are named, 13 of them Upbit's, most by the small test payment a company makes when it opens a wallet (ADR-0137).
 - 22 more Ethereum wallets are named, five of Independent Reserve and payout wallets of Celsius, GMO Coin, Bitcoin Suisse, BlockFi, KuCoin, Indodax, Exmo and Bitbuy, with the years they were in use (ADR-0137).
 - Three more wallets are named, RedotPay's payout wallet and two of Shuffle.com's, and four deposit addresses at Binance and Circle that a payment company uses (ADR-0137).

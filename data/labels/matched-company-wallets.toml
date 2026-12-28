@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,536 addresses of 114 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 3,882 addresses of 134 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -141,7 +141,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "AlphaPo"
+entity = "AlphaPo or CoinsPaid"
 category = "payment_processor"
 confidence = "low"
 role = "hot wallet of the group of AlphaPo and CoinsPaid"
@@ -152,7 +152,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "AlphaPo"
+entity = "AlphaPo or CoinsPaid"
 category = "payment_processor"
 role = "hot wallet of the group of AlphaPo and CoinsPaid"
 note = "Money: two quiet stores, 0x9f7aabf6377af0ad9d47505d7d0c28cacdf82ff9 and 0x0e0da2535f5c6fe052c470369d83fb53eaaa3d9f, move money both ways between this wallet and CoinsPaid's labelled wallets. Its paying side uses a setting seen at five wallets only (a gas limit of 24,150 for plain ether, tip 2, cap twice the base fee): AlphaPo 8,049 times, 0xd37ac934.. 2,499, 0x1d6d074c.. 431, 0xa2050435.. 213, one other 5."
@@ -161,7 +161,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "AlphaPo"
+entity = "AlphaPo or CoinsPaid"
 category = "payment_processor"
 role = "hot wallet of the group of AlphaPo and CoinsPaid"
 note = "Uses the setting that only this group uses (ether with a gas limit of 24,150: 213 times). Its largest store 0xfb4f94f6857d93df8694024cd8d5efde8f4e8002 is also filled by 0x8b4ec26384bf34b9a81d412a40913dcb107038b8, which pays CoinsPaid's store 0x0e0da2535f5c6fe052c470369d83fb53eaaa3d9f."
@@ -6762,10 +6762,9 @@ ethereum = [
 
 [[group]]
 entity = "Garantex"
-confidence = "low"
-role = "probably an earlier main wallet"
+role = "earlier main wallet"
 caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
-note = "The exchange's address on the US sanctions list (0x7ff9cfad3877f21d41da833e2f775db0569ee3d9) paid it 30 times, 826,863 dollars in all, between January 2021 and September 2022."
+note = "The exchange's address on the US sanctions list (0x7ff9cfad3877f21d41da833e2f775db0569ee3d9) paid it 30 times, 826,863 dollars in all, between January 2021 and September 2022. Since 2020 it had also paid the fees of the deposit addresses behind four other addresses of the exchange, and the listed address had funded two of those itself."
 ethereum = [
     "0x71191c6199d5d5178822c5cc19fab83634929a5b",
 ]
@@ -6788,4 +6787,1309 @@ caution = "OpenChainTrail's own match, not the company's statement. Garantex is 
 note = "Gave the wallet 0x71191c6199d5d5178822c5cc19fab83634929a5b its ether and paid 2,660 addresses."
 ethereum = [
     "0x45fb09468b17d14d2b9952bc9dcb39ee7359e64d",
+]
+
+[[group]]
+entity = "Revolut"
+category = "wallet_service"
+role = "address at Revolut: its own collecting wallet, or a customer's deposit address there"
+note = "1,201 addresses paid it, and all of it went on in 267 payments to Revolut's wallet 0xa02fe00c9660bdc3363efbebb98c4d8deafd9f64. Read on 5 days of the public ledger copy, 8 April 2026 to 13 May 2026."
+ethereum = [
+    "0xb99191b82fc841fc578276ccf0052e5f7df6e059",
+]
+
+[[group]]
+entity = "Gate"
+role = "address at Gate: its own collecting wallet, or a customer's deposit address there"
+note = "697 addresses paid it, and 98 of every 100 dollars went on to Gate's wallet 0x49648179a35ce99193200e7b21c9935df393e345, which is itself this project's match. Read on 3 days of the public ledger copy, 18 October 2026 to 12 November 2026."
+ethereum = [
+    "0xc8eae9920531b4b157385dbabe5d88860be14871",
+]
+
+[[group]]
+entity = "CEX.IO"
+role = "address at CEX.IO: its own collecting wallet, or a customer's deposit address there"
+note = "Wallets of Kraken, Gate and KuCoin filled it, and all of it went on in 29 payments to CEX.IO's wallet 0x82e1762bb9b1ad6495ac4f9af2d5db0b329449cf. Read on 5 days of the public ledger copy, 18 August 2026 to 21 October 2026."
+ethereum = [
+    "0x117864a81d1052710557a5ad6cbaec4e27b9b9a5",
+]
+
+[[group]]
+entity = "CEX.IO"
+confidence = "low"
+role = "probably an address at CEX.IO"
+note = "One address paid it, and all of it went on to CEX.IO's wallet 0x82e1762bb9b1ad6495ac4f9af2d5db0b329449cf. Read on 4 days of the public ledger copy, 19 August 2026 to 17 November 2026."
+ethereum = [
+    "0x5b1664e6ab4cf68d550b4e5ddba991428da6b0bb",
+]
+
+[[group]]
+entity = "CEX.IO"
+confidence = "low"
+role = "probably a payout wallet"
+note = "It took over 11 private payees that a named wallet of CEX.IO had been paying. The one address that fills it also deals with a large trading desk, so this is only likely. Read on 5 days of the public ledger copy, 30 June 2026 to 31 July 2026."
+ethereum = [
+    "0x19895b6e928d126b0f79cccc388415e6f9d24305",
+]
+
+[[group]]
+entity = "Bitkub"
+role = "address at Bitkub: its own collecting wallet, or a customer's deposit address there"
+note = "Wallets of OKX and Binance filled it in 2021, and all of it went on to three named wallets of Bitkub. Read on 5 days of the public ledger copy, 14 January 2021 to 2 October 2021."
+ethereum = [
+    "0xab02ed0ef0830c5d4686712533b689fdc7679c66",
+]
+
+[[group]]
+entity = "Bitkub"
+role = "address at Bitkub: its own collecting wallet, or a customer's deposit address there"
+note = "FTX's wallets filled it in 2021, and all of it went on to two named wallets of Bitkub. Read on 5 days of the public ledger copy, 6 September 2021 to 11 October 2021."
+ethereum = [
+    "0x5a9deb2888b029b561005879ee4a57f40feb32f5",
+]
+
+[[group]]
+entity = "Coinjar"
+role = "payout wallet"
+note = "All of its money came from CoinJar's named wallet 0x249fe486b4b2f6d85c6d26a10882b15cd8b69d88, and it paid 378 addresses, 15 of 110 also paid by CoinJar. It took over a private payee too. Read on 4 days of the public ledger copy, 31 May 2025 to 28 June 2025."
+ethereum = [
+    "0xbc1c65c2f6461477db73558d23fe24eca9144ef6",
+]
+
+[[group]]
+entity = "Crypto.com"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0xae45a8240147e6179ec7c9f92c5a18f9a97b3fca, had given 63 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses. 29 of 230 others had also paid Crypto.com. Read on 4 days of the public ledger copy, 13 November 2026 to 3 December 2026."
+ethereum = [
+    "0x472864d457c31b736ad38a3261cd72248c4e4b49",
+]
+
+[[group]]
+entity = "BTSE"
+confidence = "low"
+role = "probably a wallet of the exchange"
+note = "71 of every 100 dollars came from BTSE's named wallet 0xea396eea989d901446974f589a4db0a1f95ac485 and 42 of every 100 went back to two of BTSE's; the rest went to unnamed ones, so this is only likely. Read on 5 days of the public ledger copy, 21 May 2026 to 25 June 2026."
+ethereum = [
+    "0x0e72594bf00b6595f2b6dc25e4c3ba9740bca06b",
+]
+
+[[group]]
+entity = "NoOnes"
+confidence = "low"
+role = "probably a wallet of the service"
+note = "All of its money came from three wallets of NoOnes, two of them only likely ones, so this is only likely too. Read on 5 days of the public ledger copy, 13 April 2026 to 22 May 2026."
+ethereum = [
+    "0xd9fe55744a8390ab824ebbf49725e6959c55555e",
+]
+
+[[group]]
+entity = "Bidesk"
+confidence = "low"
+role = "wallet that probably collects customers' deposits"
+note = "One address of the company, 0xed643a3cf76ab65f7f9a7833656881e91097b6d2, had given 32 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 12 June 2020). It is under 40 in 100, so this is only likely. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xfedae06bed3c08ad89e593e2f76f5fe9dabd9f97",
+]
+
+[[group]]
+entity = "BingX"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0xdec815281519f6cb080090317e0ba3e446fafe43, had given 52 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 19 September 2024). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x379832bf83425e45b76ea36fb3310a75fbebb703",
+]
+
+[[group]]
+entity = "BingX"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0xb48c5ca99d33a8625e125f69ac8e07f3dffe34a0, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 29 February 2020). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x5fbc79867facebd643d3b679d03da39968f441da",
+]
+
+[[group]]
+entity = "BingX"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0xb48c5ca99d33a8625e125f69ac8e07f3dffe34a0, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 2 days, 8 January 2020 to 3 February 2020). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xbdd1807c34676eb339ab4b24ef7a19cb82e8670e",
+]
+
+[[group]]
+entity = "BingX"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0xdec815281519f6cb080090317e0ba3e446fafe43, had given 45 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 19 September 2024). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xd8a1ff3f23e9bc05077a69ecf28ce336776505d9",
+]
+
+[[group]]
+entity = "Bit2C"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x7c49e1c0e33f3efb57d64b7690fa287c8d15b90a, had given 76 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 15 October 2024). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x5ac7907ebcaaa71bf15bbd947b0ecc3d70961656",
+]
+
+[[group]]
+entity = "BitoPro"
+role = "wallet that collects customers' deposits; it is the company's own address at FTX"
+note = "One address of the company, 0x0b01450061e68c4f0f89167efead245a3d393750, had given 48 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 11 days, 24 September 2020 to 6 July 2022). It sent the money on to FTX: a customer's money is with BitoPro, and FTX knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x87dbf716a9bf6281fafeeb79263d5f485d71b1d0",
+]
+
+[[group]]
+entity = "Bybit"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x3fb00e38602c6a501e19eda24787f40bccef0432, had given 69 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 5 days, 31 December 2025 to 4 December 2026). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x4d5fa1839aed8dce51c5fe3bc23f4fc08e02702e",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0xa4e5961b58dbe487639929643dcb1dc3848daf5e, had given 92 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 2 days, 2 August 2021 to 12 November 2023). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x48c04ed5691981c42154c6167398f95e8f38a7ff",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+note = "One address of the company, 0xa4e5961b58dbe487639929643dcb1dc3848daf5e, had given 99 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 17 days, 8 January 2020 to 27 February 2021). It sent the money on to Binance: a customer's money is with ChangeNOW, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xa305fab8bda7e1638235b054889b3217441dd645",
+]
+
+[[group]]
+entity = "CoinW"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x83a0b03e76c88052cd7989edeab80aa4cacc66b5, had given 91 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 23 September 2021). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x11b1f5b378aeb598ca8a44980cae13459b3e1713",
+]
+
+[[group]]
+entity = "CoinW"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x83a0b03e76c88052cd7989edeab80aa4cacc66b5, had given 88 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 8 days, 14 November 2021 to 18 October 2022). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x64bcd9a583528a5ec89b429f5334034231b903bb",
+]
+
+[[group]]
+entity = "CoinW"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x64919eb2823e0dccb3bd29d24b7d4bc6ab992f0c, had given 79 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 3 January 2024). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x87228bc42afa5967ce34302a4004cc3fde55b817",
+]
+
+[[group]]
+entity = "Copper"
+category = "wallet_service"
+confidence = "low"
+role = "wallet that probably collects customers' deposits"
+note = "One address of the company, 0x7a1d38caca09f408d58837e60e172ea3785f9ff0, had given 34 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 4 days, 15 April 2025 to 18 September 2025). It is under 40 in 100, so this is only likely. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xccf7dd54d03d84d969791bfb2fcf02611810106a",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0xf64bbc1c98624e2c44afb3d7665a058b4eab79d8, had given 98 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 13 October 2026). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xf6a75424c8bda5bc2cea2ace2372b882a298c059",
+]
+
+[[group]]
+entity = "Exmo"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x495a7e55daf85d5c098a2ad5ba9a46312329d63c, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 24 September 2020). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xfb07449ec9549bb1f572b4e318ae9063509daf5b",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "One address of the company, 0x71191c6199d5d5178822c5cc19fab83634929a5b, had given 67 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 7 days, 27 February 2021 to 23 September 2021). It sent the money on to Binance: a customer's money is with Garantex, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x0823beba3f1f0caad19ce9e5724c4f5ce0a2fb97",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collects customers' deposits; it is the company's own address at Huobi (HTX)"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "One address of the company, 0x71191c6199d5d5178822c5cc19fab83634929a5b, had given 89 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 6 days, 3 February 2020 to 6 January 2021). It sent the money on to Huobi (HTX): a customer's money is with Garantex, and Huobi (HTX) knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x22852cdfdda5eb9b0e25d6581bdb82a156ac4c40",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "One address of the company, 0x71191c6199d5d5178822c5cc19fab83634929a5b, had given 88 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 13 days, 8 January 2020 to 1 February 2021). It sent the money on to Binance: a customer's money is with Garantex, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xcbc3736eddf113ca6713cf503944ab845e0b0f93",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "One address of the company, 0x71191c6199d5d5178822c5cc19fab83634929a5b, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 4 days, 29 February 2020 to 17 May 2020). It sent the money on to Binance: a customer's money is with Garantex, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xf65dda664bdecca7888a781aff6ca14febd2ec82",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x5bd5edcca85c0c035c9b2f5b4e22683fe37f6677, had given 54 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 2 days, 26 March 2020 to 3 August 2020). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x0cb32964815df0452c48490bb62a686928bd92df",
+]
+
+[[group]]
+entity = "LBank"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x9c4fe1c3d5975e5c5e493f24352969aa280b7cfc, had given 50 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 3 days, 13 November 2022 to 14 May 2023). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xe02d82b04120fc8b41d532e57ed6dcf3d95b0414",
+]
+
+[[group]]
+entity = "LBank"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x9c4fe1c3d5975e5c5e493f24352969aa280b7cfc, had given 78 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 29 February 2020). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xf591f38b74b4c1c5755d11335bdea90cc58e5205",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0xc7570e308464c7838a3eea1e5788d0d901cc6a80, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 23 March 2023). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xa146ee36641ed839c69de000c546684bdc4e7238",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+note = "One address of the company, 0xc7570e308464c7838a3eea1e5788d0d901cc6a80, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 23 August 2025). It sent the money on to Binance: a customer's money is with MaskEX, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xf9381e6c170966b2fdeb9ccdbe27b15022a2833b",
+]
+
+[[group]]
+entity = "SimpleSwap"
+category = "swap_service"
+role = "wallet that collects customers' deposits; it is the company's own address at Bybit"
+note = "One address of the company, 0xafd99a1a7e2195a8e0fdb6e8bd45efdff15feadd, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 15 October 2024). It sent the money on to Bybit: a customer's money is with SimpleSwap, and Bybit knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x0ac9f81252cb7bad5c244f61442b5658f6278f03",
+]
+
+[[group]]
+entity = "SimpleSwap"
+category = "swap_service"
+role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+note = "One address of the company, 0xafd99a1a7e2195a8e0fdb6e8bd45efdff15feadd, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 20 days, 21 September 2023 to 22 February 2025). It sent the money on to Binance: a customer's money is with SimpleSwap, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x18c4bf7c470069b9d18b6a5670e457de3983c299",
+]
+
+[[group]]
+entity = "SimpleSwap"
+category = "swap_service"
+role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+note = "One address of the company, 0xafd99a1a7e2195a8e0fdb6e8bd45efdff15feadd, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 9 June 2023). It sent the money on to Binance: a customer's money is with SimpleSwap, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x87c69e3c7ac26af7f50283bee794922b627dd529",
+]
+
+[[group]]
+entity = "SimpleSwap"
+category = "swap_service"
+role = "wallet that collects customers' deposits; it is the company's own address at KuCoin"
+note = "One address of the company, 0xafd99a1a7e2195a8e0fdb6e8bd45efdff15feadd, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 2 days, 27 August 2022 to 25 February 2023). It sent the money on to KuCoin: a customer's money is with SimpleSwap, and KuCoin knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x9ef8a758af51ef51c8cb26d55114dc7dd7ab1ba3",
+]
+
+[[group]]
+entity = "SimpleSwap"
+category = "swap_service"
+role = "wallet that collects customers' deposits; it is the company's own address at KuCoin"
+note = "One address of the company, 0x4b0401fe6b84c52d4f4310c371c731a2b6d0964d, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 2 days, 20 March 2025 to 15 April 2025). It sent the money on to KuCoin: a customer's money is with SimpleSwap, and KuCoin knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xb1c9eaa62e05397e32cf4b1e6d4eb80c096a9e1e",
+]
+
+[[group]]
+entity = "SimpleSwap"
+category = "swap_service"
+role = "wallet that collects customers' deposits; it is the company's own address at KuCoin"
+note = "One address of the company, 0xafd99a1a7e2195a8e0fdb6e8bd45efdff15feadd, had given 98 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 2 days, 17 October 2023 to 16 April 2024). It sent the money on to KuCoin: a customer's money is with SimpleSwap, and KuCoin knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xcb166497f48cce9b5c56026896e880761d68a4b2",
+]
+
+[[group]]
+entity = "SimpleSwap"
+category = "swap_service"
+role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+note = "One address of the company, 0x4b0401fe6b84c52d4f4310c371c731a2b6d0964d, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 11 days, 14 May 2023 to 29 January 2024). It sent the money on to Binance: a customer's money is with SimpleSwap, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xee7f2d8257aa658c5895796f070e4046ba8fb37e",
+]
+
+[[group]]
+entity = "SimpleSwap"
+category = "swap_service"
+role = "wallet that collects customers' deposits; it is the company's own address at Gate"
+note = "One address of the company, 0xafd99a1a7e2195a8e0fdb6e8bd45efdff15feadd, had given 100 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 24 February 2024). It sent the money on to Gate: a customer's money is with SimpleSwap, and Gate knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xf1f91e0592488ad3638c8472cdd5c31852e94b55",
+]
+
+[[group]]
+entity = "Upbit"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x012259c7510e65b3acad37cbb4fd67eaac24937c, had given 99 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 6 days, 22 February 2025 to 14 October 2025). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x65d42ab96108db17a428f7b24862f78bfe9e0e62",
+]
+
+[[group]]
+entity = "Voyager"
+role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+note = "One address of the company, 0x746350bfc022f90caca573124f7396d46837874e, had given 63 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 11 days, 3 August 2020 to 19 October 2021). It sent the money on to Binance: a customer's money is with Voyager, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xa6aac20c2f51101a92a01e28c8da87927677f9cc",
+]
+
+[[group]]
+entity = "WazirX"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x7aeb3314e041153c4f6bbea19abecbce20946fd4, had given 52 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 11 days, 25 February 2023 to 24 February 2024). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x27fd43babfbe83a81d14665b1a6fb8030a60c9b4",
+]
+
+[[group]]
+entity = "WazirX"
+role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+note = "One address of the company, 0x7aeb3314e041153c4f6bbea19abecbce20946fd4, had given 54 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 27 days, 8 July 2020 to 4 January 2023). It sent the money on to Binance: a customer's money is with WazirX, and Binance knows the account. The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x7db77e4c967c95a5a9e2ec57ec21788dab481893",
+]
+
+[[group]]
+entity = "Wealthsimple"
+role = "wallet that collects customers' deposits"
+note = "One address of the company, 0x941b4fdb4b1533ab2cc8b90ff0700f658b4aa642, had given 79 in 100 of the addresses that paid it the ether for their fees on the same day, so they are its one-use deposit addresses (seen on 2 days, 13 October 2026 to 4 December 2026). The same reading was right for all 124 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xb51bf9029d778899d42e96ebcdc0498bd061006d",
+]
+
+[[group]]
+entity = "1xBet"
+category = "gambling"
+confidence = "low"
+role = "busy deposit address at 1xBet"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name 1xBet. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and 1xBet knows whose it is. Read on 98 single days of the public ledger copy; seen between 12 June 2020 and 8 July 2020. The name of that wallet is only likely, so this one is too."
+ethereum = [
+    "0x0422a64cb22beb2a5722765e89e5662e11404d0e",
+]
+
+[[group]]
+entity = "Binance"
+role = "busy deposit address at Binance"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Binance. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Binance knows whose it is. Read on 98 single days of the public ledger copy; seen between 8 January 2020 and 13 October 2026."
+ethereum = [
+    "0x03be145363de1ced172cfaad5d3174c0a394c05b",
+    "0x04772afcb57d57adaf930551b9360ebc412d0e5c",
+    "0x0a06940b213e0339744176fec632a0f5b48b9c6d",
+    "0x0a1bbfe548b401f0a5364ff4b1a3907e1fcd3ea2",
+    "0x115b57c42efe8508a73bcc26b39ca73a1448e84f",
+    "0x155ccb0126397403cd9b7199b335084ea2ac0fbb",
+    "0x16d3ad718daceb47b239a5e08795422f59d37309",
+    "0x1947b53ad28c9962cbb3ee76d72bcfe612a2c836",
+    "0x1a31df52bb0bc938b47652a91d3045e5681eb6ad",
+    "0x1bd39be1c22eb49715d411b536cec0d498f401e8",
+    "0x1bff026a22e1cc46ffac53e491a3e5591b2a80a5",
+    "0x1c7013b6c7250e6a8d6f87f22aa19fa8db89694f",
+    "0x1d38e438d057b964c683d6dd5c25403dfce7b6e3",
+    "0x1da241ffbc4685f6123eddd7146f2c1b36316593",
+    "0x20e2df0b52cbf21901099e0b281dfb1c9e697d11",
+    "0x20e3a9cf9f2d4773de24fb50b1eff25fed70acc3",
+    "0x23ff4bd01535b6661d9b362966c74c97e6bcd7fa",
+    "0x24277ee45caa8ceb6880339ba87d03200132e4f0",
+    "0x2aa7804b96bd33ec40f34d145f4898c6efdada9f",
+    "0x2b9a95c4f3924465fdbcded0a79cbd879830a04f",
+    "0x2bc812c70dcd634a07ce4fb9cd9ba4319fd9898d",
+    "0x2bd7af3fbb97b53557dd35bd35c8aefcf8b54e1a",
+    "0x2e082070e80348ae8f050f0fddbd5f157d867946",
+    "0x2ec40a6a3cca5e67c650051a41a4b51f590063cc",
+    "0x2ec6bdeccbdec4657127b76b9ff74143cfe021d5",
+    "0x2ecb7cf6a9a05773ed759d42e603dcb9aafffe6f",
+    "0x2ecd8c7c525c09a613f2e66b05ca065ebbb232ac",
+    "0x33008ab387ba2886615ed77f73cae5b750da3094",
+    "0x35e2b4d18b2d59077e2b3a486421ff257e1b9aba",
+    "0x39a9e72583579a9bbd2a36e410dacec997f185bf",
+    "0x39c7e08e533b0c3adda338d0758cc27f9177dccb",
+    "0x39d67b6beefc0fd54b06b9dbbb6d60059a9f2bf1",
+    "0x39dc6858d8e54a7fae71024ef31d24c41ce288e8",
+    "0x39e0958c3e2ee37cfa5053e1e646fdec5fb9adee",
+    "0x39e8af68c75a118a6d650c220c13919706414d99",
+    "0x39f3a4f15c0acf4030f1d30e86b1354449c9ecb2",
+    "0x39fa46e682944621dcad9ae037c4a55c41185f02",
+    "0x3a033ee45ab4bed473694d33093ad547754fbb2d",
+    "0x3a03f1e985f6e31c6e14dbdc351fba2e0ba3523c",
+    "0x3a59886ba78ac4a175b0236346e5bfab07963e48",
+    "0x3b74b91360d7c1b59dc157dcfe01abae72557df2",
+    "0x41cda7a15493be69018f9875ab15dac58c361d28",
+    "0x43b9f9eaf7259cdfbd3158d8b5d6576245946a9c",
+    "0x46884b2fbadfc8a351e5586cdb0de9d47905dfad",
+    "0x47e7d6d68ad5a49621a031ea5e65b5ce059f93d3",
+    "0x487cab40f6d11a278fa7c442c6741eabe44eab5d",
+    "0x4b4535b3e87e561a127bab1c813e97408cd59420",
+    "0x4b8a339be06ff31752a806995b72e76e93dd9106",
+    "0x4e31a77efda9f25760168f85fc9042c540932450",
+    "0x51dbd1286536b755aa39079fe964dc72b9f74841",
+    "0x572359cf2bb0d61dbee68f511d552e8fe1046a66",
+    "0x58eb1b911a288b805fc619b8c39d6299519abd0a",
+    "0x618b3f46af022ea143bd5fe7f663d71b83e0df89",
+    "0x619ebe806049f36967ce162b8e870a3eda7b017c",
+    "0x61a21b29105f2c0467674735f2086cf61fc06584",
+    "0x61a4955692b8efdae83755fab1ade076be159a06",
+    "0x61a69feb121d2e54c21734a6fea6b23fa435587d",
+    "0x61aae18051498d255a92cc15106085f933d8fb3a",
+    "0x61ab3d3637f27573bc5409f219cba6841e7bd18c",
+    "0x61b4d53b49db4c40df89cae543f2ba9326515887",
+    "0x61b7b515c1ec603cf21463bcac992b60fd610ca9",
+    "0x61b7e18ba8ba0413a9ae61cbb263507afb53b7cc",
+    "0x636094c124bd32726d2b6706810796f0fa786c10",
+    "0x63ecb26d981975b727ae9e2567afae694cfbd7e3",
+    "0x663a87b0f3bff2118ff3b951a2e7a3005b26df22",
+    "0x6767526a362ec6c6b1df185478e4f01506b73ff3",
+    "0x67d919353455c71bc62b1ed116a49c92b31807d3",
+    "0x694d2aaa4a56fb1fc2d36653210940534db36b56",
+    "0x6cfc9108d06bd49bcef5dce375d5dd4887266518",
+    "0x6ef291b91fb18b12d3016a1d2a813b1017c5ae47",
+    "0x6f39fa0096b075becdb2c46c62976e92f03ca104",
+    "0x6f888d2b0ff380ba06acffcfb5b6e383fcca15a0",
+    "0x72aafba75261a7b29fa65d79cae1ec10cf41538d",
+    "0x73f9b272abda7a97cb1b237d85f9a7236edb6f16",
+    "0x747d1d4b66f5bd359bfe9ab06c556140e15d5bb9",
+    "0x756be5a21b795195ed78d8299480a09a43bfdfc7",
+    "0x7ca54275580c306f6b1ba02389b8386d64520809",
+    "0x7d3cd5685188c6aa498697db91ca548a1249863e",
+    "0x7d4062e0703c47f6b5873328427f74943149de56",
+    "0x8137762a035cc71fc2d6d5dcd47252a367cc10f6",
+    "0x8278805dfb2f774fba0d7206e6ff90031d1cb476",
+    "0x82929f622c8d79b524f3f86a93d88a446ad3aeb4",
+    "0x82976d3f75db969b3a2600b232d2ba28e89465ba",
+    "0x829bced2e30f2859757dcb44441abb9b4e9ac1f6",
+    "0x82ac4107cfe1ca0b42b8c8166f5186572efabc49",
+    "0x82b0047bb2e92ea52b44137b9ef449911d6eed84",
+    "0x82b2b0ce1637ef66ddf8f86403b95e67c1deab0d",
+    "0x82b607a5cdc8f3e611309225f2ddff38a0b0c496",
+    "0x82b865818765e2d9c704514287bf47df2e056171",
+    "0x83c142b5575bc0a4439c3d7bbfab72de9d01b186",
+    "0x83fd1bc0f286e3f3da5a34af3119aec5bf34d6f5",
+    "0x8406fea1a45f9c405b0278f7315f99f675fa69a4",
+    "0x891c7245fe2e1fcab04fe68b3ca0d6712554e259",
+    "0x8a82e42557a0622960da55741bd601a0a8ee2476",
+    "0x923be1158fdc5ac8855b9a2c347aa966f369d39d",
+    "0x93743bcbca0e45fc8c5c910cd4170b46ef7d78e1",
+    "0x938ddb448928add2182b3e20ec8d4b3b448aee57",
+    "0x94fb789d221f2ef6d59d81d1e2d6ef41855f42ba",
+    "0x986ccf5234d9cfbb25246f1a5bfa51f4ccfcb308",
+    "0x99d9de3702c22b5c5c7b1db5f088522e7e56971e",
+    "0x9b9c11243e910b7a2a03a272b6b1a15214e0e98e",
+    "0x9f641ffab7b52f61bcc9eeddc9a5d4fda668626b",
+    "0xa05d7993430a2463e209504480296b7c42abbf6e",
+    "0xa5b8edff82853c72d9e94ddb9b2763c5ba0f6b3d",
+    "0xa70e747016a573a927cc6036a5a00f720146a737",
+    "0xa79c2ff668e705c67addeddf31bbae68649bbf14",
+    "0xaf486c8af85df8e38b48f8ae0b43550c70a018bc",
+    "0xb61fce19b3fb56db606d4ea64b5c88a739a3078a",
+    "0xbb5949741ff9d26aa50c256070b09de1e006dd6a",
+    "0xc2945f29833708572ef90b369fe0bbfc1ff5aef6",
+    "0xc432be3783cecc9753785763d3eb993d5f5725df",
+    "0xc6e33e60d40c6adad935a089762bdfc8cf079c69",
+    "0xca02616f14cb40bbc429886807967d84a07c256a",
+    "0xcc907ba082d81107238072bfc90e9e7f605daed1",
+    "0xcf304f6298ada20129d7a4356919d555b70873de",
+    "0xd1527f337dd231642ef668826f59e987bb0606fb",
+    "0xd6580060df7d1c9c4322518ac054a63f208d4957",
+    "0xd9ee699014aefd7084033255af0cab02367c5b70",
+    "0xda816e2122a8a39b0926bfa84edd3d42477e9efd",
+    "0xddac9660e268f592b1956725bf4755dd4a7d958e",
+    "0xddc58e881ae9d74993405c4448ed230748363cea",
+    "0xde546d7fd731e4f8ae73807c583be90a8a8a6c1d",
+    "0xde94fd4ab8dd67602ccbad8112814983d9583209",
+    "0xdea14d78a91951bf16e0787e0a12ea3e1013729a",
+    "0xe2093ba0ffec4a1513a854faa837394c33d9f1c0",
+    "0xe4b443794415008bd363c8b80f494fd1acfb4aa1",
+    "0xed09435b00d03953c3cbaad196fff67af2f77e75",
+    "0xef08a4d86a274584f744cd96a0b544898366f42a",
+    "0xf05e2a70346560d3228c7002194bb7c5dc8fe100",
+    "0xf22407e396fe60c1afa3e24e8dc6950938cf8526",
+    "0xf65ce7833dacabd7e5c264421fe1f0521e98c0f0",
+    "0xf8eeeddd286f071c54376c6a704867c08df14fd2",
+    "0xfa3eec0c5f8555bdd1b6432cbb2ae2d40b24b6cb",
+    "0xfad20434b717cdc90e4b503fc3feb93105c0231e",
+    "0xfdd3174b9af82836027b2f9158b9700be9b1bec9",
+]
+
+[[group]]
+entity = "Bit2Me"
+confidence = "low"
+role = "busy deposit address at Bit2Me"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Bit2Me. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Bit2Me knows whose it is. Read on 98 single days of the public ledger copy; seen between 9 November 2025 and 5 December 2025. The name of that wallet is only likely, so this one is too."
+ethereum = [
+    "0x641b2381b964fdc65402c7c2790c124da3012be8",
+]
+
+[[group]]
+entity = "BitMart"
+role = "busy deposit address at BitMart"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name BitMart. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and BitMart knows whose it is. Read on 98 single days of the public ledger copy; seen between 29 February 2020 and 14 November 2021."
+ethereum = [
+    "0x31b4c85729c1a8b7a29c858a9f65d227d6f02cea",
+]
+
+[[group]]
+entity = "BitPay"
+category = "payment_processor"
+role = "busy deposit address at BitPay"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name BitPay. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and BitPay knows whose it is. Read on 98 single days of the public ledger copy; seen between 8 January 2020 and 1 July 2026."
+ethereum = [
+    "0x34e158883efc81c5d92fde785fba48db738711ee",
+    "0x52de8d3febd3a06d3c627f59d56e6892b80dcf12",
+]
+
+[[group]]
+entity = "Bitfinex"
+role = "busy deposit address at Bitfinex"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Bitfinex. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Bitfinex knows whose it is. Read on 98 single days of the public ledger copy; seen between 8 January 2020 and 12 November 2023."
+ethereum = [
+    "0x2609de9377db593088af94435a49d745a7f310eb",
+    "0x2f6b1e58c83a183377731a9f26d853cac79b33bd",
+    "0x8bf61e80b9e0936f5f7fc420c586e41698a88c0f",
+]
+
+[[group]]
+entity = "Bitget"
+role = "busy deposit address at Bitget"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Bitget. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Bitget knows whose it is. Read on 98 single days of the public ledger copy; seen between 11 May 2025 and 4 December 2026."
+ethereum = [
+    "0x1b8472af01df7f0da56c3b378eb2267aa1ac2e20",
+    "0x78d21aada674651324fe2660cc0e661cc4c89e3b",
+    "0x8993869757187c6021eac170385cda69e8a977dd",
+    "0x91884ab09b0a682ccd268807772817567218870a",
+    "0x95e293b6b6b361b9af31d3ac73060f1fce0dc33e",
+    "0xb73636d63c32998fde2e2a09cb7c6e7a0804a1bc",
+    "0xb916fd6e6af814f8bcd0917d3fb2acdcbe7ee228",
+    "0xcc6485f62d2f0cc2ad6187bad90313fe422a056d",
+]
+
+[[group]]
+entity = "Bitstamp"
+role = "busy deposit address at Bitstamp"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Bitstamp. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Bitstamp knows whose it is. Read on 98 single days of the public ledger copy; seen between 9 December 2022 and 4 December 2026."
+ethereum = [
+    "0x11c7321ed4a919612a97e501d6c7f2069689f563",
+    "0x8586ed77fc29787b28c268f389eb0f9235e3b2e4",
+    "0x9b0c779477cef58cf3484e8e7f7806fd35507a00",
+]
+
+[[group]]
+entity = "Blockchain.com"
+role = "busy deposit address at Blockchain.com"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Blockchain.com. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Blockchain.com knows whose it is. Read on 98 single days of the public ledger copy; seen between 23 September 2021 and 10 December 2021."
+ethereum = [
+    "0xef9865d228e72b3a32acc8064ed9edbcc3e82e60",
+]
+
+[[group]]
+entity = "Bybit"
+role = "busy deposit address at Bybit"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Bybit. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Bybit knows whose it is. Read on 98 single days of the public ledger copy; seen between 26 August 2023 and 15 April 2025."
+ethereum = [
+    "0x32d88a310acb59f90073a89e646a06027948c191",
+    "0x4e73245ca57102270e11ebf1c9caf4d2442083b1",
+    "0xbf511b210c07a8cccf71e0a1ca037e1358401dd2",
+    "0xeb016edbc513cae51e32d9d8deab0bee7b16f819",
+    "0xf03eaa29f5f23e7e17dd2aac1d6c37727e13c441",
+]
+
+[[group]]
+entity = "CoinSpot"
+role = "busy deposit address at CoinSpot"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name CoinSpot. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and CoinSpot knows whose it is. Read on 98 single days of the public ledger copy; seen between 12 May 2024 and 7 June 2024."
+ethereum = [
+    "0x49b6f9bee500c2c5711837864f41e6d7762a4391",
+]
+
+[[group]]
+entity = "CoinW"
+role = "busy deposit address at CoinW"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name CoinW. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and CoinW knows whose it is. Read on 98 single days of the public ledger copy; seen between 6 June 2025 and 14 April 2026."
+ethereum = [
+    "0x0a0f616bea5d85f85733b401ad4762503aa4d214",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "busy deposit address at Coinbase"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Coinbase. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Coinbase knows whose it is. Read on 98 single days of the public ledger copy; seen between 16 April 2024 and 9 November 2025."
+ethereum = [
+    "0x163c5e051049e92915017fe7bb9b8ce6182bcbb1",
+]
+
+[[group]]
+entity = "Coins.ph"
+role = "busy deposit address at Coins.ph"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Coins.ph. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Coins.ph knows whose it is. Read on 98 single days of the public ledger copy; seen between 11 May 2025 and 10 May 2026."
+ethereum = [
+    "0xa2c436656fa05900e127819d87c42729d5174866",
+]
+
+[[group]]
+entity = "Coinsbuy"
+category = "payment_processor"
+role = "busy deposit address at Coinsbuy"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Coinsbuy. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Coinsbuy knows whose it is. Read on 98 single days of the public ledger copy; seen between 1 July 2026 and 4 December 2026."
+ethereum = [
+    "0x604bfcdb18a132e3ccd9452e68279c4bf8ab0499",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "busy deposit address at Cryptomus"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Cryptomus. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Cryptomus knows whose it is. Read on 98 single days of the public ledger copy; seen between 24 February 2024 and 12 May 2024."
+ethereum = [
+    "0xaa358a3716eadb02d44eafaafda76e9ffbdbc3bb",
+]
+
+[[group]]
+entity = "FTX"
+role = "busy deposit address at FTX"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name FTX. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and FTX knows whose it is. Read on 98 single days of the public ledger copy; seen between 6 January 2021 and 22 September 2022."
+ethereum = [
+    "0x8025504c05b146ae25a84c82a73f447a88b8ae9a",
+    "0x9c803d10520c6f93344b0f13c7b6aa393a05ae16",
+    "0xaebd7e800ce693c1872c99a28bd6826b335a953f",
+    "0xdde7355045a0aa28506c79e7eefefd746ec00a6a",
+]
+
+[[group]]
+entity = "Gate"
+role = "busy deposit address at Gate"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Gate. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Gate knows whose it is. Read on 98 single days of the public ledger copy; seen between 16 April 2024 and 18 September 2025."
+ethereum = [
+    "0x8fea0700fe1ffa3922a0837bc9770d50ed353435",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "busy deposit address at HitBTC or Changelly"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name HitBTC or Changelly. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and HitBTC or Changelly knows whose it is. Read on 98 single days of the public ledger copy; seen between 3 February 2020 and 6 January 2021."
+ethereum = [
+    "0x357378351ede8b3da345abd555a1334913fe5525",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "busy deposit address at Huobi (HTX)"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Huobi (HTX). That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Huobi (HTX) knows whose it is. Read on 98 single days of the public ledger copy; seen between 8 January 2020 and 10 May 2026."
+ethereum = [
+    "0x0eb1665de6473c624dcd087fdeee27418d65ed59",
+    "0x2304238ba65af2156325a383b8b69f8a7b121a5e",
+    "0x33af54cf28211c6a7388aab7f22ff42fbf722bed",
+    "0x3911c163fe3fb956244d8b8dd23cc1f854925782",
+    "0x3cc18029ad2913eb20ef497df447c418f35b0fe4",
+    "0x3e7f5897132703070d1a7d32af33da2b3c53f1f9",
+    "0x41ee2264c92eca7064b6420adbeb25e1fc3afc34",
+    "0x444dae00e798b2f4f521ae81933b81b6400efa35",
+    "0x462c06734a8c2640c92a7d6a90a5216839856ab6",
+    "0x5e349b01d09cfc67396a90d9055646844ca107b4",
+    "0x74836780d0cba5e63bac51543c45152a36242f60",
+    "0x877ccbf3f1e824a902b51edb02b0b9dcfaebd2eb",
+    "0x8f2ccbacf7e304354c2f706c31bfcf6d48a76475",
+    "0x934bbb5e640a80ca48ddd8d30bc4ea919d3a429a",
+    "0xa0b17a1bc70cf018656055add877adb982780684",
+    "0xa1b746a74764dd00c9cd70f085f305a807e18760",
+    "0xa4faee8653e9d3db43a31095795e5d8237ee36f5",
+    "0xb0f69d8c274afc524c78c8cc94e677484c6dc8fb",
+    "0xbff9a2f8f6c738d0064cf8f18c6159c45c0339f1",
+    "0xc38b2385554794b2dbfbc44221fe97db6c055a7a",
+    "0xdcb713e5fdac38efebf54da14562d669e2941277",
+    "0xf6890e3114ebc79f56f49d0072b3aa0af85af949",
+    "0xfdf75ddd9ac80ff959c5e0fdaf460b01b6786999",
+    "0xfec4f394d0932cbdf2c70b1a696f300953f8fd86",
+]
+
+[[group]]
+entity = "Indodax"
+role = "busy deposit address at Indodax"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Indodax. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Indodax knows whose it is. Read on 98 single days of the public ledger copy; seen between 9 June 2023 and 24 February 2024."
+ethereum = [
+    "0xd17479ad4946665379f19c67572af384a0c2a883",
+]
+
+[[group]]
+entity = "Kraken"
+role = "busy deposit address at Kraken"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Kraken. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Kraken knows whose it is. Read on 98 single days of the public ledger copy; seen between 8 January 2020 and 31 December 2025."
+ethereum = [
+    "0x3e989027c6034171fdb912d81b70fcc46eb6d1e0",
+    "0x4bbc34d5fb8ef42c65b1538c42dc95acea08bdcb",
+    "0x62ba598b3c5ec752590e8956e9a86aa9c58bfa88",
+    "0x6aa2e1d1f7a195a2b0c50aa5a78af5510bb04fe4",
+    "0xc2d42d2a9e6acdc236d1fc0352646c1fecf92a1e",
+    "0xc527f16db980a1377df65849004984eef64923fe",
+    "0xdf1800857347942d786989901972ca6424b5617d",
+    "0xeb313802b5a67633b1a06169a7078ac73413bbb2",
+    "0xf681f145f68355d0cce2c351f9bc7f3da24b3482",
+    "0xfcae2e7e80c066d738b58fb31fda30f04274d73b",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "busy deposit address at KuCoin"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name KuCoin. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and KuCoin knows whose it is. Read on 98 single days of the public ledger copy; seen between 1 February 2021 and 27 July 2026."
+ethereum = [
+    "0x1b8395e60be6d8175bf180a46935de3ab30fadb4",
+    "0x3d28e99df0af53b7562a4798af5ab572fed733b2",
+    "0x9b911d7a1dd2dc420ae8cfbe70a7092fb07f1ef3",
+    "0x9f1335ab2eaeeb40a2b8eaaa57ef573a3edd561a",
+    "0xb7b38d31d3ed55bea0f527b39eb5b654634451ef",
+    "0xc2c3ae450662de36b3992b1490e273f9e57b3fbd",
+    "0xcc16d5e53c1890b2802d5441d23639cac6cd646f",
+]
+
+[[group]]
+entity = "MEXC"
+role = "busy deposit address at MEXC"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name MEXC. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and MEXC knows whose it is. Read on 98 single days of the public ledger copy; seen between 31 July 2023 and 12 November 2023."
+ethereum = [
+    "0x0cbee687015d5151ba084806e00a59a8e6f206c2",
+]
+
+[[group]]
+entity = "OKX"
+role = "busy deposit address at OKX"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name OKX. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and OKX knows whose it is. Read on 98 single days of the public ledger copy; seen between 29 February 2020 and 1 July 2026."
+ethereum = [
+    "0xdaddb5b17af54e4b491ad15816af3b6e0700f7f4",
+    "0xe6d9b526e43d0376ef9cec17a193f3529c506930",
+]
+
+[[group]]
+entity = "Paxos"
+category = "wallet_service"
+role = "busy deposit address at Paxos"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Paxos. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Paxos knows whose it is. Read on 98 single days of the public ledger copy; seen between 19 September 2024 and 14 October 2025."
+ethereum = [
+    "0xf0fd3b9fe58d7b4f6ae2ddd9981e1d3a122c8037",
+]
+
+[[group]]
+entity = "Remitano"
+role = "busy deposit address at Remitano"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Remitano. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Remitano knows whose it is. Read on 98 single days of the public ledger copy; seen between 8 January 2020 and 3 August 2020."
+ethereum = [
+    "0xb1e15fdbe88b7e7c47552e2d33cd5a9b2e0fd478",
+]
+
+[[group]]
+entity = "Stex"
+role = "busy deposit address at Stex"
+note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Stex. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Stex knows whose it is. Read on 98 single days of the public ledger copy; seen between 24 September 2020 and 10 December 2021."
+ethereum = [
+    "0x057296079b4003939c2fc88323376cfbddf81cca",
+]
+
+[[group]]
+entity = "Pionex"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It gave the ether for their fees to the deposit addresses that are emptied into 0x67be8ce27ef8158d51d8593bb5b26eafacc955d9, a wallet DefiLlama's list gives this service, on 23 of 98 days read, November 2024 to December 2026. The same reading was right for all 81 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xdc601950c59b9a0f9dbcb23594418f5613576ec3",
+]
+
+[[group]]
+entity = "Bitunix"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It gave the ether for their fees to the deposit addresses that are emptied into 0x6fe39f2831caf58529779efdb73341aa64df50ab, a wallet DefiLlama's list gives this service, on 4 of 98 days read, all in 2026. The same reading was right for all 81 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x77bbe49fa7e66796467a183785e276a7d492e9b1",
+]
+
+[[group]]
+entity = "BloFin"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It gave the ether for their fees to the deposit addresses that are emptied into 0x1ca5aa5b1dd8d948bb0971a5fb1762fe172e0040, a wallet DefiLlama's list gives this service, on 6 of 98 days read, April 2024 to August 2026. The same reading was right for all 81 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x2703983059c7b60515b4fab6fb8b301f7781f5c6",
+]
+
+[[group]]
+entity = "Brasil Bitcoin"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It gave the ether for their fees to the deposit addresses that are emptied into 0x04c079bb31deed8391015eed8d6b625a40957058 (59 payers, 12 days read, June 2025 to October 2026) and then into 0xed1f81d5c57abcb707c7c7630a43520d54faba10 (72 payers, 3 days read, 30 October to 9 December 2026), two wallets that carry this service's name from different sources. The same reading was right for all 81 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0x2c11e5c7b4304df93a8f40067b200d6311a730c7",
+]
+
+[[group]]
+entity = "NanoGPT"
+category = "unknown_service"
+confidence = "low"
+role = "wallet that pays the fees of the service's deposit addresses"
+note = "It gave the ether for their fees to the deposit addresses that are emptied into 0x7f4bfd932d3f6ca3e85ea91d1915257ca52bbcee, a wallet that carries this service's name (41 payers, 5 days read, September to December 2026), and to no other; that wallet filled it with 0.3 ether. The same reading was right for all 81 wallets that already had a name. Read on the public ledger copy."
+ethereum = [
+    "0xae0bcb38b6f33cd6142b8582d179c65acd582f8b",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "deposit address of one customer at the exchange"
+note = "In 42 of its 44 payments out, July 2018 to January 2026, it was spent together with addresses the built-in packs name Huobi (HTX), 2,182 of them and no other exchange's. Payment 5e5793145db3335fa12b1a962d4db50ac0ed3d1e3a9a37a9c9fbcc929232799c swept it with 99 others into 1AQLXAB6aXSVbRMjbhSBudLf1kcsbWSEjg, which the exchange lists as its own. OFAC lists the address as its customer's, so both labels hold. Its payments out are the exchange's, for other customers."
+bitcoin = [
+    "17UVSMegvrzfobKC82dHXpZLtLcqzW9stF",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (128 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 14 January 2023 and 22 January 2023. Read on the public ledger copy."
+ethereum = [
+    "0x956a7388b1e09dc55cd040c98ee27c6afc954f76",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (27 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 17 February 2023 and 18 February 2023. Read on the public ledger copy."
+ethereum = [
+    "0x0c2970e018e4fd5f7a201d519a46025dc52c1cf5",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (29 to 79 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 2 April 2023 and 24 April 2023. Read on the public ledger copy."
+ethereum = [
+    "0xf5156bc6dcc37d17be71d9be7a44a6070195ea44",
+    "0x84e310a0b36d2967df830d0977fbb8398d868923",
+    "0x72c61d163bcdd3790eef726724c2e5a933ac91d6",
+    "0x2a6605126344d5aa47b35867178b32bebcca687b",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (49 to 76 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 13 June 2023 and 28 June 2023. Read on the public ledger copy."
+ethereum = [
+    "0xf9c7186742db09ebd9e3834520d1544bc9192bee",
+    "0xdb8395f6e71041af1bca9e47c0ae619f4d2cb8e7",
+    "0xf81c8221ba8f95c9da246706dc67bfe973cd5b4c",
+    "0xef6be97bff1dc59b5c6a13d45526688bfb412e7d",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (60 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 10 July 2023 and 14 July 2023. Read on the public ledger copy."
+ethereum = [
+    "0x4aae81ddabbed838ef45277c0b1be8976c34a39e",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (9 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 9 November 2023 and 21 November 2023. Read on the public ledger copy."
+ethereum = [
+    "0x896b8f5fd6cc4ea25806dab33f3a2bed7905e1b8",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (3 to 11 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 12 January 2024 and 24 January 2024. Read on the public ledger copy."
+ethereum = [
+    "0x23fdba72ab2c7961e4fc45cede30de8b19f74ee5",
+    "0xcd91a55c09724b83d0b0ad8b4c12083570afd768",
+    "0xaf210bd6169acdaa11ce8c65972b4c964a7eeb78",
+    "0x51d9ba07d2085d2a7f027abc79cf414e0987c3b8",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (5 to 8 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 7 February 2024 and 9 February 2024. Read on the public ledger copy."
+ethereum = [
+    "0xec7a163bac6be39c7e6a12161d21d997e7693222",
+    "0x1a3e968312799fdd92757d7e9098a030890a67ba",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (3 to 4 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 10 March 2024 and 23 March 2024. Read on the public ledger copy."
+ethereum = [
+    "0xb859bd4840e3c7a463388eae6ee4f953ac2fedbc",
+    "0xb61cdf975df0c30aec335fce62f657425d3376c6",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (3 to 7 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 7 April 2024 and 19 April 2024. Read on the public ledger copy."
+ethereum = [
+    "0xbf8395ddda626bd51b34dfb85aea8c047418424b",
+    "0xae53d4b00791a10716edd6abfc3216a257210d61",
+    "0x606d5723b11dde4119301048593c81274eabb615",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (4 to 5 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 13 May 2024 and 11 June 2024. Read on the public ledger copy."
+ethereum = [
+    "0x761e9c396dcf09ab8e1a22284418f92373c70eee",
+    "0x210b92cd7c66054e46c9ae9118a02940f048b51c",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (7 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 12 June 2024 and 9 July 2024. Read on the public ledger copy."
+ethereum = [
+    "0x81fc5411c69f7fa24a7e17a7dc77ce9277de33a6",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (4 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 11 July 2024 and 23 July 2024. Read on the public ledger copy."
+ethereum = [
+    "0x640f3d7fc70605ab9e91aaf1d3a7231f694d9181",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (4 to 40 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 10 September 2024 and 11 October 2024. Read on the public ledger copy."
+ethereum = [
+    "0x4916bfdcf554d45e5cab5884844ca331e5e08ef5",
+    "0xb56fd1fb047d63a7df0bca2d914c533d6d0597ac",
+    "0x7103679e121a8326591bf4441be294e2a74c4a59",
+    "0x6f95681ca3e6102e860e847ecb0927919a1c1b6e",
+    "0xc06f686cabc914d7e981f9207f04c85fc60612df",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (6 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 15 October 2024 and 18 October 2024. Read on the public ledger copy."
+ethereum = [
+    "0x7311d15f3c2a9ccdeaa79ed62c6b16991436c57d",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (4 to 25 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 6 November 2024 and 1 December 2024. Read on the public ledger copy."
+ethereum = [
+    "0xb4147ec1cbd8c49d329e59a00da02eb4b06c165d",
+    "0xfa10dd107dd6d8d1734e5a4fe4c042953932dbc8",
+    "0x93e9aa39f87480ef73e717f7bb6dda14bdee6f49",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "Each emptied one-use deposit addresses that a named wallet of the exchange emptied too (3 to 12 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 2 December 2024 and 30 December 2024. Read on the public ledger copy."
+ethereum = [
+    "0x56ef929df8494bcd22686c0e1898bc6c7dcba434",
+    "0x8c3969e45ce8bb5104d812e13f2cb4e586ee2645",
+    "0x4a84d658b5dd1141d9cc6e49c7ca3ab36d08189c",
+    "0x6181c8144407aec387c72d63e82d640e704dec7c",
+    "0x77a644eebe1556fcf7a0ddbee6d99792eba4148a",
+    "0x936035fca82d93225842a2faef4ca71e3609def9",
+    "0xc05475e9f6adc68a5ac7b7b991cf0b4bc93c006e",
+    "0xad261a29717ce7bd5984bc79269a98b13ccf269c",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits"
+caution = "OpenChainTrail's own match, not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+note = "It emptied one-use deposit addresses that a named wallet of the exchange emptied too (7 of them), and 10 in 100 or more of the addresses that paid it also paid named ones. No wallet of 84 other named companies shares even one such address with the exchange. At work between 6 January 2025 and 7 January 2025. Read on the public ledger copy."
+ethereum = [
+    "0xfd805a0a0af280a8f93d4300de718b9d694ee248",
+]
+
+[[group]]
+entity = "Dex-Trade"
+role = "wallet that collected customers' deposits"
+note = "15 of the one-use deposit addresses it emptied were also emptied by 0x4081a867b3f3fb8761a054024d09d2575d81d381, a wallet the built-in packs name Dex-Trade, and others by 1 more of its wallets. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). In use from 10 December 2020 to 20 May 2022. Read on the public ledger copy."
+ethereum = [
+    "0x5ef6cb30bdeb7417eff861e68bb405dc4a0b46c6",
+]
+
+[[group]]
+entity = "Paykassa"
+category = "payment_processor"
+role = "wallet that collected customers' deposits"
+note = "15 of the one-use deposit addresses it emptied were also emptied by 0x5d9fe07813a260857cf60639dac710ebb9531a20, a wallet the built-in packs name Paykassa. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). Seen from 27 October 2021 to the end of the days read, December 2025. Read on the public ledger copy."
+ethereum = [
+    "0x8b8a4abc707f16da24b795e3e46ed22975a9d329",
+]
+
+[[group]]
+entity = "Bit2Me"
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "7 of the one-use deposit addresses it emptied were also emptied by 0x4637ac1282a183dcc2e254543437fb6f95bf959e, a wallet the built-in packs name Bit2Me. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). In use from 17 November 2021 to 23 April 2025. Read on the public ledger copy."
+ethereum = [
+    "0xe22619f6d538de6e0b6c1845174d45e90cbd3576",
+]
+
+[[group]]
+entity = "MaskEX"
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "4 of the one-use deposit addresses it emptied were also emptied by 0xbe921ea3bd0c879a8688b7fabe6b3c8a471df90d, a wallet the built-in packs name MaskEX. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). In use from 20 November 2021 to 25 January 2022. Read on the public ledger copy."
+ethereum = [
+    "0x7e9ad59efe267356c22d6f7cdb59d2a55ec739ce",
+]
+
+[[group]]
+entity = "Stake.com"
+category = "gambling"
+role = "wallet that collected customers' deposits"
+note = "14 of the one-use deposit addresses it emptied were also emptied by 0x974caa59e49682cda0ad2bbe82983419a2ecc400, a wallet the built-in packs name Stake.com. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). In use from 30 June 2022 to 26 July 2022. Read on the public ledger copy."
+ethereum = [
+    "0xb2723beacce4bc54f23544343927f048cef6bd5a",
+]
+
+[[group]]
+entity = "Stake.com"
+category = "gambling"
+role = "wallet that collected customers' deposits"
+note = "89 of the one-use deposit addresses it emptied were also emptied by 0x974caa59e49682cda0ad2bbe82983419a2ecc400, a wallet the built-in packs name Stake.com. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). In use from 27 July 2022 to 13 August 2022. Read on the public ledger copy."
+ethereum = [
+    "0xdebfbe80c8aeba98a32968278463ccb639c6c4e3",
+]
+
+[[group]]
+entity = "CoinsPaid"
+category = "payment_processor"
+role = "wallet that collected customers' deposits"
+note = "18 of the one-use deposit addresses it emptied were also emptied by 0xdce92f40cadde2c4e3ea78b8892c540e6bfe2f81, a wallet the built-in packs name CoinsPaid, and others by 3 more of its wallets. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). In use from 18 July 2024 to 17 June 2025. Read on the public ledger copy."
+ethereum = [
+    "0xf4a2dc58ca56608d9454df8810ad287e893139f6",
+]
+
+[[group]]
+entity = "YouHodler"
+category = "wallet_service"
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "4 of the one-use deposit addresses it emptied were also emptied by 0x2f1f7fc76e6cf5ab3e186a2a2fd4fc31952a77cc, a wallet the built-in packs name YouHodler. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). In use from 13 January 2025 to 9 December 2025. Read on the public ledger copy."
+ethereum = [
+    "0x331a3b7f3d26259436672b0db276d132b3b464ec",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "5 of the one-use deposit addresses it emptied were also emptied by 0x76b8c86e26ce0b8da968b37ab97b4b80481209db, a wallet the built-in packs name UPay. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). In use from 25 July 2025 to 17 December 2025. Read on the public ledger copy."
+ethereum = [
+    "0xcd312aa4aabbee2d0cd9e1f228ea2cb32fce218d",
+]
+
+[[group]]
+entity = "BtcTurk"
+role = "wallet that collected customers' deposits"
+note = "11 of the one-use deposit addresses it emptied were also emptied by 0xb334a61a6209f14b5fa5f1684a4ed7621f66e1ef, a wallet the built-in packs name BtcTurk. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). In use on 16 August 2025. Read on the public ledger copy."
+ethereum = [
+    "0xb89be6b34d61576e78be45f2e7958ec54427b11f",
+]
+
+[[group]]
+entity = "YouHodler"
+category = "wallet_service"
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "5 of the one-use deposit addresses it emptied were also emptied by 0x2f1f7fc76e6cf5ab3e186a2a2fd4fc31952a77cc, a wallet the built-in packs name YouHodler. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). In use from 11 November 2025 to 23 December 2025. Read on the public ledger copy."
+ethereum = [
+    "0x82c730c9e10d7c1596cead413dbe3db534054a2e",
+]
+
+[[group]]
+entity = "MaskEX"
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "5 of the one-use deposit addresses it emptied were also emptied by 0xbe921ea3bd0c879a8688b7fabe6b3c8a471df90d, a wallet the built-in packs name MaskEX. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). Seen from 17 December 2025 to the end of the days read, December 2025. Read on the public ledger copy."
+ethereum = [
+    "0xe17eff36d88df136529764b2517e9c8cc6113f4f",
+]
+
+[[group]]
+entity = "Tapbit"
+role = "wallet that collected customers' deposits"
+note = "In one row with 0x33b9b598fb490f17426da7b7d344ead1bc3915dd, a wallet the built-in packs name Tapbit: four wallets, each beginning when the one before ends, that emptied 266 of the same one-use deposit addresses. This one was in use from 2 November 2022 to 9 September 2024. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). Read on the public ledger copy."
+ethereum = [
+    "0x49a2fcfcf2b2025c667732ef0435f548aa6cd9dd",
+]
+
+[[group]]
+entity = "Tapbit"
+role = "wallet that collected customers' deposits"
+note = "In one row with 0x33b9b598fb490f17426da7b7d344ead1bc3915dd, a wallet the built-in packs name Tapbit: four wallets, each beginning when the one before ends, that emptied 266 of the same one-use deposit addresses. This one was in use from 9 September to 21 November 2024. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). Read on the public ledger copy."
+ethereum = [
+    "0xb5bdaade5affe2d67b3f71980126c56e7bf05f33",
+]
+
+[[group]]
+entity = "Tapbit"
+role = "wallet that collected customers' deposits"
+note = "In one row with 0x33b9b598fb490f17426da7b7d344ead1bc3915dd, a wallet the built-in packs name Tapbit: four wallets, each beginning when the one before ends, that emptied 266 of the same one-use deposit addresses. This one was in use from 16 October 2025 on. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). Read on the public ledger copy."
+ethereum = [
+    "0x272ee341a4d30e57dd7ecbf4d137a7e274a8e5a6",
+]
+
+[[group]]
+entity = "Bidesk"
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "4 of the one-use deposit addresses it emptied were also emptied by 0xfedae06bed3c08ad89e593e2f76f5fe9dabd9f97, a wallet the built-in packs name Bidesk. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 10 June 2020 to 15 October 2020. Read on the public ledger copy."
+ethereum = [
+    "0x4888a47ec20290649bddb6c8a763d7cbe167b71b",
+]
+
+[[group]]
+entity = "Tapbit"
+role = "wallet that collected customers' deposits"
+note = "43 of the one-use deposit addresses it emptied were also emptied by 0x272ee341a4d30e57dd7ecbf4d137a7e274a8e5a6 and another wallet the built-in packs name Tapbit. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 6 February 2026 to 6 July 2026. Read on the public ledger copy."
+ethereum = [
+    "0xa59942290bb5dc565324029db09d0de08ebd2f3d",
+]
+
+[[group]]
+entity = "Tapbit"
+role = "wallet that collected customers' deposits"
+note = "37 of the one-use deposit addresses it emptied were also emptied by 0x272ee341a4d30e57dd7ecbf4d137a7e274a8e5a6 and another wallet the built-in packs name Tapbit. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 7 July 2026 to 16 December 2026. Read on the public ledger copy."
+ethereum = [
+    "0x7bf0404a6d9fce0d8a0006b7c94fc1989842f358",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+role = "wallet that collected customers' deposits"
+note = "50 of the one-use deposit addresses it emptied were also emptied by 0xa2050435e59f41300b7787808e976255faa198e5, a wallet the built-in packs name AlphaPo or CoinsPaid. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 13 March 2026 to 21 July 2026. Read on the public ledger copy."
+ethereum = [
+    "0x5abf6be60740391438e7de128cebcef64c382336",
+]
+
+[[group]]
+entity = "AlphaPo or CoinsPaid"
+category = "payment_processor"
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "3 of the one-use deposit addresses it emptied were also emptied by 0x30238b895c21fb98d8f776ebbfa7a149d6d1d01e, a wallet the built-in packs name AlphaPo or CoinsPaid. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 18 July 2026 to 27 October 2026. Read on the public ledger copy."
+ethereum = [
+    "0xddcb7aa0c1cb878c8b9b6c75113eb2d6c227cfa1",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "wallet that collected customers' deposits"
+note = "47 of the one-use deposit addresses it emptied were also emptied by 0x59238c30e17a5e4dd2f921159d3a7f209efa30b9, a wallet the built-in packs name WhiteBIT. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 1 January 2026 to 13 February 2026. Read on the public ledger copy."
+ethereum = [
+    "0x79a92e026a009dca7005a330ef21323b641dd9f3",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "wallet that collected customers' deposits"
+note = "77 of the one-use deposit addresses it emptied were also emptied by 0x59238c30e17a5e4dd2f921159d3a7f209efa30b9, a wallet the built-in packs name WhiteBIT. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 13 February 2026 to 2 April 2026. Read on the public ledger copy."
+ethereum = [
+    "0x9d422a556214439931ba61c11bebdcc58409b9e3",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "wallet that collected customers' deposits"
+note = "103 of the one-use deposit addresses it emptied were also emptied by 0x59238c30e17a5e4dd2f921159d3a7f209efa30b9, a wallet the built-in packs name WhiteBIT. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 2 April 2026 to 6 May 2026. Read on the public ledger copy."
+ethereum = [
+    "0x42a5e0e8dcdc1ec8e7999e1f84f48592aee043b9",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "wallet that collected customers' deposits"
+note = "62 of the one-use deposit addresses it emptied were also emptied by 0x59238c30e17a5e4dd2f921159d3a7f209efa30b9, a wallet the built-in packs name WhiteBIT. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 6 May 2026 to 18 May 2026. Read on the public ledger copy."
+ethereum = [
+    "0xf1cd1c93f13b5da99ac6ecc1aff46b7f07ec8118",
+]
+
+[[group]]
+entity = "YouHodler"
+category = "wallet_service"
+role = "wallet that collected customers' deposits"
+note = "118 of the one-use deposit addresses it emptied were also emptied by 0x2f1f7fc76e6cf5ab3e186a2a2fd4fc31952a77cc and another wallet the built-in packs name YouHodler. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 10 September 2026 to 18 December 2026. Read on the public ledger copy."
+ethereum = [
+    "0x31d23c0bd470b76b936957b836a6502481ff188b",
+]
+
+[[group]]
+entity = "YouHodler"
+category = "wallet_service"
+confidence = "low"
+role = "wallet that probably collected customers' deposits"
+note = "6 of the one-use deposit addresses it emptied were also emptied by 0x2f1f7fc76e6cf5ab3e186a2a2fd4fc31952a77cc and another wallet the built-in packs name YouHodler. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 5 November 2026 to 14 December 2026. Read on the public ledger copy."
+ethereum = [
+    "0x4f9f4b7f7c5719a3ec235cbaad8f14e17ea273f2",
 ]
