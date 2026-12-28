@@ -211,6 +211,13 @@ export function itemsForRules(ruleIds: Iterable<string>): AccuracyItem[] {
   return accuracyItems().filter((x) => x.plain.rules.some((r) => ids.has(r)));
 }
 
+/** Rules tried once and written up in a decision record, with no row in the measured table: what the
+ * test was, what came out and what it leaves open. Never a rate: the cases are ones already labelled. */
+export const TRIED: Record<string, string> = {
+  "label.same_wallet":
+    "On Bitcoin addresses whose own label was hidden, spent in payments that also pay back to a labelled address, the rule named the right service in 286 of 286 cases (docs/decisions/0139). Somebody had already labelled every one of them, so this is no rate for other addresses, and the rule's other forms were not part of it.",
+};
+
 /** The measured rate in words, or why there is none, in plain language. */
 export function rateText(row: MeasuredRow): string {
   if (row.rate)

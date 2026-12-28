@@ -8,8 +8,8 @@ import { KeySetup } from "./KeySetup";
 const SHOW = 12;
 
 /** The outcome of "Verify facts" on a trace: the verdict first, then what was checked, the
- * gaps and every finding. */
-export function VerifyPanel({ v, folded = false }: { v: Verification; folded?: boolean }) {
+ * gaps and every finding. `name`: the name the answer rests on, which no check of facts covers. */
+export function VerifyPanel({ v, folded = false, name = null }: { v: Verification; folded?: boolean; name?: string | null }) {
   const [all, setAll] = useState(false);
   const d = verdict(v);
   // A wrong fact is always shown by itself; the rest is said by reason first.
@@ -26,6 +26,7 @@ export function VerifyPanel({ v, folded = false }: { v: Verification; folded?: b
           too is behind that line, or the bar covers the answer's bars.
           A wrong or differing fact is never folded. */}
       {!tucked && <p className="small">{d.text}</p>}
+      {name && ["passed", "answer", "payment"].includes(d.kind) && <p className="small verify-name">{name}</p>}
       <Rest folded={tucked}>
       {tucked && <p className="small">{d.text}</p>}
       <dl className="verify-tallies small">

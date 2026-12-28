@@ -526,7 +526,7 @@ describe("what a backward headline says of the way", () => {
     expect(a.short).toBe(">99.99% came from 2 addresses labelled “Silk Road 2012 (per a complaint)” and was not traced further back.");
     expect(a.headline).toContain("On the way back, all of it passed through an address labelled “Defendant property");
   });
-  it("keeps the crime the money passed through where the source is an exchange", async () => {
+  it("leads with the crime the money passed through where the source is an exchange, and names it too", async () => {
     const t = await silkRoad();
     // As a ransom traced back to the exchange its coins were bought at.
     const ends = new Set(t.leads.map((l) => l.address));
@@ -534,7 +534,7 @@ describe("what a backward headline says of the way", () => {
     const leads = t.leads.map((l) => ({ ...l, kind: { kind: "endpoint" }, category: "exchange", title: "Gemini (exchange)", stopLabel: null }));
     const a = storyAnswer({ ...t, seed: "00", labelsSeen: at, leads } as unknown as typeof t);
     expect(a.outcomes[0]!.group).toBe("exchange");
-    expect(a.short).toMatch(/On the way, all of it passed through an address labelled “DarkSide”\.$/);
+    expect(a.short).toMatch(/^All of it passed through an address labelled “DarkSide”\. .*“Gemini”/);
   });
 });
 

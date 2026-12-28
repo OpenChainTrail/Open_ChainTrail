@@ -2,13 +2,14 @@
 // in plain words, with a link to the measurement on the Accuracy page. Nothing for a rule
 // that was not measured: the box already says what the rule does not establish.
 
-import { itemsForRule } from "../lib/accuracy";
+import { itemsForRule, TRIED } from "../lib/accuracy";
 import type { Rule } from "../lib/rules";
 import { href } from "../lib/route";
 
 export function Tested({ rule }: { rule: Rule }) {
   const items = itemsForRule(rule.id);
-  if (items.length === 0) return null;
+  const tried = TRIED[rule.id];
+  if (items.length === 0 && !tried) return null;
   return (
     <div className="acc-tested">
       <p className="why-label">How this rule did where it was tested</p>
@@ -19,6 +20,7 @@ export function Tested({ rule }: { rule: Rule }) {
             <a href={href({ page: "accuracy", row: x.row.id })}>About this test</a>
           </li>
         ))}
+        {items.length === 0 && <li>{tried}</li>}
       </ul>
       <p className="small muted">A test on other wallets, not the chance that this lead is right.</p>
     </div>

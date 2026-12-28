@@ -54,3 +54,8 @@ why = "Three wallets taken out that the notes mark both as the theft and as the 
 pack = "defillama-cex-wallets"
 on = "2026-12-28"
 why = "One Bitcoin wallet the ledger contradicts taken out: bc1q42kvqt0e3f27qhd2ucnprarl5ywpuj7tu0h9v2 (listed as CoinW's) is FalconX's main wallet; it now stands in matched-company-wallets-reported under that name (ADR-0137)."
+
+[[correction]]
+pack = "gs-cryptoscamdb"
+on = "2026-12-28"
+why = "One reported scam address was labelled with an e-mail address: the address stays reported, without the personal data."

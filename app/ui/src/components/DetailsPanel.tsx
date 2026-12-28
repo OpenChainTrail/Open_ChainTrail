@@ -225,7 +225,12 @@ function pastCaution(lead: MLead, service: string): string {
   if (isBatchPayer(lead))
     return "This wallet pays many people. If a company runs it, its next payments go to other people and do not show where this money went. If it is one person dividing their own money, they do. ";
   // Nothing says a service runs it (ADR-0138): the caution says what holds if one does.
-  if (isBusyOnly(lead)) return "Nobody knows who runs this wallet. If a service does, it pools many customers' funds, and which payments on carry these funds is an allocation, not a link. ";
+  if (isBusyOnly(lead)) {
+    const pooled = "Nobody knows who runs this wallet. If a service does, it pools many customers' funds, and which payments";
+    return service === BEHIND_SERVICE_CAUTION
+      ? `${pooled} in carried these funds is an allocation, not a link: the result then shows the wallet's own sources. `
+      : `${pooled} on carry these funds is an allocation, not a link. `;
+  }
   if (ownWallet(lead)) return `A label links this address to crime (${categoryName(lead.category).toLowerCase()}), as its source says. Where the traced funds met other money there, each payment on is a share, not the same coins. `;
   const listed = lead.category === "sanctioned" ? "This address is on a sanctions list: check legal and reporting obligations before acting on these funds. If a service runs it: " : "";
   return listed + (listed ? service.charAt(0).toLowerCase() + service.slice(1) : service);

@@ -8,7 +8,8 @@ import sdny from "../../fixtures/tron_trace_sdny.json";
 import { stepOf, toTrace, traceHops, type Trace } from "./model";
 import { statBlocks } from "./reportParts";
 import { routeTable } from "./routeTable";
-import { mainRouteHops, rowsLengthText, storyRoute } from "./story";
+import { mainRouteHops, rowsLengthText, stepNumbers, storyRoute } from "./story";
+import swapped from "../../fixtures/synthetic-eth_trace_forward.json";
 import { smallBranchesTable } from "./workbook";
 
 const cases: [string, Trace][] = [
@@ -82,4 +83,11 @@ it("the Story says why its steps leave numbers out, as the Route tab does", () =
     }
   }
   expect(said).toBeGreaterThan(0);
+});
+
+it("the Story numbers a step as the Route tab does: both halves of a swap are one", () => {
+  const t = toTrace(swapped as never);
+  expect(storyRoute(t, 0)!.steps.map(stepNumbers)).toEqual(["1", "2", "2", "3"]);
+  expect(routeTable(t, 0)!.rows.map((r) => r.step)).toEqual([1, 2, 2, 3]);
+  expect(stepNumbers({ rows: [{ step: 1 }, { step: 2 }] as never })).toBe("1–2");
 });

@@ -95,6 +95,9 @@ PACKS = {
                    "program; ADR-0135)",
         "basis": "third_party",
         "named_by": "Arkham Intelligence",
+        # The name is what a label is asked about: its source is where a person can see it said, not where the
+        # ledger is kept (which the description says).
+        "source": "https://intel.arkm.com/",
         "what": "A wallet is named here as Arkham Intelligence's public pages name its main address, a hot "
                 "wallet or the wallets that pay into it; the service has not confirmed the name. Where we had "
                 "a name of our own to compare, the page agreed for 14 of 16 Bitcoin wallets.",
@@ -258,7 +261,7 @@ def write_pack(out_dir, pack_id, results, as_of):
         "[pack]",
         f'id = "{pack_id}"',
         f"title = {toml_str(meta['title'])}",
-        f"source = {toml_str(LEDGER)}",
+        f"source = {toml_str(meta.get('source', LEDGER))}",
         f"publisher = {toml_str(meta['publisher'])}",
         f"licence = {toml_str(meta['licence'])}",
         f'as_of = "{as_of}"',

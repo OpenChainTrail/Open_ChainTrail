@@ -39,7 +39,7 @@ import { sharesLine } from "../lib/panelWords";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
-import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, beyondBar, endHeading, limitCountText, namesNobody, ofWhole, placesOf, plainKind, routeChoices, sharesNote, stepDates, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
+import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, beyondBar, endHeading, limitCountText, namesNobody, ofWhole, placesOf, plainKind, routeChoices, sharesNote, stepDates, stepNumbers, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { linkedNotes } from "../lib/links";
 import { nameQualityNote } from "../lib/namedBy";
@@ -103,8 +103,7 @@ function StoryText({ text }: { text: string }) {
 }
 
 function Step({ trace, step, index }: { trace: Trace; step: StoryStep; index: number }) {
-  // Traced back, a step has the number it has in the Route tab and the reports.
-  const number = trace.direction === "backward" ? (step.rows[0]?.step ?? index + 1) : index + 1;
+  const number = stepNumbers(step) ?? index + 1;
   const exact = `${formatUnits(step.amount, step.asset.decimals)} ${step.asset.symbol}`;
   const word = basisWord(step.basis);
   return (
@@ -257,7 +256,7 @@ export function StoryView({
   const offer = useMemo(() => nameOffer(t, answerIndex === undefined ? undefined : t.leads[answerIndex], pastService(t)), [t, answerIndex]);
   const sameDocument = useMemo(() => answerDocumentNote(t, answer), [t, answer]);
   const size = lead ? busySize(lead) : null;
-  const limitWhy = story && lead ? limitCountText(t, lead, story.steps.length) : null;
+  const limitWhy = story && lead ? limitCountText(t, lead, Math.max(0, ...story.steps.flatMap((s) => s.rows.map((r) => r.step)))) : null;
   // What to copy at the answer's own end: named or not, whoever runs it is asked with the same letter.
   const offerSteps = useMemo(() => {
     const l = answerIndex === undefined ? undefined : t.leads[answerIndex];

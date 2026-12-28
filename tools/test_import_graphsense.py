@@ -177,6 +177,15 @@ class Main(unittest.TestCase):
         self.assertEqual(self.groups(spec, tags), {"wormhole network xploit": "hack", "defi fraud": "scam"})
         self.assertNotIn("Telegram", by_id["gs-cryptoscamdb"]["rename"].values())
 
+    def test_a_contact_address_is_never_a_name(self):
+        spec = {"basis": "third_party", "confidence": "low"}
+        tags = (f'tags:\n  - address: "{KEPT}"\n    label: "mailto:someone@example.org"\n    abuse: scam\n'
+                f'  - address: "{DROPPED}"\n    label: "medium.com/@someone/a-giveaway"\n    abuse: scam\n')
+        self.assertEqual(set(self.groups(spec, tags)),
+                         {"Reported scam address (the report names only a contact address)", "medium.com/@someone/a-giveaway"})
+        for text in ("someone@example.org", "tel:0123", "+1 416 555 0100"):
+            self.assertTrue(ig.PERSONAL.search(text), text)
+
     def test_an_emptied_tag_pack_never_leaves_its_old_pack_unlisted(self):
         ig.PACKS = [dict(file="test.yaml", id="gs-test")]
         ig.main()

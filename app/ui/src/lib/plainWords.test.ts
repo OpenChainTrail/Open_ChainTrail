@@ -44,7 +44,8 @@ describe("a name's own confidence", () => {
     const ctx = { recorded: { outcome: "passed", at: 1_797_000_000 } } as never;
     expect(nameNotChecked(ten, ctx)).toMatch(/^The name ProBit is an inference \(\w+ confidence\), not a fact this check covers\.$/);
     for (const doc of [shortReport(exchange10 as never, ctx, new Date(0)), traceReport(exchange10 as never, ctx, new Date(0))]) expect(JSON.stringify(doc.blocks)).toContain("The name ProBit is an inference");
-    expect(nameNotChecked(toTrace(colonial as never), { verification: passed })).toBeNull();
+    // A stop at an address a label names is a name too, and an answer that names nobody has none.
+    expect(nameNotChecked(toTrace(colonial as never), { verification: passed })).toMatch(/^The name “.+” is a label \(\w+ confidence\), not a fact this check covers\.$/);
   });
 });
 

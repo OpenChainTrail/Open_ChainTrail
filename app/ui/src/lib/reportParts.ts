@@ -11,7 +11,7 @@ import { CRIME_CATEGORIES, categoryName, categoryStyle, describeClaim, roleText 
 import { leadCategory } from "./leadNames";
 import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUnitsShort, formatUtc, formatUtcDate } from "./format";
-import { COUNTS_BACK, stepOf, type MAsset, type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
+import { COUNTS_BACK, stepOf, type MAsset, type MFlow, type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
 import { busyFirst, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "./busyStart";
 import { feePayerAt, feePayerNotes } from "./feePayer";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
@@ -632,6 +632,21 @@ function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastServ
   return out;
 }
 
+/** The transfers as a report's table tells them, by step: in a trace of more than it prints, those of one kind
+ * between the same two addresses are one row (sixty payments of dust from an address to itself were six pages). */
+function transferGroups(t: Trace): MFlow[][] {
+  const flows = [...t.flows].sort((a, b) => a.hop - b.hop);
+  if (flows.length <= TRANSFER_ROWS) return flows.map((f) => [f]);
+  const by = new Map<string, MFlow[]>();
+  for (const f of flows) {
+    const key = f.from && f.to ? JSON.stringify([f.hop, f.from, f.to, f.asset.contract, f.asset.symbol, flowRoleText(f.role), isAllocated(t, f), f.peel]) : f.txid + String(by.size);
+    const g = by.get(key);
+    if (g) g.push(f);
+    else by.set(key, [f]);
+  }
+  return [...by.values()];
+}
+
 /** Every transfer the trace followed, in hop order (the first ones on long traces). */
 export function transferBlocks(t: Trace): Block[] {
   const out: Block[] = [{ kind: "heading", level: 2, text: `Transfers (${formatInt(t.flows.length)})` }];
@@ -639,15 +654,33 @@ export function transferBlocks(t: Trace): Block[] {
     out.push({ kind: "text", text: `None. ${nothingFollowed(t).long}` });
     return out;
   }
-  const flows = [...t.flows].sort((a, b) => a.hop - b.hop).slice(0, TRANSFER_ROWS);
-  const rows = flows.map((f) => [
-    String(stepOf(t, f.hop)),
-    f.txid,
-    f.from ?? "",
-    f.to ?? "",
-    `${exactAmount(t, f.amount, f.asset)}${isAllocated(t, f) ? " (allocated)" : ""}${wholeLine(t, f.amount, f.transfer, f.asset)}`,
-    `${f.time !== null ? formatUtc(f.time) : "Time not known"}. ${flowRoleText(f.role)}${changeAlsoEnd(t, f.role, f.to)}${f.peel ? "; peel step" : ""}`,
-  ]);
+  const all = transferGroups(t);
+  const shown = all.slice(0, TRANSFER_ROWS);
+  const what = (f: MFlow) => `${flowRoleText(f.role)}${changeAlsoEnd(t, f.role, f.to)}${f.peel ? "; peel step" : ""}`;
+  const rows = shown.map(([f, ...more]) => {
+    if (more.length === 0)
+      return [
+        String(stepOf(t, f!.hop)),
+        f!.txid,
+        f!.from ?? "",
+        f!.to ?? "",
+        `${exactAmount(t, f!.amount, f!.asset)}${isAllocated(t, f!) ? " (allocated)" : ""}${wholeLine(t, f!.amount, f!.transfer, f!.asset)}`,
+        `${f!.time !== null ? formatUtc(f!.time) : "Time not known"}. ${what(f!)}`,
+      ];
+    const one = [f!, ...more];
+    const largest = one.reduce((a, b) => (b.amount > a.amount ? b : a));
+    const times = one.flatMap((x) => (x.time === null ? [] : [x.time]));
+    const [from, to] = [formatUtc(Math.min(...times)), formatUtc(Math.max(...times))];
+    const when = times.length === 0 ? "Times not known" : from === to ? from : `${from} to ${to}`;
+    return [
+      String(stepOf(t, f!.hop)),
+      largest.txid,
+      f!.from ?? "",
+      f!.to ?? "",
+      `${exactAmount(t, one.reduce((s, x) => s + x.amount, 0n), f!.asset)}${isAllocated(t, f!) ? " (allocated)" : ""}\nin ${formatInt(one.length)} transfers`,
+      `${when}. ${formatInt(one.length)} transfers added up; the transaction is the largest one's. ${what(f!)}`,
+    ];
+  });
   if (t.direction === "backward") out.push({ kind: "text", style: "small", text: COUNTS_BACK });
   if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   out.push({
@@ -662,11 +695,12 @@ export function transferBlocks(t: Trace): Block[] {
     ],
     rows,
   });
-  if (t.flows.length > flows.length)
+  const printed = shown.reduce((n, g) => n + g.length, 0);
+  if (t.flows.length > shown.length)
     out.push({
       kind: "text",
       style: "small",
-      text: `The first ${formatInt(flows.length)} of ${formatInt(t.flows.length)} transfers, by step. Every one is in the Excel workbook's Transfers sheet and the CSV export.`,
+      text: `${printed < t.flows.length ? `The first ${formatInt(printed)} of ${formatInt(t.flows.length)} transfers, by step` : `All ${formatInt(t.flows.length)} transfers, by step`}${printed > shown.length ? ", those of one kind between the same two addresses in one row" : ""}. Every one is in the Excel workbook's Transfers sheet and the CSV export.`,
     });
   return out;
 }

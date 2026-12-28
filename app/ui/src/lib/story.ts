@@ -1021,12 +1021,16 @@ function headlinePoints(
     // that is what the trace of it shows: said first, and where the trace stopped after it.
     const ends = t.leads.flatMap((l) => (l.address ? [l.address] : []));
     const named = documentSays(t.seed, through.addresses) !== null && documentSays(t.seed, ends) === null;
-    full.splice(named ? 0 : full.length, 0, through.full);
-    const first = through.short.replace(/^On the way, /, "");
     // Beside a source with a name, an address on the way is said in the headline only where it says more:
     // the document's name for it, or a crime ("Defendant property" after "Silk Road" took it two lines).
     const crime = n !== null && n.category !== null && CRIME_CATEGORIES.has(n.category);
-    if (!withMain || named || (through.crime && !crime)) short.splice(named ? 0 : short.length, 0, named ? first[0]!.toUpperCase() + first.slice(1) : through.short);
+    // Where the source is only an exchange or a service, the crime goes first and the source right after it:
+    // "93.55% came from exchanges" told first what matters least of coins that came out of a ransom. A source
+    // that is itself on a sanctions list or a wrongdoer's stays first.
+    const leads = named || (through.crime && !crime && (main.group === "exchange" || main.group === "service"));
+    const opening = (said: string) => said.replace(/^On the way(?: back)?, (.)/, (_, c: string) => c.toUpperCase());
+    full.splice(leads ? 0 : full.length, 0, leads && !named ? opening(through.full) : through.full);
+    if (!withMain || leads || (through.crime && !crime)) short.splice(leads ? 0 : short.length, 0, leads ? opening(through.short) : through.short);
   }
   // The larger sum the end was said before: never left for the bars to say.
   if (beforeScraps) {
@@ -1394,6 +1398,16 @@ export function rowsLengthText(t: Trace, lead: MLead, table: RouteTable): { text
   } else if (payment === 0 && last > shown) apart.push(`a side route goes on to row ${last}`);
   if (across > 0) apart.push(`row ${across} is on the other chain`);
   return { text, shown, apart: apart.join("; ") };
+}
+
+/** The number of a told step: its transfers' own, as the Route tab and the reports have them. Both halves of a
+ * swap are one transaction and have one number ("1, 2, 3, 4" here beside "1, 2, 2, 3" there read as two
+ * routes); a line that tells transfers of several steps says from which to which. */
+export function stepNumbers(step: Pick<StoryStep, "rows">): string | null {
+  if (step.rows.length === 0) return null;
+  const all = step.rows.map((r) => r.step);
+  const [a, b] = [Math.min(...all), Math.max(...all)];
+  return a === b ? String(a) : `${a}–${b}`;
 }
 
 /** Why more numbered steps stand above an end than the limit the trace stopped at, or null where they do
