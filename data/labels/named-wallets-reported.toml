@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-27"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 220 addresses of 100 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 221 addresses of 101 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1306,15 +1306,6 @@ bitcoin = [
 ]
 
 [[group]]
-entity = "Trade Republic"
-confidence = "low"
-role = "hot wallet"
-note = "Arkham Intelligence's public page names this address so. On the ledger it got 1,633 bitcoin on six days read, since July 2025 or before. The ledger does not say whose it is. Low: the page's name was matched to the address by the order the pages were open in."
-bitcoin = [
-    "bc1qmcjhf0jywf58dczvn94t5slvmhcawpqkr8hycy",
-]
-
-[[group]]
 entity = "Cumberland DRW"
 category = "unknown_service"
 role = "wallet of the trading firm"
@@ -1333,10 +1324,9 @@ bitcoin = [
 entity = "Anchorage Digital"
 category = "wallet_service"
 role = "wallet of the custodian"
-note = "Arkham Intelligence's public page names the first address so; the other is spent in one transaction together with it. On the ledger the first got 740 bitcoin on six days read, since May 2021 or before. The ledger does not say whose it is. Anchorage Digital keeps wallets for other companies: money that reaches it may be for one of those companies."
+note = "Arkham Intelligence's public page names this address so. On the ledger it got 740 bitcoin on six days read, since May 2021 or before. The ledger does not say whose it is. Anchorage Digital keeps wallets for other companies: money that reaches it may be for one of those companies."
 bitcoin = [
     "3PsDCizUqXJZiv6H9PwyiGGQh6Bg5DQtLT",
-    "3DxJxDTWx7L3jV1imYMpadxqcejzbV49ee",
 ]
 
 [[group]]
@@ -1475,4 +1465,29 @@ role = "address at the custodian"
 note = "Arkham Intelligence's public page names this address as a deposit address at Copper, which keeps wallets for other companies. On the ledger it sends each payment on, one for one, to many wallets without a name, so it may be one company's address there."
 bitcoin = [
     "1MVG5a32pzBR4r5dMd8mAucDo3vhFMtSvo",
+]
+
+[[group]]
+entity = "LMAX Digital"
+role = "wallet of the exchange"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is spent together with the exchange's other wallets named here. LMAX Digital serves companies, not the public."
+bitcoin = [
+    "bc1qt5fpquh86rejq34lklg9efzm9xhquv39wqu0qg4rqpr098ljnvpsv23ydn",
+]
+
+[[group]]
+entity = "Fidelity Digital Assets"
+category = "wallet_service"
+role = "address at the custodian"
+note = "Arkham Intelligence's public page names this address as a deposit address at Fidelity's custody, used by its FBTC fund. On the ledger it was never spent together with another address. It says nothing about whose money it holds."
+bitcoin = [
+    "35fq4s5znMrHYpuZhBpvtzp51rK1oBXzNj",
+]
+
+[[group]]
+entity = "Kraken"
+role = "cold wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it moves thousands of bitcoin to and from Kraken's other wallets named here."
+bitcoin = [
+    "bc1qumvs45e69rvfd9vqknzyz9wg0xzvnhmx6mt3cc",
 ]

@@ -360,3 +360,7 @@ spent alone or with the same company only in 80 of 100 spends.
    money of the wallet a third party's page names FalconX. It is named FalconX now. 77 addresses whose money goes only there, or back to that
    wallet, are its deposit addresses: Medium on two or more days or shared spends, 11 Low. 49 seen once and never spent with it are left
    out: each could be a customer's own wallet.
+28. **LMAX Digital and Cumberland DRW on Bitcoin.** Addresses spent together with a wallet a third party's page names, in transactions of up to 40 inputs,
+   and with the wallets so found. LMAX Digital: 59, Medium where three or more of the group were spent with it (55). Cumberland DRW: 42 Medium, spent with
+   the named wallet twice or more; 19 Low, spent with three or more of the group; the rest are left out.
+   One wallet that received only from BIT.com is Low, "possibly".

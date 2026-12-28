@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-27"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 329 addresses of 35 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 450 addresses of 38 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1125,4 +1125,165 @@ role = "wallet of the exchange"
 note = "Spent in one transaction together with bc1qnsupj8eqya02nm8v6tmk93zslu2e2z8chlmcej, which Arkham Intelligence's public page names Coincheck's hot wallet, 33 times (one day a month read, September 2023 to December 2026)."
 bitcoin = [
     "bc1qsw55gkezdyssgy6jg5fuxd6upmrc5r59llefly",
+]
+
+[[group]]
+entity = "LMAX Digital"
+role = "address at the exchange"
+note = "Spent in one transaction together with wallets of the group around bc1qt5fpquh86rejq34lklg9efzm9xhquv39wqu0qg4rqpr098ljnvpsv23ydn, which Arkham Intelligence's public page names LMAX Digital's, never with more than 40 inputs (one day a month read). Three or more of the group's wallets were spent with it. Whether it is the company's own or a customer's address there, the ledger does not say."
+bitcoin = [
+    "1MQyGwsR4FGyr3hh4eZEh4ru4ijUmUzNLv",
+    "bc1q58p76qs3r077hh8g0g8uu03jjn6c683dzz5y0vrla06reyczc48qaaqflv",
+    "bc1qwt8q9ml2t5wvxaammspqek0jd0hjz9vl99magd9c9hu8dd0m5vpsm8u3ah",
+    "bc1qkhkxkq05nayp4a5p7k7ppyqq76z2erjgt38ns80q3nv7uru4n0qqd5tczr",
+    "bc1qckmemlf4ekfe94x3vx3eygu34jpacn776xuq849xtayt8hl3m9ysnhnm9w",
+    "bc1q6qlzzc5mh95g49lzerwr7tv4x8e4e3u06djvfatpv4k8jaanntaq7m9z3w",
+    "bc1qg6nuukzl842x00h7x25t5x5ux8qnal4re7ah4r9xrtmgweg2gvhsxwqwas",
+    "bc1q0kgw462nj3tsljea34fkpfdpx3pdupx2jhk0s485x2jhm9eq5ngs3rnh5y",
+    "bc1qqhaatykma5turu24txhwmma93wllxx6vuu6y0qstnl3vg3c5p4xsl2l4fd",
+    "bc1qjyc9j64lqf82k69xxjzhvctcssg2zcjz9e8tk8wuulkcdfmagyksttgqmu",
+    "bc1qys3jnfjeffd8v85zcqmu0gy3tvrftaxa4vl0pc5uqjcvqqafuwpsywpym9",
+    "bc1qayh4serd3z5u85yfgm6f43tsv4x6hsmhr594t4qgw2w4l2jdk50qx6glv2",
+    "bc1qlzrcjvpq9uggca82r7p8mz4melkkg4q46ua7cay8q3g0mhzugjwsl3hw90",
+    "bc1qs7pakemde8g4lr80kp7cnqwc0zcvcax0zakx59uyvp5pwfrkkhvquw0n06",
+    "bc1qzp9xf7yht6pppgfp5jaa35w30cpj6wsunpvkf89hyjdrv7ha5c2smkrx4d",
+    "bc1q7lczfl9jspjskmm73c6d7t5y2n3sf7ex8vkyknqmav36u0gkkx5sc9989w",
+    "bc1qf2ha4745scuc3kt007gk4xgedr5393qtkry0d0t5d63h7xsl8njqm3njqg",
+    "bc1q6mapf39pe4esqylrwlmt08mzg8e28x3y68j99axmnxf32c2fy6qq679phd",
+    "bc1qkgny32q4stdw3m96hatj9y5nalk2mfnu39klx60mw3wjj4mjlkkql6c9ez",
+    "bc1qdnnqx56zm3sxs3rzj5k2awsg4vc00gxdn82f4x54shjwfs7tqfcq7wps3k",
+    "bc1qyhhsspk7mj789q5wlsv55edtjxejcmd0curv97qp2dgjlqszzd9sv9nc76",
+    "bc1qau2cv0ch8y72zmtcrejgld38dg7z8v6p8s4a5slztfl8y3k4ur3spshgv2",
+    "bc1qahlp7j46x4yqs3xhj5luxznzgnw0x9pdhmj53md584ecrh4t8pqqw967r6",
+    "bc1qayqs8g6ljq20fcu7wuqsfndylamzfzt582286aljvsdcsmgpv5mqtrjtmx",
+    "bc1qjaewhs6qfhrc0usntlql6rfq8ktqsdcdw2aaw38kaamuljgx3jqqsd75tx",
+    "bc1q4fn00j8374tg757hyr9ehmfqelkqn4nqrylr26lz9hudpkq3h85stj9956",
+    "bc1qgsgfmydnxfxm5mw7pfpv58wmwprdytkmz4xas3qfzecrunlkckaqjgljv2",
+    "bc1qyep9n4htaj7qy5t3f8mettdkfe2qf3key2s5wvlsusxur3grjulqwmzs4f",
+    "bc1qe9tkd2k5mesyqn7txem6mxqgeejjedttvm45000429wwhlzyhxms2h5uzt",
+    "bc1q79fej3ys8zcczel3l3uze3vzh2ux77gu4epq0fec3wjwdcyd58lsnjk8t3",
+    "bc1qs8xwezrud6ksgndvs8qdfxzxfdpaknfran232cv52zu55whuuwgqhzzdcl",
+    "bc1qu4nh0c2dhxev0lq0ts48c2nqyvk4vkxe0r2lrsfmsjq2u9kkgpjqydd4zh",
+    "bc1qxs2qd60vzdhpfdfr63h2rsxqrffwarxz5r3xk3z4fxulkwtd7cvq6wmu8y",
+    "bc1qrm8vvwjnl8fcaps48pjkh2xumpr5kuzdr46675tz5uxqg454279se2nnxy",
+    "bc1qwh0r0790pglqg090yesr5dzdqlp82vwj6475wk7jxq6eljjpne5sdppwgv",
+    "bc1q9pra0a6k9x6e39fmq2hhxsgv7w3qxu0d67vr2ue3v0a88yz73ezsfcywrs",
+    "bc1q0agfrz8f3tkfxzm6d8wjw5zxdnc6x9fs7rgand5z3knyjcfnar5sqr5lhm",
+    "bc1qnc6w6pxrqn4gufmahq7jp6ms8az58pehkxv4dhxd6w2s9u4fv67sc9dp8g",
+    "bc1qrwjzdjxtan2c8yv9wglh34w6tajkkxtunmnltzdgrr57j9nusm7qcat7dk",
+    "bc1q6w2l7eu5gavpgtcmy969hz9qmujnd70gvjrayrynxztazmx3kh3st860zl",
+    "bc1q78980l3j0lta0frz5st2nk5yp4v6vqxshx22g4kmdfxrjyzxzjese9uczg",
+    "bc1qrw2mhe87uqv0hx0hn6e99ye4zkmkvpy04fvxwa8ucw0g55k0ys5s582qzc",
+    "bc1qha950jkeakn5v6uklyd4l86tqplyrduxnjqdmhy37t93huzuf7jqlzpfej",
+    "bc1q0yf5d3afkmews72f9ecec2zw7pfkrw7e2pchyfwyhyxzmu5jkyxsrel45q",
+    "bc1qecjwakxmcxeffsxe6cg5w58rjjuvmcmrxa70alw36mturlx0jpnqaafggt",
+    "bc1qzz2c7rakkkua2ch9llcvc64afjsq6x2h650var9rvy9mqualxrms4f0ajn",
+    "bc1qctwk9efm655d73jj7w9f80nyfda026009pu64q68gr4mmt9chh3qejzfsu",
+    "bc1qpfxhygsrgu6g2h28k28a0nlmhjrt9ck48ugupya8ye3zwsuz948sm9dwaw",
+    "bc1qc9jr78jqc9979wfzchz3zkz08h2lcwfn8yjrn53yynjmlsdrxvus3jgfj4",
+    "bc1qrrf2d8ke6gw272098uhqvdclte370m9q27ggvtsyn49hrgu34lhskkywyl",
+    "bc1q9ym3uk4n7d8y3s4rkpsyxapsw3xzcdsyxgez5wewuns2dlr2gyash9w6kw",
+    "bc1qd9x08vcmy8qlne0kakwxzu22l0d9kxj0lr9u9rwlvuf95qlxd4tq0jdc6t",
+    "bc1q6mtcx954adt8xy2zvazm53s9z55t6f3fntammtkd6rpvewh4m6lsd4tqrj",
+    "bc1qqrjvpmk4psq0rea0u93wd75l6p9s7wxvnuwya3s2seqa0s52k2mq8fw75w",
+    "bc1qe3dyxtmmwhq8uhu794250lgpy64uku3zgmm7dnu7kjp0dzmea2mqh5nsyc",
+]
+
+[[group]]
+entity = "LMAX Digital"
+confidence = "low"
+role = "address at the exchange"
+note = "Spent in one transaction together with wallets of the group around bc1qt5fpquh86rejq34lklg9efzm9xhquv39wqu0qg4rqpr098ljnvpsv23ydn, which Arkham Intelligence's public page names LMAX Digital's, never with more than 40 inputs (one day a month read). Only one or two of the group's wallets were spent with it. Whether it is the company's own or a customer's address there, the ledger does not say."
+bitcoin = [
+    "bc1qfy7yrnf8ldd0qqfep2exuqtjraaz9tttyts4238ye06nyalzl3eqd7rv20",
+    "bc1qvjjfyzgcjxfvr2xpgwhgx5w6s2tv5nvydlxueyg9rfm0cue2y9qsal6ycf",
+    "bc1qa3shnrp49fvn030jfdnwjgqay395mfql9af9gcaxx4qmtyn40dcswxlst9",
+    "bc1qqjvnsz7sspen3tscre972m6rl5nzd6kzdawfvm0a37p2g9qptgesyf4fzk",
+]
+
+[[group]]
+entity = "Cumberland DRW"
+category = "unknown_service"
+role = "wallet of the trading firm"
+note = "Spent in one transaction together with wallets of the group around bc1q8s3h3vw5xufdas890q29lpuca56r0ezqar0mvs, which Arkham Intelligence's public page names Cumberland DRW's, never with more than 40 inputs (one day a month read). It was spent with that wallet itself two or more times. It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer."
+bitcoin = [
+    "16Uz37Q6TfvK2UFTgamn3dyRjnP2Wtf4p2",
+    "17zgokdBDVZ9giDxoaTqrqNmycFymwM47d",
+    "bc1qcqgkv0stspvxgdcqlnsx6qrvu8xrn7td5gfhyw",
+    "1NHC8FBygzXiVL8pCEiUbVjRhQzMBWrsMk",
+    "bc1q5yh2lfj6qk5yudg9nx0gffv9hrckxh2dtm06tx",
+    "1MybwCADBc7ixZh6Xqq2UFFYztVUHD7v4m",
+    "1NS9ZUBBWMs4anWNHQ2zvFt6couooAtBCe",
+    "bc1qvxrf3dh4vjs3n99saf6c0upr2szma3wvyqt223",
+    "bc1qa4qfgm03fy7gzq7lnz8ap500azrg56glngmeuc",
+    "bc1q98g2q93h9y438uw48ta38ukn7vjc5phdrfgw9r",
+    "bc1qapf62emqcz3kp0jh4q6xxemtydhpkcvvusjnk6",
+    "bc1qsld6vyjw3vnkzzcn55khdpsam64d35w0rwvfpm",
+    "15LDrw1ZkUGPqDG5hoCcknuNqrsSdFmu1r",
+    "bc1qjzx6d3mhkkrw0l3uxqzyx4ss24l769pl5yz87y",
+    "bc1qd29mxc834x9qxtzf7qx5ux02fttpjgutf6ml58",
+    "bc1q9k0d579teaxq6ta39j8az6fyhxak59u6wj2jlm",
+    "bc1qrxkmdqvyhzxu3clnd42mgat497zjxsaqunf3md",
+    "bc1q4jhcweem0cn5zu92lwrntzsugv4rrl5pqcphqw",
+    "bc1q7jhljcyfju57y4kha79askwuckedrxgp33k8ns",
+    "bc1qnmrennu3pczm9ak5x5tsm28k3c2wdktczpg29j",
+    "bc1qr5vyk9nhezhyjuk73cs0vm9czs92htxavu4v6q",
+    "bc1qnye0ewt6tdv0ze3lajhvj7v8dk895mrhfyyrew",
+    "1Mb89S3LJWsvBXnUmV44dEdmJVixrqfHLD",
+    "bc1q6e44ej2rwpp2myjkgmccfttlkfta7q6p7sgmck",
+    "bc1qcd6dqmxp49475davkskt4udpupzk9yd3qt28ec",
+    "bc1q4p0rw04ykltxncnftyrcrv7kxymd3dgxm8lasf",
+    "bc1qv732rn2jc7xl0496ar7ah9su0dma9w4xdzulew",
+    "bc1qgdzaw6v723pd5m05au5z7vltdtd4fxd2mhvhxh",
+    "bc1q6twt0dcv9pzlyzsdp8fdwypqg8kfka60g8mnt0",
+    "bc1q7tpuuvcu6tegjhskafhsnd5kut6eh48nwfcavp",
+    "bc1qava394z63wz98lpxma360955a6ma9ds4t87z9z",
+    "bc1qmfqnh2urnnefnetxjdw0qjqd7gkaa080myldpn",
+    "bc1q8y47tmmqwn0azrk867senc76vynct6ygdur3ta",
+    "bc1qg9sxpryegrwxym6d8ttnk7l7sztjdl9nhd7nla",
+    "bc1q5wa03g9m2lg425eueyw2xexwm3ly9lkfd65p4g",
+    "bc1qxee4sfc8frhpmas0aef2k97fwfned54rsjx527",
+    "bc1qnh2jnnpsmvmt37hx443rkss9pwl7uagrw7uqnj",
+    "13AqZPMswh55qgJ7EcSSKXsAkdNFuSLZed",
+    "15AKhoAobSjmiBv9YDWmkbjenfoGhB7fUp",
+    "bc1qtx3g2dnlkqd6mcjdkzyceh5gc6rzvn3n53cdxf",
+    "bc1qvlgp6hvr33argrydsjx0tenncscad7dlr9km7l",
+    "bc1qg6s3s2xvr9eagc8cv0gu50jhvwe244444xhax0",
+]
+
+[[group]]
+entity = "Cumberland DRW"
+category = "unknown_service"
+confidence = "low"
+role = "wallet of the trading firm"
+note = "Spent in one transaction together with wallets of the group around bc1q8s3h3vw5xufdas890q29lpuca56r0ezqar0mvs, which Arkham Intelligence's public page names Cumberland DRW's, never with more than 40 inputs (one day a month read). It was spent with three or more of the group's wallets, but with that wallet itself once at most. It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer."
+bitcoin = [
+    "bc1qyytzkjqwvx5magsrz49dp2554jjmrjksmpkgre",
+    "bc1qmpjs55x326wvnvtwvkwfqqzzlyljk7ffmdw32g",
+    "bc1q97pjgckmzkdhptuhwh35m2q6ta05wn9d2d02hv",
+    "bc1qqq562k08wrnkheq3tlyufwqmx9m3xyl7wz79u2",
+    "bc1qwy32dnjpvlf0jt2vvug0p42pxnkf9ve8c9avpf",
+    "bc1qmm0jznvpkp9n898jc7uzwdqcpt4aws026lvfvs",
+    "bc1q4dw06t7qj0mav0jkutk82v202xxywf7jxtkerm",
+    "bc1qht3ua6740e2uu89ht5gu2n8xuetnjxq27xr05y",
+    "bc1qelpjazn76mkujg6xqnw0522g7uu9j6rwqymrda",
+    "bc1q9upfj8cxs2vvzvyejus96apsty27qqhccc6wep",
+    "bc1qzypcmw3mzxsjgkwnz67dz5hzpashrp3e7pkq30",
+    "bc1qrde24tfd3rea48mln6vxenq25qf4xjdqwp82az",
+    "bc1qej5xdqgnvl057q2793wqlaqzz72unta670se3h",
+    "bc1q3y983zdl93m3665fkxfmhlssdt3uy7fem6m7tn",
+    "bc1q48wjh6353x7wklutr8chnultlwv450yzv2q0vj",
+    "bc1qr85lt0cyz8nkgvc5uhcgz0cpka5n7caycqm93w",
+    "bc1q5rrn5zkxscgrhqw7ppksrjj96ex9qnkqknkt9x",
+    "bc1qqal46aqedz50wkfyqhvnjkg54ucy5gm8cmc85s",
+    "bc1qd78xr44zjt96qv5vf70am2rkl05h7lg55zcnpu",
+]
+
+[[group]]
+entity = "BIT.com"
+confidence = "low"
+role = "possibly a cold wallet of the exchange"
+note = "All it got on the two days read, 1,700 bitcoin, came from BIT.com's wallet bc1q39u0yxprsz6ucq93pgtxksk7ncr4900ypvkwcw. No page names it; a large customer's own wallet would look the same."
+bitcoin = [
+    "bc1qyecppu8r0g5q633krm47h9kg5qn2932kshzctr",
 ]
