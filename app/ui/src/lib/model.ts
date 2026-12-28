@@ -53,7 +53,7 @@ import { formatShare, formatUnitsShort, shortId, tokenSymbol } from "./format";
 import { calledInDocument } from "./documented";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
 import { REST_LABELLED, labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBatchPayer, isBusyOnly, isPlainContract, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
-import { nameInTitle, quoted, shortLabel } from "./names";
+import { listedTitle, nameInTitle, quoted, shortLabel, unlistedTitle } from "./names";
 import { categoryName } from "./meaning";
 import { href } from "./route";
 import { type SwappedEnd, asSwapped } from "./swaps";
@@ -221,6 +221,8 @@ export interface MLead {
   possibly?: MLabelSeen | null;
   /** That label in words for a sentence: "one low-confidence source (a third-party label) calls it Coinbase". */
   possiblySays?: string;
+  /** Its address is a listed person's deposit address at a service (ADR-0165): who is listed, and the service. */
+  listed?: { person: string; service: string };
   category: EntityCategory | null;
   address: string | null;
   via: string | null;
@@ -387,6 +389,18 @@ export function leadName(l: Pick<MLead, "title" | "plain">, advanced: boolean): 
 function calledLabel(seed: string, n: { address: string | null; entity: string | null }): string | null {
   const says = n.entity ? null : calledInDocument(seed, n.address);
   return says && `“${says.called}” (${says.paper})`;
+}
+
+/** Leads at a listed person's deposit address at a service say the listing first, wherever their name is printed. */
+function sayListed(leads: MLead[], notes: LabelNotesView | null | undefined): MLead[] {
+  if (!notes?.listings?.length) return leads;
+  return leads.map((l) => {
+    const person = l.category === "sanctioned" ? undefined : notes.listings.find((x) => x.address === l.address)?.entity;
+    const service = notes.labels?.find((x) => x.address === l.address && x.label.category !== "sanctioned" && /^(customer )?deposit address/.test(x.label.role ?? ""))?.label.entity;
+    if (!person || !service) return l;
+    const plain = l.plain === undefined ? {} : { plain: listedTitle(person, l.plain) };
+    return { ...l, listed: { person, service }, title: listedTitle(person, l.title), ...plain };
+  });
 }
 
 /** Names every lead once, from the trace's own record: a stop at a labelled address, a label on
@@ -610,7 +624,7 @@ export function fromBtc(view: TraceView): Trace {
     claim: l.claim,
     path: l.path,
   }));
-  const leads = nameLeads(r.direction, r.config.max_hops, unnamed, labelsSeen, view.label_notes?.labels ?? []);
+  const leads = sayListed(nameLeads(r.direction, r.config.max_hops, unnamed, labelsSeen, view.label_notes?.labels ?? []), view.label_notes);
   for (const s of view.swaps ?? []) for (const i of s.leads) if (leads[i]) leads[i] = asSwapped(leads[i], s);
   // A busy end whose own payments show a swap network's vault is said as that everywhere (ADR-0148).
   for (const v of view.swap_vaults ?? []) for (const i of v.leads ?? []) if (leads[i]) leads[i] = asVault(leads[i], v);
@@ -897,7 +911,7 @@ export function fromAccount(view: AccountTraceView): Trace {
       })),
     };
   });
-  const leads = nameLeads(r.direction, r.config.max_hops, unnamed, labelsSeen, view.label_notes?.labels ?? []);
+  const leads = sayListed(nameLeads(r.direction, r.config.max_hops, unnamed, labelsSeen, view.label_notes?.labels ?? []), view.label_notes);
 
   // Swaps, and the edges they replace.
   const swaps = findSwaps(view);
@@ -1136,11 +1150,12 @@ export function fromAccount(view: AccountTraceView): Trace {
     n.hop = Math.min(n.hop, l.hops);
     const plain = endMarks(l);
     if (named(l) && !credited(l)) {
-      n.entity = l.title;
+      n.entity = unlistedTitle(l.title);
       n.category = l.category;
       n.confidence = l.confidence;
       // The point's own name: without what a label on it possibly says (that is in its details).
-      const own = l.possibly ? (l.title.split(";")[0] ?? l.title) : l.title;
+      const whole = unlistedTitle(l.title);
+      const own = l.possibly ? (whole.split(";")[0] ?? whole) : whole;
       n.label = (own.split(":")[0] ?? own).trim();
     }
     if (!n.lead) {

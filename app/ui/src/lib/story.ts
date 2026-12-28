@@ -16,6 +16,7 @@ import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, foundBySpend
 import { formatInt, plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
 import { REST_LABELLED, behaviourWords, isBatchPayer, isBusyOnly, isPlainContract } from "./leadNames";
+import { listedFirst } from "./labelNotes";
 import { labelName, nameInTitle, quoted, shortLabel } from "./names";
 import { calledInDocument, documentSays, sameDocumentNote } from "./documented";
 import { heldAfterSwap, heldMeaning, sharedSwap, swappedTitle } from "./swaps";
@@ -856,7 +857,7 @@ export function finishedSummary(t: Trace, stopped: boolean, advanced: boolean): 
   const first = a.outcomes[0];
   const way = a.way ? ` ${formatShare(a.way.equiv, a.total)}: ${wayLabel(a.way)}. Where the trace stopped:` : "";
   const bar = first ? `${way} ${formatShare(first.equiv, a.total)}: ${first.label}.` : "";
-  return `Trace ${stopped ? "stopped" : "finished"}: ${leadsCountText(t, advanced)}.${bar} Results are in the panel after the graph.`;
+  return `${listedFirst(t)}Trace ${stopped ? "stopped" : "finished"}: ${leadsCountText(t, advanced)}.${bar} Results are in the panel after the graph.`;
 }
 
 /** The lead the answer starts from: the largest lead of the largest place of its first bar,

@@ -110,7 +110,7 @@ export function againstListing(days: string[], listing: Pick<ListingView, "liste
     const gap = daysBetween(from, first);
     return `${head}: ${first === last && gap > 0 ? `${dayWord(gap)} ` : ""}${gap > 0 ? "after" : "on or after"} the listing date.`;
   }
-  return `${head}: while the source listed the address.`;
+  return to ? `${head}: while the source listed the address.` : `${head}.`;
 }
 
 export interface ListingNote {
@@ -131,7 +131,9 @@ export function listingNotes(t: Trace): ListingNote[] {
         ? `listed from ${l.listed_from} to ${l.listed_to}`
         : l.listed_from
           ? `listed from ${l.listed_from}`
-          : `listed until ${l.listed_to}`;
+          : l.listed_to
+            ? `listed until ${l.listed_to}`
+            : "listed (since when is not recorded)";
     return {
       address: l.address,
       entity: l.entity,
@@ -145,6 +147,31 @@ export function listingNotes(t: Trace): ListingNote[] {
 /** A listing note as one sentence, for lines and reports. */
 export function listingSentence(n: ListingNote): string {
   return `${n.entity} (${n.address}): on a sanctions list, ${n.dates} as the “${n.pack}” pack records it. ${n.against}`;
+}
+
+/** The ends at a listed person's deposit address at a service (ADR-0165): the listing, said before the answer
+ * itself. One sentence an address, the largest first; null where the trace has none. */
+export function listedCustomerText(t: Trace): string | null {
+  const notes = listingNotes(t);
+  const lines = new Map<string, string>();
+  for (const l of [...t.leads].sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0))) {
+    if (!l.address || !l.listed || lines.has(l.address)) continue;
+    const n = notes.find((x) => x.address === l.address);
+    lines.set(
+      l.address,
+      `On a sanctions list: ${l.listed.person}${n ? `, ${n.dates}` : ""}, with the address ${l.address}. A label calls that address their deposit address at ${l.listed.service}: what is paid out of it is the service's own money, so the trace does not go on from there.`,
+    );
+  }
+  const more = lines.size - LISTED_SHOWN;
+  return lines.size === 0 ? null : `${[...lines.values()].slice(0, LISTED_SHOWN).join(" ")}${more > 0 ? ` The same at ${formatInt(more)} more address${more === 1 ? "" : "es"}.` : ""}`;
+}
+
+const LISTED_SHOWN = 2;
+
+/** The same in a few words, to open a line that gives the answer in one; "" where there is nothing to say. */
+export function listedFirst(t: Trace): string {
+  const who = [...new Set(t.leads.flatMap((l) => (l.listed ? [l.listed.person] : [])))];
+  return who.length === 0 ? "" : `On a sanctions list: ${who[0]}${who.length > 1 ? ` and ${formatInt(who.length - 1)} more` : ""}. `;
 }
 
 /** The note for one address, if it has one. */

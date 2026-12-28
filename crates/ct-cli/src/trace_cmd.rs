@@ -160,7 +160,11 @@ pub async fn btc_trace(
         } + "\n";
         return Ok(Traced { text, verified });
     }
-    let mut text = render(&report, p.name())?;
+    let mut text = listed_first(
+        labels,
+        report.leads.iter().filter_map(|l| l.address.as_ref()),
+    );
+    text.push_str(&render(&report, p.name())?);
     if let Some(v) = &verification {
         text.push('\n');
         text.push_str(&crate::verify_cmd::render(v)?);
@@ -184,6 +188,25 @@ impl Traced {
         }
         Ok(self.text)
     }
+}
+
+/// The listed persons whose deposit address at a service the trace ends at, said before its
+/// answer (ADR-0165).
+pub fn listed_first<'a>(
+    labels: &dyn ct_core::LabelLookup,
+    ends: impl Iterator<Item = &'a Address>,
+) -> String {
+    let mut said = std::collections::HashSet::new();
+    ends.filter(|a| said.insert(*a))
+        .filter_map(|a| {
+            let (person, service) = (labels.listed(a)?, labels.lookup(a)?);
+            Some(format!(
+                "ON A SANCTIONS LIST: {}, with the address {a}.\n  A label calls that address their deposit address at {}: the trace ends there.\n\n",
+                crate::lookup::describe_label(&person),
+                service.entity
+            ))
+        })
+        .collect()
 }
 
 /// Unfinished branches listed individually; the rest are summarised.
@@ -459,6 +482,21 @@ fn render(r: &TraceReport, source: &str) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
+    /// ADR-0165: the listing opens what a trace prints, once for each address.
+    #[test]
+    fn a_listed_persons_deposit_address_is_said_first() {
+        let labels = ct_labels::LabelIndex::with_builtin().unwrap();
+        let at = |a| ct_core::Address::parse(ct_core::Chain::Bitcoin, a).unwrap();
+        let (listed, other) = (
+            at("17UVSMegvrzfobKC82dHXpZLtLcqzW9stF"),
+            at("1BoatSLRHtKNngkdXEeobR76b53LETtpyT"),
+        );
+        let text = super::listed_first(&labels, [&other, &listed, &listed].into_iter());
+        assert_eq!(text.matches("ON A SANCTIONS LIST: ").count(), 1);
+        assert!(text.contains("their deposit address at Huobi (HTX)"));
+        assert_eq!(super::listed_first(&labels, [&other].into_iter()), "");
+    }
+
     /// A trace whose `--verify` failed is printed and then an error (a non-zero exit); one
     /// that passed, or was not verified, is only printed.
     #[test]

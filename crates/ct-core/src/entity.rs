@@ -156,6 +156,21 @@ pub trait LabelLookup: Send + Sync {
     /// The single best label for `address`, if any.
     fn lookup(&self, address: &Address) -> Option<Label>;
 
+    /// The sanctions list's entry for a person at an address [`LabelLookup::lookup`] names as
+    /// that person's deposit address at a service, to be said first (ADR-0165).
+    fn listed(&self, _address: &Address) -> Option<Label> {
+        None
+    }
+
+    /// The name to show for `address`: its label's, a person's listing said before it.
+    fn shown_name(&self, address: &Address) -> Option<String> {
+        let entity = self.lookup(address)?.entity;
+        Some(match self.listed(address) {
+            Some(person) => format!("On a sanctions list ({}): {entity}", person.entity),
+            None => entity,
+        })
+    }
+
     /// What is known of the contracts on `chain` whose code has this keccak-256 hash
     /// (`AccountSummary::code_hash`), if anything (ADR-0127).
     fn by_code(&self, _chain: Chain, _code_hash: &str) -> Option<CodeFamily> {

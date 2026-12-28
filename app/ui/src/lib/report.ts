@@ -860,7 +860,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         rows: places.map((g, i) => {
           const l = g.first;
           // A long name in full once; after that the name alone.
-          const title = !said.has(l.title) ? l.title : l.stopLabel ? `${quoted(shortLabel(l.stopLabel.entity))}, as in the row above that names it` : shortLabel(l.title);
+          const title = !said.has(l.title) || l.listed ? l.title : l.stopLabel ? `${quoted(shortLabel(l.stopLabel.entity))}, as in the row above that names it` : shortLabel(l.title);
           said.add(l.title);
           const shared = g.members.filter((x) => isAllocated(t, x.lead)).length;
           return [

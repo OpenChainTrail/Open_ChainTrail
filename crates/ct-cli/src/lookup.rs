@@ -88,6 +88,9 @@ pub async fn btc_address(
     }
 
     writeln!(out, "Address   {address}")?;
+    if let Some(l) = labels.listed(&address) {
+        writeln!(out, "Label     {}", describe_label(&l))?;
+    }
     if let Some(l) = labels.lookup(&address) {
         writeln!(out, "Label     {}", describe_label(&l))?;
     }
@@ -277,9 +280,17 @@ pub(crate) fn describe_label(l: &ct_core::Label) -> String {
     )
 }
 
+/// The label of `a` in brackets, a person's sanctions listing before it (ADR-0165).
+pub fn label_marks(labels: &dyn LabelLookup, a: &Address, before: &str) -> String {
+    [labels.listed(a), labels.lookup(a)]
+        .iter()
+        .flatten()
+        .map(|l| format!("{before}[{}]", describe_label(l)))
+        .collect()
+}
+
 fn label_suffix(labels: &dyn LabelLookup, address: Option<&Address>) -> String {
     address
-        .and_then(|a| labels.lookup(a))
-        .map(|l| format!("  [{}]", describe_label(&l)))
+        .map(|a| label_marks(labels, a, "  "))
         .unwrap_or_default()
 }

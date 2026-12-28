@@ -367,3 +367,10 @@ spent alone or with the same company only in 80 of 100 spends.
    One wallet that received only from BIT.com is Low, "possibly". On Ethereum LMAX Digital's deposit
    contracts keep their owner in their own storage: 21 of 24 payers read name the same wallet, which is therefore the exchange's
    (Medium); the 27 such contracts read so far are its deposit addresses.
+29. **Listed persons' deposit addresses.** Of the 444 addresses the United States' sanctions list gives for persons, 72 (of 39 of
+   its 77 persons) are deposit addresses at a service: 51 on Bitcoin, 8 on Ethereum, 13 on Tron. 50 of the 51 Bitcoin ones were
+   spent in one transaction with ten or more addresses the built-in packs name as that service's; the others pay out to the
+   service's own wallet only. Each has its service's label beside the listing, 67 Medium and 5 Low (few payments read).
+   What a trace does with them is ADR-0165.
+30. **78 more wallets, from the study's tests.** 27 on Ethereum (26 of Garantex, one of BVNK), 49 on Tron, and two at Low (UPay, VIR8),
+   whose sign is one owner's keys on two chains, which no test covers yet. Names whose test still runs are held back.

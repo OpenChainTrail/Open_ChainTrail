@@ -107,7 +107,7 @@ pub(crate) fn found(
                     SwapPayeeView {
                         contract: contract.clone(),
                         address: payee.to_string(),
-                        name: labels.lookup(&payee).map(|l| l.entity),
+                        name: labels.shown_name(&payee),
                         asset: (&asset).into(),
                         paid: Vec::new(),
                         amount: 0,

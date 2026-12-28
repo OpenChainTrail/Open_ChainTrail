@@ -69,7 +69,7 @@ import { otherLimitNotes } from "../lib/export";
 import { moneyAnswer } from "../lib/storyMoney";
 import { goesOn } from "../lib/goesOn";
 import { documentSays, mostStoppedAt, isDocumentedCase, sentFromFlagged } from "../lib/documented";
-import { listingNotes, senderPacks, senderText } from "../lib/labelNotes";
+import { listedCustomerText, listingNotes, senderPacks, senderText } from "../lib/labelNotes";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
   const cls = basis.kind === "fact" ? "fact" : "inference";
@@ -279,6 +279,7 @@ export function StoryView({
   const grouped = useMemo(() => ((pastService(t) ?? "chain") === "chain" ? nameQualityNote(t) : null), [t]);
   const linked = useMemo(() => ((pastService(t) ?? "chain") === "chain" ? linkedNotes(t) : []), [t]);
   const sender = useMemo(() => senderText(t), [t]);
+  const listed = useMemo(() => listedCustomerText(t), [t]);
   const senderFrom = useMemo(() => senderPacks(t), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService(t);
@@ -655,6 +656,12 @@ export function StoryView({
         <h2 id={answerHead} className="sr-only">
           The short answer
         </h2>
+        {/* ADR-0165: the end is a listed person's deposit address at a service: the listing before the answer. */}
+        {listed && (
+          <p className="story-sub story-listed">
+            <span className="basis attribution">Label</span> <StoryText text={listed} />
+          </p>
+        )}
         {answer.starts && (
           // A trace from several starts says first how many and their sum (ADR-0095), and in
           // one sentence what they count twice; the reasons and the list are in "More about this answer".

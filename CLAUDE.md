@@ -510,6 +510,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `components/SwapPayees.tsx`, `restLabel` in `lib/leadNames.ts`, `lib/late.ts`, `stepOf` in `lib/model.ts` (every step number shown goes through it),
   `lib/secretWords.ts` with `components/SecretGuard.tsx` (a box of several lines says `data-takes-ids`), `components/MainAction.tsx` (the main button stays in view),
   `components/DamagedSettings.tsx` (the demo's `&damaged=1`)
+- A sanctioned person's deposit address at a service ends a trace there, the listing said first (ADR-0165): `LabelIndex::lookup` decides, `listed_customer` and
+  `LabelLookup::listed` hold the listing (`shown_name` says both); UI `MLead.listed`, `listedCustomerText` and `listedFirst` in `lib/labelNotes.ts`; `listed_first` in `ct-cli`
 - An answer that names nobody, a swapped coin and grouped rows (ADR-0163): `namesNobody` in `lib/story.ts` (the short Story), `asSwapped` in `lib/swaps.ts` (`MLead.swapped`),
   `lib/leadGroups.ts` one row for leads at one place, `transferGroups` in `lib/reportParts.ts`, `lib/nameOutsideCheck.ts` what a check leaves out, `TRIED` in `lib/accuracy.ts`,
   `stepNumbers` in `lib/story.ts`

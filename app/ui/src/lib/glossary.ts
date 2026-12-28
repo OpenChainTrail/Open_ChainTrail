@@ -788,7 +788,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "sanctioned",
     term: "Sanctioned",
     group: "labels",
-    short: "On a sanctions list (the OFAC SDN list). A sanctioned entity ends the trace; a sanctioned individual's wallet is followed through and shown as exposure.",
+    short: "On a sanctions list (the OFAC SDN list). A sanctioned entity ends the trace; a sanctioned individual's wallet is followed through and shown as exposure, unless it is labelled as their deposit address at a service: that ends the trace too.",
     long: ["The label says the address is on the list as of the list's date. It is a label, with its source, not an on-chain fact."],
     see: ["label", "perpetrator"],
     words: ["sanctions list", "sanctioned"],

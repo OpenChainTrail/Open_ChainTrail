@@ -649,6 +649,15 @@ impl LabelIndex {
         v
     }
 
+    /// A person's entry on a sanctions list and the service the same address is a deposit address
+    /// at, where the packs hold both (ADR-0165). `None` where the service's label is a weak one.
+    pub fn listed_customer(&self, address: &Address) -> Option<(LabelRecord, LabelRecord)> {
+        let all = self.all(address);
+        let person = all.first().filter(|r| listed_person(r))?;
+        let service = all.iter().find(|r| customer_deposit(r))?;
+        Some((LabelRecord::clone(person), LabelRecord::clone(service)))
+    }
+
     pub fn packs(&self) -> &[PackSummary] {
         &self.packs
     }
@@ -731,6 +740,25 @@ fn set_label(pack: &PackFile, set: &AddressSet) -> LabelRecord {
     }
 }
 
+/// A sanctions list's entry for a person, as its note says it ("SDN uid …; Individual; …").
+fn listed_person(r: &LabelRecord) -> bool {
+    r.category == EntityCategory::Sanctioned
+        && r.note
+            .as_deref()
+            .is_some_and(|n| n.split(';').any(|p| p.trim() == "Individual"))
+}
+
+/// A label that says, as more than a weak one, that a service gave the address to a customer to
+/// pay into: what is paid out of it is the service's own.
+fn customer_deposit(r: &LabelRecord) -> bool {
+    r.category != EntityCategory::Sanctioned
+        && r.category.is_endpoint()
+        && r.confidence > Confidence::Low
+        && r.role.as_deref().is_some_and(|role| {
+            role.starts_with("deposit address") || role.starts_with("customer deposit address")
+        })
+}
+
 /// Sort key: strongest confidence, then sanctions (most important to surface), then the
 /// user's own labels, then what the entity itself publishes (ADR-0044), then load order.
 fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool, bool) {
@@ -751,8 +779,17 @@ impl LabelIndex {
 }
 
 impl LabelLookup for LabelIndex {
+    /// The strongest label. A listed person's address that is a deposit address at a service goes
+    /// by the service's label: the money paid in is the service's to move, so nothing after it is
+    /// the person's (ADR-0165). The listing is said beside it, `Self::listed_customer`.
     fn lookup(&self, address: &Address) -> Option<Label> {
-        let mut label = self.all(address).first()?.to_label();
+        let all = self.all(address);
+        let first = all.first()?;
+        let mut label = match listed_person(first) {
+            true => all.iter().find(|r| customer_deposit(r)).unwrap_or(first),
+            false => first,
+        }
+        .to_label();
         // Said in the note, as a pack that knows it from the service itself says it: what a
         // trace was told is then whole in the labels it keeps.
         if self.changes.contains_key(address) {
@@ -763,6 +800,10 @@ impl LabelLookup for LabelIndex {
             });
         }
         Some(label)
+    }
+
+    fn listed(&self, address: &Address) -> Option<Label> {
+        self.listed_customer(address).map(|(p, _)| p.to_label())
     }
 
     fn by_code(&self, chain: Chain, code_hash: &str) -> Option<CodeFamily> {
@@ -781,6 +822,92 @@ impl LabelLookup for LabelIndex {
 mod tests {
     use super::*;
     use ct_core::Chain;
+
+    /// ADR-0165: a listed person's address goes by the service it is a deposit address at.
+    #[test]
+    fn a_listed_persons_deposit_address_goes_by_the_service() {
+        const A: &str = "17UVSMegvrzfobKC82dHXpZLtLcqzW9stF";
+        let a = Address::parse(Chain::Bitcoin, A).unwrap();
+        let index = |kind: &str, role: &str, confidence: &str| {
+            let mut index = LabelIndex::new();
+            for (id, rest) in [
+                (
+                    "test-sdn",
+                    format!(
+                        "category = \"sanctioned\"\nconfidence = \"high\"\n\n[[group]]\nentity = \"A PERSON\"\n\
+                         note = \"SDN uid 1; {kind}; programs: CYBER2\"\nlisted_from = \"2020-03-02\"\n"
+                    ),
+                ),
+                (
+                    "test-wallets",
+                    format!(
+                        "category = \"exchange\"\nconfidence = \"{confidence}\"\n\n[[group]]\nentity = \"An Exchange\"\n\
+                         role = \"{role}\"\n"
+                    ),
+                ),
+            ] {
+                let text = format!(
+                    "[pack]\nid = \"{id}\"\ntitle = \"T\"\nsource = \"https://example.org\"\nlicence = \"CC0-1.0\"\n{rest}bitcoin = [\"{A}\"]\n"
+                );
+                index.add_pack_text(&text, id, BUILT_IN).unwrap();
+            }
+            index
+        };
+        const DEPOSIT: &str = "deposit address of one customer at the exchange";
+        let both = index("Individual", DEPOSIT, "medium");
+        assert_eq!(both.lookup(&a).unwrap().entity, "An Exchange");
+        assert_eq!(
+            both.shown_name(&a).unwrap(),
+            "On a sanctions list (A PERSON): An Exchange"
+        );
+        let (person, service) = both.listed_customer(&a).unwrap();
+        assert_eq!(
+            (person.entity.as_str(), service.entity.as_str()),
+            ("A PERSON", "An Exchange")
+        );
+        // The address's own page still says the listing first.
+        assert_eq!(both.all(&a)[0].entity, "A PERSON");
+        // A listed company, a weak label and a label that says something else change nothing.
+        for (kind, role, confidence) in [
+            ("Entity", DEPOSIT, "medium"),
+            ("Individual", DEPOSIT, "low"),
+            (
+                "Individual",
+                "wallet that collects customers' deposits",
+                "medium",
+            ),
+        ] {
+            let index = index(kind, role, confidence);
+            assert_eq!(index.lookup(&a).unwrap().entity, "A PERSON");
+            assert!(index.listed_customer(&a).is_none());
+        }
+    }
+
+    /// The built-in packs hold such addresses, on all three chains.
+    #[test]
+    fn built_in_listed_persons_addresses_at_services() {
+        let index = LabelIndex::with_builtin().unwrap();
+        for (chain, a, service) in [
+            (
+                Chain::Bitcoin,
+                "17UVSMegvrzfobKC82dHXpZLtLcqzW9stF",
+                "Huobi (HTX)",
+            ),
+            (
+                Chain::Ethereum,
+                "0xd882cfc20f52f2599d84b8e8d58c7fb62cfe344b",
+                "Bitfinex",
+            ),
+            (Chain::Tron, "TFksjBcHPYqgAax2USheQuaT1ydRKyZRdg", "Bybit"),
+        ] {
+            let a = Address::parse(chain, a).unwrap();
+            assert_eq!(index.lookup(&a).unwrap().entity, service);
+            assert_eq!(
+                index.listed_customer(&a).unwrap().0.category,
+                EntityCategory::Sanctioned
+            );
+        }
+    }
 
     #[test]
     fn an_index_without_some_labels_says_nothing_of_them_and_of_hidden_addresses() {

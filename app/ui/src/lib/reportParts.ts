@@ -25,7 +25,7 @@ import type { PastService } from "./nextSteps";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
 import { graphCaption, graphPicture } from "./reportGraph";
-import { LISTING_GUIDE, listingNotes, listingSentence } from "./labelNotes";
+import { LISTING_GUIDE, listedCustomerText, listingNotes, listingSentence } from "./labelNotes";
 import { BAR_COLOURS, type BarTone, INK, TRAIL } from "./reportStyle";
 
 /** Steps of a route picture in the full report; a longer path keeps its first and last steps
@@ -82,9 +82,13 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
   // Nothing was followed past a busy address paid: one sentence says what to report and why, as the
   // Story does, in place of "not followed" said by a headline, a bar and a guide.
   const busy = busyStartNote(t);
+  // The listing opens the answer (ADR-0165).
+  const listed = listedCustomerText(t);
+  const first: Block[] = listed ? [{ kind: "text", text: listed, style: "warn" }] : [];
   if (busy && past === null && stoppedAtStart(t, busy))
     return [
       ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
+      ...first,
       { kind: "callout", tone: "info", text: `${busyHeadline(busy, false)} ${busyStoppedText(t, false)}` },
     ];
   const sameDocument = answerDocumentNote(t, a);
@@ -107,6 +111,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     });
   return [
     ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
+    ...first,
     { kind: "callout", tone: "info", text: `${busy && past === null && reportFirst ? `${busyFirst(busy, false)} ` : ""}${money ? [money.headline, a.outcomes[0]?.group === "open" ? limitSaid(t) : null].filter((x) => x !== null).join(" ") : a.headline}` },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
     ...(grouped ? [{ kind: "text", style: "small", text: grouped } as Block] : []),

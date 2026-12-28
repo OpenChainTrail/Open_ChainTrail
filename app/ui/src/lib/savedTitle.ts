@@ -3,6 +3,7 @@
 
 import { formatShare, formatUnitsShort } from "./format";
 import { type MLead, type Trace, severalStarts } from "./model";
+import { listedFirst } from "./labelNotes";
 import { labelName, nameInTitle } from "./names";
 import { storyAnswer } from "./story";
 
@@ -47,5 +48,5 @@ export function savedTitle(t: Trace): string {
   const times = t.starts.flatMap((s) => (s.time === null ? [] : [s.time]));
   const paid = `${formatUnitsShort(t.seedAmount, t.seedAsset.decimals)} ${t.seedAsset.symbol} ${forward ? "paid" : "traced back"}`;
   const many = severalStarts(t) ? ` in ${t.starts.length} payments` : "";
-  return `${paid}${many}${times.length > 0 ? ` ${day(Math.min(...times))}` : ""}${whereTo(t)}`.slice(0, 200);
+  return `${listedFirst(t)}${paid}${many}${times.length > 0 ? ` ${day(Math.min(...times))}` : ""}${whereTo(t)}`.slice(0, 200);
 }

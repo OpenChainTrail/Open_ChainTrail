@@ -8,6 +8,8 @@
 //! - The dates a sanctions label's source lists its address from (and to): before or after
 //!   that date is a compliance reader's first question, and the record carries only the
 //!   pack's own date ("as of").
+//! - A sanctioned person's address that is a deposit address at a service: the trace goes by the
+//!   service's label and stops there, so the person's entry is said here (ADR-0165).
 //! - Every label the trace shows, as the label data records it (ADR-0083): who stands behind
 //!   it (an exchange's own list, an official record, our match) and its caution, which the
 //!   trace's claim (pack, confidence, date) does not carry.
@@ -35,6 +37,7 @@ pub(crate) fn notes<'a>(
         if senders.iter().any(|l| &l.address == a) {
             continue;
         }
+        senders.extend(listed_person(labels, a));
         if let Some(l) = labels.lookup(a) {
             senders.push(LabelSeen {
                 address: l.address,
@@ -49,6 +52,7 @@ pub(crate) fn notes<'a>(
         if shown.iter().any(|(s, _, _)| *s == a) || start.iter().any(|l| &l.address == a) {
             continue;
         }
+        start.extend(listed_person(labels, a));
         if let Some(l) = labels.lookup(a) {
             start.push(LabelSeen {
                 address: l.address,
@@ -58,21 +62,36 @@ pub(crate) fn notes<'a>(
             });
         }
     }
+    // The person's entry of an end that goes by the service's label: said with the trace's own.
+    let persons: Vec<LabelSeen> = shown
+        .iter()
+        .filter(|(_, c, _)| *c != Some(EntityCategory::Sanctioned))
+        .filter_map(|(a, _, _)| listed_person(labels, a))
+        .collect();
+    let every = || {
+        shown.iter().map(|&(a, c, claim)| (a, c, claim)).chain(
+            start
+                .iter()
+                .chain(&persons)
+                .map(|l| (&l.address, Some(l.category), &l.claim)),
+        )
+    };
     let mut listings: Vec<ListingView> = Vec::new();
-    let all = shown.iter().map(|&(a, c, claim)| (a, c, claim)).chain(
-        start
-            .iter()
-            .map(|l| (&l.address, Some(l.category), &l.claim)),
-    );
-    for (address, category, claim) in all {
+    for (address, category, claim) in every() {
         if category != Some(EntityCategory::Sanctioned) {
             continue;
         }
         let Claim::Attribution { source, .. } = claim else {
             continue;
         };
+        // Without a date there is nothing to set the transfers against, but an end that goes by
+        // another label must still say the entry.
+        let hidden = persons.iter().any(|l| &l.address == address);
         for r in labels.all(address) {
-            if &r.pack_id != source || (r.listed_from.is_none() && r.listed_to.is_none()) {
+            if &r.pack_id != source
+                || r.category != EntityCategory::Sanctioned
+                || (!hidden && r.listed_from.is_none() && r.listed_to.is_none())
+            {
                 continue;
             }
             let listing = ListingView {
@@ -92,12 +111,7 @@ pub(crate) fn notes<'a>(
     // Each label shown, by the record of the pack its claim names (of the same category where
     // the trace says one: one pack can name an address twice).
     let mut shown_labels: Vec<TraceLabelView> = Vec::new();
-    let all = shown.iter().map(|&(a, c, claim)| (a, c, claim)).chain(
-        start
-            .iter()
-            .map(|l| (&l.address, Some(l.category), &l.claim)),
-    );
-    for (address, category, claim) in all {
+    for (address, category, claim) in every() {
         let Claim::Attribution { source, .. } = claim else {
             continue;
         };
@@ -127,6 +141,17 @@ pub(crate) fn notes<'a>(
             senders,
             names: Vec::new(),
         })
+}
+
+/// The sanctions list's entry of a person whose address goes by a service's label (ADR-0165).
+fn listed_person(labels: &LabelIndex, a: &Address) -> Option<LabelSeen> {
+    let l = labels.listed_customer(a)?.0.to_label();
+    Some(LabelSeen {
+        address: l.address,
+        entity: l.entity,
+        category: l.category,
+        claim: l.claim,
+    })
 }
 
 /// The labels inferred names rest on. The engine writes them into the claim's evidence ("labelled
@@ -338,6 +363,44 @@ ethereum = ["0x098b716b8aaf21512996dc57eb0615e2383e2f96"]
         assert!(names_from(&index, [(None, &named)]).is_empty());
         assert_eq!(with_names(None, found).unwrap().names.len(), 1);
         assert!(with_names(None, Vec::new()).is_none());
+    }
+
+    /// ADR-0165: an end that goes by the service still says whose entry the address is, as does a
+    /// sender and a start.
+    #[test]
+    fn a_listed_persons_deposit_address_is_said_beside_the_service() {
+        let mut index = index();
+        for (id, more) in [
+            (
+                "test-person",
+                "category = \"sanctioned\"\nconfidence = \"high\"\n[[group]]\nentity = \"A PERSON\"\nnote = \"SDN uid 1; Individual\"\n",
+            ),
+            (
+                "test-wallets",
+                "category = \"exchange\"\nconfidence = \"medium\"\n[[group]]\nentity = \"An Exchange\"\nrole = \"deposit address of one customer at the exchange\"\n",
+            ),
+        ] {
+            let text = format!(
+                "[pack]\nid = \"{id}\"\ntitle = \"T\"\nsource = \"https://example.org\"\nlicence = \"CC0-1.0\"\n{more}ethereum = [\"0x2222222222222222222222222222222222222222\"]\n"
+            );
+            index.add_pack_text(&text, id, "built-in").unwrap();
+        }
+        let a = eth("0x2222222222222222222222222222222222222222");
+        let end = index.lookup(&a).unwrap();
+        assert_eq!(end.entity, "An Exchange");
+        let found = notes(&index, [], &[(&a, Some(end.category), &end.claim)], []).unwrap();
+        assert_eq!(found.listings.len(), 1);
+        assert_eq!(found.listings[0].entity, "A PERSON");
+        let names = |l: &[LabelSeen]| l.iter().map(|l| l.entity.clone()).collect::<Vec<_>>();
+        let shown: Vec<&str> = found
+            .labels
+            .iter()
+            .map(|l| l.label.entity.as_str())
+            .collect();
+        assert_eq!(shown, ["An Exchange", "A PERSON"]);
+        let found = notes(&index, [&a], &[], [&a]).unwrap();
+        assert_eq!(names(&found.start), ["A PERSON", "An Exchange"]);
+        assert_eq!(names(&found.senders), ["A PERSON", "An Exchange"]);
     }
 
     #[test]

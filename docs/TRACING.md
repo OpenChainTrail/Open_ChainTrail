@@ -380,6 +380,10 @@ labels name ends there, as "Likely" that service (ADR-0105, ADR-0162). The order
 - An address on a sanctions list as an **individual** (OFAC "Individual" entries) is a
   person's wallet: it is followed through like a perpetrator's and shown as sanctions
   exposure. Sanctioned **entities** (exchanges, mixers, markets) stop the trace.
+- A listed person's address that a label of at least Medium confidence calls a **deposit address at a service** goes by
+  the service's label, so it stops the trace: the money paid in is the service's to move, and what is paid out of it
+  goes to other customers. The label data decides this before the engine asks (`LabelIndex::lookup`), and the person's
+  entry is said first: before the answer, in every report and in the words to copy. With a Low label the address is followed as before (ADR-0165).
 - An address labelled as a perpetrator, an individual or named in a forfeiture case is
   **followed through** whatever its activity: the busy-wallet check is not applied to it (the 2020 Twitter-hack scam address
   collected hundreds of victim payments and later dust, so it looks "busy").

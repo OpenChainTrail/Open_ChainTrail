@@ -259,7 +259,9 @@ pub async fn account_trace(
         };
         return Ok(crate::trace_cmd::Traced { text, verified });
     }
-    let mut text = render(&report, p.name())?;
+    let ends = report.leads.iter().filter_map(|l| l.address.as_ref());
+    let mut text = crate::trace_cmd::listed_first(labels, ends);
+    text.push_str(&render(&report, p.name())?);
     if let Some(v) = &verification {
         text.push('\n');
         text.push_str(&crate::verify_cmd::render(v)?);
