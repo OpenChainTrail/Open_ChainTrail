@@ -379,7 +379,7 @@ function buckets(t: Trace): Bucket[] {
 
 /** The traced amount as one bar, a part for each bar of the answer in its colour: a picture of what the lines
  * under it say in words. */
-export function ShareBar({ trace }: { trace: Trace }) {
+function ShareBar({ trace }: { trace: Trace }) {
   const total = trace.shareBase;
   return (
     <div className="exposure-bar" aria-hidden="true">

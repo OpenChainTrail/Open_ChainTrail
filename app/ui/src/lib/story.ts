@@ -831,13 +831,13 @@ export interface RouteChoice {
   equiv: bigint;
 }
 
-/** The ends to choose a route to: the largest places first, at most `max`, and the place of the
+/** The ends to choose a route to (`among`: of one row of the answer): the largest places first, at most `max`, and the place of the
  * lead being told. A place is an address's leads of one name and asset (`groupLeads`' rule), so
  * twenty coins at one source are one line with their share together, never twenty of 3.6%. */
-export function routeChoices(t: Trace, chosen: number | null, max: number): RouteChoice[] {
+export function routeChoices(t: Trace, chosen: number | null, max: number, among?: readonly number[]): RouteChoice[] {
   const by = new Map<string, RouteChoice>();
   t.leads.forEach((l, i) => {
-    if (isAtStart(l) && i !== chosen) return;
+    if ((isAtStart(l) && i !== chosen) || (among && !among.includes(i))) return;
     const key = l.address ? `${l.title}|${l.address}|${l.asset.contract ?? ""}` : `#${i}`;
     const c = by.get(key);
     if (!c) by.set(key, { lead: i, leads: [i], share: null, equiv: l.equiv });

@@ -58,6 +58,7 @@ export function ViewPanels({
   tabs,
   trace,
   own,
+  report,
   bt,
   lead,
   onChooseLead,
@@ -78,6 +79,8 @@ export function ViewPanels({
   trace: Trace;
   /** The person marked this as their own payment (display only). */
   own: boolean;
+  /** "Report to hand over" for the Story's own card; absent where the results panel shows it. */
+  report?: (className: string) => ReactNode;
   /** The trace on the board, with the traces followed on from it: the graph and the 3D view draw it. */
   bt: Trace;
   /** The chosen lead as this trace's own views know it. */
@@ -118,7 +121,7 @@ export function ViewPanels({
       </div>
       {view === "story" && (
         <div className="route-layer story-layer" role="tabpanel" id={`${tabs}-story-panel`} aria-labelledby={`${tabs}-story`} tabIndex={-1}>
-          <StoryView trace={trace} lead={lead} onChooseLead={onChooseLead} onShowRoute={onShowRoute} own={own} />
+          <StoryView trace={trace} lead={lead} onChooseLead={onChooseLead} onShowRoute={onShowRoute} own={own} report={report} />
         </div>
       )}
       {view === "river" && (

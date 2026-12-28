@@ -34,6 +34,8 @@ describe("amounts said as about", () => {
 describe("the answer in the person's money", () => {
   it("says the largest end first, in the payment's own asset, and the next two in one sentence", () => {
     expect(money(trace(tronForward))).toEqual({
+      short: "Most of your money reached an address labelled Example Exchange, an exchange.",
+      figure: { amount: "About 30,000 of your 50,000 USDT", share: "60.00%" },
       headline: "About 30,000 of your 50,000 USDT reached an address labelled “Example Exchange” (an exchange).",
       line: "That is 60.00% of your payment; 19,990 USDT (39.98%) reached unnamed wallets that behave like a service and 10 USDT (0.02%) is still held where it arrived.",
     });
@@ -43,6 +45,8 @@ describe("the answer in the person's money", () => {
 
   it("keeps a label a label: an address labelled, not followed further", () => {
     expect(money(trace(btcColonial), false)).toEqual({
+      short: "Most of the money stopped at an address labelled FBI's ‘Subject Address’.",
+      figure: { amount: "About 63.69 of the 75 BTC paid", share: "84.92%" },
       headline: "About 63.69 of the 75 BTC paid stopped at an address labelled FBI's ‘Subject Address’ and was not followed further.",
       line: "That is 84.92% of the payment; 11.25 BTC (15.00%) was not followed further.",
     });

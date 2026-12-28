@@ -32,7 +32,7 @@ export function useFocusLater(): (find: Target) => void {
  * folded, in the bar above the view: the panel opens and folds by itself while they run. */
 type Action = "report" | "verify";
 /** (The report's button in the Export menu is another: closed, the menu still has its size.) */
-const ACTION_BUTTONS: Record<Action, string> = { report: ".keep-actions [data-handover-report]", verify: "[data-verify-facts]" };
+const ACTION_BUTTONS: Record<Action, string> = { report: ":is(.keep-actions, .story-todo) [data-handover-report]", verify: "[data-verify-facts]" };
 
 /** Which of the two actions a control belongs to: its button, or a control beside it that goes
  * away once pressed ("Save it now, without the check", "Stop"). Null for every other control, and

@@ -1,43 +1,29 @@
-// A payment into a service that swaps coins across chains (ADR-0104, ADR-0125, ADR-0147): one sentence, each payment
-// out with what the other chain shows and "Continue on …", the rest on click (ADR-0055). The
-// report prints the same words. The trace's own end keeps its name: this is said beside it.
+// A payment into a service that swaps coins across chains (ADR-0104, ADR-0125, ADR-0147): one line under
+// the service's row of the answer, and on click what its record says and what the other chain shows (ADR-0055,
+// ADR-0167). "Continue on …" is with what to do now. The report prints the same words.
 
-import { BRIDGERS } from "../lib/bridgers";
+import { cellLine } from "../lib/shortAnswer";
 import type { SwapNote } from "../lib/swaps";
-import { href } from "../lib/route";
+import { UnderRow } from "./story/UnderRow";
 
-export function SwapNotice({ note, first = false }: { note: SwapNote; /** Going on there is the page's main button. */ first?: boolean }) {
-  const main = first ? note.outs.find((o) => o.next) : undefined;
+export function SwapNotice({ note }: { note: SwapNote }) {
   return (
-    <section className="callout busy-start swap-note" aria-label={`Swapped through ${note.found.service}`}>
-      <h3>
-        Swapped through {note.found.service}
-        <span className="busy-start-basis">{note.basis}</span>
-      </h3>
-      <p className="busy-start-reading">{note.short}</p>
-      {note.outs.some((o) => o.next) && (
-        <p className="swap-next">
-          {note.outs.map(
-            (o) =>
-              o.next && (
-                <a key={`${o.out.chain_name}:${o.out.tx ?? o.out.recipient}`} className={o === main ? "btn primary" : "btn"} href={href(o.next.route)} title={`A new trace from ${o.out.tx} to ${o.out.recipient}`}>
-                  {o.next.label}
-                </a>
-              ),
-          )}
+    <UnderRow
+      className="swap-note"
+      label={`Swapped through ${note.found.service}`}
+      line={cellLine(note.cell)}
+      warn={note.outs.some((o) => o.state === "differs") ? "The other chain does not show that payment." : undefined}
+    >
+      <p>{note.short}</p>
+      <p className="small muted">Read from {note.basis}.</p>
+      {note.outs.map((o) => (
+        <p key={`${o.out.chain_name}:${o.out.tx ?? o.out.recipient}`} className={o.state === "differs" ? "warn" : undefined}>
+          {o.text}
         </p>
-      )}
-      <details className="fold">
-        <summary>What the {note.found.service === BRIDGERS ? "note" : "record"} says, and what was checked</summary>
-        {note.outs.map((o) => (
-          <p key={`${o.out.chain_name}:${o.out.tx ?? o.out.recipient}`} className={o.state === "differs" ? "warn" : undefined}>
-            {o.text}
-          </p>
-        ))}
-        {note.means.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
-      </details>
-    </section>
+      ))}
+      {note.means.map((p) => (
+        <p key={p}>{p}</p>
+      ))}
+    </UnderRow>
   );
 }

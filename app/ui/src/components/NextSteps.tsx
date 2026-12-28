@@ -68,21 +68,19 @@ export function CopyDetails({ trace, lead, next: n, className, label, first = []
   return <CopyText text={text} className={className} label={label} title="Copies the steps and the details below, to paste into a message" />;
 }
 
-/** `copyShown`: the page already shows the button that copies these details. `lookShown`: the page already shows the "Look one step past the sweep" button beside this block. `suggestShown`: the "Suggest a name" link the page already shows. */
+/** `copyShown`: the page already shows the button that copies these details. `lookShown`: the page already shows the "Look one step past the sweep" button beside this block. */
 export function NextStepsBlock({
   trace,
   lead,
   node,
   lookShown,
   copyShown,
-  suggestShown = null,
 }: {
   trace: Trace;
   lead: MLead;
   node: MNode | undefined;
   lookShown?: boolean;
   copyShown?: boolean;
-  suggestShown?: string | null;
 }) {
   const n = nextSteps(trace, lead, pastService(trace));
   const paysInto = pastService(trace) === null ? paysIntoAt(paysIntoNotes(trace), trace.leads.indexOf(lead)) : null;
@@ -121,7 +119,7 @@ export function NextStepsBlock({
           ))}
       </ol>
       {n.lookups.length > 0 && <Lookups lookups={n.lookups} named={n.kind === "exchange_likely"} />}
-      {n.suggest && n.suggest !== suggestShown && <SuggestName form={n.suggest} />}
+      {n.suggest && <SuggestName form={n.suggest} />}
       {n.give.length > 0 && (
         <details className="fold" open={!copyShown}>
           <summary>What to give them</summary>

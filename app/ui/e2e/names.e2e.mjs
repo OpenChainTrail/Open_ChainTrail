@@ -72,7 +72,7 @@ try {
   await page.goto(`${BASE}/?mock=1&debug=1#/trace?chain=ethereum&hash=${PAID}&to=${WALLET}&token=${USDT}&dir=forward&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   const headline = await text(".story-headline");
-  check(/reached an address likely one of “Example Exchange”, an exchange \(inferred\)/.test(headline), "the Story's answer names the exchange, as likely and inferred");
+  check(/likely reached Example Exchange, an exchange\./.test(headline) && (await page.locator(".story-figure .basis.inference").count()) === 1, "the Story's answer names the exchange, as likely and inferred");
   const story = await text(".story-layer");
   check(/its contract code ties it to an address labelled Example Exchange \(inferred, medium confidence\)/.test(story), "what you can do now says the contract's code ties it to the exchange, with the level");
   check(!/how it moved the (funds|money)/.test(story), "it is never said to be known by how it moved the money");
@@ -96,7 +96,7 @@ try {
   await page.goto("about:blank");
   await page.goto(`${BASE}/?mock=1&debug=1#/trace?chain=bitcoin&txid=${KEY_PAID}&vout=0&dir=forward&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
-  check(/reached an address likely one of “Example Exchange”, an exchange \(inferred\)/.test(await text(".story-headline")), "a Bitcoin trace names the exchange whose key the address holds, as likely and inferred");
+  check(/likely reached Example Exchange, an exchange\./.test(await text(".story-headline")) && (await page.locator(".story-figure .basis.inference").count()) === 1, "a Bitcoin trace names the exchange whose key the address holds, as likely and inferred");
   check(/a key in its script ties it to an address labelled Example Exchange \(inferred, medium confidence\)/.test(await text(".story-layer")), "what you can do now says a key in its script ties it to the exchange");
   await shot(page, "key-story.png");
   await page.goto("about:blank");
@@ -115,7 +115,7 @@ try {
   await page.goto("about:blank");
   await page.goto(`${BASE}/?mock=1&debug=1#/trace?chain=tron&hash=${SAME_KEY_PAID}&to=${SAME_KEY_WALLET}&token=${TRON_USDT}&dir=forward&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
-  check(/reached an address likely one of “Example Exchange”, an exchange \(inferred\)/.test(await text(".story-headline")), "a Tron trace names the exchange whose key runs the address, as likely and inferred");
+  check(/likely reached Example Exchange, an exchange\./.test(await text(".story-headline")) && (await page.locator(".story-figure .basis.inference").count()) === 1, "a Tron trace names the exchange whose key runs the address, as likely and inferred");
   check(/the private key that runs it ties it to an address labelled Example Exchange \(inferred, high confidence\)/.test(await text(".story-layer")), "what you can do now says the private key ties it to the exchange");
   await shot(page, "same-key-story.png");
   await page.goto("about:blank");
@@ -130,15 +130,15 @@ try {
   // ---- Money that still lies at an address one company's wallet lent energy to (ADR-0150) --------------
   await page.goto("about:blank");
   await page.goto(`${BASE}/?mock=1&debug=1#/trace?chain=tron&hash=${LENT_PAID}&to=${LENT_TO}&token=${TRON_USDT}&dir=forward&run=1`);
-  const lent = page.locator("section.fee-payer");
+  const lent = page.locator("li.fee-payer");
   await lent.waitFor({ timeout: 30000 });
-  const lentSaid = await text("section.fee-payer");
+  const lentSaid = await text("li.fee-payer");
   check(/Possibly a deposit address of Example Exchange/.test(lentSaid) && /Medium/.test(lentSaid) && (await lent.locator(".basis.inference").count()) === 1, "an address lent energy by one company's wallet is possibly that company's, inferred, with its level");
   check(/It has not been moved on yet. Ask Example Exchange soon./.test(lentSaid), "it says the money is still there and to ask soon");
   check(!/Example Exchange/.test(await text(".story-headline")), "the answer itself names no company");
   await shot(page, "lent-story.png");
-  await lent.locator("details.fold > summary").first().click();
-  const lentMore = await text("section.fee-payer details.fold");
+  await lent.locator("details > summary").first().click();
+  const lentMore = await text("li.fee-payer details");
   check(lentMore.includes(LENDER) && /does not say which customer/.test(lentMore), "the fold gives the lender and says the customer is not known");
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "nothing runs off the page's side");
   await shot(page, "lent-fold.png");

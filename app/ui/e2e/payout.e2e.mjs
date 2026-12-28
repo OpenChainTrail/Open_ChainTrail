@@ -3,7 +3,7 @@
 // in mock mode (no network), on the demo trace the service's own test writes
 // (fixtures/synthetic-eth_trace_payout_match.json: real amounts and times, made-up addresses and
 // ids): the Story says it as possible and inferred with its chance, the trace still ends at
-// SideShift, nothing is followed before "Follow it" is pressed, and the trace that starts there
+// SideShift, nothing is followed before "Follow the …" is pressed, and the trace that starts there
 // says first where it comes from. Run after `npm run build`:  npm run e2e -- payout
 
 import { spawn } from "node:child_process";
@@ -62,12 +62,12 @@ try {
   await page.goto(`${BASE}/?mock=1&debug=1&carry=1#/trace?chain=ethereum&hash=${PAID_IN}&to=${GIVEN}&dir=forward&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   const note = await text(".payout-match");
-  check(/Possibly paid out by SideShift/.test(note), "the Story has a note on the payment out under its answer");
+  check(/Possibly paid out as 1,436\.55 USDT on Tron, 82 seconds later/.test(note) && (await page.locator(".story-outcomes > li").first().locator(".payout-match .basis.inference").count()) === 1, "the Story has a line on the payment out under SideShift's own row, marked as inferred");
   check(
     /0\.9625 ETH went into SideShift, which swaps one coin for another\. It was possibly paid out as 1,436\.55 USDT on Tron, 82 seconds later, to \S+ \(inferred, 99% likely\)/.test(note),
     "it says possibly, inferred and how likely",
   );
-  check(/Where it ended: SideShift \(swap service\)/.test(await text(".story-layer")), "the trace's own end is still SideShift, by its label");
+  check(/^>99\.99%\s*SideShift swap service/.test((await text("button.story-outcome")).trim()) && /reached an address labelled SideShift/.test(await text(".story-headline")), "the trace's own end is still SideShift, by its label");
   await page.waitForTimeout(1500);
   check((await page.locator(".carry-on").count()) === 0, "nothing is followed by itself");
   check((await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)) === true, "the page is not wider than the window");
@@ -88,10 +88,10 @@ try {
   await shot(page, "payout-phone.png");
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  await page.locator(".payout-match .follow-payout").click();
+  await page.locator(".story-todo .main-action .follow-payout").click();
   await page.waitForFunction((h) => window.location.hash.includes(h), OUT, { timeout: 5000 });
   const at = await page.evaluate(() => window.location.hash);
-  check(/chain=tron/.test(at) && /via=payout/.test(at), "\"Follow it\" is a new trace on Tron that is marked as one from a possible payment");
+  check(/chain=tron/.test(at) && /via=payout/.test(at), "\"Follow the 1,437 USDT\" is a new trace on Tron that is marked as one from a possible payment");
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   check(/^\s*Starts at a payment only possibly made for this money\./.test(await text(".story-view .look-past")), "the new trace says first where it comes from");
   await shot(page, "payout-followed.png");
@@ -100,7 +100,7 @@ try {
   await page.locator(".payout-match").waitFor({ timeout: 30000 });
   const listed = await text(".payout-match");
   check(/It was possibly paid out as 260 USDT on Ethereum, 84 seconds later, to \S+ \(inferred\): SideShift's own list of swaps has one of exactly this amount at that time\./.test(listed), "a swap in the service's own list is said as possible, inferred and on whose word");
-  check((await page.locator(".payout-match .follow-payout").count()) === 1, "and can be followed from there");
+  check((await page.locator(".story-todo .main-action .btn.primary.follow-payout").count()) === 1, "and can be followed from there");
   await page.locator(".payout-match summary").first().click();
   check(/names no address and no transaction/.test(await text(".payout-match")), "the rest on click says what the list does not hold");
   await shot(page, "payout-listed.png");

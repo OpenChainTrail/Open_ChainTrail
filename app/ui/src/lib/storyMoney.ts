@@ -25,6 +25,10 @@ export interface MoneyAnswer {
   headline: string;
   /** One sentence: that share of the payment, then the next ends in money, largest first. */
   line: string;
+  /** The same end at a glance (ADR-0167): "Most of the money likely reached Changelly, a swap service." */
+  short: string;
+  /** That end's own figure, under it: "About 6.889 of the 8.73 BTC paid", and its share. */
+  figure: { amount: string; share: string };
 }
 
 /** Whether the trace starts from the person's own payment: forward from a transaction, all of
@@ -219,6 +223,21 @@ function servicePoints(t: Trace, o: Outcome, labelled: Map<string, string>): Poi
   return out.sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
 }
 
+/** An end's words for the short headline. A name keeps how it is known: "labelled", "likely" or "labelled or detected". */
+export function shortWords(brief: string): string {
+  return brief
+    .replace(/^reached (?:an address|addresses) likely (?:one|those) of “(.+?)”, (.+) \(inferred\)$/, "likely reached $1, $2")
+    .replace(/^reached (an address|addresses) (labelled(?: or detected as)?) “(.+?)” \((.+)\)$/, "reached $1 $2 $3, $4");
+}
+
+/** How much of it, in words: the figure under the headline says the rest. */
+function howMuch(equiv: bigint, total: bigint, about: string, paid: string, largest: boolean, money: string): string {
+  if (equiv >= total) return `All of ${money}`;
+  if (about === paid || equiv * 1000n >= total * 999n) return `Almost all of ${money}`;
+  if (equiv * 2n > total) return `Most of ${money}`;
+  return largest ? `The largest part of ${money}` : `${formatShare(equiv, total)} of ${money}`;
+}
+
 /** The answer in the person's money, or null where the trace does not start from their own
  * payment (then the Story keeps the answer in shares). `own`: said to the person whose payment
  * it is ("your 2,000 USDT", the Standard level); else "the 2,000 USDT paid". */
@@ -275,7 +294,13 @@ export function moneyAnswer(t: Trace, answer: StoryAnswer, o: { past: PastServic
   const upTo = bound ? "up to " : "";
   const next = others.slice(0, 2).map((p) => `${upTo}${aboutUnits(p.equiv, decimals)} ${symbol} (${formatShare(p.equiv, total)}) ${p.brief}`);
   const of = o.own ? "of your payment" : "of the payment";
+  const share = `${upTo}${formatShare(head!.equiv, total)}`;
+  const money = o.own ? "your money" : "the money";
+  const much = howMuch(head!.equiv, total, about, paidUnits(total, decimals), others.every((p) => p.equiv <= head!.equiv), money);
   return {
+    short: `${bound ? `Up to ${head!.equiv >= total ? "all" : formatShare(head!.equiv, total)} of ${money}` : much} ${shortWords(head!.brief)}.`,
+    // All of it, or all but a fee: the headline says so, and the amount paid is the figure.
+    figure: { amount: !bound && /^(?:Almost )?[Aa]ll of /.test(lead) ? `${paid} paid` : lead, share },
     headline: `${lead} ${head!.phrase}.`,
     // What went through an address and where the trace stopped are two questions: their shares do not add up.
     line: `That is ${upTo}${formatShare(head!.equiv, total)} ${of}${next.length > 0 ? `${way ? ". Where the trace stopped:" : ";"} ${next.join(" and ")}` : ""}.`,

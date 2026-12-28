@@ -692,7 +692,7 @@ try {
     const slow = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await slow.goto(`${BASE}/?mock=1&delay=3000#/trace?${TRACE}&run=1`);
     await slow.waitForSelector(".story-headline", { timeout: 30000 });
-    await slow.locator("aside.side .keep-actions [data-handover-report]").click();
+    await slow.locator(".story-todo [data-handover-report]").click();
     const asked = await slow.locator("aside.side [data-handover-waiting]").waitFor({ timeout: 5000 }).then(() => true, () => false);
     check(asked, "while the form for page one is open, the place of the check's progress says it waits for the answer");
     await skipAbout(slow);
@@ -731,7 +731,7 @@ try {
       await locator.focus();
       await kb.keyboard.press("Enter");
     };
-    const REPORT = ".keep-actions [data-handover-report]";
+    const REPORT = "[data-handover-report]";
     const VERIFY = "[data-verify-facts]";
     // The details form, then the report without waiting for its check.
     await press(kb.locator(`${REPORT}:visible`));
@@ -766,7 +766,7 @@ try {
     check((await before.textContent()) === "Checking every fact takes 1 to 3 minutes. Check only the facts behind the answer (under a minute).", "before a check starts, the panel says how long it takes and offers the check of the answer's facts");
     const status = (text) => acct.locator(".handover-status").filter({ hasText: text }).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
     const first = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
-    await acct.locator("aside.side .keep-actions [data-handover-report]").click();
+    await acct.locator(".story-todo [data-handover-report]").click();
     await skipAbout(acct);
     check(await status("Checking the facts that matter most; the report is saved when that ends."), "on an account trace the handover report starts with the short check, and says so");
     const quickCopy = await first;
