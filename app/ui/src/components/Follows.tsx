@@ -23,6 +23,7 @@ import { SavedTraceContext } from "./CaseMemory";
 import { LeadsPanel } from "./LeadsPanel";
 import { SaveToCase } from "./SaveToCase";
 import { VerifyPanel } from "./VerifyPanel";
+import { nameOutsideCheck } from "../lib/nameOutsideCheck";
 
 /** What a board keeps of a trace followed from it, in its view state (ADR-0074 point 7). */
 export interface FollowKept {
@@ -439,7 +440,7 @@ function FollowedResult({
       ))}
       <LeadsPanel trace={trace} selectedLead={selected} onSelectLead={onSelectLead} onClearLead={onClearLead} onGoToStart={onGoToStart} />
       <ErrorBox error={check.error} />
-      {check.verification && !check.verifying && <VerifyPanel v={check.verification} />}
+      {check.verification && !check.verifying && <VerifyPanel v={check.verification} name={nameOutsideCheck(trace)} />}
     </SavedTraceContext.Provider>
   );
 }

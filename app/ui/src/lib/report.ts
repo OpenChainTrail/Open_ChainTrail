@@ -17,11 +17,13 @@ import { payoutChainNotes } from "./payoutChain";
 import { feePayerNotes } from "./feePayer";
 import { SWAP_PAYEES_HEADING, SWAP_PAYEES_MEANS, swapPayeeNotes } from "./swapPayees";
 import { paysIntoNotes } from "./paysInto";
-import { swapNotes } from "./swaps";
+import { groupLeads } from "./leadGroups";
+import { nameOutsideCheck } from "./nameOutsideCheck";
+import { heldMeaning, swapNotes } from "./swaps";
 import { MATCHED_START_TEXT, MATCHED_START_TITLE, payoutMatchNotes } from "./payoutMatch";
 import { type FreezeReading, freezeRouteBlocks } from "./freezeRoute";
 import { lookalikeReportLines } from "./lookalike";
-import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
+import { FACT_CHECKS, NOT_A_PROMISE, TRIED, factCheckLine, itemsForRules, rateText } from "./accuracy";
 import { bridgeExitText, cap } from "./bridge";
 import type { Annotation, CaseAbout, CaseFile, CasePicture, CaseTraceView, PictureFormat, Verification } from "../api/types";
 import { OWN_GUIDE, OWN_HEADING, SUPPLIED_GUIDE, SUPPLIED_HEADING, inOrder, pictureCaption, pictureTitle, placeInTrace } from "./snips";
@@ -46,8 +48,7 @@ import type { AnyTrace } from "./graph";
 import { versionText } from "./madeWith";
 import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim, knownAtStop } from "./meaning";
 import { leadCategory } from "./leadNames";
-import { answerLead } from "./story";
-import { nameInTitle } from "./names";
+import { quoted, shortLabel } from "./names";
 import { amountAbove, PAYMENTS_HEADING, paymentBlocks } from "./reportPayment";
 import { leadPayment } from "./routeTable";
 import { linksAt, linksText } from "./links";
@@ -67,6 +68,7 @@ import {
   itemsOf,
   labelPlace,
   labelRecord,
+  nameRecord,
   saysConfidence,
   toTrace,
   traceLabels,
@@ -217,7 +219,7 @@ const DIRECTION_TEXT = {
   backward: "Backward: where did the funds come from?",
 } as const;
 
-function byEquivDesc(a: MLead, b: MLead): number {
+function byEquivDesc(a: { equiv: bigint }, b: { equiv: bigint }): number {
   return b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0;
 }
 
@@ -402,15 +404,10 @@ export function factsFigure(ctx: TraceContext): { value: string; detail: string;
   return figure("none", "");
 }
 
-/** Beside a check that found no wrong fact: the name on the answer's own end is a label or an inference,
- * which no check of facts covers ("Checked" beside "Likely ProBit" read as if the name were). */
+/** Beside a check that found no wrong fact: that it does not cover the name the answer rests on. */
 export function nameNotChecked(t: Trace, ctx: TraceContext): string | null {
   if (!["Checked", "Answer's facts checked", "Payment checked"].includes(factsFigure(ctx).value)) return null;
-  const i = answerLead(t);
-  const l = i === null ? undefined : t.leads[i];
-  const name = l?.kind.kind === "endpoint" ? nameInTitle(l.title) : null;
-  if (!l || name === null || (l.claim.kind !== "inference" && l.claim.kind !== "attribution")) return null;
-  return `The name ${name} is ${l.claim.kind === "inference" ? "an inference" : "a label"} (${CONFIDENCE_NAMES[l.claim.confidence]} confidence), not a fact this check covers.`;
+  return nameOutsideCheck(t);
 }
 
 /** ADR-0088 part B: a trace that came in with an imported case file says so first, in every
@@ -826,10 +823,29 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     account && assetKey(l.asset) !== assetKey(t.seedAsset)
       ? `${amount(l.amount, l.asset)} (= ${amount(l.equiv)} of the traced amount)`
       : amount(l.amount, l.asset);
+  // Coins of one wallet with the same outcome are one row, as in the results panel (before: 47 rows, six pages, for
+  // two addresses). Each coin is in the Excel workbook and the JSON export.
+  const places = groupLeads<bigint, MLead>(leads.map((lead, index) => ({ lead, index })))
+    .map((g) => ({ ...g, equiv: g.members.reduce((s, x) => s + x.lead.equiv, 0n), first: g.members[0]!.lead }))
+    .sort(byEquivDesc);
+  const each = t.chain === "bitcoin" ? "coins" : "leads";
+  const several = (g: (typeof places)[number]) => g.members.length > 1;
+  const togetherText = (g: (typeof places)[number]) => amountText({ ...g.first, amount: g.amount, equiv: g.equiv });
   if (has("leads")) {
-    out.push({ kind: "heading", level: 2, text: `Leads (${formatInt(leads.length)}, largest first)` });
+    out.push({
+      kind: "heading",
+      level: 2,
+      text: places.length < leads.length ? `Leads (${formatInt(leads.length)} in ${formatInt(places.length)} row${places.length === 1 ? "" : "s"}, largest first)` : `Leads (${formatInt(leads.length)}, largest first)`,
+    });
     if (leads.length === 0) out.push({ kind: "text", text: "No leads." });
-    else
+    else {
+      if (places.length < leads.length)
+        out.push({
+          kind: "text",
+          style: "small",
+          text: `${cap(each)} at one address with the same outcome are one row, their amounts added up. Each one is in the Excel workbook and the JSON export of this trace.`,
+        });
+      const said = new Set<string>();
       out.push({
         kind: "table",
         columns: [
@@ -840,16 +856,24 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           { title: "Confidence", width: 0.11 },
           { title: "Basis", width: 0.2 },
         ],
-        rows: leads.map((l, i) => [
-          String(i + 1),
-          `${l.title}\n${leadKind(t, l)}${l.category ? `, ${leadCategory(l)}` : ""}${l.address ? `\n${l.address}` : ""}`,
-          amountText(l),
-          leadShare(t, l) ?? "not a share",
-          saysConfidence(l) ? CONFIDENCE_NAMES[l.confidence] : "–",
-          // At an end not followed only the amount has a basis: "On-chain fact" there read as if the end were known.
-          `${saysConfidence(l) ? `${describeClaim(l.claim).kind}; amount` : "Amount"} ${isAllocated(t, l) ? "allocated" : "on-chain"}`,
-        ]),
+        rows: places.map((g, i) => {
+          const l = g.first;
+          // A long name in full once; after that the name alone.
+          const title = !said.has(l.title) ? l.title : l.stopLabel ? `${quoted(shortLabel(l.stopLabel.entity))}, as in the row above that names it` : shortLabel(l.title);
+          said.add(l.title);
+          const shared = g.members.filter((x) => isAllocated(t, x.lead)).length;
+          return [
+            String(i + 1),
+            `${title}\n${leadKind(t, l)}${l.category ? `, ${leadCategory(l)}` : ""}${l.address ? `\n${l.address}` : ""}`,
+            several(g) ? `${togetherText(g)}\nin ${formatInt(g.members.length)} ${each}` : amountText(l),
+            leadShare(t, { ...l, equiv: g.equiv }) ?? "not a share",
+            saysConfidence(l) ? CONFIDENCE_NAMES[l.confidence] : "–",
+            // At an end not followed only the amount has a basis: "On-chain fact" there read as if the end were known.
+            `${saysConfidence(l) ? `${describeClaim(l.claim).kind}; amount` : "Amount"} ${shared === 0 ? "on-chain" : shared === g.members.length ? "allocated" : "partly allocated"}`,
+          ];
+        }),
       });
+    }
   }
   if (has("transfers")) out.push(...transferBlocks(t));
   if (has("lead_details") && leads.length > 0) {
@@ -860,17 +884,18 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     // reached an exchange; the rest are in the Leads table above, and in full in the Excel
     // workbook and the JSON export.
     const noted = (l: (typeof leads)[number]) => notes.some((a) => a.chain === t.chain && a.target === "address" && a.item === l.address);
-    const pictured = (l: (typeof leads)[number]) => placed.lead.has(t.leads.indexOf(l));
-    const inFull = (l: (typeof leads)[number], i: number) => i < DETAIL_LEADS || noted(l) || l.category === "exchange" || pictured(l);
-    const left = leads.filter((l, i) => !inFull(l, i)).length;
+    const pictures = (g: (typeof places)[number]) => g.members.flatMap((x) => placed.lead.get(t.leads.indexOf(x.lead)) ?? []);
+    const inFull = (g: (typeof places)[number], i: number) => i < DETAIL_LEADS || noted(g.first) || g.first.category === "exchange" || pictures(g).length > 0;
+    const left = places.filter((g, i) => !inFull(g, i)).length;
     if (left > 0)
       out.push({
         kind: "text",
         style: "small",
-        text: `The ${formatInt(Math.min(DETAIL_LEADS, leads.length))} largest leads, and any that reached an exchange or carry a note, are given in full below. The other ${formatInt(left)} are in the Leads table above; their full details and paths are in the Excel workbook and the JSON export of this trace.`,
+        text: `The ${formatInt(Math.min(DETAIL_LEADS, places.length))} largest leads, and any that reached an exchange or carry a note, are given in full below. The other ${formatInt(left)} are in the Leads table above; their full details and paths are in the Excel workbook and the JSON export of this trace.`,
       });
-    leads.forEach((l, i) => {
-      if (!inFull(l, i)) return;
+    places.forEach((g, i) => {
+      if (!inFull(g, i)) return;
+      const l = g.first;
       out.push({ kind: "heading", level: 3, text: `${i + 1}. ${l.title}` });
       const c = describeClaim(l.claim);
       const paid = leadPayment(t, t.leads.indexOf(l));
@@ -884,6 +909,9 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         rows: [
           { label: "Kind", value: `${leadKind(t, l)}${l.category ? `, ${leadCategory(l)}` : ""}` },
           ...(l.address ? [{ label: "Address", value: l.address, mono: true }] : []),
+          ...(several(g)
+            ? [{ label: "In all", value: `${togetherText(g)}${isAtStart(l) ? "" : `, ${formatShare(g.equiv, t.shareBase)}`}, in ${formatInt(g.members.length)} ${each} at this address. The largest of them, from here on:` }]
+            : []),
           { label: "Amount", value: amountText(l) },
           isAtStart(l)
             ? { label: "Why no share", value: atStartText(t.direction) }
@@ -897,7 +925,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
                 { label: "Confidence", value: `${CONFIDENCE_NAMES[l.confidence]}: ${CONFIDENCE_MEANING[l.confidence]}` },
                 { label: "How it is known", value: `${c.kind}. ${c.headline}${record ? ` ${labelStatement(record)}` : ""}` },
               ]
-            : [{ label: "What is known", value: knownAtStop(l.kind, t.direction) }]),
+            : [{ label: "What is known", value: heldMeaning(t, t.leads.indexOf(l)) ?? knownAtStop(l.kind, t.direction) }]),
           ...(from ? [{ label: "Where the name is from", value: from.says }] : []),
           ...(linksAt(t, l).length > 0 ? [{ label: "Linked company", value: linksText(linksAt(t, l)) }] : []),
           ...(caution ? [{ label: "Caution", value: caution }] : []),
@@ -924,7 +952,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       });
       for (const a of notes.filter((a) => a.chain === t.chain && a.target === "address" && a.item === l.address))
         out.push({ kind: "note", title: noteTitle(a), text: a.note });
-      for (const p of placed.lead.get(t.leads.indexOf(l)) ?? []) out.push(...pictureBlocks(p, `${partName}: lead ${i + 1}`));
+      for (const p of pictures(g)) out.push(...pictureBlocks(p, `${partName}: lead ${i + 1}`));
     });
   }
 
@@ -999,6 +1027,9 @@ export function usedPacks(view: AnyTrace): Set<string> {
     const list = depositCodeList(l.claim);
     if (list) out.add(list);
     for (const p of keyPacks(l.claim)) out.add(p);
+    // A name worked out from the label on another address rests on that label's list.
+    const from = nameRecord(t, l);
+    if (from) out.add(from.label.pack);
   }
   for (const r of t.labelRecords ?? []) out.add(r.label.pack);
   // Who sent the payment is said by its label too (`senderText`).
@@ -1312,7 +1343,8 @@ function accuracyBlocks(traces: { id: string; view: AnyTrace }[]): Block[] {
   const items = itemsForRules(used.map((r) => r.id));
   const measured = new Set(items.flatMap((x) => x.plain.rules));
   // Facts are checked, not measured; every other rule used either has a test below or is named as untested.
-  const untested = used.filter((r) => r.id !== "fact" && !measured.has(r.id));
+  const tried = used.filter((r) => !measured.has(r.id) && TRIED[r.id]);
+  const untested = used.filter((r) => r.id !== "fact" && !measured.has(r.id) && !TRIED[r.id]);
   const total = FACT_CHECKS.reduce((a, x) => a + x.traces, 0);
   const out: Block[] = [
     { kind: "heading", level: 1, text: "How accurate the method is" },
@@ -1325,7 +1357,8 @@ function accuracyBlocks(traces: { id: string; view: AnyTrace }[]): Block[] {
     { kind: "heading", level: 2, text: "How the inferences did where they were tested" },
     { kind: "text", style: "small", text: NOT_A_PROMISE },
   ];
-  if (items.length === 0) out.push({ kind: "text", text: "None of the rules this report used has a measured result yet." });
+  if (items.length === 0 && tried.length === 0)
+    out.push({ kind: "text", text: "None of the rules this report used has a measured result yet." });
   for (const x of items) {
     out.push({ kind: "heading", level: 3, text: x.plain.ask });
     out.push({
@@ -1338,6 +1371,10 @@ function accuracyBlocks(traces: { id: string; view: AnyTrace }[]): Block[] {
         { label: "Percentage", value: rateText(x.row) },
       ],
     });
+  }
+  for (const r of tried) {
+    out.push({ kind: "heading", level: 3, text: r.name });
+    out.push({ kind: "text", text: TRIED[r.id]! });
   }
   if (untested.length > 0)
     out.push({

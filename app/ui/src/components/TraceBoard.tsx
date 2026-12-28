@@ -56,7 +56,7 @@ import { useHandoverReport } from "./board/handover";
 import { copyFirst } from "../lib/nextSteps";
 import { pastService } from "./NextSteps";
 import { useBoardFollows } from "./board/follows";
-import { useCarryOn } from "./CarryOn";
+import { useCarryOn, useWayOnFirst } from "./CarryOn";
 import { boardKeys, useKeysWithoutFocus } from "./board/keys";
 import { BoardRail, DetailsSplitter, SideToggle, UnderPane, boardStyle } from "./board/layout";
 import { usePointMenu } from "./board/menu";
@@ -276,9 +276,10 @@ function Board({
   const ex = useExports({ trace, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed: fl.parts, said: setSaid, graph: { controls, display, hideBp } });
   // "Report to hand over" (ADR-0089): the short report, its facts checked first.
   const made = useHandoverReport(trace, check, ex, setSaid);
-  // On the Story the words to copy and send come first, the report second.
+  // On the Story the words to copy and send, or the way to another chain, come first, the report second.
   const copies = useMemo(() => copyFirst(trace, pastService(trace)), [trace]);
-  const handover = copies && view === "story" ? { ...made, second: true } : made;
+  const onward = useWayOnFirst(trace, pastService(trace) !== null);
+  const handover = (copies || onward) && view === "story" ? { ...made, second: true } : made;
   const snip = useSnip({ view, notDrawn: small !== null, tabs, controls, trace, fl, selectedLead, firstLead, out: drawing.out, savedTrace, pictures });
 
   /** Enough points for the main route alone to be another picture. */
@@ -587,10 +588,10 @@ function Board({
             />
           )}
           {handover.asking !== false && (
-            <AboutSheet chain={trace.chain} sender={senderOffer(trace)} notes={ex.notesCount > 0 ? { count: ex.notesCount, on: ex.withNotes, set: ex.setWithNotes } : undefined} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
+            <AboutSheet draftKey={ex.aboutDraft} chain={trace.chain} sender={senderOffer(trace)} notes={ex.notesCount > 0 ? { count: ex.notesCount, on: ex.withNotes, set: ex.setWithNotes } : undefined} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
           )}
           {ex.aboutOpen && (
-            <AboutSheet chain={trace.chain} sender={senderOffer(trace)} notes={ex.notesCount > 0 ? { count: ex.notesCount, on: ex.withNotes, set: ex.setWithNotes } : undefined} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
+            <AboutSheet draftKey={ex.aboutDraft} chain={trace.chain} sender={senderOffer(trace)} notes={ex.notesCount > 0 ? { count: ex.notesCount, on: ex.withNotes, set: ex.setWithNotes } : undefined} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
           )}
         </div>
         {partial.length > 0 && (

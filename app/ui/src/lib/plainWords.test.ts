@@ -16,7 +16,7 @@ import { transferBlocks } from "./reportParts";
 import { transfersTable } from "./workbook";
 import { RECOVERY_SCAM, nextSteps, recordsFrom, requestLetter, warnsOfRecovery, whoToTell } from "./nextSteps";
 import { nameNotChecked, traceReport } from "./report";
-import { storyAnswer } from "./story";
+import { namesNobody, storyAnswer } from "./story";
 import { OWN_NOTES, REPORT_SECTIONS } from "./reportSections";
 import { COMPACT_SERVICES, shortReport, shortRequestBlocks } from "./reportShort";
 import { routeTable } from "./routeTable";
@@ -44,7 +44,8 @@ describe("a name's own confidence", () => {
     const ctx = { recorded: { outcome: "passed", at: 1_797_000_000 } } as never;
     expect(nameNotChecked(ten, ctx)).toMatch(/^The name ProBit is an inference \(\w+ confidence\), not a fact this check covers\.$/);
     for (const doc of [shortReport(exchange10 as never, ctx, new Date(0)), traceReport(exchange10 as never, ctx, new Date(0))]) expect(JSON.stringify(doc.blocks)).toContain("The name ProBit is an inference");
-    expect(nameNotChecked(toTrace(colonial as never), { verification: passed })).toBeNull();
+    // A stop at an address a label names is a name too, and an answer that names nobody has none.
+    expect(nameNotChecked(toTrace(colonial as never), { verification: passed })).toMatch(/^The name “.+” is a label \(\w+ confidence\), not a fact this check covers\.$/);
   });
 });
 
@@ -66,6 +67,37 @@ describe("whom to ask for records", () => {
     expect(text).toContain("Transaction: x");
     expect(text).toContain("not proof");
     for (const s of n.steps) expect(text).not.toContain(s);
+    for (const d of n.give) expect(text).toContain(`${d.label}: ${d.value}`);
+  });
+});
+
+const nobody = toTrace(tronInPart as never);
+
+describe("an answer that names nobody", () => {
+  it("is known as one, and stops being one where a real part is at a named end", () => {
+    const a = storyAnswer(nobody);
+    expect(namesNobody(nobody, a)).toBe(true);
+    const [busy, open, ...rest] = a.outcomes;
+    const named = { ...open!, group: "exchange" as const, equiv: a.total / 5n };
+    expect(namesNobody(nobody, { ...a, outcomes: [busy!, named, ...rest] })).toBe(false);
+    expect(namesNobody(ten, storyAnswer(ten))).toBe(false);
+    // However small its share, an end with a name is somebody to ask or to warn of.
+    const at = nobody.leads.findIndex((l) => l.kind.kind === "unexplored" && !isBusyOnly(l));
+    const renamed = (change: object) => ({ ...nobody, leads: nobody.leads.map((l, i) => (i === at ? { ...l, ...change } : l)) });
+    const label = { entity: "Binance", category: "exchange" as const, claim: { ...nobody.leads[at]!.claim, kind: "attribution" as const } };
+    for (const change of [label, { restLabel: label }, { ...label, category: "sanctioned" as const }, { possiblySays: "possibly Binance" }]) {
+      const t = renamed(change) as typeof nobody;
+      expect(namesNobody(t, storyAnswer(t)), JSON.stringify(change)).toBe(false);
+    }
+  });
+
+  it("writes no letter without a recipient at its ends", () => {
+    const l = nobody.leads.find((x) => isBusyOnly(x) && recordsFrom(x) !== null)!;
+    const n = nextSteps(nobody, l);
+    const text = requestLetter(nobody, l, n, recordsFrom(l)!, ["Transaction: x"]);
+    expect(text).toMatch(/^A payment I am reporting:/);
+    expect(text).not.toMatch(/^To |whoever runs|this address is yours/m);
+    expect(text).toContain("Please find out who runs that address.");
     for (const d of n.give) expect(text).toContain(`${d.label}: ${d.value}`);
   });
 });

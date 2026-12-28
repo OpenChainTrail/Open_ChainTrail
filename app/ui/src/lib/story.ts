@@ -18,7 +18,7 @@ import { type StartsAnswer, startsAnswer } from "./starts";
 import { REST_LABELLED, behaviourWords, isBatchPayer, isBusyOnly, isPlainContract } from "./leadNames";
 import { labelName, nameInTitle, quoted, shortLabel } from "./names";
 import { calledInDocument, documentSays, sameDocumentNote } from "./documented";
-import { heldAfterSwap, heldMeaning } from "./swaps";
+import { heldAfterSwap, heldMeaning, sharedSwap, swappedTitle } from "./swaps";
 import { type OnTheWay, onTheWay } from "./onTheWay";
 import { backwardSummary } from "./nextSteps";
 import { lateSentence } from "./late";
@@ -33,7 +33,7 @@ export const QUICK_STEP = 3600;
 export const REST_SAID = 86_400;
 
 /** What an end of the trace is, for the short answer. */
-export type OutcomeGroup = "exchange" | "service" | "contract" | "mixer" | "flagged" | "held" | "open" | "origin" | "past_chain" | "busy" | "batches";
+export type OutcomeGroup = "exchange" | "service" | "contract" | "mixer" | "flagged" | "held" | "swapped" | "open" | "origin" | "past_chain" | "busy" | "batches";
 
 export interface Outcome {
   group: OutcomeGroup;
@@ -171,7 +171,7 @@ const SERVICE_ORIGIN = new Set(["mined", "burned"]);
 export function outcomeGroup(l: MLead): OutcomeGroup {
   switch (l.kind.kind) {
     case "at_rest":
-      return "held";
+      return l.swapped ? "swapped" : "held";
     case "unexplored":
       return "open";
     case "mined":
@@ -188,15 +188,13 @@ export function outcomeGroup(l: MLead): OutcomeGroup {
 /** Whether who runs an end of this group could be asked for records: a contract's operator too,
  * where one is known (its code's verified name). */
 export function canBeAsked(g: OutcomeGroup): boolean {
-  return g === "exchange" || g === "service" || g === "busy" || g === "batches" || g === "contract";
+  return g === "exchange" || g === "service" || g === "swapped" || g === "busy" || g === "batches" || g === "contract";
 }
 
-/** Whether a records request can go to whoever runs this lead's end: the ends above, and a coin a swap
- * service holds after crediting it (the Story sends the person to that service, so a report must too). */
+/** Whether a records request can go to whoever runs this lead's end. */
 export function leadCanBeAsked(t: Trace, leadIndex: number): boolean {
   const l = t.leads[leadIndex];
   if (l === undefined) return false;
-  if (heldAfterSwap(t, [leadIndex]) !== null) return true;
   // A program that swaps coins keeps no customer's records: who got the other coin is in the swap itself.
   if (l.category === "dex" || l.category === "defi") return false;
   return canBeAsked(l.restLabel ? outcomeGroup({ ...l, kind: { kind: "endpoint" }, category: l.restLabel.category, claim: l.restLabel.claim }) : outcomeGroup(l));
@@ -223,6 +221,8 @@ function groupLabel(g: OutcomeGroup, forward: boolean): string {
       return forward ? "Reached sanctioned or crime-linked addresses" : "Came from sanctioned or crime-linked addresses";
     case "held":
       return "Still held where it arrived";
+    case "swapped":
+      return "Went into swap services";
     case "open":
       return forward ? "Not followed to its end" : "Not traced further back";
     case "origin":
@@ -372,6 +372,8 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean, one: string
         : `${share} came from addresses on sanctions lists or that a named source links to crime.`;
     case "held":
       return `${share} is still held where it arrived.`;
+    case "swapped":
+      return `${share} went into swap services.`;
     case "open":
       return forward ? `${share} was not followed further.` : `${share} was not traced further back.`;
     case "origin":
@@ -449,8 +451,6 @@ const HELD_NAMES = 2;
  * address hold 119k USDT and the trace say "<0.01% still held"). For a token its issuer can
  * freeze, that it can. */
 export function heldText(t: Trace, share: string, leads: number[] = []): string {
-  const swapped = heldAfterSwap(t, leads);
-  if (swapped) return `${share} ${swapped}. What the service paid out for it is said under this answer.`;
   const parts = [
     heldLabelled(t, leads, share) ?? `${share} is still held where it arrived.`,
     "This counts only the traced funds as the trace's rule shares them out: an address on the route can hold more than this now, from other funds.",
@@ -619,6 +619,8 @@ export function storyAnswer(t: Trace): StoryAnswer {
           ? pastChainText(t, leads, share)
         : group === "held"
           ? heldText(t, share, leads)
+        : group === "swapped" && heldAfterSwap(t, leads)
+          ? `${share} ${heldAfterSwap(t, leads)}. What was paid out for it is said under this answer.`
           : unnamed
             ? unnamedServiceText(share, forward)
             : possibly
@@ -638,7 +640,9 @@ export function storyAnswer(t: Trace): StoryAnswer {
           ? forward
             ? "Reached services, named and unnamed"
             : "Came from services, named and unnamed"
-          : groupLabel(group, forward);
+          : group === "swapped" && sharedSwap(t, leads)
+            ? swappedTitle(sharedSwap(t, leads)!)
+            : groupLabel(group, forward);
     if (parts) shorts.set(group, parts.short);
     const late = group === "exchange" || group === "service" ? lateSentence(t, leads) : null;
     return { group, key: group, named: null, leads, equiv, names, plainNames, text: late ? `${text} ${late}` : text, label };
@@ -879,6 +883,8 @@ export function beyondBar(group: OutcomeGroup, name: string): string | null {
   if (group === "busy" && name.startsWith("Busy wallet")) return null;
   if (group === "batches" && name.startsWith("Wallet that pays")) return null;
   if (group === "held" && name.startsWith("Funds at rest")) return null;
+  // The bar says the service and the chain already.
+  if (group === "swapped") return null;
   if (group === "held" && name.startsWith(REST_LABELLED)) return `an address labelled ${name.slice(REST_LABELLED.length + 1)}`;
   if (group === "contract" && name.startsWith("Sent to a contract")) return /^Sent to a (contract that calls itself .+)$/.exec(name)?.[1] ?? null;
   if (group === "service") return name.replace(/^Likely service: /, "");
@@ -886,7 +892,7 @@ export function beyondBar(group: OutcomeGroup, name: string): string | null {
 }
 
 /** The groups that are ends: somebody, or some contract, has the money there. */
-const REAL_ENDS: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["exchange", "service", "busy", "batches", "contract", "mixer", "flagged", "held"]);
+const REAL_ENDS: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["exchange", "service", "busy", "batches", "contract", "mixer", "flagged", "held", "swapped"]);
 
 /** ADR-0145: "46.75% was not followed further" was fifty-four scraps added up, while one address had taken 40.69%.
  * Where "not followed" is the largest group of a forward trace but not most of it, no label names a stop in it nor an address on
@@ -907,6 +913,25 @@ function endBeforeScraps(t: Trace, groups: Outcome[]): boolean {
 
 /** The groups of ends that say where a trace stopped, not whose the end is. */
 const NAMES_NO_END: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["open", "busy", "batches", "held"]);
+
+/** Small parts at such ends may stay unsaid: at none of them is there anyone to ask or to warn of. */
+const UNSAID: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["contract", "origin", "past_chain", "service"]);
+
+/** Whether anything says whose this end is: a label on it, one it still rests at, or a name inferred for it. A program
+ * that swaps coins is nobody: it keeps no customer's records. */
+const hasName = (l: MLead): boolean =>
+  l.category !== "dex" &&
+  l.category !== "defi" &&
+  (l.claim.kind === "attribution" || Boolean(l.restLabel ?? l.possiblySays) || (l.category !== null && l.category !== "unknown_service") || Boolean(l.swapped));
+
+/** Whether an answer names nobody: its largest part is at ends without a name, no labelled address opens it, and
+ * no end has a name, however small its share: past a busy wallet a few percent at an exchange is the one place to ask. */
+export function namesNobody(t: Trace, a: StoryAnswer): boolean {
+  const main = a.outcomes[0];
+  if (!main || a.way) return false;
+  if (a.outcomes.some((o) => o.leads.some((i) => hasName(t.leads[i]!)))) return false;
+  return a.outcomes.every((o) => (!o.named && (NAMES_NO_END.has(o.group) || (o.group === "service" && o.leads.every((i) => unnamedService(t.leads[i]!))))) || (o !== main && UNSAID.has(o.group) && o.equiv * 100n < a.total * SECOND_SHARE));
+}
 
 /** What the headline says, in order, each point in its full and its short form (ADR-0064, as
  * amended by ADR-0068).
@@ -1007,12 +1032,16 @@ function headlinePoints(
     // that is what the trace of it shows: said first, and where the trace stopped after it.
     const ends = t.leads.flatMap((l) => (l.address ? [l.address] : []));
     const named = documentSays(t.seed, through.addresses) !== null && documentSays(t.seed, ends) === null;
-    full.splice(named ? 0 : full.length, 0, through.full);
-    const first = through.short.replace(/^On the way, /, "");
     // Beside a source with a name, an address on the way is said in the headline only where it says more:
     // the document's name for it, or a crime ("Defendant property" after "Silk Road" took it two lines).
     const crime = n !== null && n.category !== null && CRIME_CATEGORIES.has(n.category);
-    if (!withMain || named || (through.crime && !crime)) short.splice(named ? 0 : short.length, 0, named ? first[0]!.toUpperCase() + first.slice(1) : through.short);
+    // Where the source is only an exchange or a service, the crime goes first and the source right after it:
+    // "93.55% came from exchanges" told first what matters least of coins that came out of a ransom. A source
+    // that is itself on a sanctions list or a wrongdoer's stays first.
+    const leads = named || (through.crime && !crime && (main.group === "exchange" || main.group === "service"));
+    const opening = (said: string) => said.replace(/^On the way(?: back)?, (.)/, (_, c: string) => c.toUpperCase());
+    full.splice(leads ? 0 : full.length, 0, leads && !named ? opening(through.full) : through.full);
+    if (!withMain || leads || (through.crime && !crime)) short.splice(leads ? 0 : short.length, 0, leads ? opening(through.short) : through.short);
   }
   // The larger sum the end was said before: never left for the bars to say.
   if (beforeScraps) {
@@ -1130,9 +1159,9 @@ export function backwardAddresses(t: Trace): { what: string; address: string }[]
 /** An outcome's sentence cut to its first point (the reasons open below it). */
 function outcomeShort(t: Trace, o: Outcome, share: string): string {
   if (o.group === "open") return t.direction === "forward" ? `${share} was not followed further.` : `${share} was not traced further back.`;
+  if (o.group === "swapped" && heldAfterSwap(t, o.leads)) return `${share} ${heldAfterSwap(t, o.leads)}.`;
   if (o.group === "held") {
-    const swapped = heldAfterSwap(t, o.leads);
-    return swapped ? `${share} ${swapped}.` : (heldLabelled(t, o.leads, share) ?? `${share} is still held where it arrived.`);
+    return heldLabelled(t, o.leads, share) ?? `${share} is still held where it arrived.`;
   }
   return o.text;
 }
@@ -1380,6 +1409,16 @@ export function rowsLengthText(t: Trace, lead: MLead, table: RouteTable): { text
   } else if (payment === 0 && last > shown) apart.push(`a side route goes on to row ${last}`);
   if (across > 0) apart.push(`row ${across} is on the other chain`);
   return { text, shown, apart: apart.join("; ") };
+}
+
+/** The number of a told step: its transfers' own, as the Route tab and the reports have them. Both halves of a
+ * swap are one transaction and have one number ("1, 2, 3, 4" here beside "1, 2, 2, 3" there read as two
+ * routes); a line that tells transfers of several steps says from which to which. */
+export function stepNumbers(step: Pick<StoryStep, "rows">): string | null {
+  if (step.rows.length === 0) return null;
+  const all = step.rows.map((r) => r.step);
+  const [a, b] = [Math.min(...all), Math.max(...all)];
+  return a === b ? String(a) : `${a}–${b}`;
 }
 
 /** Why more numbered steps stand above an end than the limit the trace stopped at, or null where they do

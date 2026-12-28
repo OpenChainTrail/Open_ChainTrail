@@ -316,6 +316,33 @@ async fn the_fee_a_history_records_is_compared_by_itself() {
     );
 }
 
+/// An older recording lists wrapped ether as minted from the zero address. One wrap on the chain
+/// answers for one such row, never for two equal ones.
+#[tokio::test]
+async fn one_wrap_on_the_chain_does_not_answer_for_two_listed_as_minted() {
+    const ZERO: &str = "0x0000000000000000000000000000000000000000";
+    const WETH: &str = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
+    let row = |from: &str, to: &str| transfer(TransferKind::Token, from, to, Some(WETH), 7);
+    for (listed, real) in [(row(ZERO, A), row(WETH, A)), (row(A, ZERO), row(A, WETH))] {
+        let one = verify(
+            &recording(vec![listed.clone()]),
+            facts(std::slice::from_ref(&real)),
+        )
+        .await;
+        assert!(agreed(&one), "{:#?}", one.findings);
+        let twice = vec![listed.clone(), listed.clone()];
+        let two = verify(
+            &recording(twice.clone()),
+            facts(std::slice::from_ref(&real)),
+        )
+        .await;
+        let w = wrong(&two).expect("the second row has no wrap of its own");
+        assert!(w.contains("has no "), "{w}");
+        let both = verify(&recording(twice), facts(&[real.clone(), real])).await;
+        assert!(agreed(&both), "{:#?}", both.findings);
+    }
+}
+
 /// The fee of the transaction itself, where no history records one: only its own comparison
 /// names it then (the history is told apart, as lacking its fee), and one unit too high is as
 /// wrong as one too low.

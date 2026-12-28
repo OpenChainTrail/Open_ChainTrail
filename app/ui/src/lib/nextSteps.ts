@@ -102,29 +102,50 @@ export function whoToTell(t: Trace, past: PastService = null): string | null {
   return "Who to tell: if this money was stolen, report the theft where thefts are reported in your country, with “Report to hand over”, and keep the number your report is given. Tell the company you sent the payment from too. The request a company answers to is made through that report.";
 }
 
+/** What happened, for a letter: a trace cannot know of a theft or a fraud, so the person's own words, or their place. */
+function happenedLines(forward: boolean, happened: string): string[] {
+  if (!forward) return [];
+  return [happened.trim() ? `What happened, in my words: ${happened.trim()}` : "What happened: [say here in a sentence if the money was stolen or you were deceived into sending it, or delete this line]", ""];
+}
+
 /** A message to whoever runs the address, to paste and send. The copied text was the steps
- * written to the person themselves ("Contact the exchange…"). */
+ * written to the person themselves ("Contact the exchange…"). At a wallet nobody can name there is no one to
+ * send a letter to: the same facts are then written for whoever takes the person's report. */
 export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange" | "service", first: readonly string[] = [], happened = ""): string {
   const forward = t.direction === "forward";
   const name = l.restLabel ? shortLabel(l.restLabel.entity) : nameInTitle(l.title);
-  const to = name === null ? [] : askedFor(t, l, name);
+  const facts = [
+    ...happenedLines(forward, happened),
+    ...(first.length > 0 ? [...first, ""] : []),
+    ...n.give.map((d) => `${d.label}: ${d.value}`),
+    "",
+  ];
+  const lead = "come from a trace made with OpenChainTrail, a free tool: a lead for you to check, not proof.";
   // A wallet only its activity tells of need not be a service's (ADR-0138): the letter does not call it one.
-  const runs = isBusyOnly(l) ? "To whoever runs this address" : `To the ${asked} that runs this address`;
-  const known = name === null && isBusyOnly(l) ? "a busy address whose owner I could not find out" : name === null ? `an address that behaves like a ${asked}'s` : l.claim.kind === "attribution" || l.restLabel ? `an address labelled ${name}` : `an address that is likely ${whose(name)}`;
+  if (name === null && isBusyOnly(l))
+    return [
+      `${forward ? "A payment" : "Funds"} I am reporting:`,
+      "",
+      forward
+        ? "I followed it on the public blockchain to a busy wallet whose owner I could not find out."
+        : "I traced them back on the public blockchain to a busy wallet whose owner I could not find out.",
+      `Please find out who runs that address. If it is a company, its records say whose account ${forward ? "was credited: please ask it to keep those records and to hold the funds if it can" : "sent the funds: please ask it to keep those records"}.`,
+      "",
+      ...facts,
+      `The address and the way there ${lead}`,
+    ].join("\n");
+  const to = name === null ? [] : askedFor(t, l, name);
+  const known = name === null ? `an address that behaves like a ${asked}'s` : l.claim.kind === "attribution" || l.restLabel ? `an address labelled ${name}` : `an address that is likely ${whose(name)}`;
   return [
-    `${to.length === 0 ? runs : to.length === 1 ? `To ${to[0]!}` : `To ${to[0]!} (send the same letter to ${to.slice(1).join(" and ")})`}:`,
+    `${to.length === 0 ? `To the ${asked} that runs this address` : to.length === 1 ? `To ${to[0]!}` : `To ${to[0]!} (send the same letter to ${to.slice(1).join(" and ")})`}:`,
     "",
     forward
       ? `I am reporting a payment. I followed it on the public blockchain to ${known}.`
       : `I am asking about funds that I traced back on the public blockchain to ${known}.`,
     `Please check whether this address is yours. If it is, please keep the records of the account ${forward ? "it was credited to, hold the funds if you can" : "that sent the funds"}, and tell me how to make an official request for them.`,
     "",
-    // Whoever reads it acts on a theft or a fraud, and the trace cannot know of one: the person's own words, or their place.
-    ...(forward ? [happened.trim() ? `What happened, in my words: ${happened.trim()}` : "What happened: [say here in a sentence if the money was stolen or you were deceived into sending it, or delete this line]", ""] : []),
-    ...(first.length > 0 ? [...first, ""] : []),
-    ...n.give.map((d) => `${d.label}: ${d.value}`),
-    "",
-    "The name of the address and the way there come from a trace made with OpenChainTrail, a free tool: a lead for you to check, not proof.",
+    ...facts,
+    `The name of the address and the way there ${lead}`,
   ].join("\n");
 }
 

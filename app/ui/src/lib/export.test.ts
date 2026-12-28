@@ -3,7 +3,7 @@ import type { AccountTraceView, StatusView, TraceView } from "../api/types";
 import forward from "../../fixtures/btc_trace_forward.json";
 import weth from "../../fixtures/eth_trace_weth.json";
 import status from "../../fixtures/status.json";
-import { groupLeads } from "../components/LeadsPanel";
+import { groupLeads } from "./leadGroups";
 import { leadsCsv, leadsCsvWithProvenance, partialNotes, plainShare, provenance } from "./export";
 
 const view = forward as unknown as TraceView;

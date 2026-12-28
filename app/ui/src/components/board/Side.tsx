@@ -32,6 +32,7 @@ import { LeadsPanel } from "../LeadsPanel";
 import { type Saveable, SaveToCase } from "../SaveToCase";
 import { Glossed } from "../Term";
 import { VerifyPanel } from "../VerifyPanel";
+import { nameOutsideCheck } from "../../lib/nameOutsideCheck";
 import { detailsOf, marksOf, toBoard } from "./follows";
 import { sinceReport } from "../../lib/verification";
 import { type Handover, HandoverButton, HandoverStatus } from "./handover";
@@ -235,7 +236,7 @@ export function ResultsList({
   const checkBlock = (
     <>
       <ErrorBox error={check.error} />
-      {verification && !verifying && <VerifyPanel v={verification} folded={actionsOnly} />}
+      {verification && !verifying && <VerifyPanel v={verification} folded={actionsOnly} name={nameOutsideCheck(trace)} />}
     </>
   );
   const leads = (

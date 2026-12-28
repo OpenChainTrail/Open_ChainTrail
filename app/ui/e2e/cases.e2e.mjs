@@ -898,6 +898,77 @@ try {
     await ctx.close();
   }
 
+  // What is typed is never lost, and a report made right after saving says whose it is (review 23).
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+    const p = await ctx.newPage();
+    p.on("pageerror", (e) => errors.push(String(e)));
+    await p.goto(`${BASE}/?mock=1#/cases`);
+    await p.getByLabel(/title|name/i).first().fill("Stolen savings");
+    await p.getByRole("button", { name: /^(Create|New|Start).*case/i }).first().click();
+    await p.getByRole("button", { name: "New finding" }).waitFor();
+    const casePage = p.url();
+    const editor = p.locator(".finding-editor");
+    const notes = p.locator("section", { has: p.getByRole("heading", { name: "Case notes" }) }).locator("textarea");
+    await p.getByRole("button", { name: "New finding" }).click();
+    await editor.getByRole("button", { name: "Add finding" }).click();
+    check(((await editor.getByRole("alert").textContent()) ?? "").includes("Write a title"), "an empty finding says what is missing");
+    await editor.getByLabel("What happened, in your words").fill("They promised me ten percent a week. Then the site was gone.");
+    await notes.fill("Call the exchange on Monday");
+    const away = async () => {
+      await p.goto(`${BASE}/?mock=1#/`);
+      await p.locator(".example-link").first().waitFor();
+      await p.goto(casePage);
+      await p.reload();
+      await p.getByRole("heading", { name: "Case notes" }).waitFor();
+    };
+    await away();
+    check((await editor.getByLabel("What happened, in your words").inputValue()).includes("Then the site was gone"), "a finding typed and not added is back after leaving the page");
+    check((await notes.inputValue()) === "Call the exchange on Monday" && (await p.locator(".draft-back").count()) === 2, "so is a case note, and both say so");
+    await editor.getByRole("button", { name: "Add finding" }).click();
+    await p.locator(".finding").first().waitFor();
+    check(((await p.locator(".finding h3").first().textContent()) ?? "").includes("They promised me ten percent a week."), "a finding without a title takes its first words");
+    await p.locator(".note-editor", { has: p.getByLabel(/What the case is about/) }).getByRole("button", { name: "Save note" }).click();
+    await p.waitForTimeout(400);
+    await away();
+    check((await editor.count()) === 0 && (await p.locator(".draft-back").count()) === 0, "saved, neither comes back as unsaved");
+    // The case names the person; a trace saved into it is reported from its own page.
+    await p.evaluate(() => {
+      const k = Object.keys(sessionStorage).find((x) => (sessionStorage.getItem(x) ?? "").includes("Stolen savings"));
+      const v = JSON.parse(sessionStorage.getItem(k));
+      const put = (o) => {
+        if (o && typeof o === "object") {
+          if (o.title === "Stolen savings" && Array.isArray(o.traces)) o.about = { name: "A. Person", reference: "R-77", own_address: "", what_happened: "" };
+          Object.values(o).forEach(put);
+        }
+      };
+      put(v);
+      sessionStorage.setItem(k, JSON.stringify(v));
+    });
+    await p.reload();
+    await p.goto(`${BASE}/?mock=1#/trace?${TRACE}&run=1`);
+    await p.getByRole("button", { name: "Save to case…" }).first().click();
+    await p.locator(".save-to-case button[type=submit]").click();
+    await p.getByRole("link", { name: /Open the saved trace/ }).waitFor();
+    const summary = p.locator(".export-menu > summary");
+    await summary.click();
+    await p.getByRole("button", { name: /^Details for page one/ }).click();
+    const sheet = p.locator(".about-sheet");
+    check((await sheet.getByLabel("Victim or complainant (optional)").inputValue()) === "A. Person", "after saving to a case, the report's form has the case's name");
+    await sheet.getByLabel("What happened (optional)").fill("Paid to a fake exchange");
+    await p.keyboard.press("Escape");
+    await summary.click();
+    await p.getByRole("button", { name: /^Details for page one/ }).click();
+    check((await sheet.getByLabel("What happened (optional)").inputValue()) === "Paid to a fake exchange", "details typed before the form was closed are back in it");
+    await sheet.getByRole("button", { name: "Keep these details" }).click();
+    await sheet.waitFor({ state: "detached" });
+    await summary.click();
+    const [d] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /HTML|web page/i }).first().click()]);
+    const html = await readFile(await d.path(), "utf8");
+    check(["A. Person", "R-77", "Stolen savings", "Paid to a fake exchange"].every((x) => html.includes(x)), "a report made on the page the trace was saved from names the person and the case");
+    await ctx.close();
+  }
+
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();
 } finally {

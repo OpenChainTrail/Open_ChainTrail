@@ -510,6 +510,12 @@ details.story-step-body[open] > .story-line {
   .story-view > .story-answer {
     grid-column: 1;
   }
+  /* Only what to report: one column, no empty half beside it. */
+  .story-view.story-one {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 960px;
+    margin-inline: 0;
+  }
   .story-line {
     grid-template-columns: minmax(0, 1fr) auto 6.6rem 3.6rem;
     gap: 4px 10px;

@@ -65,6 +65,7 @@ export const BAR_COLOURS: Record<BarTone, string> = {
   mixer: NODE_COLOURS.mixer,
   flagged: NODE_COLOURS.sanctioned,
   held: NODE_COLOURS.at_rest,
+  swapped: NODE_COLOURS.service,
   open: NODE_COLOURS.unexplored,
   past_chain: NODE_COLOURS.unexplored,
   origin: NODE_COLOURS.mining,

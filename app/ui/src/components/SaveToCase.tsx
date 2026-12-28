@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { AccountTraceRequest, AccountTraceView, CaseFile, CaseSummary, TraceKind, TraceRequest, TraceView } from "../api/types";
 import { setCurrentCase, useCurrentCase } from "../lib/cases";
+import { keepDraft, readDraft } from "../lib/drafts";
 import { carryAbout, sessionAbout, noteSavedTo } from "../lib/reportAbout";
 import { type HeldPicture, restoreHeld, takeHeld, toBase64, traceKey } from "../lib/snips";
 import type { AnyTrace } from "../lib/graph";
@@ -119,8 +120,12 @@ export function SaveToCase({ save }: { save: Saveable }) {
   const [open, setOpen] = useState(false);
   const [cases, setCases] = useState<CaseSummary[] | null>(null);
   const [choice, setChoice] = useState<string>("");
-  const [title, setTitle] = useState("");
-  const [note, setNote] = useState("");
+  // What is typed here is kept until the trace is saved (`lib/drafts.ts`).
+  const draftKey = `save:${traceKey(toTrace(save.view))}`;
+  const [draft] = useState(() => readDraft<{ title: string; note: string }>(draftKey));
+  const [title, setTitle] = useState(draft?.title ?? "");
+  const [note, setNote] = useState(draft?.note ?? "");
+  useEffect(() => keepDraft(draftKey, title || note ? { title, note } : null), [draftKey, title, note]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [done, setDone] = useState<{ id: string; title: string; trace: string; of: Saveable["view"] } | null>(null);

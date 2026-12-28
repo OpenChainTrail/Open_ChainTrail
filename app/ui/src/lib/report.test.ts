@@ -6,6 +6,7 @@ import poison from "../../fixtures/synthetic-eth_trace_forward_poison.json";
 import exchange10 from "../../fixtures/eth_trace_exchange10.json";
 import hamas from "../../fixtures/tron_trace_hamas.json";
 import large from "../../fixtures/btc_trace_large.json";
+import silkroad from "../../fixtures/btc_trace_silkroad.json";
 import { PLAIN } from "./accuracy";
 import { amountBasis } from "./export";
 import { SIMPLE_REPORT_TITLE } from "./findingForm";
@@ -744,9 +745,32 @@ describe("a long trace's report stays short", () => {
     expect(full).toHaveLength(DETAIL_LEADS + exchanges);
     const note = part.find((b) => b.kind === "text");
     expect(note?.kind === "text" && note.text).toContain("Excel workbook and the JSON export");
-    // Every lead is still in the Leads table.
+    // Every lead is still in the Leads table: on its own, or counted in its address's row.
     const table = blocks.find((b) => b.kind === "table" && b.columns[1]?.title === "Lead");
-    expect(table?.kind === "table" && table.rows.length).toBe(t.leads.length);
+    const inRow = (r: string[]) => Number(/ in (\d+) (?:coins|leads)$/.exec(r[2]!.replace("\n", " "))?.[1] ?? 1);
+    expect(table?.kind === "table" && table.rows.reduce((n, r) => n + inRow(r), 0)).toBe(t.leads.length);
+  });
+
+  it("says forty coins of one address in one row, their amounts added up, and dust between two addresses in one", () => {
+    const t = toTrace(silkroad as unknown as TraceView);
+    const blocks = traceBlocks(t);
+    const table = (title: string) => {
+      const b = blocks.find((x) => x.kind === "table" && x.columns[1]?.title === title);
+      if (b?.kind !== "table") throw new Error(title);
+      return b.rows;
+    };
+    const leads = table("Lead");
+    const addresses = new Set(t.leads.map((l) => l.address));
+    expect(t.leads.length).toBeGreaterThan(40);
+    expect(leads.length).toBeLessThanOrEqual(addresses.size + 2);
+    // The shares of the rows are the shares of the leads.
+    const share = (l: string) => Number(l.replace(/[%<]/g, ""));
+    expect(leads.reduce((n, r) => n + share(r[3]!), 0)).toBeCloseTo(t.leads.reduce((n, l) => n + Number((l.equiv * 1_000_000n) / t.shareBase) / 10_000, 0), 0);
+    expect(t.flows.length).toBeGreaterThan(60);
+    const transfers = table("Transaction");
+    expect(transfers.length).toBeLessThan(60);
+    const inRow = (r: string[]) => Number(/\nin (\d+) transfers$/.exec(r[4]!)?.[1] ?? 1);
+    expect(transfers.reduce((n, r) => n + inRow(r), 0)).toBe(t.flows.length);
   });
 
   it("counts only the largest leads as the largest, with an exchange beyond them also in full", () => {
@@ -787,7 +811,9 @@ describe("what is known at an end the trace did not follow", () => {
         seen[start ? "start" : back ? "backward" : "forward"] += 1;
         const read = `The payment ${back ? "out of" : "into"} this point is read from the blockchain.`;
         const rest = start ? "" : back ? " Where its money came from was not followed." : " What happened after it was not followed.";
-        expect(value, file).toBe(read + rest);
+        // A swap service's coin says whose it is now (`heldMeaning`).
+        if (toTrace(v).leads.some((l) => l.swapped)) expect(value, file).toContain("says nothing about where the money went");
+        else expect(value, file).toBe(read + rest);
       }
     }
     expect(Math.min(seen.forward, seen.backward, seen.start), JSON.stringify(seen)).toBeGreaterThan(0);

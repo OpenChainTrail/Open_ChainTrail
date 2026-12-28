@@ -118,7 +118,7 @@ planned.
 
 Settings → *Forget my data* deletes the cache of chain data (with any copy of a damaged cache
 that OpenChainTrail moved aside, `cache.broken-…`), empties the log file (and its one older copy),
-deletes the last finished traces kept to be shown again (the `recent` folder), and clears the list of recent lookups and what is held in memory of every trace. A trace or
+deletes the last finished traces kept to be shown again (the `recent` folder), and clears the list of recent lookups, text you typed and did not save, and what is held in memory of every trace. A trace or
 check still running is stopped, and nothing it read is kept. Your keys, the proxy, your case files and
 your own labels are kept, and so are the address labels fetched from this project, which say nothing about you: delete a case from its page, or delete its file from the `cases` folder the app names, and remove one of
 your labels on the Labels page. A label you remove is gone from the disk: your labels file is written without a backup copy.
@@ -161,7 +161,8 @@ The desktop app keeps no browsing history. Started with `chaintrail serve`, Open
 in your own browser, and the browser keeps its own record: each lookup is part of the page's
 address (a transaction hash, an address), so it goes into the browser's history, and into synced
 history where browser sync is on. The list of recent lookups and the title of the case you are in
-are kept in the browser's storage for that local address. *Forget my data* clears that list, but
+are kept in the browser's storage for that local address, and so is text you have typed into a finding, a note
+or a report's details until you save or discard it (the desktop app keeps it the same way, in its own storage; a text in which the app recognises a wallet's recovery phrase in English or a private key is not kept). *Forget my data* clears both, but
 it cannot clear the browser's history: clear it in the browser, or use a private window. For
 sensitive work, use the desktop app.
 

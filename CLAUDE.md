@@ -174,7 +174,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   activity log in `cases/activity.rs`, an import read into typed records with each trace kept as received text and every
   string checked by `cases/imported_text.rs` (ADR-0090; its tests in `cases/tests_import.rs`), whether a saved result hangs together in `cases/integrity.rs` (checked
   at saving, importing and opening; a damaged one is refused in plain words; its amounts by `ct_trace::sums`, ADR-0088) and search across cases in `cases/search.rs` (ADR-0036; UI
-  `components/CaseMemory.tsx`, `lib/memory.ts`, `components/Search.tsx`, `lib/search.ts`); `evidence.rs` keeps what each trace read (and where it was saved, so a check run after "Save to case" is logged in that case too), `recent.rs` the last finished traces, in memory and in `<app data>/recent` with their facts (only where a cache is kept; removed by "Forget my data"; a file of another version or one that does not hang together is deleted), so a reopened link shows its result with "Trace again" instead of running again, after a restart too (commands `*_trace_recall`; where neither holds it any more the page asks before tracing again, `asksBeforeRetrace` in `lib/formFold.ts`), and `verify.rs`
+  `components/CaseMemory.tsx` (what a trace page needs), `components/CaseRecords.tsx` (the case page's parts), `lib/drafts.ts` (typed text kept until it is saved), `lib/memory.ts`, `components/Search.tsx`, `lib/search.ts`); `evidence.rs` keeps what each trace read (and where it was saved, so a check run after "Save to case" is logged in that case too), `recent.rs` the last finished traces, in memory and in `<app data>/recent` with their facts (only where a cache is kept; removed by "Forget my data"; a file of another version or one that does not hang together is deleted), so a reopened link shows its result with "Trace again" instead of running again, after a restart too (commands `*_trace_recall`; where neither holds it any more the page asks before tracing again, `asksBeforeRetrace` in `lib/formFold.ts`), and `verify.rs`
   runs "Verify facts" (ADR-0016; a saved trace's result made again from its facts by `remake.rs`, `Verification::remade`,
   ADR-0088 part B; the latest check of a trace of this run kept with its facts, `verify_recall`, read again by
   `lib/factCheck.ts`; the imported mark in every report, `importedBlocks` with `lib/imported.ts`; the quick check of the
@@ -510,6 +510,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `components/SwapPayees.tsx`, `restLabel` in `lib/leadNames.ts`, `lib/late.ts`, `stepOf` in `lib/model.ts` (every step number shown goes through it),
   `lib/secretWords.ts` with `components/SecretGuard.tsx` (a box of several lines says `data-takes-ids`), `components/MainAction.tsx` (the main button stays in view),
   `components/DamagedSettings.tsx` (the demo's `&damaged=1`)
+- An answer that names nobody, a swapped coin and grouped rows (ADR-0163): `namesNobody` in `lib/story.ts` (the short Story), `asSwapped` in `lib/swaps.ts` (`MLead.swapped`),
+  `lib/leadGroups.ts` one row for leads at one place, `transferGroups` in `lib/reportParts.ts`, `lib/nameOutsideCheck.ts` what a check leaves out, `TRIED` in `lib/accuracy.ts`,
+  `stepNumbers` in `lib/story.ts`
 - `docs/ARCHITECTURE.md` names every rule file; `tools/check_architecture.py` fails CI when one is missing there or a named file is gone
 - The payment a report opens with: `ct-service/src/start_payment.rs`, `lib/reportPayment.ts`; the build that made it,
   `lib/madeWith.ts`; a saved trace's facts check kept beside it, `ct-service/src/cases/kept_check.rs` (bound to the result and

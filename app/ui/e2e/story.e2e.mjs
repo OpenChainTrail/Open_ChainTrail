@@ -727,12 +727,20 @@ try {
   {
     const swapped = await fresh();
     await swapped.goto(`${BASE}/?mock=1#/trace?chain=tron&hash=0d73217df04c30ac97803ad62b04ee78f468111f720ff7f4835c98f876f193ca&to=THQKidZhdjyaemxCM4XEGmuAyiTEAmpaUE&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=forward&run=1`);
+    // Nobody past the address paid is named: what to report is the answer, the shares open in place.
+    const next = swapped.locator(".story-after");
+    await next.waitFor({ timeout: 20000 });
+    check((await swapped.locator(".story-view .btn.primary").count()) === 1 && (await swapped.locator(".story-route").count()) === 0 && !(await swapped.locator(".story-outcomes").first().isVisible()), "with every owner unknown the Story is what to report, with one main button and no rows of unknown wallets");
+    check((await swapped.locator(".story-tell").count()) === 1 && (await next.evaluate((e) => e.getBoundingClientRect().bottom)) < 900 - 60, "who to tell is still said, and the fold is on the first screen");
+    await next.locator("summary").click();
+    await swapped.locator(".story-route").waitFor({ timeout: 5000 }).catch(() => {});
+    check((await swapped.locator(".story-route").count()) === 1, "opened, the shares stand with the route to them");
     const line = swapped.locator(".story-swapped");
     await line.waitFor({ timeout: 20000 });
     const text = (await line.textContent()) ?? "";
     check(/^3\.34% was swapped, and the other coin was paid to 4 other addresses/.test(text) && !/TRX/.test(text), `the swaps are one line, without the whole payments' amounts (${text})`);
     const top = (sel) => swapped.locator(sel).first().evaluate((e) => e.getBoundingClientRect().top);
-    check((await top(".story-swapped")) > (await top(".story-outcomes")) && (await top(".story-outcomes")) < 900 - 100, "the bars stand above it, on the first screen");
+    check((await top(".story-swapped")) > (await top(".story-outcomes")), "the bars stand above it");
     await line.getByRole("button", { name: "Who was paid" }).click();
     check((await swapped.locator(".swap-payees li a").count()) === 4 && (await swapped.locator(".swap-payees").isVisible()), "pressed, it shows each address with a trace that goes on from it");
     await swapped.close();
@@ -846,11 +854,11 @@ try {
     for (let i = 0; i < (await ends.count()); i++) {
       await ends.nth(i).click();
       offered += await p.locator(".story-view a", { hasText: "Look one step past the sweep" }).count();
-      const on = p.locator(".story-actions a", { hasText: "Trace onward through this service" });
+      const on = p.locator(".story-actions a", { hasText: /^Trace onward through this (service|wallet)$/ });
       if (!through && (await on.count()) > 0) through = (await on.first().getAttribute("href")) ?? "";
     }
     check(offered === 0, "a busy wallet's end offers no look past the sweep");
-    check(/via=service/.test(through), "“Trace onward through this service” starts a trace marked as past a service");
+    check(/via=service/.test(through), "“Trace onward through this wallet” starts a trace marked as past a service");
     if (through) {
       await p.goto(`${BASE}/?mock=1${through}`);
       await p.waitForSelector(".story-view", { timeout: 20000 });
@@ -1032,7 +1040,7 @@ try {
       if ((await note.count()) === 0) continue;
       busy = (await note.first().textContent()) ?? "";
       form = (await note.first().locator("a").getAttribute("href").catch(() => null)) ?? "";
-      through = (await p.locator(".story-actions a", { hasText: "Trace onward through this service" }).count()) > 0;
+      through = (await p.locator(".story-actions a", { hasText: /^Trace onward through this (service|wallet)$/ }).count()) > 0;
     }
     check(/^Most likely too busy to follow: the source counts at least 10,000 token transfers at this address/.test(busy), "a busy wallet past the history limit says it is most likely too busy to follow");
     check(!through, "no trace on through it is offered there");

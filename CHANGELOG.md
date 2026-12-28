@@ -13,6 +13,14 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- An answer whose end is an unnamed busy wallet is short: what is known, the words to copy and the report; estimated shares further on are behind one line (ADR-0163).
+- Money paid into a swap service that paid out on another chain is "Swapped through …", never "Still held where it arrived"; going on to the
+  other chain is then the main button (ADR-0163).
+- What you type into a finding, a note or a report's details is kept as you type and is back when you return; "Forget my data" deletes it.
+- Every report made in a case carries the case's name and reference.
+- Reports are shorter: transfers and ends of one kind at one address are one row with their count and sum (ADR-0163).
+- Beside a check that passed, the page says that the name in the answer is not one of the checked facts.
+- Both halves of a swap have the same step number in the Story as in the Route table.
 - "Verify facts" on Bitcoin ends when one of its two sources stops answering; before, it could run for more than 20 minutes (ADR-0160).
 - A Tron payment through a busy wallet is traced in about half the time or less, and "Report to hand over" there first checks the payment and the
   address paid, in about a minute, and says so (ADR-0160).
@@ -33,7 +41,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
   the free Ethereum key as soon as that network is chosen.
 - A payment to an address with more movements than a trace reads is followed on where the money had left it again within those it reads; before,
   the trace stopped there (ADR-0158).
-- Going backward, the answer names the source first again (an exchange, a sanctioned group) where a crime's address lies on the way.
+- Going backward, the answer always names the source; where that is only an exchange and the money came through a crime's address, the crime is said first (ADR-0163).
 - "Forget my data" stops a trace that is still running, and nothing it read is kept.
 - A Bitcoin trace stops at a wallet that pays many people in small batches, as some exchanges do, and says that its owner is unknown; before, it could run on and name a stranger's exchange (ADR-0156).
 - "Look it up" shows at once that it is working and which chains it asks; a slow or used-up Tron source is passed over after seconds (ADR-0155).

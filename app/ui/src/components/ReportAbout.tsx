@@ -3,9 +3,10 @@
 // In a case they are kept in the case file; for a trace outside a case, until ChainTrail
 // closes. They are never sent anywhere, and ChainTrail checks none of them.
 
-import { Fragment, useId, useState } from "react";
+import { Fragment, useEffect, useId, useState } from "react";
 import type { CaseAbout, Chain } from "../api/types";
-import { ABOUT_FIELDS, ABOUT_LINE_MAX, ABOUT_TEXT_MAX, addNotesText, ownAddressNote } from "../lib/reportAbout";
+import { DRAFT_BACK, keepDraft, readDraft } from "../lib/drafts";
+import { ABOUT_FIELDS, ABOUT_LINE_MAX, ABOUT_TEXT_MAX, addNotesText, ownAddressNote, sameAbout } from "../lib/reportAbout";
 import { ErrorBox } from "./bits";
 import { FormSheet } from "./Sheet";
 
@@ -92,6 +93,7 @@ export function AboutSheet({
   sender = null,
   notes,
   carried = false,
+  draftKey,
 }: {
   initial: CaseAbout;
   inCase: boolean;
@@ -110,8 +112,19 @@ export function AboutSheet({
   notes?: { count: number; on: boolean; set: (on: boolean) => void };
   /** The name and reference it opens with are the last report's (`carriedOver`). */
   carried?: boolean;
+  /** Where what is typed is kept until it is saved (`lib/drafts.ts`). */
+  draftKey: string;
 }) {
-  const [value, setValue] = useState(initial);
+  const [draft] = useState(() => readDraft<CaseAbout>(draftKey));
+  const [back, setBack] = useState(draft !== null);
+  const [value, setValue] = useState(draft ?? initial);
+  // Closing the sheet or the page keeps the text for the next time it opens; saving it, "Skip"
+  // and "Discard" do not.
+  useEffect(() => keepDraft(draftKey, sameAbout(value, initial) ? null : value), [draftKey, value, initial]);
+  const leave = (then: () => void) => {
+    keepDraft(draftKey, null);
+    then();
+  };
   const stillCarried = carried && value.name === initial.name && value.reference === initial.reference;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -121,6 +134,7 @@ export function AboutSheet({
     setError(null);
     try {
       await save(value);
+      keepDraft(draftKey, null);
       if (!onSkip) onClose();
     } catch (e) {
       setError(e);
@@ -140,6 +154,14 @@ export function AboutSheet({
         </p>
       )}
       <p className="muted small">{aboutKeptText(inCase ? "trace in case" : savedCopy ? "saved copy" : "window")}</p>
+      {back && !sameAbout(value, initial) && (
+        <p className="small draft-back" role="status">
+          {DRAFT_BACK}{" "}
+          <button type="button" className="linklike small" onClick={() => (setValue(initial), setBack(false))}>
+            Discard it
+          </button>
+        </p>
+      )}
       {stillCarried && (
         <p className="about-carried">
           The name and the reference are from your last report.{" "}
@@ -167,11 +189,11 @@ export function AboutSheet({
             {busy ? "Saving…" : onSkip ? "Keep these and make the report" : "Keep these details"}
           </button>
           {onSkip ? (
-            <button type="button" className="btn" disabled={busy} onClick={onSkip} data-about-skip>
+            <button type="button" className="btn" disabled={busy} onClick={() => leave(onSkip)} data-about-skip>
               Skip: make the report without them
             </button>
           ) : (
-            <button type="button" className="btn subtle" disabled={busy} onClick={onClose}>
+            <button type="button" className="btn subtle" disabled={busy} onClick={() => leave(onClose)}>
               Cancel
             </button>
           )}

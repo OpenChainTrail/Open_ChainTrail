@@ -375,6 +375,10 @@ MULTICHAIN_TOKENS = {"USDT", "USDC"}
 REVIEWED_TOKEN_TAGS = {}
 
 
+# An e-mail address (with or without "mailto:") or a phone number as a label. A page's address may hold an "@".
+PERSONAL = re.compile(r"^(?:mailto:.*|tel:.*|[^\s/@]+@[^\s/@]+\.[^\s/@]+|\+\d[\d ()-]{7,})$", re.I)
+
+
 def toml_str(s):
     return json.dumps(str(s), ensure_ascii=False)
 
@@ -452,6 +456,9 @@ def convert(gs_dir, spec, known=frozenset()):
         if raised and raised[0].match(str(label)):
             conf = raised[1]
         entity = spec.get("entity") or spec.get("rename", {}).get(label, label)
+        if PERSONAL.search(str(label)):
+            # A reported scam's label can be the e-mail address it was reported with: a person's data, no name.
+            entity, label = spec.get("entity") or "Reported scam address (the report names only a contact address)", None
         note = label if spec.get("entity") and label and label != entity else None
         source = t.get("source") or d.get("source")
         key = (entity, cat, conf, source, note)

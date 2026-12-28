@@ -42,6 +42,20 @@ export const SIMPLE_WHAT_HINT =
 export const SIMPLE_ATTACH = "Attach a saved trace";
 export const SIMPLE_MORE = "All fields (assessment, confidence, limitations, other records)";
 
+/** Said when "Add finding" is pressed with nothing written. */
+export const FINDING_EMPTY = "Write a title or what happened first.";
+const TITLE_MAX = 60;
+
+/** The finding's title: as typed, else the first words of what was written, cut at a word. */
+export function findingTitle(f: Pick<CaseFinding, "title" | "observation">): string {
+  if (f.title.trim()) return f.title;
+  const text = f.observation.trim().replace(/\s+/g, " ");
+  const first = text.split(/(?<=[.!?]) /)[0]!;
+  if (first.length <= TITLE_MAX) return first;
+  const cut = first.slice(0, TITLE_MAX);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 20 ? cut.lastIndexOf(" ") : TITLE_MAX)}…`;
+}
+
 /** Whether the saved trace `id` is among the records. */
 export function hasTrace(records: RecordRef[], id: string): boolean {
   return records.some((r) => r.kind === "trace" && r.trace === id);

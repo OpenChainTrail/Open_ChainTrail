@@ -151,8 +151,10 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
         },
       ];
     }
-    case "held": {
-      const phrase = heldAfterSwap(t, o.leads) ?? "is still held where it arrived";
+    case "held":
+      return [{ equiv: o.equiv, phrase: "is still held where it arrived", brief: "is still held where it arrived" }];
+    case "swapped": {
+      const phrase = heldAfterSwap(t, o.leads) ?? "went into swap services";
       return [{ equiv: o.equiv, phrase, brief: phrase }];
     }
     case "open":

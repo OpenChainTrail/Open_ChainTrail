@@ -13329,13 +13329,6 @@ ethereum = [
 ]
 
 [[group]]
-entity = "mailto:nsdmilea@gmail.com"
-source = "https://cryptoscamdb.org/"
-ethereum = [
-    "0x9f4562c9be26c7020909b50ccde3447f1b8c4b21",
-]
-
-[[group]]
 entity = "mana-gift.com"
 source = "https://cryptoscamdb.org/"
 ethereum = [
@@ -15955,6 +15948,13 @@ entity = "remme.live"
 source = "https://cryptoscamdb.org/"
 ethereum = [
     "0xe41031233301370491d47477e1171dab212d5352",
+]
+
+[[group]]
+entity = "Reported scam address (the report names only a contact address)"
+source = "https://cryptoscamdb.org/"
+ethereum = [
+    "0x9f4562c9be26c7020909b50ccde3447f1b8c4b21",
 ]
 
 [[group]]

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { CONFIDENCE_NAMES } from "../lib/meaning";
-import { isAllocated, leadName, toTrace } from "../lib/model";
+import { isAllocated, leadName, saysConfidence, toTrace } from "../lib/model";
 import { barCount, kindWords, shareTag } from "../lib/panelWords";
 import { basisWord } from "../lib/spoken";
 import { storyAnswer } from "../lib/story";
@@ -42,8 +42,10 @@ describe("a lead's row is named by its own words", () => {
       const said = text(row.slice(0, row.indexOf("</li>")));
       expect(said).toContain(leadName(lead, false));
       expect(said).toContain(kindWords(t, lead, false));
-      expect(said).toContain(`${CONFIDENCE_NAMES[lead.confidence]} confidence`);
-      expect(said).toContain(basisWord(lead.claim));
+      if (saysConfidence(lead)) {
+        expect(said).toContain(`${CONFIDENCE_NAMES[lead.confidence]} confidence`);
+        expect(said).toContain(basisWord(lead.claim));
+      }
       if (lead.category) expect(said).toContain(leadCategory(lead));
       if (isAllocated(t, lead)) expect(said).toContain(shareTag(t, false));
       expect(said).toMatch(/%/);
