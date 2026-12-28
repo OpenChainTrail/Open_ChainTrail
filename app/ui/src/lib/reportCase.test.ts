@@ -6,8 +6,10 @@ import payout from "../../fixtures/synthetic-eth_trace_payout_match.json";
 import hamas from "../../fixtures/tron_trace_hamas.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import { toTrace } from "./model";
+import { pastByTrail } from "./nextSteps";
 import type { Block } from "./report";
 import { type CasePayment, caseGlance, casePaymentBlocks, caseTotal } from "./reportCase";
+import { markTrail } from "./route";
 import { factsWarning } from "./reportShort";
 import { restoreWorth } from "./worth";
 
@@ -52,6 +54,32 @@ describe("the first page of a case with several payments (ADR-0167)", () => {
     expect(why([three[0]!, pay("t2", sdny, "1000000")])).toContain("not added up: payment 2 was traced back to where it came from, not forward.");
     expect(why([three[0]!, three[0]!])).toContain("not added up: two of them may hold the same money.");
     expect(said(caseGlance([three[0]!, three[0]!]))).toContain("Two payments, each traced on its own.");
+  });
+  it("sees that two payments may hold the same money where one starts from what the other reached, or goes on from it", () => {
+    const again = (change: (t: CasePayment["t"]) => void): CasePayment => {
+      const p = pay("t2", payout, "1500000000");
+      change(p.t);
+      return p;
+    };
+    const t1 = three[0]!.t;
+    const no = { why: "Their amounts are not added up: two of them may hold the same money." };
+    expect(caseTotal([three[0]!, again(() => undefined)])).toHaveProperty("total");
+    // Its payment is one of the transfers the other trace followed.
+    const inside = t1.flows.find((f) => !t1.starts.some((x) => x.txid === f.txid))!.txid;
+    expect(caseTotal([three[0]!, again((t) => { t.starts = [{ ...t.starts[0]!, txid: inside }]; })])).toEqual(no);
+    // It was paid from an address the other trace ended at.
+    const end = t1.leads.find((l) => l.address)!.address;
+    expect(caseTotal([three[0]!, again((t) => { t.starts = [{ ...t.starts[0]!, from: end }]; })])).toEqual(no);
+    // It is a trace taken on past a service, whose payments are pooled money.
+    const on = again((t) => { t.config = { ...t.config, continuedFrom: markTrail("t1", "service") ?? null }; });
+    expect(pastByTrail(on.t)).toBe("service");
+    expect(caseTotal([three[0]!, on])).toEqual(no);
+  });
+  it("says on page one that a payment's trace came from another file", () => {
+    const imported = { ...three[1]!, ctx: { imported: "not_checked" } } as unknown as CasePayment;
+    const lines = caseGlance([three[0]!, imported]).flatMap((b) => (b.kind === "place" ? [b.lines.map((l) => `${l.label}: ${l.text}`).join(" ")] : []));
+    expect(lines[0]).not.toContain("imported");
+    expect(lines[1]).toContain("Caution: imported from another file");
   });
   it("keeps every caution's line with its payment, the facts check too, and a trace that could not be read", () => {
     const blocks = caseGlance(three, 1);

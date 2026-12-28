@@ -71,7 +71,7 @@ export function pathLine(t: Trace, l: MLead, name: NameTx): string {
 type Line = Extract<Block, { kind: "place" }>["lines"][number];
 
 /** Says a long text once: the next place with the same one points to the first. */
-class Said {
+export class Said {
   private texts = new Map<string, number>();
   private evidence: { n: number; items: string[] }[] = [];
 

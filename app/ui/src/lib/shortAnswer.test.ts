@@ -170,4 +170,14 @@ describe("the answer at a glance (ADR-0167)", () => {
     const swapped = { ...l, swapped: { to: "x" } } as never;
     expect(shortSteps(t, swapped, nextSteps(t, l, null), null).join(" ")).not.toContain("The money is still there");
   });
+
+  it("keeps the whole words at an end past a possible payout chain, and says that a limit back is not the source", () => {
+    const t = demo("btc_trace_payout_chain");
+    const l = t.leads.find((x) => x.pastChain && ["exchange_named", "exchange_likely", "service_named", "service_likely"].includes(nextSteps(t, x, null).kind))!;
+    const n = nextSteps(t, l, null);
+    expect(shortSteps(t, l, n, null)).toHaveLength(n.steps.length);
+    const subs = all.filter(([, x]) => x.direction === "backward").flatMap(([name, x]) => rows(x).filter((r) => r.outcome.group === "open").map((r) => [name, r.sub] as const));
+    expect(subs.length).toBeGreaterThan(0);
+    for (const [name, sub] of subs) expect(sub, name).toMatch(/came from further back/);
+  });
 });

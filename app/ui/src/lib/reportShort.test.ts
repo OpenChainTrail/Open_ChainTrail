@@ -17,10 +17,13 @@ import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
 import { renderPdfCounted } from "./pdf";
 import { type Block, traceReport } from "./report";
-import { ASK_SHARE_PCT, SHORT_FITS, SHORT_PAGES, answerBlock, shortFacts, shortReport, shortRequestBlocks } from "./reportShort";
+import { ASK_SHARE_PCT, SHORT_FITS, SHORT_PAGES, answerBlock, shortCautions, shortFacts, shortReport, shortRequestBlocks } from "./reportShort";
 import { mainRouteLead, routeLeads } from "./reportSections";
 import { EMPTY_ABOUT } from "./reportAbout";
-import { answerLead, outcomeGroup } from "./story";
+import { answerLead, outcomeGroup, sharesNote } from "./story";
+import { sharesCaution } from "./shortAnswer";
+import { nameQualityNote } from "./namedBy";
+import { busyStartNote, stoppedAtStart } from "./busyStart";
 import { routeSteps, routeTitle } from "./reportParts";
 
 const when = new Date(Date.UTC(2026, 0, 1));
@@ -329,5 +332,35 @@ describe("page one of the short report is complete by itself (ADR-0167)", () => 
         expect(`${r.detail} ${a.figure}`, `${file}: ${r.name}`).toMatch(/(inferred|label), (high|medium|low) confidence/);
       });
     }
+  });
+});
+
+describe("what to know before relying on it", () => {
+  it("has a line for every caution the trace itself has, in every recorded trace", () => {
+    const seen = { mixed: 0, quality: 0, lookalike: 0 };
+    const files = import.meta.glob<{ default: unknown }>("../../fixtures/*_trace_*.json", { eager: true });
+    for (const [file, m] of Object.entries(files)) {
+      const t = toTrace(m.default as AnyTrace);
+      const items = shortCautions(t, {}, null);
+      const words = items.map((x) => `${x.line} ${x.text}`).join("\n");
+      const mixed = sharesCaution(sharesNote(t));
+      if (mixed && !stoppedAtStart(t, busyStartNote(t))) {
+        seen.mixed += 1;
+        expect(items, file).toContainEqual(mixed);
+      }
+      const quality = nameQualityNote(t);
+      if (quality) {
+        seen.quality += 1;
+        expect(words, file).toContain(/^.+?\.(?= |$)/.exec(quality)![0]);
+      }
+      const like = t.source.kind === "account" ? t.source.view.lookalike : null;
+      if (like) {
+        seen.lookalike += 1;
+        const line = items.find((x) => x.line === "An address here looks almost like another one.");
+        expect(line?.text, file).toContain(like.address);
+        expect(line?.text, file).toContain(like.like);
+      }
+    }
+    for (const [k, n] of Object.entries(seen)) expect(n, k).toBeGreaterThan(0);
   });
 });

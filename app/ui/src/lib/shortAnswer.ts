@@ -173,7 +173,7 @@ export function nameCaution(t: Trace, lead: number | undefined): Caution | null 
 export function sharesCaution(shares: string | null): Caution | null {
   if (!shares) return null;
   const certain = /^(>?[\d.]+%) of what the ends got is certain/.exec(shares)?.[1];
-  if (certain) return { line: `${certain.replace(">", "More than ")} of the amounts is certain, the small rest is an estimate.`, text: shares };
+  if (certain) return { line: `${certain.replace(/^>/, "More than ")} of the amounts is certain, the small rest is an estimate.`, text: shares };
   const bound = shares.includes("(an upper bound)");
   return { line: bound ? "The money was mixed, so each amount is the most it can be." : "The money was mixed, so amounts are estimates.", text: shares };
 }
