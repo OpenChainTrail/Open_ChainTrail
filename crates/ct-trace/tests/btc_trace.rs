@@ -3183,6 +3183,16 @@ async fn labelled_addresses_spent_with_it_name_the_deposit() {
         nobody,
         "one sweep of four"
     );
+    // Three named addresses, all in that one sweep: enough addresses, too few sweeps.
+    let mut txs = deposit_graph();
+    let s = txs.iter_mut().find(|t| t.txid == txid(3)).unwrap();
+    let mut third = s.inputs[2].clone();
+    third.prev_txid = Some(txid(702));
+    third.address = Some(addr(58));
+    s.inputs.push(third);
+    s.outputs[0].value += BTC;
+    let in_one = [(50, x), (51, x), (58, x)];
+    assert_eq!(deposit_title(txs, &in_one).await, nobody, "in one sweep");
     let two_names = [(50, x), (52, x), (54, x), (56, "Another")];
     assert_eq!(
         deposit_title(deposit_graph(), &two_names).await,

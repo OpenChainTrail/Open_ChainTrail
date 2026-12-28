@@ -121,12 +121,13 @@ fn only_one_address_that_gives_nothing_is_the_one_paid() {
     };
     assert_eq!(with_part(99), Some(payee.clone()));
     assert_eq!(with_part(101), None);
-    // The other coin in two assets: which one it was made for cannot be said.
+    // The other coin in two assets, however little of one: which it was made for cannot be said.
     let usdt = tron("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
     let two = |t: &mut AccountTx| {
         let mut more = t.transfers[at].clone();
         more.asset.contract = Some(tron("TNUC9Qb1rRpS5CbWLmNMxXBjyFoydXjWFR"));
         assert_ne!(more.asset.contract, Some(usdt.clone()));
+        more.amount.raw = 1;
         t.transfers.push(more);
     };
     assert_eq!(change(&two), None);
