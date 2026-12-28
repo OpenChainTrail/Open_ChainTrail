@@ -192,6 +192,7 @@ ENTITIES = [
     (r"^(Theft of \d{4}-\d\d-\d\d) \(per public research notes\)$", r"\1"),
     (r"^(Bybit theft of 2025-02-21 \(North Korean TraderTraitor actors), per the FBI\)$", r"\1)"),
     (r"^Reported scam address \(the report names only a contact address\)$", "Reported scam address (one report only)"),
+    (r"^(?:MEXC: )?Mexc\.com(?: \d+)?$", "MEXC"),
     (rf" \({COURT}[^()]*\d[^()]*\)$", ""),
 ]
 
