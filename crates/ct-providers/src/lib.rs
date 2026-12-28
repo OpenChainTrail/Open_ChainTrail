@@ -14,6 +14,7 @@ pub mod bitcoin;
 pub mod blockstream;
 pub mod bridges;
 #[doc(hidden)]
+pub mod coin_price;
 pub mod damage;
 pub mod error;
 pub mod esplora;

@@ -1,0 +1,7 @@
+{
+  "https://mempool.space/api/v1/historical-price?currency=USD&timestamp=1500000000": "btc-usd-1500000000.json",
+  "https://mempool.space/api/v1/historical-price?currency=USD&timestamp=1500508800": "btc-usd-1500508800.json",
+  "https://mempool.space/api/v1/historical-price?currency=USD&timestamp=1620468000": "btc-usd-1620468000.json",
+  "https://mempool.space/api/v1/historical-price?currency=USD&timestamp=1620864000": "btc-usd-1620864000.json",
+  "https://mempool.space/api/v1/historical-price?currency=USD&timestamp=1797000000": "btc-usd-1797000000.json"
+}

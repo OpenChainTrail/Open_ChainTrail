@@ -1593,6 +1593,44 @@ pub struct AccountAddressRequest {
     pub cursor: Option<String>,
 }
 
+/// What a trace's coin was worth when the traced payment was made (ADR-0164).
+#[derive(Debug, Clone, Deserialize)]
+pub struct WorthRequest {
+    pub chain: Chain,
+    /// The token's contract; `None`: the chain's own coin.
+    #[serde(default)]
+    pub contract: Option<String>,
+    /// The payment's time, unix seconds.
+    pub time: u64,
+    /// The hosts the trace was read from: no other one is asked for a bitcoin's price.
+    #[serde(default)]
+    pub hosts: Vec<String>,
+}
+
+/// An estimate to read amounts by; never part of a trace's amounts or facts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WorthView {
+    /// Millionths of a dollar for one whole coin.
+    pub usd_micros: u64,
+    pub how: WorthHow,
+    /// Who the price is from; empty where it is an assumption.
+    pub source: String,
+}
+
+/// How a price is known.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum WorthHow {
+    /// USDT and USDC, counted as one dollar each: not looked up.
+    Assumed,
+    /// The price of the hour, kept at this time.
+    Hour { time: u64 },
+    /// Worked out between the weekly prices of these two times.
+    Between { from: u64, to: u64 },
+    /// What a trading pool on the chain stood at, at the payment's time.
+    Pool { time: u64 },
+}
+
 /// An address on an account chain.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AccountPlaceRequest {

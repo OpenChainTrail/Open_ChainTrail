@@ -124,7 +124,10 @@ try {
   // Forget my data: asked in the page, then done.
   const forget = page.locator('section[aria-labelledby="forget"]');
   await forget.getByRole("button", { name: "Forget my data…" }).click();
+  await page.evaluate(() => localStorage.setItem("chaintrail-draft:case:c1:finding:new", '{"fields":{}}'));
+  const drafts = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("chaintrail-draft:")).length);
   await forget.getByRole("button", { name: "Keep them" }).click();
+  check((await drafts()) === 1, "Keep them keeps text not saved yet");
   check(!!(await page.evaluate(() => localStorage.getItem("chaintrail-recent"))), "Keep them forgets nothing");
   await forget.getByRole("button", { name: "Forget my data…" }).click();
   await forget.getByRole("button", { name: "Delete them" }).click();
@@ -132,6 +135,7 @@ try {
   const done = (await forget.textContent()) ?? "";
   check(done.includes("kept") && done.includes("delete a case from its page"), "it says case files are kept and how to delete them");
   check((await page.evaluate(() => localStorage.getItem("chaintrail-recent"))) === null, "the recent list is cleared");
+  check((await drafts()) === 0, "text typed and not saved is deleted");
 
   // The version check: only on its button, and its host is in the list (ADR-0065).
   const version = page.locator("section#version");

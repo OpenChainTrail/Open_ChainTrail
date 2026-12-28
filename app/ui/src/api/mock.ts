@@ -10,7 +10,7 @@
 // more starts (ADR-0095) gets the synthetic trace from several starts
 // (fixtures/synthetic-eth_trace_several*.json).
 
-import type { AccountTraceView, CheckScope, Commands, DepositCodeView, FreezeView, LabelUpdateView, LabelView, Verification } from "./types";
+import type { AccountTraceView, CheckScope, Commands, DepositCodeView, FreezeView, LabelUpdateView, LabelView, Verification, WorthRequest } from "./types";
 import status from "../../fixtures/status.json";
 import resolveAddress from "../../fixtures/resolve_address.json";
 import address from "../../fixtures/btc_address.json";
@@ -399,6 +399,8 @@ export async function mockCall<K extends keyof Commands>(
       if (address === SAME_KEY_ADDRESS) return (await import("../../fixtures/synthetic-tron_facts_same_key.json")).default;
       return address.toLowerCase() === DEPOSIT_CONTRACT ? { ...summary, is_contract: true, deposit_code: DEPOSIT_CODE } : summary;
     }
+    case "coin_worth":
+      return (await import("./mockWorth")).coinWorth(req as WorthRequest);
     case "account_holdings": {
       const v = (await mockCall("account_address", req as Commands["account_address"][0])) as unknown as Record<string, unknown>;
       return Object.fromEntries(["tokens", "tokens_error", "freezes", "freezes_error"].map((k) => [k, v[k] ?? null]));

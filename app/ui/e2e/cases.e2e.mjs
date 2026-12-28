@@ -539,6 +539,7 @@ try {
   await page.waitForSelector(".saved-record", { timeout: 10000 });
   const mark = page.locator(".continuation.imported-trace");
   check((await mark.count()) === 1, "the imported trace's page carries the mark");
+  check(exported.bytes.toString("utf8").includes('"usd_micros"') && (await page.locator(".story-worth").count()) === 0, "a worth inside somebody else's case file is not shown");
   // Every report on it says so on its first page (ADR-0088 part B): the HTML file prints the
   // blocks the PDFs and the Excel report sheet print.
   const importedHtml = (await saved("Save report (HTML)")).bytes.toString("utf8");
@@ -898,7 +899,7 @@ try {
     await ctx.close();
   }
 
-  // What is typed is never lost, and a report made right after saving says whose it is (review 23).
+  // What is typed is never lost, and a report made right after saving says whose it is.
   {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     const p = await ctx.newPage();
@@ -966,6 +967,24 @@ try {
     const [d] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /HTML|web page/i }).first().click()]);
     const html = await readFile(await d.path(), "utf8");
     check(["A. Person", "R-77", "Stolen savings", "Paid to a fake exchange"].every((x) => html.includes(x)), "a report made on the page the trace was saved from names the person and the case");
+    // What the payment was worth (ADR-0164) is in the report, and the saved trace shows the same value again.
+    const worth = (await p.locator(".story-worth").textContent()) ?? "";
+    check(/worth (about|roughly) \$[\d,.]+/.test(worth), `the Story says what the payment was worth (${worth})`);
+    check(html.includes("Worth when paid"), "the report says what the payment was worth");
+    await p.getByRole("link", { name: /Open the saved trace/ }).click();
+    await p.locator(".saved-record").waitFor();
+    check((await p.locator(".story-worth").textContent()) === worth, "a saved trace shows the same worth when it is reopened");
+    // Unsaved text goes with its case (PRIVACY.md).
+    const drafts = () => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("chaintrail-draft:case:")).length);
+    await p.goto(casePage);
+    await p.getByRole("button", { name: "New finding" }).click();
+    await editor.getByLabel("What happened, in your words").fill("Not saved yet");
+    await p.waitForTimeout(200);
+    check((await drafts()) > 0, "a finding being typed is kept on this computer");
+    await p.getByRole("button", { name: "Delete case…" }).click();
+    await p.getByRole("button", { name: "Delete for good" }).click();
+    await p.waitForFunction(() => location.hash === "#/cases");
+    check((await drafts()) === 0, "deleting the case deletes what was typed into it and not saved");
     await ctx.close();
   }
 

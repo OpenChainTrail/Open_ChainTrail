@@ -13,6 +13,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- The Story and the reports say what the traced payment was worth in dollars when it was made, as an estimate with its source; nothing is shown
+  where no close price is known (ADR-0164).
 - An answer whose end is an unnamed busy wallet is short: what is known, the words to copy and the report; estimated shares further on are behind one line (ADR-0163).
 - Money paid into a swap service that paid out on another chain is "Swapped through …", never "Still held where it arrived"; going on to the
   other chain is then the main button (ADR-0163).

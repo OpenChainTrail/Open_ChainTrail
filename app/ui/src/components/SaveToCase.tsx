@@ -1,6 +1,7 @@
 // "Save to case": keeps a trace as it was found (its request, result and what is on screen)
 // in a case on this computer, with an optional note.
 
+import { worthOf } from "../lib/worth";
 import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { AccountTraceRequest, AccountTraceView, CaseFile, CaseSummary, TraceKind, TraceRequest, TraceView } from "../api/types";
@@ -38,7 +39,8 @@ export function keptViewState(own: boolean, view: object): unknown {
   const s = savedViewState();
   const look = lookFound(view);
   const freeze = freezeAtHand(toTrace(view as AnyTrace));
-  return own || look || freeze ? { ...s, ...(own ? { own: true } : {}), ...(look ? { look } : {}), ...(freeze ? { freeze: keptReading(freeze) } : {}) } : s;
+  const worth = worthOf(toTrace(view as AnyTrace));
+  return own || look || freeze || worth ? { ...s, ...(own ? { own: true } : {}), ...(look ? { look } : {}), ...(freeze ? { freeze: keptReading(freeze) } : {}), ...(worth ? { worth } : {}) } : s;
 }
 
 /** A name for a new case nobody named: the day, numbered where that day's name is taken (before:

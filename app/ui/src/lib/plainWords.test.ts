@@ -81,6 +81,10 @@ describe("an answer that names nobody", () => {
     const named = { ...open!, group: "exchange" as const, equiv: a.total / 5n };
     expect(namesNobody(nobody, { ...a, outcomes: [busy!, named, ...rest] })).toBe(false);
     expect(namesNobody(ten, storyAnswer(ten))).toBe(false);
+    // Nor may a small part at a mixer, a swap or a flagged address go unsaid, named or not.
+    const small = (group: "mixer" | "flagged" | "swapped" | "contract") => ({ ...a, outcomes: [busy!, { ...open!, group, equiv: a.total / 50n }] });
+    for (const group of ["mixer", "flagged", "swapped"] as const) expect(namesNobody(nobody, small(group)), group).toBe(false);
+    expect(namesNobody(nobody, small("contract"))).toBe(true);
     // However small its share, an end with a name is somebody to ask or to warn of.
     const at = nobody.leads.findIndex((l) => l.kind.kind === "unexplored" && !isBusyOnly(l));
     const renamed = (change: object) => ({ ...nobody, leads: nobody.leads.map((l, i) => (i === at ? { ...l, ...change } : l)) });

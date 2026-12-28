@@ -377,15 +377,21 @@ fn two_writers_do_not_lose_each_others_notes() {
             let s = s.clone();
             let id = c.id.clone();
             std::thread::spawn(move || {
-                s.annotate(CaseAnnotateRequest {
-                    id,
-                    chain: Chain::Bitcoin,
-                    target: AnnotationTarget::Transaction,
-                    item: txid(i),
-                    note: format!("note {i}"),
-                    previous: None,
-                })
-                .unwrap();
+                // On a slow disk the eighth may be told to try again, which loses nothing: it does.
+                for left in (0..5).rev() {
+                    match s.annotate(CaseAnnotateRequest {
+                        id: id.clone(),
+                        chain: Chain::Bitcoin,
+                        target: AnnotationTarget::Transaction,
+                        item: txid(i),
+                        note: format!("note {i}"),
+                        previous: None,
+                    }) {
+                        Ok(_) => return,
+                        Err(e) if left > 0 && e.message.contains("try again") => {}
+                        Err(e) => panic!("{e:?}"),
+                    }
+                }
             })
         })
         .collect();

@@ -21,6 +21,7 @@ import { type Route, href, parseRoute } from "../lib/route";
 import { finishedSummary, leadsCountText } from "../lib/story";
 import { tasks } from "../lib/tasks";
 import { startAutoLook } from "./AutoLook";
+import { readWorth } from "../lib/worth";
 import { markFresh } from "../lib/carryOn";
 import { type ViewState, savedViewState } from "./TraceBoard";
 
@@ -247,6 +248,7 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
         // ADR-0077 addendum: where the answer is a swept deposit address, the look one step past it
         // starts by itself, as its own task; shown again from memory, only a look already held.
         startAutoLook(trace, !again && whole);
+        readWorth(trace);
       } catch (e) {
         if (id === runId.current) {
           setError(e);

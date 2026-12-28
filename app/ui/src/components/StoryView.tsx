@@ -21,6 +21,7 @@ import { PaysIntoNotice } from "./PaysInto";
 import { SwapNotice } from "./Swaps";
 import { MatchedStartBox, PayoutMatchNotice } from "./PayoutMatch";
 import { CarryOnLines, useWayOnFirst } from "./CarryOn";
+import { NO_WORTH, WORTH_IS, endWorth, useWorth, worthLine, worthSource } from "../lib/worth";
 import { swapNotes } from "../lib/swaps";
 import { payoutMatchNotes } from "../lib/payoutMatch";
 import { feePayerNotes } from "../lib/feePayer";
@@ -351,8 +352,10 @@ export function StoryView({
   const line = money?.line ?? (further ? null : answer.sub);
   // Whether "More about this answer" holds anything.
   const lookRead = useLookRead(t);
+  const worth = useWorth(t);
   const more =
     shares !== null ||
+    (worth !== null && worth.state !== "asked") ||
     senderFrom !== null ||
     limits.length > 0 ||
     ledByBusy ||
@@ -427,6 +430,7 @@ export function StoryView({
       </svg>
     </span>
   );
+  const endValue = story && worth ? endWorth(t, story.end.place?.amount ?? story.end.amount, story.end.asset) : null;
   const endIs = story && lead && (
     <>
       <p className="story-text">
@@ -440,6 +444,7 @@ export function StoryView({
         <Amount units={story.end.place?.amount ?? story.end.amount} asset={story.end.asset} />{" "}
         {(story.end.place?.share ?? story.end.share) !== null && <span className="muted">· {story.end.place?.share ?? story.end.share} of the traced amount</span>}
       </p>
+      {endValue && <p className="small muted story-end-worth">{endValue.charAt(0).toUpperCase() + endValue.slice(1)}</p>}
       {limitWhy && (
         <details className="fold small muted story-end-limit">
           <summary>How the steps are counted</summary>
@@ -737,6 +742,8 @@ export function StoryView({
             <span className="basis attribution">Label</span> <StoryText text={sender} />
           </p>
         )}
+        {/* What the payment was worth when it was made, an estimate (ADR-0164). */}
+        {worth && worthLine(t) && <p className="story-sub story-worth">{worthLine(t)}</p>}
         {/* The look one step past a swept deposit address, made when the trace finished (ADR-0077 addendum). */}
         {past === null && <AutoLookLine trace={t} />}
         {says && (
@@ -835,6 +842,12 @@ export function StoryView({
               </section>
             )}
             {past === null && <AutoLookRead trace={t} />}
+            {worth && worth.state !== "asked" && (
+              <section className="story-more-part">
+                <h3>Worth in dollars</h3>
+                <p>{worth.state === "known" ? `${worthSource(t)} ${WORTH_IS}` : NO_WORTH}</p>
+              </section>
+            )}
             {offer && (
               <section className="story-more-part">
                 <h3>How naming the exchange helps</h3>

@@ -7,6 +7,7 @@ import {
   MEASURED,
   type MeasuredRow,
   PLAIN,
+  TRIED,
   accuracyItems,
   boundScope,
   factBoundLine,
@@ -95,6 +96,14 @@ describe("accuracy (ADR-0040)", () => {
 });
 
 describe("the accuracy part of a trace report", () => {
+  it("tells the one test of a rule that has no measured row, with its count", async () => {
+    const { traceReport } = await import("./report");
+    const own = (await import("../../fixtures/btc_trace_alloutputs.json")).default;
+    const texts = traceReport(own as never).blocks.flatMap((b) => (b.kind === "text" ? [b.text] : []));
+    expect(TRIED["label.same_wallet"]).toContain("286 of 286");
+    expect(texts).toContain(TRIED["label.same_wallet"]);
+  });
+
   it("prints the tests behind the rules the trace used, with their counts", async () => {
     const { traceReport } = await import("./report");
     const large = (await import("../../fixtures/btc_trace_large.json")).default;

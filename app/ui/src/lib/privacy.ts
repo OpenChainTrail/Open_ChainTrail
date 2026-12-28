@@ -100,7 +100,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     area: "bitcoin",
     action: "Lookups and traces",
     hosts: [
-      { host: "mempool.space", what: "transactions, addresses and their histories" },
+      { host: "mempool.space", what: "transactions, addresses and their histories; after a trace read there, what a bitcoin was worth at the time of the payment (only that time is sent)" },
       { host: "blockstream.info", what: "the same, when mempool.space does not answer" },
       SWAP_NODE,
       PAYOUT_ETHEREUM,

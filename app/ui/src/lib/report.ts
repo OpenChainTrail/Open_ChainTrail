@@ -17,6 +17,7 @@ import { payoutChainNotes } from "./payoutChain";
 import { feePayerNotes } from "./feePayer";
 import { SWAP_PAYEES_HEADING, SWAP_PAYEES_MEANS, swapPayeeNotes } from "./swapPayees";
 import { paysIntoNotes } from "./paysInto";
+import { restoreWorth } from "./worth";
 import { groupLeads } from "./leadGroups";
 import { nameOutsideCheck } from "./nameOutsideCheck";
 import { heldMeaning, swapNotes } from "./swaps";
@@ -1460,6 +1461,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     const saved = traces.find((x) => x.entry.id === e.id);
     if (!saved) continue;
     const t = toTrace(saved.view);
+    restoreWorth(saved);
     answers.push(
       { kind: "heading", level: 3, text: `Trace ${e.id}: ${e.title}` },
       ...paymentBlocks(t, { heading: false, short: true }),

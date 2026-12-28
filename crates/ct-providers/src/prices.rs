@@ -1,7 +1,8 @@
 //! What a chain's coin was worth in dollars at a time, read from the ledger itself: the price a
 //! pool of a decentralised exchange stood at (ADR-0134). No price service is asked, so nobody
 //! new learns of a lookup. An estimate for matching payments by their worth, within about 0.05%
-//! of the market on the days it was compared; it is never shown as an amount of a trace.
+//! of the market on the days it was compared. A page may show it beside a payment as an estimate
+//! (ADR-0164); it is never part of a trace's amounts.
 
 use crate::error::{ProviderError, Result};
 

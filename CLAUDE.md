@@ -513,6 +513,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - An answer that names nobody, a swapped coin and grouped rows (ADR-0163): `namesNobody` in `lib/story.ts` (the short Story), `asSwapped` in `lib/swaps.ts` (`MLead.swapped`),
   `lib/leadGroups.ts` one row for leads at one place, `transferGroups` in `lib/reportParts.ts`, `lib/nameOutsideCheck.ts` what a check leaves out, `TRIED` in `lib/accuracy.ts`,
   `stepNumbers` in `lib/story.ts`
+- What the payment was worth in dollars (ADR-0164): `ct-providers/src/coin_price.rs` (bitcoin, mempool.space) and `prices.rs`, `ct-service/src/worth.rs` (command
+  `coin_worth`; asks only a host the trace was read from), UI `lib/worth.ts` (kept as `view_state.worth`), the demo's prices `api/mockWorth.ts`; beside the amounts, never in them
 - `docs/ARCHITECTURE.md` names every rule file; `tools/check_architecture.py` fails CI when one is missing there or a named file is gone
 - The payment a report opens with: `ct-service/src/start_payment.rs`, `lib/reportPayment.ts`; the build that made it,
   `lib/madeWith.ts`; a saved trace's facts check kept beside it, `ct-service/src/cases/kept_check.rs` (bound to the result and

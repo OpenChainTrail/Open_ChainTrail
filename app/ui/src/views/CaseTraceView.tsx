@@ -13,6 +13,7 @@ import { CaseProvider, NoteEditor, caseChanged } from "../components/CaseNotes";
 import { caseDrafts } from "../lib/drafts";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { keptViewState } from "../components/SaveToCase";
+import { restoreWorth } from "../lib/worth";
 import { parseBoardView } from "../lib/boardView";
 import { CHAIN_NAMES } from "../lib/assets";
 import { rerunRoute, shortDigest } from "../lib/cases";
@@ -177,7 +178,10 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // An imported file's own words about a look are not shown as this program's.
-  if (importedMark(saved.entry) === undefined) restoreLook(saved.view, (saved.view_state as { look?: unknown } | null)?.look);
+  if (importedMark(saved.entry) === undefined) {
+    restoreLook(saved.view, (saved.view_state as { look?: unknown } | null)?.look);
+  }
+  restoreWorth(saved);
   const own = (saved.view_state as { own?: unknown } | null)?.own === true;
   const [entry, setEntry] = useState(saved.entry);
   const [kept, setKept] = useState("");
