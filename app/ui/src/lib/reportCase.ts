@@ -162,9 +162,9 @@ export function caseGlance(ps: readonly CasePayment[], unread = 0, request = tru
     {
       kind: "points",
       items: [
-        ...(priced ? [{ line: "The dollar amounts are estimates", text: "at the price when each payment was made; a dollar coin is counted as a dollar." }] : []),
+        ...(priced ? [{ line: "The dollar amounts are estimates, at the price when each payment was made.", text: "" }] : []),
         ...[...cautions].map(([line, of]) => ({ line: `Payment ${of}: ${line}`, text: "" })),
-        ...(facts.length > 0 ? [{ line: `The facts of payment ${facts.join(", ")} were not all checked.`, text: "Each payment's page says what was." }] : [{ line: "The facts of every payment were checked.", text: "Each payment's page says when." }]),
+        ...(facts.length > 0 ? [{ line: `The facts of payment ${facts.join(", ")} were not all checked: ${facts.length > 1 ? "their pages say" : "its page says"} what was.`, text: "" }] : [{ line: "The facts of every payment were checked.", text: "Each payment's page says when." }]),
       ],
     },
   ];

@@ -46,8 +46,8 @@ describe("the first page of a case with several payments (ADR-0167)", () => {
     const blocks = caseGlance(three, 1);
     const points = blocks.flatMap((b) => (b.kind === "points" ? b.items.map((x) => x.line) : []));
     expect(points).toContain("Payment 3: 20.05% may be other people's money (inferred, low confidence).");
-    expect(points).toContain("The dollar amounts are estimates");
-    expect(points).toContain("The facts of payment 1, 2, 3 were not all checked.");
+    expect(points).toContain("The dollar amounts are estimates, at the price when each payment was made.");
+    expect(points).toContain("The facts of payment 1, 2, 3 were not all checked: their pages say what was.");
     expect(said(blocks)).toContain("1 saved trace of this case could not be read and is not counted here.");
   });
   it("is left out for one payment, whose own page says it all", () => {
