@@ -830,6 +830,11 @@ try {
   await alike.goto(
     `${BASE}/?mock=1#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&run=1`,
   );
+  // In sight at once: that the address may be a copy, marked inferred. The two addresses open from it.
+  const warned = alike.locator(".story-view .callout", { hasText: "Check the address you copied." }).first();
+  await warned.waitFor();
+  check(/Possibly a copy of an address this wallet used earlier \(address poisoning\)/.test(await warned.textContent()) && (await warned.locator(".basis.inference").count()) === 1, "a possible copy of an address is said first, marked inferred");
+  await warned.getByText("Compare the two addresses").click();
   const notice = alike.locator(".callout.lookalike");
   await notice.waitFor();
   const noticeText = await notice.textContent();
@@ -885,11 +890,11 @@ try {
     const sweep = p.locator(".lead", { hasText: "deposit swept together" }).first();
     await sweep.click();
     await p.waitForTimeout(300);
-    const look = p.locator(".story-actions a.btn", { hasText: "Look one step past the sweep" });
+    const look = p.locator(".story-act a.btn", { hasText: "Look one step past the sweep" });
     check((await look.count()) === 1 && (await look.isVisible()), "an end at a sweep of deposits shows “Look one step past the sweep” as a button");
     const link = (await look.first().getAttribute("href").catch(() => null)) ?? "";
     check(/look=sweep/.test(link) && /hops=1(&|$)/.test(link), "the button starts the short one-step trace marked look=sweep");
-    check((await p.locator(".story-actions .primary").count()) === 0, "no second dark button at the end");
+    check((await p.locator(".story-view .btn.primary").count()) <= 1, "no second dark button at the end");
     check((await p.locator(".story-view a", { hasText: "Look one step past the sweep" }).count()) === 1, "the Story shows the button once");
     await p.locator(".lead", { hasText: "batch payout" }).first().click();
     await p.waitForTimeout(300);
@@ -924,10 +929,10 @@ try {
     const said = (await line.textContent()) ?? "";
     check(/^A lead\s*Looked one step further: /.test(said.trim()), `its outcome is one line under the headline, marked a lead (${said.slice(0, 120)})`);
     check(/not labelled either|\(a label, not proof\)|too busy/.test(said), "the line says a label as a label, or that nothing is labelled");
-    check((await p.locator(".story-actions a", { hasText: "Look one step past the sweep" }).count()) === 0, "the button is not shown a second time at that end");
+    check((await p.locator(".story-view a", { hasText: "Look one step past the sweep" }).count()) === 0, "the button is not shown a second time at that end");
     check((await p.locator(".story-more .auto-look-read a", { hasText: "Open the short trace" }).count()) === 1, "the short trace itself opens from “More about this answer”");
     const head = (await p.locator(".story-headline").textContent()) ?? "";
-    check(!/Looked one step/.test(head) && /no label names them/.test(head), "the trace's own answer is unchanged");
+    check(!/Looked one step/.test(head) && /reached unnamed wallets that behave like a service/.test(head), "the trace's own answer is unchanged");
     // Saved into a case, the look is still there (before: gone, with the button offering it again).
     await p.getByRole("button", { name: "Save to case…" }).click();
     await p.getByRole("button", { name: "Save", exact: true }).click();
@@ -936,7 +941,7 @@ try {
     await p.getByRole("tab", { name: "Story" }).click();
     const again = ((await p.locator(".story-view .auto-look").first().textContent({ timeout: 10000 }).catch(() => "")) ?? "").trim();
     check(again !== "" && again.includes(said.trim().slice(8, 60)), `the saved trace still says what the look found (${again.slice(0, 100)})`);
-    check((await p.locator(".story-actions a", { hasText: "Look one step past the sweep" }).count()) === 0, "and does not offer the same look again");
+    check((await p.locator(".story-view a", { hasText: "Look one step past the sweep" }).count()) === 0, "and does not offer the same look again");
     await p.close();
     // Where the answer's end is named, or is a busy wallet, nothing starts.
     const q = await fresh();

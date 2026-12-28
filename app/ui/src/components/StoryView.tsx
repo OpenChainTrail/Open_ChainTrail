@@ -256,6 +256,7 @@ export function StoryView({
     const { amount, asset } = payout.paid;
     acts.push({ key: "payout", button: (c) => <FollowPayout note={payout} className={c} label={`Follow the ${aboutUnits(BigInt(amount), asset.decimals)} ${asset.symbol}`} /> });
   }
+  const looking = look !== null && !looked;
   const furtherAct: Act | null = further && {
     key: "further",
     button: (c) =>
@@ -278,6 +279,16 @@ export function StoryView({
       button: (c) => <CopyText text={() => busyReportLines(t, busy, freezeLines(t, freezeAtHand(t))).join("\n")} className={c} label="Copy what to report" title="Copies the payment and the address paid, to paste into a message" />,
     });
   else if (copies) acts.push({ key: "copy", button: (c) => <CopyDetails trace={t} lead={lead} next={steps} first={paymentLines(t)} className={c} label="Copy what to report" /> });
+  // The way to a name at an unnamed deposit address, where the look has not run by itself (ADR-0077).
+  if (looking)
+    acts.push({
+      key: "look",
+      button: (c) => (
+        <a className={c} href={href(look)} title={LOOK_PAST_HINT}>
+          Look one step past the sweep
+        </a>
+      ),
+    });
   if (furtherAct && !readsOn && !picked) acts.push(furtherAct);
   // Where the trace stopped at its limit and cannot be made longer as it is, a new one from there.
   const stoppedHere = steps !== null && (steps.kind === "limit" || steps.kind === "stopped" || steps.kind === "flagged");
@@ -303,7 +314,6 @@ export function StoryView({
     const first = payout?.follow ? ["Follow the payout: the money may have gone on there."] : swap?.outs.some((o) => o.next) && !short.some((x) => x.includes("Continue ")) ? [forward ? "Follow the payment out: the trail goes on there." : "Follow it back: the trail goes on there."] : [];
     return [...first, ...(possibly ? [`Ask ${possibly} first: this is possibly an address there (inferred).`, ...short.slice(-1)] : short)];
   }, [t, lead, steps, past, reportFirst, own, tell, payout, swap, possibly, forward, further, picked]);
-  const looking = look !== null && !looked;
 
   const top = (
     <>
@@ -510,13 +520,8 @@ export function StoryView({
             note={further && acts.some((a) => a.key === "further") && !said.includes(further.line) ? <p className="small muted story-further-why">{further.line}</p> : undefined}
             scam={warnsOfRecovery(t, past) ? RECOVERY_SCAM : null}
           >
-            {(looking || (next && !shownNext) || sayOwn) && (
+            {((next && !shownNext) || sayOwn) && (
               <div className="story-actions">
-                {looking && (
-                  <a className="btn" href={href(look)} title={LOOK_PAST_HINT}>
-                    Look one step past the sweep
-                  </a>
-                )}
                 {next && !shownNext && (
                   <a className="btn" href={safeHref(href(next.route))} title={next.caution}>
                     {next.label}

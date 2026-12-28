@@ -495,7 +495,7 @@ details[open] > .story-line .story-line-text::after {
 /* A step's one line; its sentence, basis and transaction open under it. */
 .story-line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 5.75rem;
+  grid-template-columns: minmax(0, 1fr) auto 6.25rem;
   align-items: baseline;
   gap: 4px 12px;
   cursor: pointer;
