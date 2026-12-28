@@ -517,6 +517,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `stepNumbers` in `lib/story.ts`
 - One rule for an answer's name and route (ADR-0166): `answerName` in `lib/story.ts` (title and headline), `mainRouteLead` in `lib/reportSections.ts`, `endsAtSame` in
   `lib/nextSteps.ts` (every address at a company in the words to copy), `leadPayment` for an end's time, `parseViewState` in `components/board/viewState.ts`; `lib/oneAnswer.test.ts`
+- The answer page and the reports (ADR-0167; over older words here on the Story's layout and the short report's blocks): `lib/shortAnswer.ts` the page's short words
+  (`placeRows`, `nameCaution`, `shortSteps`), `components/story/` its parts (`Rows`, `Know`, `Steps`, `Todo`, `UnderRow`); a caution is a line in sight, its whole words behind it;
+  `lib/reportPlaces.ts` the full report's numbered transactions (T1…) and its one list of places; `lib/reportShort.ts` page one complete by itself (`shortCautions`, `askedPlaces`),
+  fitted by `shortPdf`; `lib/reportCase.ts` the first page of a case with several payments (`caseTotal` adds nothing that could count money twice); block kinds `answer` and `points`
 - What the payment was worth in dollars (ADR-0164): `ct-providers/src/coin_price.rs` (bitcoin, mempool.space) and `prices.rs`, `ct-service/src/worth.rs` (command
   `coin_worth`; asks only a host the trace was read from), UI `lib/worth.ts` (kept as `view_state.worth`), the demo's prices `api/mockWorth.ts`; beside the amounts, never in them
 - `docs/ARCHITECTURE.md` names every rule file; `tools/check_architecture.py` fails CI when one is missing there or a named file is gone

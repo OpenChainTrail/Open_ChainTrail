@@ -13,6 +13,12 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- The answer page says the answer, then what to do now with one main button; cautions are one line each and open their full words (ADR-0167).
+- The two-page report's first page is complete by itself: the payment, the answer, every address to ask about, and what to know before relying on
+  it. The route and the graph are on page two (ADR-0167).
+- The full report prints each transaction in full once and refers to it by number; the longest example went from 28 pages to 18 (ADR-0167).
+- A report on a case with several payments opens with one page: each payment's answer, each company to ask once, and the total in dollars where it
+  can be told (ADR-0167).
 - The words to copy for a company list every address the money reached there, with the total, and for USDT and USDC what the issuer can freeze and
   what was read of the balance; before, they had one address (ADR-0166).
 - The name a trace is saved under and its headline always name the same place, and the short and the full report show the same main route (ADR-0166).
