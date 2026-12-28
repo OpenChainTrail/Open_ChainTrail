@@ -2,15 +2,44 @@
 
 use std::collections::{BTreeSet, HashSet};
 
+use crate::report::CheckScope;
+
 /// The transactions of the routes a trace's result shows and the addresses on them, named by the
 /// app from that result. A check of the answer checks only these.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AnswerFacts {
     pub txs: BTreeSet<String>,
     pub addresses: BTreeSet<String>,
+    /// Those of them that are the payment itself: the transactions the trace starts at.
+    pub payment_txs: BTreeSet<String>,
+    /// And the addresses paid there.
+    pub paid: BTreeSet<String>,
+    /// Only the payment and the address paid: a check of these says so ([`CheckScope::Payment`]).
+    pub payment_only: bool,
 }
 
 impl AnswerFacts {
+    /// Only the payment and the address paid: what is left to check at once where the answer
+    /// itself passes through busy wallets, whose counts alone take many minutes to confirm.
+    pub fn payment(&self) -> AnswerFacts {
+        AnswerFacts {
+            txs: self.payment_txs.clone(),
+            addresses: self.paid.clone(),
+            payment_txs: self.payment_txs.clone(),
+            paid: self.paid.clone(),
+            payment_only: true,
+        }
+    }
+
+    /// Which facts a check of `answer` covers.
+    pub(crate) fn scope(answer: Option<&AnswerFacts>) -> CheckScope {
+        match answer {
+            None => CheckScope::All,
+            Some(a) if a.payment_only => CheckScope::Payment,
+            Some(_) => CheckScope::Answer,
+        }
+    }
+
     /// These facts as a recording's keys are compared with them.
     pub(crate) fn keys(&self) -> AnswerKeys {
         AnswerKeys {

@@ -3,6 +3,11 @@
 
 use super::*;
 
+/// Why the trace goes no further at a contract whose payment could not be read.
+fn unread_swap_text(e: &str) -> String {
+    format!("what this contract paid out in the same transaction could not be read: {e}")
+}
+
 impl AccountTracer<'_> {
     pub(super) fn push_flow(&mut self, flow: AccountFlow, index: u32, lookup: bool) {
         self.flows.push(flow);
@@ -15,6 +20,12 @@ impl AccountTracer<'_> {
 
     /// Ends a key: every traced inflow (forward) or traced outflow (backward) goes into one lead.
     pub(super) fn terminate(&mut self, key: &Held, how: Terminate) {
+        let how = match (&self.keys[key].unread_swap, how) {
+            (Some(e), Terminate::Endpoint { .. }) => {
+                Terminate::Unexplored(StopReason::Error(unread_swap_text(e)))
+            }
+            (_, how) => how,
+        };
         let asset = self.key_asset(key);
         self.set_small_rest(key, 0);
         let st = &self.keys[key];
@@ -68,6 +79,7 @@ impl AccountTracer<'_> {
             lead.certain = certain;
             lead.first_time = first_time;
             self.note_mixing(term.lead, mixed_in);
+            self.unread_after_all(key, term.lead);
             return;
         }
         // Funds parked here at the hop limit end here too (they are at this address).
@@ -132,6 +144,25 @@ impl AccountTracer<'_> {
         let st = &mut self.keys[key];
         st.decided = true;
         st.terminal = Some(Terminal { lead });
+    }
+
+    /// A contract that ended as one that paid nothing back, and then a payment into it could not
+    /// be read: its lead is not followed either.
+    fn unread_after_all(&mut self, key: &Held, lead: usize) {
+        let Some(e) = self.keys[key].unread_swap.as_deref().map(unread_swap_text) else {
+            return;
+        };
+        if self.leads[lead].kind != LeadKind::Endpoint {
+            return;
+        }
+        let l = &mut self.leads[lead];
+        l.title = format!("Not followed: data error ({e})");
+        l.kind = LeadKind::Unexplored {
+            stop: StopReason::Error(e),
+        };
+        l.category = None;
+        l.claim = amount_claim(&l.mixed_in, self.config.rule);
+        l.confidence = l.claim.confidence();
     }
 
     /// A lead that takes more funds after it was made: once any of them were mixed with other

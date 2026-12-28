@@ -45,6 +45,9 @@ pub(crate) fn band(chain: Chain, keyed: bool, work: u64) -> CheckBand {
     }
 }
 
+/// A check that may take longer than this (seconds) has the check of the payment alone beside it.
+pub(crate) const AT_ONCE: u64 = 90;
+
 /// A check that may take this long says what the chain's free keys would make of it.
 const WORTH_KEYS: u64 = 120;
 

@@ -1,6 +1,6 @@
 # 0156: A wallet that pays many people in batches ends the trace, without a name
 
-**Status:** Proposed (2026-12-27). Built; the owner is asked before it merges. Rule: TRACING.md §3.4b.
+**Status:** Accepted (2026-12-27, with the owner's yes). Rule: TRACING.md §3.4b.
 
 ## Context
 In 3 of the 6 wrong Bitcoin names of the first names test, all Coinbase deposits, the deposit was spent alone, within about an hour, on 6

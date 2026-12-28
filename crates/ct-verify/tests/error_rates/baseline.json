@@ -1,17 +1,17 @@
 {
-  "note": "Each row's errors and decided cases (n) as of the last release (ADR-0035 B.5). The test fails when a row's errors rise above these or its n falls below, unless accepted_adr is an ADR directly under docs/decisions/ (path from the repository root) whose status is Accepted and which states \"`<id>`: k of n\" exactly once; the row then passes with at most k errors and at least n decided cases. Update at a release, in its commit; TRACING.md's section prints what it was compared against.",
-  "as_of": "2026-12-13: the counts measured on that day's gate commit; since 2026-12-12 only `service-stop-court-accounts` changed (27 to 7 of 37, the deposit-forwarding rule, ADR-0045, tuned on that row); the court rows were redefined after the audits of 2026-12-10 (ADR-0035 B.2); the Ethereum and Tron rows as first measured, 2026-12-11 (B.7); the change-detection rows and the Tron deposit row as first measured, 2026-12-20 (ADR-0096)",
+  "note": "Each row's errors and decided cases (n) as last accepted (ADR-0035 B.5). The test fails when a row's errors rise above these or its n falls below, unless accepted_adr is an ADR directly under docs/decisions/ (path from the repository root) whose status is Accepted and which states \"`<id>`: k of n\" exactly once; the row then passes with at most k errors and at least n decided cases. Bring it to the published numbers whenever these get better or an accepted decision moves them, so that it is never looser than they are, and at a release at the latest; TRACING.md's section prints what it was compared against.",
+  "as_of": "2026-12-13: the counts measured on that day's gate commit; since 2026-12-12 only `service-stop-court-accounts` changed (27 to 7 of 37, the deposit-forwarding rule, ADR-0045, tuned on that row); the court rows were redefined after the audits of 2026-12-10 (ADR-0035 B.2); the Ethereum and Tron rows as first measured, 2026-12-11 (B.7); the change-detection rows and the Tron deposit row as first measured, 2026-12-20 (ADR-0096); on 2026-12-27 brought to the published numbers where these had moved with an accepted decision: the two WBTC rows (ADR-0123) and `deposit-court-accounts-eth` (ADR-0158)",
   "rows": [
     { "id": "coinjoin-wasabi-1x", "errors": 0, "n": 400, "accepted_adr": null },
     { "id": "service-stop-court-accounts", "errors": 7, "n": 37, "accepted_adr": null },
     { "id": "service-stop-court-own", "errors": 0, "n": 44, "accepted_adr": null },
     { "id": "busy-bitfinex-hot", "errors": 0, "n": 3, "accepted_adr": null },
     { "id": "busy-bitfinex-cold", "errors": 2, "n": 3, "accepted_adr": null },
-    { "id": "deposit-court-accounts-eth", "errors": 3, "n": 16, "accepted_adr": "docs/decisions/0158-an-address-past-the-limit-read-in-part.md" },
+    { "id": "deposit-court-accounts-eth", "errors": 4, "n": 17, "accepted_adr": null },
     { "id": "busy-bitfinex-accounts-hot", "errors": 0, "n": 3, "accepted_adr": null },
     { "id": "busy-bitfinex-accounts-cold", "errors": 0, "n": 3, "accepted_adr": null },
-    { "id": "change-wbtc-mints", "errors": 7, "n": 484, "accepted_adr": "docs/decisions/0123-the-change-card-in-the-traces.md" },
-    { "id": "change-wbtc-burns", "errors": 17, "n": 405, "accepted_adr": null },
+    { "id": "change-wbtc-mints", "errors": 0, "n": 473, "accepted_adr": null },
+    { "id": "change-wbtc-burns", "errors": 1, "n": 440, "accepted_adr": null },
     { "id": "deposit-okx-tron", "errors": 10, "n": 110, "accepted_adr": null }
   ]
 }

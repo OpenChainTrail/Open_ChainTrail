@@ -436,6 +436,21 @@ async fn tip_height_is_never_cached() {
     assert_eq!(c.stats(), CacheStats::default());
 }
 
+/// Answers that arrive together ask for the chain's height once between them.
+#[tokio::test]
+async fn several_answers_take_one_tip_request() {
+    let mut fake = Fake::default();
+    for n in 1..=4 {
+        fake.txs.insert(hash(n), tx(n, Some(DEEP)));
+    }
+    let c = cached(fake, LONG);
+    let ids = [hash(1), hash(2), hash(3), hash(4)];
+    let (a, b, d, e) = tokio::join!(c.tx(&ids[0]), c.tx(&ids[1]), c.tx(&ids[2]), c.tx(&ids[3]));
+    assert!(a.is_ok() && b.is_ok() && d.is_ok() && e.is_ok());
+    assert_eq!(count(&c.inner.calls.tx), 4);
+    assert_eq!(count(&c.inner.calls.tip), 1);
+}
+
 #[tokio::test]
 async fn corrupt_rows_are_misses() {
     let mut fake = Fake::default();

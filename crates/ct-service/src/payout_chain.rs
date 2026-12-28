@@ -29,7 +29,7 @@ pub(crate) fn found(report: &TraceReport, txs: &BTreeMap<String, UtxoTx>) -> Vec
         let Some(address) = chain.entry.clone() else {
             continue;
         };
-        let first = &chain.txids[0];
+        let first = chain.before.first().unwrap_or(&chain.txids[0]);
         // The ends whose way ran through the payment in and then the chain's first transaction.
         let leads: Vec<u32> = report
             .leads
@@ -50,26 +50,41 @@ pub(crate) fn found(report: &TraceReport, txs: &BTreeMap<String, UtxoTx>) -> Vec
             continue;
         }
         let steps = chain.txids.len() as u32;
+        let joined = chain.joined as u32;
+        let seen = if joined > 0 {
+            vec![
+                format!(
+                    "the coin paid to this address was gathered with coins of other addresses ({joined} in all), and a part of it then spent whole into a run of {steps} payments, each from one coin with two outputs, each spending the one before within {} minutes",
+                    PAYOUT_CHAIN_MAX_GAP_SECS / 60
+                ),
+                "the payment that gathered them and the run were made at one fee rate, the payment to this address at another".to_string(),
+            ]
+        } else {
+            vec![
+                format!(
+                    "the coin paid to this address was spent whole into a run of {steps} payments, each from one coin with two outputs, each spending the one before within {} minutes at one fee rate",
+                    PAYOUT_CHAIN_MAX_GAP_SECS / 60
+                ),
+                "the payment to this address was made at another fee rate than the run".to_string(),
+            ]
+        };
+        let evidence = seen.into_iter().chain([
+            "a service's wallet paying its customers gives this shape, and so does one holder paying out in parts by script: the shape cannot tell which".to_string(),
+            "this note changes no amount and no end".to_string(),
+        ]);
         out.push(PayoutChainView {
             address,
             paid_in: chain.paid_in.clone(),
             first: first.clone(),
             steps,
+            joined,
             longest_gap: chain.longest_gap,
             leads,
             amount,
             claim: Claim::Inference {
                 heuristic: PAYOUT_CHAIN_HEURISTIC.into(),
                 confidence: Confidence::Low,
-                evidence: vec![
-                    format!(
-                        "the coin paid to this address was spent whole into a run of {steps} payments, each from one coin with two outputs, each spending the one before within {} minutes at one fee rate",
-                        PAYOUT_CHAIN_MAX_GAP_SECS / 60
-                    ),
-                    "the payment to this address was made at another fee rate than the run".into(),
-                    "a service's wallet paying its customers gives this shape, and so does one holder paying out in parts by script: the shape cannot tell which".into(),
-                    "this note changes no amount and no end".into(),
-                ],
+                evidence: evidence.collect(),
             },
         });
     }
@@ -137,6 +152,35 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
+    }
+
+    /// The cash-out of 9.56 BTC of the same day: the coin was gathered with five others' before the
+    /// run, so every way on from there is behind the note, and the address to ask about is the one
+    /// paid before that.
+    #[test]
+    fn a_coin_gathered_before_the_run_puts_every_way_on_behind_the_note() {
+        let path = format!(
+            "{}/tests/fixtures/payout_chain/wannacry-2017-gathered.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let s: Saved = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let found = found(&s.report, &s.txs);
+        assert_eq!(found.len(), 1, "{found:?}");
+        let c = &found[0];
+        assert_eq!(c.joined, 6);
+        assert!(c.address.starts_with("18nvB27x"), "{}", c.address);
+        assert!(c.paid_in.starts_with("6377c5c8"));
+        assert!(c.first.starts_with("6369b59d"));
+        // The largest end (7.39 BTC) and the three small ones beside it were reached otherwise.
+        for (i, l) in s.report.leads.iter().enumerate() {
+            let through = l.path.iter().any(|t| t.starts_with("6369b59d"));
+            assert_eq!(c.leads.contains(&(i as u32)), through, "lead {i}");
+        }
+        assert!(!c.leads.contains(&0));
+        let Claim::Inference { evidence, .. } = &c.claim else {
+            panic!("{:?}", c.claim)
+        };
+        assert!(evidence[0].contains("gathered with coins of other addresses (6 in all)"));
     }
 
     #[test]

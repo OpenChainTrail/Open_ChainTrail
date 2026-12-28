@@ -10,9 +10,9 @@ import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatInt, formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
 import { categoryName, categoryStyle, hopsBeyond } from "../lib/meaning";
-import { isPlainContract, leadCategory } from "../lib/leadNames";
+import { isPlainContract, isBusyOnly, leadCategory } from "../lib/leadNames";
 import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, stepsText } from "../lib/panelWords";
-import {
+import { stepOf,
   type MLead,
   type Trace,
   LABEL_PLACE_WORDS,
@@ -84,6 +84,8 @@ function LeadRow({
           ? "var(--n-unexplored)"
           : isPlainContract(lead)
             ? "var(--n-contract)"
+            : isBusyOnly(lead)
+              ? "var(--n-busy)"
             : lead.category === null && (lead.kind.kind === "mined" || lead.kind.kind === "burned")
               ? originColour(trace)
               : categoryColor(lead.category);
@@ -615,7 +617,7 @@ function SmallBranches({ trace }: { trace: Trace }) {
           <li key={keys[i]}>
             <Amount units={b.amount} asset={b.asset} />{" "}
             <span className="muted small">
-              {b.address ? shortId(b.address) : `${shortId(b.txid)}:${b.vout}`} · {advanced ? "hop" : "step"} {b.hop}
+              {b.address ? shortId(b.address) : `${shortId(b.txid)}:${b.vout}`} · {advanced ? "hop" : "step"} {stepOf(trace, b.hop)}
               {b.hop > trace.config.maxHops && <span title={hopsBeyond(b.hop, trace.config.maxHops).trim()}> (peel steps not counted)</span>}
             </span>{" "}
             {trace.source.kind === "bitcoin" ? (

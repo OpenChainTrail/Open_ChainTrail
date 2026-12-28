@@ -36,9 +36,10 @@ import {
   madeWithMeta,
   pastServiceBlocks,
 } from "./report";
+import { swapPayeeNotes, swapPayeesLine } from "./swapPayees";
 import { aboutBlocks } from "./reportAbout";
 import { RECOVERY_SCAM, warnsOfRecovery, pastByTrail } from "./nextSteps";
-import { answerBlocks, askedService, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, routeChanges, routeInferred, routeSteps, routeTitle, statBlocks } from "./reportParts";
+import { answerBlocks, askedService, busyStartAsk, busyStartRows, graphBlocks, lateLine, payoutChainRows, listingBlocks, routeChanges, routeInferred, routeSteps, routeTitle, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { namedByCell } from "./namedBy";
 import { paidFrom, serviceTransfers } from "./routeTable";
@@ -128,10 +129,12 @@ export function shortFactsBlock(t: Trace, ctx: TraceContext, demo = isDemo()): B
     "Partly checked": { tone: "caution", then: " The full report lists what could not be checked." },
     // Every fact of the answer checked, the rest not: said as that, and what a full check adds.
     "Answer's facts checked": { tone: "info", then: " “Verify facts” in OpenChainTrail checks every fact the trace read." },
-    // Both ways of it: no check was run, or one that could check nothing.
+    "Payment checked": { tone: "info", then: " Hand this over now; “Verify facts” in OpenChainTrail checks every fact, and a copy made after it can follow." },
+    // Both ways of it: no check was run, or one that could check nothing. A theft does not wait
+    // for a check that may take most of an hour: hand it over, the checked copy follows.
     "Not checked": {
       tone: "caution",
-      then: " Press “Verify facts” in OpenChainTrail and save the report again before handing this over.",
+      then: " Hand it over now; one checked with “Verify facts” can follow.",
     },
   };
   const s = said[f.value] ?? { tone: "caution" as Tone, then: " Run “Verify facts” in OpenChainTrail and save the report again." };
@@ -161,6 +164,8 @@ function otherServices(t: Trace, rest: { l: MLead; i: number }[]): string {
   ].join(" ");
 }
 
+const pastChainLine = (l: MLead) => (l.pastChain ? "\nPast a possible payout chain: may be another person's payment" : "");
+
 /** The services a tight page still has as rows. */
 export const COMPACT_SERVICES = 3;
 
@@ -181,20 +186,34 @@ export function shortRequestBlocks(t: Trace, services: number, one = false): Blo
     { title: "Traced amount", width: 0.18 },
   ];
   // The address paid is itself a busy wallet: the first one to ask about, however tight the page.
-  const busy = busyStartRows(t).slice(0, 1);
+  const paid = busyStartRows(t).slice(0, 1);
+  // The address before a possible payout chain has its place by its share, as the services do.
+  const chain = payoutChainRows(t)[0] ?? null;
+  const before = chain ? leads.filter(({ l }) => !l.pastChain && l.equiv >= chain.share).length : 0;
+  // A page with few rows says it in one line: the services that are named come first.
+  const chainRow = chain !== null && before < services;
+  const chainLine = (): void => {
+    if (chain && !chainRow) out.push({ kind: "text", style: "small", text: `Find out who runs ${chain.row[1]}: possibly a service's own address (inferred), ${formatShare(chain.share, t.shareBase)}.` });
+  };
+  const busy = paid;
+  if (chain && leads.length === 0) {
+    out.push({ kind: "table", columns, rows: [...paid, chain.row] });
+    return out;
+  }
   if (busy.length > 0) {
-    out.push({ kind: "text", text: busyStartAsk(t, leads.length > 0) });
+    if (paid.length > 0) out.push({ kind: "text", text: busyStartAsk(t, leads.length > 0) });
     if (leads.length === 0 || services === 0) out.push({ kind: "table", columns, rows: busy });
     if (leads.length === 0) return out;
   }
   if (leads.length > 0 && services === 0) {
-    const kept = one ? 1 : COMPACT_SERVICES;
+    // A row for one under 1% takes the room the main route's picture needs: it is among the smaller ones, counted.
+    const kept = one ? 1 : Math.max(1, leads.slice(0, COMPACT_SERVICES).filter(({ l }) => l.equiv * 100n >= t.shareBase).length);
     const rows = leads.slice(0, kept).map(({ l, i }) => {
       const into = serviceTransfers(t, i)[0];
       const time = into ? into.time : l.first_time;
       const asked = askedService(t, i);
       return [
-        `${asked.title}\n${asked.known}`,
+        `${asked.title}\n${asked.known}${pastChainLine(l)}${lateLine(t, i)}`,
         `${l.address ?? into?.to.address ?? "not known"}\n${into?.txid ?? l.txid ?? "not known"}${time !== null && time !== undefined ? `\n${formatUtc(time)}` : ""}`,
         `${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"})\n${formatShare(l.equiv, t.shareBase)}`,
       ];
@@ -209,6 +228,7 @@ export function shortRequestBlocks(t: Trace, services: number, one = false): Blo
       rows,
     });
     if (leads.length > kept) out.push({ kind: "text", style: "small", text: otherServices(t, leads.slice(kept)) });
+    chainLine();
     return out;
   }
   if (leads.length === 0) {
@@ -222,10 +242,11 @@ export function shortRequestBlocks(t: Trace, services: number, one = false): Blo
   });
   const paysInto = paysIntoNotes(t);
   const feePayer = feePayerNotes(t);
-  const rows = [...busy, ...leads.slice(0, services).map(({ l, i }) => {
+  const kept = chainRow ? services - 1 : services;
+  const rows = [...busy, ...leads.slice(0, Math.max(1, kept)).map(({ l, i }) => {
     const asked = askedService(t, i);
     const possibly = feePayerAt(feePayer, i) ?? paysIntoAt(paysInto, i);
-    const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${possibly ? `\n${possibly.cell}` : ""}`;
+    const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${pastChainLine(l)}${lateLine(t, i)}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const first = into[0];
     // The address before the service's wallet: the deposit address where the service gathered it.
@@ -240,13 +261,15 @@ export function shortRequestBlocks(t: Trace, services: number, one = false): Blo
       `${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"})${first ? wholeLine(t, first.amount, first.whole, first.asset, into.length > 1) : ""}\n${formatShare(l.equiv, t.shareBase)} of the traced amount`,
     ];
   })];
+  if (chain && chainRow) rows.splice(busy.length + before, 0, chain.row);
   if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   out.push({
     kind: "table",
     columns,
     rows,
   });
-  if (leads.length > services) out.push({ kind: "text", style: "small", text: otherServices(t, leads.slice(services)) });
+  if (leads.length > Math.max(1, kept)) out.push({ kind: "text", style: "small", text: otherServices(t, leads.slice(Math.max(1, kept))) });
+  chainLine();
   return out;
 }
 
@@ -344,6 +367,10 @@ export function shortReport(
   // Where the answer has no room to stay on one page, what to report first is said once, right above.
   blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, SHORT_ANSWER_GUIDE, past, flow === false));
   const graph = picture === "none" ? [] : graphBlocks(t, null, true).map((b): Block => (b.kind === "graph" ? { ...b, caption: [shortGraphCaption(t.direction === "forward")], ...(small ? { small } : {}) } : b));
+  // Who got the other coin of a swap, all in one small line: the full report names each address.
+  const swapped = past === null ? swapPayeeNotes(t) : [];
+  const swapLine = swapPayeesLine(t, swapped, true);
+  if (swapLine) blocks.push({ kind: "text", style: "small", text: swapped.length > 1 ? `${swapLine} The full report names them.` : swapLine });
   if (picture === "answer") blocks.push(...graph);
   // The look one step past a sweep is a lead beside the answer: after it, never in its place on page one.
   blocks.push(...lookBlocks(ctx.look));

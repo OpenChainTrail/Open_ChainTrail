@@ -7,11 +7,11 @@ use ct_core::Chain;
 use ct_providers::ProviderError;
 use ct_trace::Progress;
 use ct_trace::account::testing::AccountRecording;
-use ct_verify::AnswerFacts;
 use ct_verify::account::FactSource;
 use ct_verify::account::eth::{EthRpc, is_alchemy_key, is_infura_key};
 use ct_verify::account::tron::{TronNode, Tronscan};
 use ct_verify::btc::{EsploraProofs, ProofSource, verify_recording_with};
+use ct_verify::{AnswerFacts, CheckScope};
 
 use crate::check_time::{self, Clock};
 use crate::error::{ErrorKind, Result, ServiceError};
@@ -67,11 +67,13 @@ pub(crate) fn facts_checked_text(
     t: &crate::evidence::CheckTally,
     before_saving: bool,
 ) -> String {
-    let facts = if t.quick {
-        // Never to be read as the full check (ADR-0093).
-        "Facts behind the answer only (not every fact) of saved trace"
-    } else {
-        "Facts of saved trace"
+    // Never to be read as the full check (ADR-0093).
+    let facts = match t.scope {
+        CheckScope::Payment => {
+            "The payment and the address paid only (not the answer) of saved trace"
+        }
+        CheckScope::Answer => "Facts behind the answer only (not every fact) of saved trace",
+        CheckScope::All => "Facts of saved trace",
     };
     let what = if before_saving {
         format!("{facts} {trace} checked before it was saved")
@@ -122,7 +124,7 @@ pub(crate) fn facts_checked_entry(
         "gaps": t.gaps,
         "verified_at": t.verified_at,
         "result_differs": t.differs,
-        "scope": if t.quick { "answer" } else { "all" },
+        "scope": t.scope,
         "answer_passed": t.answer_passed,
         "stopped": t.stopped,
     }))
@@ -134,8 +136,14 @@ pub(crate) fn facts_checked_entry(
 /// lead's address). A quick check checks these and no others.
 pub(crate) fn answer_facts(report: &ct_trace::account::AccountTraceReport) -> AnswerFacts {
     let mut a = AnswerFacts::default();
-    a.txs.insert(report.seed_tx.clone());
-    a.addresses.insert(report.seed_to.to_string());
+    a.payment_txs.insert(report.seed_tx.clone());
+    a.paid.insert(report.seed_to.to_string());
+    for s in &report.starts {
+        a.payment_txs.insert(s.tx.clone());
+        a.paid.insert(s.to.to_string());
+    }
+    a.txs.clone_from(&a.payment_txs);
+    a.addresses.clone_from(&a.paid);
     for f in &report.flows {
         a.txs.insert(f.tx_hash.clone());
         a.addresses.insert(f.from.to_string());
@@ -162,9 +170,11 @@ pub(crate) fn bitcoin_answer_facts(
 ) -> AnswerFacts {
     let mut a = AnswerFacts::default();
     for o in &report.seed_outputs {
-        a.txs.insert(o.txid.clone());
-        a.addresses.extend(o.address.iter().map(|x| x.to_string()));
+        a.payment_txs.insert(o.txid.clone());
+        a.paid.extend(o.address.iter().map(|x| x.to_string()));
     }
+    a.txs.clone_from(&a.payment_txs);
+    a.addresses.clone_from(&a.paid);
     for f in &report.flows {
         a.txs.insert(f.txid.clone());
         let ends = f.from.iter().chain(&f.to);
@@ -351,14 +361,20 @@ impl AppService {
             (_, _, Some(id)) => self.evidence.answer(id),
             _ => None,
         };
-        let answer = answer
-            .map(|a| check_work(&evidence, Some(&a)).1)
-            .filter(|w| w.saturating_mul(2) <= work);
         let keyed = self.tron_keyed();
-        let all = check_time::band(chain, keyed, work);
+        let band = |w: u64| check_time::band(chain, keyed, w);
+        let work_of = |a: &AnswerFacts| check_work(&evidence, Some(a)).1;
+        let much_less = |less: u64, more: u64| less.saturating_mul(2) <= more;
+        let payment = answer.as_ref().map(|a| work_of(&a.payment()));
+        let answer = answer.map(|a| work_of(&a)).filter(|w| much_less(*w, work));
+        let shortest = answer.unwrap_or(work);
+        let payment = payment
+            .filter(|w| much_less(*w, shortest) && band(shortest).high > check_time::AT_ONCE);
+        let all = band(work);
         Ok(CheckPlanView {
             all,
-            answer: answer.map(|w| check_time::band(chain, keyed, w)),
+            answer: answer.map(band),
+            payment: payment.map(band),
             with_keys: check_time::with_keys(chain, keyed, work, all),
         })
     }
@@ -468,8 +484,8 @@ impl AppService {
         saved: Option<&crate::cases::CaseTraceView>,
     ) -> Result<Option<std::sync::Arc<AnswerFacts>>> {
         Ok(match req.scope {
-            ct_verify::CheckScope::All => None,
-            ct_verify::CheckScope::Answer => {
+            CheckScope::All => None,
+            scope => {
                 let held = match saved {
                     Some(s) => saved_answer(evidence, &s.view).map(std::sync::Arc::new),
                     None => req
@@ -477,11 +493,15 @@ impl AppService {
                         .as_deref()
                         .and_then(|id| self.evidence.answer(id)),
                 };
-                Some(held.ok_or_else(|| {
+                let held = held.ok_or_else(|| {
                     ServiceError::invalid(
                         "Checking only the answer's facts needs this trace's result, which is no longer held: check every fact instead",
                     )
-                })?)
+                })?;
+                Some(match scope {
+                    CheckScope::Payment => std::sync::Arc::new(held.payment()),
+                    _ => held,
+                })
             }
         })
     }
@@ -723,7 +743,19 @@ impl AppService {
                 .map(ct_providers::proxy_for_display),
             proxy_unusable: ct_providers::configured_proxy_error().is_some(),
             proxy_pending: ct_providers::proxy_pending().is_some(),
+            damaged_in: self.settings.damaged().map(|p| p.display().to_string()),
+            set_aside: None,
         }
+    }
+
+    /// Set a settings file that cannot be read aside, so that settings can be saved again. A run
+    /// that began with it still sends nothing until the next start: whether a proxy was asked for
+    /// is not known, and the person is told to save it again first.
+    pub fn settings_set_aside(&self) -> Result<SettingsView> {
+        let name = self.settings.set_aside()?;
+        let mut v = self.settings_get();
+        v.set_aside = Some(name);
+        Ok(v)
     }
 
     /// Save the TronGrid key (optional, ADR-0020) after TronGrid accepts it; an empty key
@@ -959,7 +991,7 @@ fn key_end(k: &str) -> String {
 mod tests {
     use super::*;
     use crate::ServiceConfig;
-    use crate::cases::{CaseAddTraceRequest, CaseCreateRequest, CaseIdRequest, TraceKind};
+    use crate::cases::{CaseAddTraceRequest, CaseCreateRequest, TraceKind};
     use crate::views::TraceRequest;
     use ct_trace::testing::{MemoryBitcoin, addr, tx, txid};
 
@@ -1097,7 +1129,8 @@ mod tests {
             Ok(Evidence::Bitcoin { .. })
         ));
         let export = s
-            .case_export(CaseIdRequest {
+            .case_export(crate::cases::CaseExportRequest {
+                without_about: false,
                 id: case.id.clone(),
             })
             .unwrap();
@@ -1240,7 +1273,7 @@ mod tests {
             gaps: 0,
             verified_at: 1,
             differs: true,
-            quick: false,
+            scope: CheckScope::All,
             answer_passed: false,
             stopped: false,
         };
@@ -1457,6 +1490,65 @@ mod tests {
             assert!(answer.addresses.contains(&f.to.to_string()));
         }
         assert!(!t.report.flows.is_empty());
+        // The payment alone: its transaction and the address paid, whatever else was read.
+        let payment = answer.payment();
+        assert_eq!(payment.txs, [hash(1)].into());
+        assert_eq!(payment.addresses, [eth(2).to_string()].into());
+    }
+
+    /// Where a busy wallet on the way makes even the check of the answer long, the payment and
+    /// the address paid can be checked at once; a check that is short anyway offers no third.
+    #[test]
+    fn a_long_check_of_the_answer_has_the_payment_beside_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = service(dir.path());
+        let plan = |busy: u64| {
+            let account = |tx_count| ct_core::AccountSummary {
+                address: ct_core::Address::parse(
+                    ct_core::Chain::Tron,
+                    "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+                )
+                .unwrap(),
+                is_contract: false,
+                contract_name: None,
+                contract_name_source: None,
+                code_hash: None,
+                tx_count,
+                token_transfer_count: 0,
+                tx_count_at_least: false,
+                token_transfer_count_at_least: false,
+                balance: 0,
+                first_seen: None,
+                last_seen: None,
+            };
+            let recording = AccountRecording {
+                chain: Some(Chain::Tron),
+                accounts: [
+                    ("Tpaid".to_string(), account(4)),
+                    ("Tbusy".into(), account(busy)),
+                ]
+                .into(),
+                ..Default::default()
+            };
+            let id = s.evidence.put(Evidence::Account { recording });
+            s.evidence.set_answer(
+                &id,
+                AnswerFacts {
+                    addresses: ["Tpaid".to_string(), "Tbusy".into()].into(),
+                    paid: ["Tpaid".to_string()].into(),
+                    ..Default::default()
+                },
+            );
+            let request = VerifyRequest {
+                evidence: Some(id),
+                ..Default::default()
+            };
+            s.verify_plan(request).unwrap()
+        };
+        let long = plan(60_000);
+        assert!(long.all.high > 180 && long.answer.is_none(), "{long:?}");
+        assert!(long.payment.unwrap().high < 90, "{long:?}");
+        assert_eq!(plan(5).payment, None);
     }
 
     /// "Verify facts" before "Save to case" (the natural order): the case's activity log
@@ -1476,7 +1568,7 @@ mod tests {
             gaps: 0,
             verified_at: 1_700_000_000,
             differs: false,
-            quick: false,
+            scope: CheckScope::All,
             answer_passed: false,
             stopped: false,
         };
@@ -1634,7 +1726,7 @@ mod tests {
             gaps: 0,
             verified_at: 1_700_000_500,
             differs: false,
-            quick: false,
+            scope: CheckScope::All,
             answer_passed: false,
             stopped: false,
         };

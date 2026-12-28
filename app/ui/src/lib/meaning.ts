@@ -405,7 +405,7 @@ export const NODE_STYLES: Record<NodeStyleKey, NodeStyleInfo> = {
   contract: { name: "Contract", description: "A program that pools many people's funds, and no label names it: the trace stops there" },
   service: { name: "Other known service", description: "Payment processor, wallet, gambling, token issuer" },
   unidentified: { name: "Likely service, not identified", description: "Detected by behaviour; owner unknown" },
-  busy: { name: "Wallet, owner unknown", description: "Too busy to follow, or paying many people; it need not be a service" },
+  busy: { name: "Busy or paying many, owner unknown", description: "Too busy to follow, or paying many people; it need not be a service" },
   at_rest: { name: "Funds at rest", description: "Unspent: the funds are still here" },
   unexplored: { name: "Not followed", description: "The trace stopped at a limit" },
   transaction: { name: "Transaction", description: "A transaction shown as one point" },

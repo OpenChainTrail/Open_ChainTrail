@@ -78,7 +78,10 @@ rule and its thresholds.
 - Every fact a trace used can be re-read from a second, independent source with **Verify facts**.
 - Before a release, every fact in the recorded public cases and in a set of sampled short traces is
   re-read live; one wrong fact blocks the release.
-- A second implementation, written from TRACING.md alone, must agree with the engine.
+- A second implementation must agree with the engine. Its first version was written from TRACING.md alone. The rules
+  added since were written for both by the same session, so there their agreement shows no slip, but would not show
+  a shared misreading: deposit forwarding, several collecting wallets and the fee payer's label, coins spent
+  together, a swap network's vault and wallets that pay in batches (listed as "Not blind" in each `DISAGREEMENTS.md`).
 - How the inferences fare is **measured** on cases where a court or the owner says who controls the
   addresses, and published in [ERROR_RATES.md](tracing/ERROR_RATES.md) and on the app's Accuracy page, including the misses.
 

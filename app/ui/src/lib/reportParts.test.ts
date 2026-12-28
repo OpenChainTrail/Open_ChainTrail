@@ -170,7 +170,7 @@ describe("the route picture", () => {
 });
 
 describe("for a records request", () => {
-  it("lists each service with every transfer into it, and how the service is known", () => {
+  it("lists each address once, with the largest transfer into it and what all come to, and how the service is known", () => {
     const table = requestBlocks(eth).find((b) => b.kind === "table");
     if (table?.kind !== "table") throw new Error("no table");
     // The service's own rows, then the address that paid it with the transfers into that one.
@@ -180,9 +180,12 @@ describe("for a records request", () => {
     expect(String(table.rows[before]![4])).toMatch(/\((on-chain|allocated)\)$/);
     expect(table.rows[0]![0]).toContain("Inferred; owner not named: identify it first");
     expect(table.rows[0]![1]).toBe("0xf71afe21cd32959113fc47ae2ef886b43a9413d5");
-    expect(table.rows[0]![4]).toBe("90,010.00 USDT (on-chain)");
-    // Oldest first, as a request lists them.
-    expect(String(table.rows[0]![3]) < String(table.rows[1]![3])).toBe(true);
+    expect(table.rows[0]![4]).toBe("194,491.33 USDT (on-chain)\nin 2 transfers; this one 104,481.33 USDT (on-chain)");
+    expect(table.rows[0]![2]).toMatch(/^0x[0-9a-f]{64}\n\(the largest of 2 transfers\)$/);
+    // One line an address, whatever it got (a report once gave pages of them).
+    const addresses = table.rows.map((r) => r[1]);
+    expect(addresses).not.toContain("");
+    expect(new Set(addresses).size).toBe(addresses.length);
   });
 
   it("a backward trace gives the service's payout toward the seed, not the coin that funded its wallet", () => {

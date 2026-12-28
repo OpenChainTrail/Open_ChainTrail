@@ -52,7 +52,7 @@ ul { margin: 0 0 10px; padding-left: 22px; }
 ul li::marker { color: var(--trail); }
 table { width: 100%; border-collapse: collapse; margin: 0 0 14px; table-layout: fixed; font-size: 13.5px; }
 th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
-th { background: var(--ink); color: #fff; font-size: 12.5px; }
+th { overflow-wrap: break-word; background: var(--ink); color: #fff; font-size: 12.5px; }
 tbody tr:nth-child(even) td { background: #f6f8fa; }
 th.right, td.right { text-align: right; }
 td .more { display: block; color: var(--muted); font-size: 12.5px; }
@@ -160,8 +160,11 @@ function block(b: Block, next: () => number, h: Heading): string {
     case "list":
       return `<ul${cls(b.mono && "mono")}>\n${b.items.map((i) => `<li>${escapeHtml(i)}</li>`).join("\n")}\n</ul>`;
     case "table": {
-      const total = b.columns.reduce((s, c) => s + c.width, 0) || 1;
-      const cols = b.columns.map((c) => `<col style="width:${((c.width / total) * 100).toFixed(2)}%">`).join("");
+      // A column of small numbers is still as wide as its own title ("Step" broke after three letters).
+      const all = b.columns.reduce((s, c) => s + c.width, 0) || 1;
+      const widths = b.columns.map((c) => Math.max(c.width / all, 0.065));
+      const total = widths.reduce((s, w) => s + w, 0);
+      const cols = widths.map((w) => `<col style="width:${((w / total) * 100).toFixed(2)}%">`).join("");
       const head = b.columns.map((c) => `<th scope="col"${cls(c.right && "right")}>${escapeHtml(c.title)}</th>`).join("");
       const rows = b.rows
         .map((r) => `<tr>${r.map((cell, i) => `<td${cls(b.columns[i]?.mono && "mono", b.columns[i]?.right && "right")}>${b.columns[i]?.strong ? strongCell(cell) : escapeHtml(cell)}</td>`).join("")}</tr>`)

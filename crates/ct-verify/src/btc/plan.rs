@@ -1,6 +1,6 @@
 //! What a check of a Bitcoin recording asks, before it asks it: the facts in the order they are
 //! checked, each with its work in requests, known from the recording (ADR-0093, addendum of
-//! 2026-12-21). A history page of 50 transactions costs the proofs of those 50, not one fact.
+//! 2026-12-21). A history page of 25 transactions costs the proofs of those 25, not one fact.
 
 use std::collections::HashSet;
 
@@ -112,6 +112,16 @@ impl<'r> Read<'r> {
         n + self.placed(&t.txid, t.block.as_ref())
     }
 
+    /// A history row's proof: its own bytes and its block. What its inputs held is in the
+    /// sources' lists of the address, read for the page (`check.rs`, `listed`).
+    fn row(&mut self, t: &'r UtxoTx) -> u64 {
+        let own = self.bytes(&t.txid);
+        if self.sources > 1 {
+            return own + self.placed(&t.txid, t.block.as_ref());
+        }
+        own + self.tx(t)
+    }
+
     /// The proof that a transaction is in its block, or every source's word that it is in none.
     fn placed(&mut self, txid: &str, block: Option<&'r BlockRef>) -> u64 {
         let Some(b) = block else {
@@ -197,11 +207,12 @@ pub(super) fn facts<'r>(
     // A check of the answer lists no history (ADR-0093).
     if answer.is_none() {
         for (address, page) in &rec.histories {
-            for tx in page.iter().filter(|t| !rec.txs.contains_key(&t.txid)) {
-                add(Fact::PageTx { address, tx }, read.tx(tx));
-            }
+            // The lists first: they say what the rows' inputs held.
             let work = sources * list_requests(page.len());
             add(Fact::Page { address, page }, work);
+            for tx in page.iter().filter(|t| !rec.txs.contains_key(&t.txid)) {
+                add(Fact::PageTx { address, tx }, read.row(tx));
+            }
         }
         for (address, uses) in &rec.uses {
             let work = sources * list_requests(uses.len());

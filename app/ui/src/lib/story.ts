@@ -15,13 +15,14 @@ import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, equalS
 import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, foundBySpend, isAllocated, isAtStart, mostlyCertain, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
 import { formatInt, plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
-import { behaviourWords, isBatchPayer, isBusyOnly, isPlainContract } from "./leadNames";
+import { REST_LABELLED, behaviourWords, isBatchPayer, isBusyOnly, isPlainContract } from "./leadNames";
 import { labelName, nameInTitle, quoted, shortLabel } from "./names";
 import { calledInDocument, documentSays, sameDocumentNote } from "./documented";
 import { heldAfterSwap, heldMeaning } from "./swaps";
 import { type OnTheWay, onTheWay } from "./onTheWay";
 import { backwardSummary } from "./nextSteps";
-import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, type RouteTable, routeTable } from "./routeTable";
+import { lateSentence } from "./late";
+import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, type RouteTable, routeTable, skippedList } from "./routeTable";
 
 export { duration };
 
@@ -160,6 +161,8 @@ export interface StoryRoute {
   end: StoryEnd;
   known: string[];
   notKnown: string[];
+  /** Traced back, why the numbers of the main way's steps leave some out; null where they do not. */
+  gaps: string | null;
 }
 
 const SERVICE_ORIGIN = new Set(["mined", "burned"]);
@@ -192,7 +195,11 @@ export function canBeAsked(g: OutcomeGroup): boolean {
  * service holds after crediting it (the Story sends the person to that service, so a report must too). */
 export function leadCanBeAsked(t: Trace, leadIndex: number): boolean {
   const l = t.leads[leadIndex];
-  return l !== undefined && (canBeAsked(outcomeGroup(l)) || heldAfterSwap(t, [leadIndex]) !== null);
+  if (l === undefined) return false;
+  if (heldAfterSwap(t, [leadIndex]) !== null) return true;
+  // A program that swaps coins keeps no customer's records: who got the other coin is in the swap itself.
+  if (l.category === "dex" || l.category === "defi") return false;
+  return canBeAsked(l.restLabel ? outcomeGroup({ ...l, kind: { kind: "endpoint" }, category: l.restLabel.category, claim: l.restLabel.claim }) : outcomeGroup(l));
 }
 
 function groupLabel(g: OutcomeGroup, forward: boolean): string {
@@ -419,6 +426,24 @@ function pastChainText(t: Trace, leads: number[], share: string): string {
   return `${groupText("past_chain", share, true).slice(0, -1)}${of}. If it is one, the ends after it are that service's payments to other people, so they are counted apart.`;
 }
 
+/** Where money still lies at addresses labels name: whose, as the label says it. The answer to a payment
+ * straight to an exchange was once "still held where it arrived", with the exchange's name nowhere. Null where no
+ * label names any of them. */
+function heldLabelled(t: Trace, leads: number[], share: string): string | null {
+  const at = leads.filter((i) => t.leads[i]!.restLabel);
+  if (at.length === 0) return null;
+  const labels = [...new Map(at.map((i) => [t.leads[i]!.restLabel!.entity, t.leads[i]!.restLabel!])).values()];
+  const said = labels.slice(0, HELD_NAMES).map((l) => `${quoted(shortLabel(l.entity))} (${categoryName(l.category).toLowerCase()})`);
+  const names = `${said.join(" and ")}${labels.length > HELD_NAMES ? ` and ${formatInt(labels.length - HELD_NAMES)} more` : ""}`;
+  const place = `${labelledPlace(t, at)} labelled ${names}, a label and not a finding`;
+  if (at.length === leads.length) return `${share} went to ${place}, and is still held there.`;
+  const part = formatShare(at.reduce((s, i) => s + t.leads[i]!.equiv, 0n), t.shareBase);
+  return `${share} is still held where it arrived, ${part} of the traced amount at ${place}.`;
+}
+
+/** Names said of money still held at labelled addresses, at most. */
+const HELD_NAMES = 2;
+
 /** "Still held", with what it counts: only the traced share sits there by the trace's count,
  * while the address may hold more, from other funds (before: a victim saw the scammer's
  * address hold 119k USDT and the trace say "<0.01% still held"). For a token its issuer can
@@ -427,7 +452,7 @@ export function heldText(t: Trace, share: string, leads: number[] = []): string 
   const swapped = heldAfterSwap(t, leads);
   if (swapped) return `${share} ${swapped}. What the service paid out for it is said under this answer.`;
   const parts = [
-    `${share} is still held where it arrived.`,
+    heldLabelled(t, leads, share) ?? `${share} is still held where it arrived.`,
     "This counts only the traced funds as the trace's rule shares them out: an address on the route can hold more than this now, from other funds.",
   ];
   const token = t.chain !== "bitcoin" ? knownToken(t.chain, t.seedAsset.contract) : undefined;
@@ -615,7 +640,8 @@ export function storyAnswer(t: Trace): StoryAnswer {
             : "Came from services, named and unnamed"
           : groupLabel(group, forward);
     if (parts) shorts.set(group, parts.short);
-    return { group, key: group, named: null, leads, equiv, names, plainNames, text, label };
+    const late = group === "exchange" || group === "service" ? lateSentence(t, leads) : null;
+    return { group, key: group, named: null, leads, equiv, names, plainNames, text: late ? `${text} ${late}` : text, label };
   });
   groups.sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
   const inLeads = groups.reduce((s, o) => s + o.equiv, 0n);
@@ -853,6 +879,7 @@ export function beyondBar(group: OutcomeGroup, name: string): string | null {
   if (group === "busy" && name.startsWith("Busy wallet")) return null;
   if (group === "batches" && name.startsWith("Wallet that pays")) return null;
   if (group === "held" && name.startsWith("Funds at rest")) return null;
+  if (group === "held" && name.startsWith(REST_LABELLED)) return `an address labelled ${name.slice(REST_LABELLED.length + 1)}`;
   if (group === "contract" && name.startsWith("Sent to a contract")) return /^Sent to a (contract that calls itself .+)$/.exec(name)?.[1] ?? null;
   if (group === "service") return name.replace(/^Likely service: /, "");
   return name;
@@ -1103,7 +1130,10 @@ export function backwardAddresses(t: Trace): { what: string; address: string }[]
 /** An outcome's sentence cut to its first point (the reasons open below it). */
 function outcomeShort(t: Trace, o: Outcome, share: string): string {
   if (o.group === "open") return t.direction === "forward" ? `${share} was not followed further.` : `${share} was not traced further back.`;
-  if (o.group === "held") return `${share} ${heldAfterSwap(t, o.leads) ?? "is still held where it arrived"}.`;
+  if (o.group === "held") {
+    const swapped = heldAfterSwap(t, o.leads);
+    return swapped ? `${share} ${swapped}.` : (heldLabelled(t, o.leads, share) ?? `${share} is still held where it arrived.`);
+  }
   return o.text;
 }
 
@@ -1320,6 +1350,11 @@ export function routeLengthText(shortest: number, main: number, unit: "hop" | "s
   return `shortest route ${plural(shortest, unit)}, main route ${main}`;
 }
 
+/** `routeLengthText` inside "reached it after …": two counts need words of their own there. */
+export function afterLengthText(shortest: number, main: number, unit: "hop" | "step" = "hop"): string {
+  return main > shortest && shortest > 0 ? `${plural(shortest, unit)} by the shortest route, ${main} by the main one` : routeLengthText(shortest, main, unit);
+}
+
 /** How many steps it took to a lead, beside the Route tab's numbered rows at the Standard level: the
  * trace's own count, and each reason a row can bear a higher number than it (the payment traced has a row
  * of its own, a side route is longer, the last row is on another chain). `shown`: the count said. */
@@ -1333,9 +1368,10 @@ export function rowsLengthText(t: Trace, lead: MLead, table: RouteTable): { text
   const apart: string[] = [];
   let shown = Math.max(lead.hops, reach);
   // A start another start paid: a row leads to it, though it is a start itself.
-  let text = lead.hops === 0 && reach > 0 ? plural(reach, "step") : routeLengthText(lead.hops, reach, "step");
-  if (table.skipped.length > 0) {
-    // Moves within one wallet have no row: the rows are what is counted.
+  let text = lead.hops === 0 && reach > 0 ? plural(reach, "step") : afterLengthText(lead.hops, reach, "step");
+  if (table.skipped.length > 0 && t.direction === "forward") {
+    // Moves within one wallet have no row: the rows are what is counted. (Traced back, the rows keep
+    // the trace's own numbers, and which are left out is said.)
     shown = last;
     text = plural(last, "step");
   } else if (payment > 0 && (lead.hops <= reach || spend)) {
@@ -1666,7 +1702,10 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
   if (rows.some((r) => r.from.address && r.from.name === shortId(r.from.address, 8, 6)))
     notKnown.push("Who controls the unlabelled addresses on the way.");
 
-  return { lead: leadIndex, intro, steps, others, end, known, notKnown };
+  const told = new Set(main.map((r) => r.step));
+  const left = forward ? [] : table.skipped.filter((n) => !told.has(n));
+  const gaps = left.length > 0 ? `${skippedList(left)} not listed: moves such as an address paying itself.` : null;
+  return { lead: leadIndex, intro, steps, others, end, known, notKnown, gaps };
 }
 
 /** The basis of a step in a few words, for its badge. */

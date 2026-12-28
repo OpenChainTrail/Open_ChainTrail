@@ -117,7 +117,8 @@ export function onGraphKey(g: Shared, controls: GraphControls | null, e: Keyboar
     return;
   }
   g.now.onSelect({ type: "node", id: next.id() });
-  controls?.focus(next.id());
+  // The graph stays where it is, as under a click: only a point out of the picture is brought in.
+  controls?.reveal(next.id());
   const mark = g.now.marks?.[next.id()];
   say(String(next.data("said") ?? next.data("label") ?? next.id()).replace(/\n/g, ", ") + (mark ? `, marked ${MARK_WORDS[mark].toLowerCase()} by you` : ""));
 }

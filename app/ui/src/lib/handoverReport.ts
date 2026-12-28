@@ -4,8 +4,8 @@
 //
 // One press gives one file. The trace's facts are checked first and the report is saved with the
 // check's result printed. Where checking every fact is much more work than checking those the
-// answer rests on (ADR-0093 point 5), only these are checked, and the report says so in the words of
-// that check; checking every fact stays a button beside the saved report, never something the press
+// answer rests on (ADR-0093 point 5), only these are checked, or where even that takes minutes the
+// payment and the address paid alone, and the report says so in the words of that check; checking every fact stays a button beside the saved report, never something the press
 // starts by itself. Where even the first check may take minutes, nothing starts before the person
 // has chosen to wait or to save the report unchecked.
 //
@@ -16,7 +16,7 @@
 
 import type { CheckBand, Verification } from "../api/types";
 import { formatUtc } from "./format";
-import { bandText, verdict } from "./verification";
+import { bandText, checksAll, verdict } from "./verification";
 
 /** The check a report waits for. */
 export interface ReportCheck {
@@ -91,7 +91,7 @@ export class HandoverReports {
     if (cur.kind === "checking" || cur.kind === "saving") return;
     const done = check.done();
     if (done && !again) return void this.saveNow(key, save, done, null, check, done.verified_at);
-    const full = again && done?.scope !== "answer";
+    const full = again && (!done || checksAll(done));
     const first = full ? check.time?.all : check.time?.first;
     if (!waits && first && first.high > ASK_OVER) return this.set(key, { kind: "asking", time: bandText(first) });
     let started: Promise<Verification> | null;
@@ -140,7 +140,7 @@ export class HandoverReports {
 
   private async saveNow(key: string, save: SaveReport, checked: Verification | null, why: string | null, check: ReportCheck, made: number | null = null): Promise<void> {
     this.set(key, { kind: "saving" });
-    const all = checked?.scope === "answer" ? (check.time?.all ? bandText(check.time.all) : "") : null;
+    const all = checked && !checksAll(checked) ? (check.time?.all ? bandText(check.time.all) : "") : null;
     try {
       const where = await save(checked);
       this.set(key, { kind: "saved", where, verdict: checked ? verdict(checked).title : null, why, all, made });
@@ -172,7 +172,7 @@ export function handoverText(s: HandoverState): string | null {
       return `Checking the facts first takes ${s.time}. The report can also be saved now: it then says its facts were not checked.`;
     case "checking":
       return s.quick
-        ? "Checking the facts behind the answer; the report is saved when that ends."
+        ? "Checking the facts that matter most; the report is saved when that ends."
         : "Checking the facts first; the report is saved when the check ends.";
     case "saving":
       return "Saving the report…";

@@ -18,6 +18,7 @@ import { caseEnds, currentCase, rerunRoute, setCurrentCase, shortDigest } from "
 import { download } from "../lib/export";
 import { formatInt, formatUtc, shortSeed, plural } from "../lib/format";
 import { noteSubject } from "../lib/memory";
+import { aboutEmpty } from "../lib/reportAbout";
 import { forgetRecentCase } from "../lib/recent";
 import { type Route, go, href } from "../lib/route";
 import { neighbourControl, useFocusLater } from "../lib/focus";
@@ -162,17 +163,20 @@ function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => P
       return false;
     }
   };
+  // What was given for a report's first page goes into the exported file unless it is left out.
+  const personal = !aboutEmpty(file.about) || file.traces.some((t) => Boolean(t.about?.own_address || t.about?.what_happened));
+  const [bare, setBare] = useState(false);
   const exportCase = async () => {
     setExportNote("Preparing…");
     try {
       if (isDesktop) {
         // The desktop app writes the file itself (a large case never crosses to the page).
         const { invoke } = await import("@tauri-apps/api/core");
-        const path = await invoke<string | null>("save_case_export", { req: { id: file.id, name: exportName(file) } });
+        const path = await invoke<string | null>("save_case_export", { req: { id: file.id, name: exportName(file), without_about: bare } });
         setExportNote(path ? `Saved to ${path}` : "Not saved (cancelled).");
         return;
       }
-      const bundle = await call("case_export", { id: file.id });
+      const bundle = await call("case_export", { id: file.id, without_about: bare });
       setExportNote(await download(exportName(file), JSON.stringify(bundle), "application/json"));
     } catch (e) {
       setExportNote("");
@@ -268,6 +272,19 @@ function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => P
             {exportNote && <span className="small">{exportNote}</span>}
             <Announce text={exportNote} />
           </div>
+          <p className="muted small case-export-holds">
+            The case file holds every saved trace, your notes and findings
+            {personal ? (
+              <>
+                , and the name, addresses and account given for reports.{" "}
+                <label className="check-inline">
+                  <input type="checkbox" checked={bare} onChange={(e) => setBare(e.target.checked)} /> Leave the name, addresses and account out
+                </label>
+              </>
+            ) : (
+              ": whoever you give it to can read them."
+            )}
+          </p>
           {deleting && (
             <div className="callout sanctions" role="alert">
               <p style={{ margin: 0 }}>

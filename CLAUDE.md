@@ -503,6 +503,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   (`ct-service/src/work.rs`, `forget` in `lib/tasks.ts`). `lib/pasteHint.ts` says what is wrong with a paste; `whoToTell` in `lib/nextSteps.ts` whom to tell where
   no exchange is named; a table column marked `under` prints as a line under its row in the PDF; a graph too wide to read is wrapped into blocks (`placeWrapped`
   in `lib/mainRows.ts`, ADR-0116 addendum)
+- A check that ends, and who holds the money (ADR-0160, ADR-0161): `CheckScope::{Payment,Answer,All}` in `ct-verify/src/report.rs` (words in `lib/verification.ts`,
+  `SCOPES`), `ct-providers/src/account_ahead.rs` with `ct-trace/src/account/engine/ahead.rs` (hints only), `ct-service/src/swap_payees.rs` with `lib/swapPayees.ts` and
+  `components/SwapPayees.tsx`, `restLabel` in `lib/leadNames.ts`, `lib/late.ts`, `stepOf` in `lib/model.ts` (every step number shown goes through it),
+  `lib/secretWords.ts` with `components/SecretGuard.tsx` (a box of several lines says `data-takes-ids`), `components/MainAction.tsx` (the main button stays in view),
+  `components/DamagedSettings.tsx` (the demo's `&damaged=1`)
 - `docs/ARCHITECTURE.md` names every rule file; `tools/check_architecture.py` fails CI when one is missing there or a named file is gone
 - The payment a report opens with: `ct-service/src/start_payment.rs`, `lib/reportPayment.ts`; the build that made it,
   `lib/madeWith.ts`; a saved trace's facts check kept beside it, `ct-service/src/cases/kept_check.rs` (bound to the result and

@@ -34,6 +34,22 @@ pub struct Counts {
     pub spent_txo_count: u64,
 }
 
+/// A transaction as a source lists it in an address's history.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PageRow {
+    pub txid: String,
+    pub height: u64,
+    /// What each input spent, in order, as the source states it; empty where one is not stated.
+    pub inputs: Vec<PageInput>,
+}
+
+/// The output an input spent, as a source states it: its amount and its script.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PageInput {
+    pub value: u64,
+    pub script: Vec<u8>,
+}
+
 #[async_trait]
 pub trait ProofSource: Send + Sync {
     fn name(&self) -> &str;
@@ -49,9 +65,9 @@ pub trait ProofSource: Send + Sync {
     async fn tx_block(&self, txid: &str) -> Result<Option<(u64, String)>>;
     async fn outspends(&self, txid: &str) -> Result<Vec<Spend>>;
     async fn address_counts(&self, address: &str) -> Result<Counts>;
-    /// One page of an address's confirmed transactions, newest first, as `(txid, height)`;
-    /// the next page starts after `after`. An empty page: no more.
-    async fn address_page(&self, address: &str, after: Option<&str>) -> Result<Vec<(String, u64)>> {
+    /// One page of an address's confirmed transactions, newest first; the next page starts
+    /// after `after`. An empty page: no more.
+    async fn address_page(&self, address: &str, after: Option<&str>) -> Result<Vec<PageRow>> {
         let _ = (address, after);
         Err(ProviderError::Unsupported(format!(
             "{}: address histories",
@@ -169,6 +185,37 @@ struct Stats {
 struct PageTx {
     txid: String,
     status: Status,
+    #[serde(default)]
+    vin: Vec<PageVin>,
+}
+
+#[derive(Deserialize)]
+struct PageVin {
+    prevout: Option<PagePrevout>,
+}
+
+#[derive(Deserialize)]
+struct PagePrevout {
+    scriptpubkey: String,
+    value: u64,
+}
+
+impl PageTx {
+    /// What its inputs spent, where the source says it of every one.
+    fn inputs(&self) -> Vec<PageInput> {
+        let read = |v: &PageVin| {
+            let p = v.prevout.as_ref()?;
+            Some(PageInput {
+                value: p.value,
+                script: hex::decode(&p.scriptpubkey).ok()?,
+            })
+        };
+        self.vin
+            .iter()
+            .map(read)
+            .collect::<Option<_>>()
+            .unwrap_or_default()
+    }
 }
 
 #[derive(Deserialize)]
@@ -254,7 +301,7 @@ impl ProofSource for EsploraProofs {
         })
     }
 
-    async fn address_page(&self, address: &str, after: Option<&str>) -> Result<Vec<(String, u64)>> {
+    async fn address_page(&self, address: &str, after: Option<&str>) -> Result<Vec<PageRow>> {
         if !address.bytes().all(|b| b.is_ascii_alphanumeric()) {
             return Err(ProviderError::InvalidInput(format!(
                 "not an address: {address}"
@@ -267,7 +314,11 @@ impl ProofSource for EsploraProofs {
         let v: Vec<PageTx> = self.json(&path).await?;
         v.into_iter()
             .map(|t| match (t.status.confirmed, t.status.block_height) {
-                (true, Some(h)) => Ok((t.txid, h)),
+                (true, Some(height)) => Ok(PageRow {
+                    inputs: t.inputs(),
+                    txid: t.txid,
+                    height,
+                }),
                 _ => Err(self.bad(format!("{path}: an unconfirmed transaction in /txs/chain"))),
             })
             .collect()

@@ -98,16 +98,19 @@ pub struct Verification {
 }
 
 /// Which facts a check covers (ADR-0093).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CheckScope {
-    /// Every fact the trace read.
-    #[default]
-    All,
+    /// Only the payment the trace starts at and the address paid. (In order of how much each
+    /// covers: a check of less never takes the place of one of more.)
+    Payment,
     /// The facts the answer rests on: the transactions of the routes the result shows and the
     /// facts of the addresses on them; not the whole histories its shares were worked out
     /// from, nor the other facts the trace read.
     Answer,
+    /// Every fact the trace read.
+    #[default]
+    All,
 }
 
 impl CheckScope {
@@ -144,10 +147,11 @@ impl Verification {
         self.scope == CheckScope::All && self.clean()
     }
 
-    /// A quick check of the facts the answer rests on, all of them right (ADR-0093): "the
-    /// facts behind the answer: checked", never "every fact".
+    /// A quick check of the facts the answer rests on, or of the payment alone, all of them
+    /// right (ADR-0093): "the facts behind the answer: checked", never "every fact". `scope`
+    /// says which.
     pub fn answer_passed(&self) -> bool {
-        self.scope == CheckScope::Answer && self.clean()
+        !self.scope.is_all() && self.clean()
     }
 
     /// Facts an independent source confirmed. None: nothing was checked, whatever was asked.

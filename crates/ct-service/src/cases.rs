@@ -380,6 +380,15 @@ pub struct CaseIdRequest {
     pub id: String,
 }
 
+/// A case to export. `without_about`: without what was given for a report's first page (the
+/// name, the reference, their own addresses and what happened); notes and findings go along.
+#[derive(Debug, Clone, Deserialize)]
+pub struct CaseExportRequest {
+    pub id: String,
+    #[serde(default)]
+    pub without_about: bool,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct CaseCreateRequest {
     pub title: String,
@@ -510,6 +519,20 @@ struct ImportHead<'a> {
     version: Option<u64>,
 }
 
+/// The case's own list of traces as far as an import checks it before reading it: each one's
+/// request, still the file's text.
+#[derive(Deserialize)]
+struct ListedRequests<'a> {
+    #[serde(default, borrow)]
+    traces: Vec<ListedRequest<'a>>,
+}
+
+#[derive(Deserialize)]
+struct ListedRequest<'a> {
+    #[serde(default, borrow)]
+    request: Option<&'a RawValue>,
+}
+
 /// An exported case read into its typed parts: each saved trace's request and result stay the
 /// file's own text until they are checked one by one, so a large file is never held as a
 /// generic tree at once (which took 9 to 19 times the file's size).
@@ -517,7 +540,9 @@ struct ImportHead<'a> {
 struct ImportBody<'a> {
     exported_at: u64,
     app_version: String,
-    case: CaseFile,
+    /// Read with `listed_requests` before it is read whole.
+    #[serde(borrow)]
+    case: &'a RawValue,
     #[serde(borrow)]
     traces: Vec<ImportTrace<'a>>,
     #[serde(default)]
@@ -1708,10 +1733,16 @@ impl CaseStore {
         })
     }
 
-    pub fn export(&self, id: &str) -> Result<CaseExport> {
+    pub fn export(&self, id: &str, without_about: bool) -> Result<CaseExport> {
         // Under the lock, so the traces listed are the traces included.
         let _lock = self.lock(id)?;
-        let case = self.read(id)?;
+        let mut case = self.read(id)?;
+        if without_about {
+            case.about = CaseAbout::default();
+            for t in &mut case.traces {
+                t.about = TraceAbout::default();
+            }
+        }
         let traces = case
             .traces
             .iter()
@@ -1738,7 +1769,11 @@ impl CaseStore {
             &[ActivityEntry::new(
                 ActivityKind::CaseExported,
                 "case",
-                "Case exported to a case file",
+                if without_about {
+                    "Case exported to a case file, without the name, address and account given for reports"
+                } else {
+                    "Case exported to a case file"
+                },
             )],
         );
         Ok(CaseExport {
@@ -1759,8 +1794,8 @@ impl CaseStore {
     /// result is read whole only while it is checked.
     pub fn import(&self, bundle: impl Into<ImportText>) -> Result<CaseFile> {
         let text = bundle.into();
-        let export = read_import(text.0.as_str())?;
-        let src = &export.case;
+        let (export, listed) = read_import(text.0.as_str())?;
+        let src = &listed;
         let mut case = CaseFile {
             format: CASE_FORMAT.into(),
             version: CASE_VERSION,
@@ -1785,7 +1820,7 @@ impl CaseStore {
         // Traces whose record of facts could not be kept (damaged, or a newer version's).
         let mut dropped: Vec<String> = Vec::new();
         for entry in &src.traces {
-            files.push(import_trace(&mut case, &export, entry, &mut dropped)?);
+            files.push(import_trace(&mut case, &export, src, entry, &mut dropped)?);
         }
         for a in &src.annotations {
             case.annotations.push(Annotation {
@@ -1797,7 +1832,7 @@ impl CaseStore {
             });
         }
         memory::import_memory(&mut case, src)?;
-        let pictures = import_pictures(&mut case, &export)?;
+        let pictures = import_pictures(&mut case, &export, src)?;
         case.id = self.new_folder()?;
         let written = (|| -> Result<()> {
             let dir = self.dir.join(&case.id).join("traces");
@@ -1846,7 +1881,7 @@ impl CaseStore {
 
 /// An exported case read into its typed parts, refused where it is not one, of a newer version,
 /// or larger than a case can be.
-fn read_import(text: &str) -> Result<ImportBody<'_>> {
+fn read_import(text: &str) -> Result<(ImportBody<'_>, CaseFile)> {
     // What it is, and its version, before anything else is read into memory.
     let head: ImportHead = serde_json::from_str(text).map_err(|e| {
         ServiceError::invalid(if e.is_syntax() || e.is_eof() {
@@ -1861,11 +1896,25 @@ fn read_import(text: &str) -> Result<ImportBody<'_>> {
         EXPORT_FORMAT,
         "This file",
     )?;
-    let export: ImportBody = serde_json::from_str(text).map_err(|e| {
+    let damaged = |e: serde_json::Error| {
         ServiceError::invalid(format!("This case file is damaged: {}", short_reason(e)))
-    })?;
-    let src = &export.case;
-    if !counters_in_range(src) {
+    };
+    let export: ImportBody = serde_json::from_str(text).map_err(damaged)?;
+    // The list repeats each trace's request: as large a one as a trace may not carry either is
+    // refused before it is held in memory (about 18 times its size in the file).
+    let listed: ListedRequests = serde_json::from_str(export.case.get()).map_err(damaged)?;
+    if listed
+        .traces
+        .iter()
+        .any(|t| t.request.is_some_and(integrity::request_is_large))
+    {
+        return Err(ServiceError::invalid(
+            "This case file is unusually large, so nothing was imported: its list of traces carries \
+             megabytes of something that is no part of a trace.",
+        ));
+    }
+    let src: CaseFile = serde_json::from_str(export.case.get()).map_err(damaged)?;
+    if !counters_in_range(&src) {
         return Err(ServiceError::invalid(
             "This case file is damaged: its counters are out of range.",
         ));
@@ -1880,7 +1929,7 @@ fn read_import(text: &str) -> Result<ImportBody<'_>> {
             "This case file holds too many traces, notes, findings, bookmarks or pictures.",
         ));
     }
-    Ok(export)
+    Ok((export, src))
 }
 
 /// A trace's file as an import writes it, and its evidence file's bytes, if it has one.
@@ -1891,6 +1940,7 @@ type ImportedTrace<'a> = (ImportedTraceFile<'a>, Option<Vec<u8>>);
 fn import_trace<'a>(
     case: &mut CaseFile,
     export: &ImportBody<'a>,
+    src: &CaseFile,
     entry: &CaseTraceEntry,
     dropped: &mut Vec<String>,
 ) -> Result<ImportedTrace<'a>> {
@@ -1909,10 +1959,7 @@ fn import_trace<'a>(
             "This case file lists its trace {id} twice."
         )));
     }
-    case.next_trace = case
-        .next_trace
-        .max(export.case.next_trace)
-        .max(id_number(&id) + 1);
+    case.next_trace = case.next_trace.max(src.next_trace).max(id_number(&id) + 1);
     let damaged = |what: String| {
         ServiceError::invalid(format!(
             "This case file is damaged or was changed after it was exported, so \
@@ -1987,9 +2034,13 @@ struct ImportedPictures {
 
 /// The pictures of an exported case, added to `case`. Those whose file does not give their
 /// fingerprint are not kept (ADR-0075).
-fn import_pictures(case: &mut CaseFile, export: &ImportBody<'_>) -> Result<ImportedPictures> {
+fn import_pictures(
+    case: &mut CaseFile,
+    export: &ImportBody<'_>,
+    src: &CaseFile,
+) -> Result<ImportedPictures> {
     let mut out = ImportedPictures::default();
-    for p in &export.case.pictures {
+    for p in &src.pictures {
         let data = export.pictures.get(&p.id).map(|d| d.as_ref());
         match pictures::import_picture(case, p, data)? {
             Some(f) => {
@@ -2003,7 +2054,7 @@ fn import_pictures(case: &mut CaseFile, export: &ImportBody<'_>) -> Result<Impor
         }
         case.next_picture = case
             .next_picture
-            .max(export.case.next_picture)
+            .max(src.next_picture)
             .max(id_number(&p.id) + 1);
     }
     Ok(out)

@@ -569,7 +569,9 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
         }
       });
     case "case_export": {
-      const c = get(s, id);
+      const whole = get(s, id);
+      const { about: _, ...bare } = whole;
+      const c = (req as { without_about?: boolean }).without_about ? { ...bare, traces: whole.traces.map(({ about: _own, ...t }) => t) } : whole;
       append(s, id, [{ kind: "case_exported", subject: "case", text: "Case exported to a file" }]);
       return {
         format: "chaintrail-case-export",

@@ -321,13 +321,13 @@ form.trace-form > details[open] > summary {
   font-size: var(--text-xs);
 }
 
-/* Open, a low strip under the graph and never over its points: a few rows, the rest scrolls (it took
-   up to 45% of the height, and left the graph too small for its captions). */
+/* Open, a strip under the graph and never over its points, as high as its rows: whole on every trace of
+   the demo at the usual windows (at 104 px its last rows were cut in half). A very low window scrolls it. */
 .legend[open] {
   position: static;
   flex: none;
   max-width: none;
-  max-height: 104px;
+  max-height: min(230px, 36vh);
   padding-block: 6px;
   border-width: 1px 0 0;
   border-radius: 0;
@@ -335,7 +335,11 @@ form.trace-form > details[open] > summary {
 }
 .legend[open] ul {
   margin-top: 4px;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  /* Each as wide as its words: a column's width broke the longer ones over four lines. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  line-height: 1.4;
 }
 
 .legend summary {

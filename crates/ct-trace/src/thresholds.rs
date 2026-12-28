@@ -585,6 +585,12 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.4a"
                 ),
                 row!(
+                    "Payout chain: addresses a payment before the run gathers coins of, at least",
+                    PAYOUT_CHAIN_JOINED_ADDRESSES,
+                    |v| v.to_string(),
+                    "3.4a"
+                ),
+                row!(
                     "Payout chain: share of the traced amount to be said, at least",
                     PAYOUT_CHAIN_MIN_SHARE_PERCENT,
                     |v| format!("{v}%"),

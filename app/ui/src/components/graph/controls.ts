@@ -2,14 +2,22 @@
 // keep a point.
 
 import type { Core } from "cytoscape";
+import { PAD } from "../../lib/graphFit";
 import { MARK_COLOURS } from "../../lib/workspace";
 import { supersedeLayouts } from "../layoutWork";
 import { forWorker, glide, layOut, layoutOffThread } from "./arrange";
-import { MARK_CLASSES, moveTo, placeOf, readPalette } from "./draw";
+import { MARK_CLASSES, MOVE_MS, moveTo, placeOf, readPalette, reducedMotion } from "./draw";
 import { routeAroundNodes } from "./lines";
 import { leftOpening } from "./opening";
 import { type GraphControls, type Shared, leadOrStart, tellPins, withCaptions } from "./shared";
 import { isSmall, opensWrapped, view } from "./view";
+
+/** How far a span moves to stand in a picture `size` wide, off its edge by the margins; nothing
+ * where all of it is in the picture already. Its start comes first where it is the longer one. */
+export function intoView(start: number, end: number, size: number, before: number, after: number): number {
+  if (start >= 0 && end <= size) return 0;
+  return start < 0 ? before - start : Math.max(size - after - end, before - start);
+}
 
 export function makeControls(g: Shared, cy: Core): GraphControls {
   return {
@@ -32,6 +40,17 @@ export function makeControls(g: Shared, cy: Core): GraphControls {
       leftOpening(g);
       view(cy, el, el, true);
       return true;
+    },
+    reveal: (id: string) => {
+      const el = cy.getElementById(id);
+      if (el.empty()) return;
+      const box = el.renderedBoundingBox();
+      const by = { x: intoView(box.x1, box.x2, cy.width(), PAD.left, PAD.right), y: intoView(box.y1, box.y2, cy.height(), PAD.top, PAD.bottom) };
+      if (by.x === 0 && by.y === 0) return;
+      leftOpening(g);
+      cy.stop(true);
+      if (reducedMotion()) cy.panBy(by);
+      else cy.animate({ panBy: by }, { duration: MOVE_MS });
     },
     pinned: (id: string) => g.pinned.has(id),
     pin: (id: string, on: boolean) => {

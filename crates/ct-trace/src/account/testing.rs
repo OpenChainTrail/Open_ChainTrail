@@ -106,6 +106,8 @@ pub struct MemoryAccount {
     failing: HashSet<Address>,
     /// Balances that cannot be read: (address, block).
     failing_balances: HashSet<(Address, u64)>,
+    /// Transactions that cannot be read, by their hash.
+    failing_txs: HashSet<String>,
     /// Histories report `tx_index` 0, as token transfer lists do (transaction lookups keep it).
     pub histories_without_tx_index: bool,
     /// Histories number token transfers by their place among the address's own transfers in
@@ -179,6 +181,12 @@ impl MemoryAccount {
     /// The balance of `address` after `block` cannot be read (data source error).
     pub fn with_failing_balance(mut self, address: &Address, block: u64) -> Self {
         self.failing_balances.insert((address.clone(), block));
+        self
+    }
+
+    /// The transaction `hash` cannot be read by itself (histories still list its transfers).
+    pub fn with_failing_tx(mut self, hash: &str) -> Self {
+        self.failing_txs.insert(hash.to_string());
         self
     }
 
@@ -529,6 +537,12 @@ impl AccountProvider for MemoryAccount {
 
     async fn tx(&self, hash: &str) -> Result<AccountTx, ProviderError> {
         self.count("tx");
+        if self.failing_txs.contains(hash) {
+            return Err(ProviderError::Unavailable {
+                source_name: "memory".into(),
+                detail: format!("lookup of {hash} failed"),
+            });
+        }
         self.txs
             .iter()
             .find(|t| t.hash == hash)
@@ -735,6 +749,10 @@ impl LabelLookup for RecordedLabels<'_> {
         l
     }
 
+    fn glance(&self, address: &Address) -> Option<Label> {
+        self.inner.glance(address)
+    }
+
     fn of_twin(&self, twin: &Address) -> Option<Label> {
         let l = self.inner.of_twin(twin)?;
         let mut rec = self.recording.lock().unwrap();
@@ -779,6 +797,13 @@ impl LabelLookup for ReplayLabels<'_> {
         }
     }
 
+    fn glance(&self, address: &Address) -> Option<Label> {
+        match &self.replay.recording.labels {
+            Some(map) => map.get(address.as_str()).cloned().flatten(),
+            None => self.fallback.glance(address),
+        }
+    }
+
     fn of_twin(&self, twin: &Address) -> Option<Label> {
         let r = &self.replay.recording;
         match &r.labels {
@@ -809,6 +834,10 @@ impl LabelLookup for ReplayLabels<'_> {
 impl AccountProvider for AccountRecorder<'_> {
     fn name(&self) -> &str {
         self.inner.name()
+    }
+
+    fn ahead(&self, expected: Vec<ct_providers::account_ahead::AccountExpected>) {
+        self.inner.ahead(expected);
     }
 
     fn chain(&self) -> Chain {

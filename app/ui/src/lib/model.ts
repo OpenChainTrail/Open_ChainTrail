@@ -52,8 +52,8 @@ import { type CrossFacts, type CrossStatus, bridgedAmount, crossFacts, crossLabe
 import { formatShare, formatUnitsShort, shortId, tokenSymbol } from "./format";
 import { calledInDocument } from "./documented";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
-import { labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBatchPayer, isBusyOnly, isPlainContract, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
-import { quoted } from "./names";
+import { REST_LABELLED, labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBatchPayer, isBusyOnly, isPlainContract, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
+import { quoted, shortLabel } from "./names";
 import { categoryName } from "./meaning";
 import { href } from "./route";
 
@@ -208,6 +208,8 @@ export interface MLead {
   /** Not followed past this address (a limit), and a label names it: the label. Not an end by
    * the trace's rules; said as "stopped at a labelled address", in the label's colour. */
   stopLabel?: MLabelSeen | null;
+  /** Money still held at an address a label names (never a low-confidence one): the label. */
+  restLabel?: MLabelSeen;
   /** An end the trace found by behaviour whose address carries a label the trace did not stop
    * on (a low-confidence one): the label, said with its source. The end stays inferred. */
   possibly?: MLabelSeen | null;
@@ -404,6 +406,8 @@ function nameLeads(
       const plain = plainStopTitle(direction, l.kind, maxHops);
       return plain ? { ...l, plain } : l;
     }
+    if (l.kind.kind === "at_rest" && label && label.claim.kind !== "fact" && label.claim.confidence !== "low")
+      return { ...l, restLabel: label, title: `${REST_LABELLED} ${shortLabel(label.entity)}`, plain: `${REST_LABELLED} ${shortLabel(label.entity)}` };
     const byBehaviour = l.kind.kind === "endpoint" && l.claim.kind === "inference" && (l.category === null || l.category === "unknown_service");
     const busy = busyTitle(l);
     if (busy && !label) return { ...l, title: `${busy}, owner unknown` };
@@ -1554,7 +1558,18 @@ export function foundBySpend(t: Trace, l: MLead): { txid: string; time: number |
   return { txid: l.txid, time: l.first_time, arrived: times.length > 0 ? Math.min(...times) : null };
 }
 
-/** How far a trace went, counted as a lead's hops are: the most of any lead or transfer. */
+/** The number of a transfer's step, the same on every page and in every report: 1 for the first the
+ * trace followed. Traced back, that is the payment asked about itself, which the engine counts as
+ * 0, and the numbers count back from it. */
+export function stepOf(t: Pick<Trace, "direction">, hop: number): number {
+  return t.direction === "backward" ? hop + 1 : hop;
+}
+
+/** Said once beside numbered steps of a trace that went back. */
+export const COUNTS_BACK = "The steps count back from the payment asked about, which is step 1.";
+
+/** How far a trace went, counted as a lead's hops are: the most of any lead or transfer. A distance,
+ * which a limit is held against, not the number of a step (`stepOf`). */
 export function traceHops(t: Trace): number {
   return Math.max(0, ...t.flows.map((f) => f.hop), ...t.leads.map((l) => l.hops));
 }

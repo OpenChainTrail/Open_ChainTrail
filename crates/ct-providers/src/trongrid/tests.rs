@@ -199,6 +199,34 @@ async fn trx_transfer() {
     assert_eq!(b.hash.len(), 64);
 }
 
+/// A transaction's block id from Tronscan is the node's, and saves the node's block request;
+/// a block listed at another time, or under an id that cannot be that block's, is not taken.
+#[tokio::test]
+async fn a_block_id_from_tronscan_is_the_node_s_or_not_taken() {
+    use crate::fixtures::Altered;
+    const SCAN: &str = "apilist.tronscanapi.com";
+    let node = api("tx_trx").0.tx(TRX_TX).await.unwrap().block.unwrap();
+    let (t, f) = api("tx_block_listed");
+    let t = t.with_tronscan_blocks(SCAN, "https://apilist.tronscanapi.com");
+    assert_eq!(t.tx(TRX_TX).await.unwrap().block.unwrap(), node);
+    assert_eq!(f.requested("/api/block?number="), 1);
+    assert_eq!(f.requested("/wallet/getblock"), 0);
+    let alters: [fn(&mut serde_json::Value); 4] = [
+        |v| v["data"][0]["timestamp"] = 1.into(),
+        |v| v["data"][0]["hash"] = "00".repeat(32).into(),
+        |v| v["data"][0]["number"] = 7.into(),
+        |v| v["data"] = serde_json::Value::Null,
+    ];
+    for alter in alters {
+        let part = "/api/block?number=";
+        let inner = Fixtures::new("trongrid", "tx_block_refused");
+        let wrong = Arc::new(Altered { inner, part, alter });
+        let t = TronGrid::with_transport("api.trongrid.io", "https://api.trongrid.io", wrong)
+            .with_tronscan_blocks(SCAN, "https://apilist.tronscanapi.com");
+        assert_eq!(t.tx(TRX_TX).await.unwrap().block.unwrap(), node);
+    }
+}
+
 #[tokio::test]
 async fn a_block_time_the_info_lacks_is_the_header_s_and_never_1970() {
     use crate::fixtures::Altered;

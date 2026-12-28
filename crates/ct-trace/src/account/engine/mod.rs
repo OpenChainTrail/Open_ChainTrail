@@ -37,6 +37,7 @@ use crate::report::{
 };
 use crate::same_key::{account_twin, by_same_key};
 
+mod ahead;
 mod backward;
 mod deposit;
 mod finish;
@@ -124,7 +125,8 @@ fn blocks_text(from: u64, to: u64) -> String {
     }
 }
 
-fn is_mint(a: &Address) -> bool {
+/// Whether `a` is the zero address: coins from it are newly made, coins to it are gone.
+pub fn is_mint(a: &Address) -> bool {
     a.as_str() == "0x0000000000000000000000000000000000000000"
         || a.as_str() == "T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb"
 }
@@ -793,6 +795,7 @@ impl<'a> AccountTracer<'a> {
             let next = self.keys.next_pending();
             let Some(key) = next else { break };
             self.tell(None);
+            self.expect_keys();
             self.keys[&key].pending = 0;
             if self.replays >= replay_budget {
                 self.stats.budget_exhausted = true;

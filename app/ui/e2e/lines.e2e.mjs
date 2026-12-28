@@ -20,6 +20,7 @@ const MADE_UP = "chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616
 const COLONIAL = "txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&dir=forward&vout=1&hops=3";
 const SILK_ROAD = "txid=3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd&dir=backward&vout=0";
 const SDNY = `chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&dir=backward${USDT_TRON}&hops=3&addrs=20`;
+const IN_PART = "chain=tron&hash=0d73217df04c30ac97803ad62b04ee78f468111f720ff7f4835c98f876f193ca&to=THQKidZhdjyaemxCM4XEGmuAyiTEAmpaUE&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=forward&hops=3&addrs=20";
 const TRACES = {
   "Colonial Pipeline": COLONIAL,
   "Silk Road": `${SILK_ROAD}&hops=3&txs=25`,
@@ -144,6 +145,33 @@ try {
     await page.waitForTimeout(500);
     const first = await page.evaluate(() => window.__chaintrailCy.nodes(":selected").map((n) => n.hasClass("seed")));
     check(first.length === 1 && first[0], `the first arrow key goes to the start (${JSON.stringify(first)})`);
+    await page.close();
+  }
+  // The arrow keys choose points as a click does: the picture stays, unless the point is out of it,
+  // and the route that was lit stays lit while the walk is on it.
+  for (const [name, query] of Object.entries({ ...TRACES, "a payment read in part": IN_PART })) {
+    const page = await open(query);
+    const state = () =>
+      page.evaluate(() => {
+        const cy = window.__chaintrailCy;
+        const out = cy.nodes(":selected").filter((n) => {
+          const p = n.renderedPosition();
+          return p.x < 0 || p.y < 0 || p.x > cy.width() || p.y > cy.height();
+        });
+        return { zoom: cy.zoom(), x: cy.pan().x, y: cy.pan().y, lit: cy.edges(".path").length, out: out.length };
+      });
+    await page.evaluate(() => window.__chaintrailCy.container().closest("[aria-label^='Trace graph']")?.focus());
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(700);
+    const at = await state();
+    const seen = [];
+    for (const key of ["ArrowRight", "ArrowRight", "ArrowDown", "ArrowLeft"]) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(300);
+      seen.push(await state());
+    }
+    check(at.lit > 0, `${name}: the arrow keys leave the answer's route lit at the start`);
+    check(seen.every((s) => s.out === 0 && Math.abs(s.zoom - at.zoom) < 0.001), `${name}: every point the arrow keys reach is in the picture, at the same size (${JSON.stringify([at, ...seen])})`);
     await page.close();
   }
   for (const [name, query] of Object.entries(TRACES).slice(0, 3)) {

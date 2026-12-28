@@ -259,13 +259,16 @@ Observed:
   second (`The key exceeds the frequency limit(5), and the query server is suspended for
   17 s`). Without a key, short bursts passed at 3 a second (TronGrid, some refusals at 5)
   and 8 a second (Tronscan), but long keyless traces were refused often (below 2 a second
-  is what held). With a key the client waits 400 ms (TronGrid) and 250 ms (Tronscan).
+  is what held). With a key the client waits 250 ms (both).
+  TronGrid counts credits, not requests (measured 2026-12-27 with a key): a transaction or its receipt passes every
+  0.25 s; a block asked by its number needs about 0.5 s, so a block's id is taken from Tronscan where a trace has its
+  key; several requests in one JSON-RPC batch were refused at once (30 s of suspension), so none is sent.
   A day's allowance is a second limit: once the key's 3,000,000 are used, TronGrid answers every request with
   "Exceed the user daily usage (3000000)" and no waiting helps. The client knows that answer by its words, asks
   no more with that key for a while, and a single look-up goes on at Tronscan at once (ADR-0155).
   TronGrid's own lists (`/v1/`) have a tighter limit than its node's requests, with a key too (measured
   2026-12-26): refused within six requests at 0.4 to 0.45 s, never at 0.6 to 0.7 s; what an address is
-  (`/v1/accounts/{address}`) refused at 0.5 to 0.65 s, never at 1.1 s. They keep gaps of 650 ms and 1.1 s
+  (`/v1/accounts/{address}`) refused at 0.5 to 0.65 s, never at 1.1 s. They keep gaps of 650 ms and 1.1 s, a block 500 ms
   (`KIND_GAPS` in `ct-providers`), and hold up nothing else.
   A refusal that states its suspension is waited out once, for the time it states and a second
   more, with every request to that host held until then (`suspended_for` in `http.rs`; tried

@@ -1,15 +1,15 @@
 // What a verification of a trace's facts says (ADR-0015/0016), in the words the screen and
 // the PDF report both use: never a pass while anything is wrong, unverified or not checked.
 
-import type { Chain, CheckBand, CheckPlanView, CheckStep, Severity, Tally, TraceProgress, Verification } from "../api/types";
+import type { Chain, CheckBand, CheckPlanView, CheckScope, CheckStep, Severity, Tally, TraceProgress, Verification } from "../api/types";
 import { isEvm } from "./assets";
 import { isDemo } from "./demo";
 import { formatInt, formatUtc } from "./format";
 
-/** `answer`: the check of the answer only (ADR-0093) found the facts behind the answer right; it is never
- * `passed`, which says every fact the trace read was checked. `nothing`: a check that confirmed no fact
+/** `answer`: the check of the answer only (ADR-0093) found the facts behind the answer right, `payment` the payment
+ * and the address paid; neither is ever `passed`, which says every fact the trace read was checked. `nothing`: a check that confirmed no fact
  * at all (no source answered, or the demo); it is never said as a partial check. */
-export type VerdictKind = "passed" | "answer" | "wrong" | "differs" | "unverified" | "incomplete" | "nothing";
+export type VerdictKind = "passed" | "answer" | "payment" | "wrong" | "differs" | "unverified" | "incomplete" | "nothing";
 
 export interface Verdict {
   kind: VerdictKind;
@@ -36,11 +36,13 @@ export const NOTHING_IN_DEMO =
 export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
   const wrong = count(v, "mismatch");
   const unverified = count(v, "unverified");
-  const quick = v.scope === "answer";
+  const quick = !checksAll(v);
+  const part = v.scope === "payment" ? "of the payment and the address paid" : "behind the answer";
+  const only = v.scope === "payment" ? PAYMENT_ONLY : QUICK_ONLY;
   if (wrong > 0)
     return {
       kind: "wrong",
-      title: `${formatInt(wrong)} fact${wrong === 1 ? "" : "s"} ${quick ? "behind the answer" : "the trace used"} ${wrong === 1 ? "is" : "are"} wrong`,
+      title: `${formatInt(wrong)} fact${wrong === 1 ? "" : "s"} ${quick ? part : "the trace used"} ${wrong === 1 ? "is" : "are"} wrong`,
       text: "The data this trace was built on does not match the chain. Do not rely on this trace: run it again, and report the findings below if they persist.",
     };
   // ADR-0088 part B: the result the file shows is not the one its facts give.
@@ -54,7 +56,7 @@ export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
     return {
       kind: "nothing",
       // The title says why in the demo: under the Story its sentence is a press away.
-      title: demo ? "Not checked: no fact could be checked in the demo" : "Not checked: no fact could be checked",
+      title: `Not checked: no fact ${quick ? `${part} ` : ""}could be checked${demo ? " in the demo" : ""}`,
       // In the demo no check can confirm anything: "run it again" would be poor advice there.
       text: demo ? NOTHING_IN_DEMO : "No independent source confirmed any fact of this trace. Treat its facts as not checked, and run the check again.",
     };
@@ -71,13 +73,20 @@ export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
       kind: "unverified",
       // What a reader needs first is that nothing was wrong; the few left open come second.
       title: `Nothing checked was wrong; ${formatInt(unverified)} fact${unverified === 1 ? "" : "s"} could not be checked`,
-      text: `Every other fact was confirmed. ${unverified === 1 ? "This one" : "These"} could not be checked (a source could not answer, or the sources disagree): treat ${unverified === 1 ? "it" : "them"} as unconfirmed.${quick ? ` ${QUICK_ONLY}` : ""}`,
+      text: `Every other fact was confirmed. ${unverified === 1 ? "This one" : "These"} could not be checked (a source could not answer, or the sources disagree): treat ${unverified === 1 ? "it" : "them"} as unconfirmed.${quick ? ` ${only}` : ""}`,
     };
   if (v.gaps.length > 0)
     return {
       kind: "incomplete",
       title: "No wrong fact found, but not everything could be checked",
-      text: `Every fact that was checked is right. Some kinds of fact cannot be checked yet (listed below), so this is not a full verification.${quick ? ` ${QUICK_ONLY}` : ""}`,
+      text: `Every fact that was checked is right. Some kinds of fact cannot be checked yet (listed below), so this is not a full verification.${quick ? ` ${only}` : ""}`,
+    };
+  // The payment alone: it says nothing about the way the money went.
+  if (v.scope === "payment")
+    return {
+      kind: "payment",
+      title: "The payment and the address paid: checked, none wrong",
+      text: `They were checked live against independent sources, not the app's cache. ${PAYMENT_ONLY}`,
     };
   // The check of the answer only (ADR-0093): never said as the full check's pass.
   if (quick)
@@ -114,8 +123,23 @@ export function laterCheck(now: Verification | null, v: Verification): Verificat
     const notes = now.notes ?? [];
     return notes.includes(STOPPED_AFTER) ? now : { ...now, notes: [...notes, STOPPED_AFTER] };
   }
-  return v.scope === "answer" && now.scope !== "answer" ? now : v;
+  return SCOPES.indexOf(v.scope ?? "all") < SCOPES.indexOf(now.scope ?? "all") ? now : v;
 }
+
+/** How much a check covers, the least first: one of less never takes the place of one of more. */
+export const SCOPES: readonly CheckScope[] = ["payment", "answer", "all"];
+
+/** Whether a check was of every fact the trace read (ADR-0093). */
+export function checksAll(v: Pick<Verification, "scope">): boolean {
+  return (v.scope ?? "all") === "all";
+}
+
+/** What a check of less than every fact is of, as a heading. */
+export const CHECK_OF = { answer: "Facts behind the answer", payment: "The payment and the address paid" } as const;
+
+/** What the check of the payment alone did not check. */
+export const PAYMENT_ONLY =
+  "Only the payment and the address paid were checked, not the way the money went from there. \"Verify facts\" checks every fact.";
 
 /** What the check of the answer only checked (ADR-0093), said beside its verdict. */
 export const QUICK_CHECKED =
@@ -284,19 +308,30 @@ export function bandText(b: CheckBand): string {
 /** A check of every fact that may take this long offers the check of the answer's facts first. */
 const LONG_CHECK = 120;
 
-/** Said before every Tron check: its time is the usual one, never a promise. */
-export const TRON_CAN_BE_LONG = "A busy Tron wallet can make it much longer, up to half an hour.";
+/** Said before a Tron check of a few minutes: its time is the usual one, never a promise. One that
+ * is said to take that long already needs no warning that it may ("10 to 50 minutes… up to half an
+ * hour" contradicted itself). */
+export const TRON_CAN_BE_LONG = "A busy Tron wallet can make it much longer, up to about an hour.";
+const SAID_LONG = 15 * 60;
+
+/** The check to run first where every fact takes long: of the payment alone where even the
+ * answer's facts take minutes, else of the answer's facts; null: every fact at once. */
+export function shortCheck(plan: CheckPlanView): { scope: "answer" | "payment"; time: CheckBand } | null {
+  if (plan.payment) return { scope: "payment", time: plan.payment };
+  return plan.answer ? { scope: "answer", time: plan.answer } : null;
+}
 
 /** What is said before a check starts: how long it takes, and whether to offer the check of
  * the facts behind the answer beside it (its own time). */
-export function beforeCheck(plan: CheckPlanView, chain?: Chain): { all: string; answer: string | null; keys: string | null } {
+export function beforeCheck(plan: CheckPlanView, chain?: Chain): { all: string; answer: string | null; payment: string | null; keys: string | null } {
   return {
     // Without Tron's two free keys its hosts answer about once in two seconds, and no pacing of
     // ours changes that (measured 2026-12-22): the keys are what shortens a long check.
     keys: plan.with_keys ? `With Tron's two free keys: ${bandText(plan.with_keys)}.` : null,
     // The time is worked out from the trace's facts; on Tron a busy wallet's history can take far
     // longer than that, and nobody should learn it only while waiting.
-    all: `Checking every fact takes ${bandText(plan.all)}.${chain === "tron" ? ` ${TRON_CAN_BE_LONG}` : ""}`,
+    all: `Checking every fact takes ${bandText(plan.all)}.${chain === "tron" && plan.all.high < SAID_LONG ? ` ${TRON_CAN_BE_LONG}` : ""}`,
+    payment: plan.payment ? bandText(plan.payment) : null,
     answer: plan.answer && plan.all.high >= LONG_CHECK ? bandText(plan.answer) : null,
   };
 }
@@ -360,6 +395,6 @@ export function findingGroups(v: Verification): FindingGroup[] {
 /** What the check of every fact said, where one has ended: a report that printed the quick check
  * was then saved before it. Null while only the answer's facts were checked, or none. */
 export function sinceReport(v: Verification | null): "passed" | "other" | null {
-  if (!v || v.scope === "answer") return null;
+  if (!v || !checksAll(v)) return null;
   return verdict(v).kind === "passed" ? "passed" : "other";
 }

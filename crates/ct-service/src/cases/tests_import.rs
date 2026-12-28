@@ -69,7 +69,7 @@ fn one_trace_export() -> Value {
     let c = create(&s, "One trace");
     let (_, kind, request, view) = fixture_traces().remove(0);
     add(&s, &c.id, kind, &request, &view);
-    serde_json::to_value(s.export(&c.id).unwrap()).unwrap()
+    serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap()
 }
 
 /// The request as the app sends it: the file's text in one JSON string.
@@ -87,7 +87,7 @@ fn every_fixture_trace_travels_through_an_export_as_text_or_as_json() {
     for (_, kind, request, view) in &traces {
         add(&s, &c.id, *kind, request, view);
     }
-    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     let (_d2, other) = store();
     // The file's text in a string (what the app sends), or its JSON itself (older callers).
     let body = json!({ "bundle": bundle.clone() }).to_string();
@@ -120,7 +120,7 @@ fn the_desktop_shell_s_arguments_give_the_file_s_text() {
     let c = create(&s, "Shell");
     let (_, kind, request, view) = fixture_traces().remove(0);
     add(&s, &c.id, kind, &request, &view);
-    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     for arg in [
         json!({ "bundle": bundle.to_string() }),
         json!({ "bundle": bundle.clone() }),
@@ -147,7 +147,7 @@ async fn damaged_case_files_are_refused_or_taken_never_a_fault() {
         let (_d, s) = store();
         let c = create(&s, "One trace");
         add(&s, &c.id, kind, &request, &view);
-        files.push(serde_json::to_string(&s.export(&c.id).unwrap()).unwrap());
+        files.push(serde_json::to_string(&s.export(&c.id, false).unwrap()).unwrap());
     }
     assert!(files.len() >= 5);
     let (_d, s) = store();
@@ -164,7 +164,7 @@ async fn damaged_case_files_are_refused_or_taken_never_a_fault() {
         for t in &case.traces {
             let _ = s.trace(&case.id, &t.id);
         }
-        let _ = s.export(&case.id);
+        let _ = s.export(&case.id, false);
         s.delete(&case.id).unwrap();
     })
     .await;
@@ -397,7 +397,7 @@ fn an_imported_picture_is_cleaned_unless_its_record_says_they_were_kept_by_choic
     let clean = picture_fixture("phone.clean.jpg");
     s.add_picture(supplied(&c.id, &phone, false)).unwrap();
     s.add_picture(supplied(&c.id, &phone, true)).unwrap();
-    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id, false).unwrap()).unwrap();
     assert_eq!(
         bundle["pictures"]["p1"],
         json!(crate::answers::base64(&clean)),
@@ -456,6 +456,11 @@ fn a_trace_that_carries_megabytes_of_something_else_is_refused() {
         assert!(e.contains("its trace t1"), "{e}");
         assert_eq!(kept, 0);
     }
+    // The case's own list repeats each request: it is held to the same limit.
+    let (r, kept) = try_with(&|b| b["case"]["traces"][0]["request"]["filler"] = junk());
+    let e = r.unwrap_err();
+    assert!(e.contains("its list of traces carries"), "{e}");
+    assert_eq!(kept, 0);
     let (r, _) = try_with(&|b| b["traces"][0]["view"]["newer"] = json!("x".repeat(1000)));
     assert_eq!(r, Ok(()));
 }

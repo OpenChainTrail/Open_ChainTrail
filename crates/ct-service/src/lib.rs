@@ -34,6 +34,7 @@ mod requests;
 pub mod settings;
 mod splits;
 mod start_payment;
+mod swap_payees;
 mod swap_vault;
 mod swaps;
 mod timestamp;

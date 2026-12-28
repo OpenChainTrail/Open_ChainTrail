@@ -30,6 +30,8 @@ export type CellStyle =
   | "figure"
   | "figureLabel"
   | "figureText"
+  | "percent"
+  | "time"
   | `callout-${Tone}`;
 
 export interface CellObject {
@@ -80,7 +82,13 @@ interface Look {
   under?: { colour: string; medium?: boolean };
   bar?: string;
   wrap?: boolean;
+  /** How a number is written: the format's own id (`NUMBER_FORMATS` has those not built in). */
+  format?: number;
 }
+
+/** A time as this program writes it everywhere, which a spreadsheet sorts as a time. */
+const TIME_FORMAT = 164;
+const NUMBER_FORMATS = { [TIME_FORMAT]: "yyyy-mm-dd hh:mm" };
 
 const callout = (t: Tone): Look => ({ size: 12, bold: true, colour: TONES[t].text, fill: TONES[t].wash, bar: TONES[t].bar, wrap: true });
 const HAIRLINE = { colour: RULE };
@@ -102,6 +110,9 @@ const LOOKS: Record<CellStyle, Look> = {
   figure: { size: 13, bold: true, colour: INK, fill: SURFACE, under: HAIRLINE, wrap: true },
   figureLabel: { colour: MUTED, fill: SURFACE, under: HAIRLINE, wrap: true },
   figureText: { colour: INK, fill: SURFACE, under: HAIRLINE, wrap: true },
+  // 10 is the built-in "0.00%".
+  percent: { format: 10 },
+  time: { format: TIME_FORMAT },
   "callout-neutral": callout("neutral"),
   "callout-good": callout("good"),
   "callout-caution": callout("caution"),
@@ -281,10 +292,11 @@ const STYLES = (() => {
   );
   const xfs = looks.map(
     (l, i) =>
-      `<xf numFmtId="0" fontId="${i}" fillId="${l.fill ? i + 2 : 0}" borderId="${i}" xfId="0"${i ? ` applyFont="1" applyFill="1" applyBorder="1"` : ""}${l.wrap ? ` applyAlignment="1"><alignment vertical="${l === LOOKS.title ? "center" : "top"}" wrapText="1"${l.bar || l === LOOKS.title ? ` horizontal="left" indent="1"` : ""}/></xf>` : "/>"}`,
+      `<xf numFmtId="${l.format ?? 0}"${l.format ? ` applyNumberFormat="1"` : ""} fontId="${i}" fillId="${l.fill ? i + 2 : 0}" borderId="${i}" xfId="0"${i ? ` applyFont="1" applyFill="1" applyBorder="1"` : ""}${l.wrap ? ` applyAlignment="1"><alignment vertical="${l === LOOKS.title ? "center" : "top"}" wrapText="1"${l.bar || l === LOOKS.title ? ` horizontal="left" indent="1"` : ""}/></xf>` : "/>"}`,
   );
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="${Object.keys(NUMBER_FORMATS).length}">${Object.entries(NUMBER_FORMATS).map(([id, code]) => `<numFmt numFmtId="${id}" formatCode="${code}"/>`).join("")}</numFmts>
 <fonts count="${fonts.length}">${fonts.join("")}</fonts>
 <fills count="${fills.length + 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills.join("")}</fills>
 <borders count="${borders.length}">${borders.join("")}</borders>

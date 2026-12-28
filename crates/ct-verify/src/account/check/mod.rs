@@ -131,7 +131,7 @@ pub async fn verify_account_recording_with(
         total,
         work_done: 0,
         work_total: 0,
-        out: nothing_checked_yet(rec, sources, verified_at, answer.is_some()),
+        out: nothing_checked_yet(rec, sources, verified_at, AnswerFacts::scope(answer)),
     };
     run.out
         .gaps
@@ -224,7 +224,7 @@ fn nothing_checked_yet(
     rec: &AccountRecording,
     sources: &[&dyn FactSource],
     verified_at: u64,
-    quick: bool,
+    scope: crate::report::CheckScope,
 ) -> Verification {
     Verification {
         chain: rec.chain.unwrap_or(ct_core::Chain::Ethereum),
@@ -246,11 +246,7 @@ fn nothing_checked_yet(
         notes: Vec::new(),
         requests: None,
         remade: None,
-        scope: if quick {
-            crate::report::CheckScope::Answer
-        } else {
-            crate::report::CheckScope::All
-        },
+        scope,
     }
 }
 

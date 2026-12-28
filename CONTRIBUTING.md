@@ -23,7 +23,7 @@ The rules that are never bent:
 
 ## Build and test
 
-You need Node.js 22 and Rust 1.89 or later (1.90 or later for the desktop shell in `app/src-tauri`). With rustup
+You need Node.js 22 and Rust 1.89 or later (1.94 or later for the desktop shell in `app/src-tauri`). With rustup
 you get the version the checks use, named in `rust-toolchain.toml`, by itself.
 
 ```sh

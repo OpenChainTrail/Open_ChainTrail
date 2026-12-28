@@ -12,7 +12,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ct_core::UtxoTx;
+use ct_core::{TxInput, UtxoTx};
 
 use super::spendable_outputs;
 
@@ -23,6 +23,10 @@ pub const PAYOUT_CHAIN_MAX_GAP_SECS: u64 = 3600;
 /// Two fee rates are one when they differ by at most this many percent of the earlier one.
 pub const PAYOUT_CHAIN_FEE_RATE_PERCENT: u64 = 2;
 
+/// A payment before the run that gathers the coin with others counts as the same hand's when it
+/// spends coins of at least this many addresses.
+pub const PAYOUT_CHAIN_JOINED_ADDRESSES: usize = 3;
+
 /// One such run among the transactions a trace read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PayoutChain {
@@ -32,6 +36,12 @@ pub struct PayoutChain {
     pub entry: Option<String>,
     /// The coin's value (sats).
     pub entry_value: u64,
+    /// Transactions of the same hand between the payment in and the run, in order: at the run's fee
+    /// rate, the last of them gathering the coin with those of
+    /// `joined` addresses, so that every way on from there is that hand's. Empty: none seen.
+    pub before: Vec<String>,
+    /// The addresses whose coins it gathered (0 when `before` is empty).
+    pub joined: usize,
     /// The run's transactions, in order.
     pub txids: Vec<String>,
     /// The longest time between two of them (seconds).
@@ -61,6 +71,70 @@ fn follows(earlier: &UtxoTx, later: &UtxoTx) -> Option<u64> {
     .then_some(gap)
 }
 
+/// The time from `earlier` to `later`, where it is at most a run's longest gap.
+fn soon_after(earlier: &UtxoTx, later: &UtxoTx) -> bool {
+    let time = |t: &UtxoTx| t.block.as_ref().map(|b| b.time);
+    let gap = time(earlier).and_then(|a| time(later)?.checked_sub(a));
+    gap.is_some_and(|g| g <= PAYOUT_CHAIN_MAX_GAP_SECS)
+}
+
+/// The transaction among `txs` that paid a coin `tx` spends, with that coin, where it is one
+/// transaction alone.
+fn only_payer<'t>(
+    tx: &'t UtxoTx,
+    txs: &'t BTreeMap<String, UtxoTx>,
+) -> Option<(&'t UtxoTx, &'t TxInput)> {
+    let mut known = (tx.inputs.iter())
+        .filter_map(|i| Some((txs.get(i.prev_txid.as_ref()?)?, i)))
+        .collect::<Vec<_>>();
+    known.sort_by(|a, b| a.0.txid.cmp(&b.0.txid));
+    match known[..] {
+        [one] => Some(one),
+        [first, .., last] if first.0.txid == last.0.txid => Some(first),
+        _ => None,
+    }
+}
+
+/// How many addresses `tx` spends coins of.
+fn addresses(tx: &UtxoTx) -> usize {
+    let from: BTreeSet<_> = tx
+        .inputs
+        .iter()
+        .filter_map(|i| i.address.as_ref())
+        .collect();
+    from.len()
+}
+
+/// What the hand behind a run that starts at `first`, paid by `paid_in`, did with the coin before
+/// it: from the transaction at the run's fee rate, `paid_in`'s own payer, that gathered it with
+/// the coins of other addresses, back to the first one at that rate; and the payment into that
+/// one, with the coin paid. Each soon after the one before. `None`: nothing of the kind.
+fn before_the_run<'t>(
+    first: &UtxoTx,
+    paid_in: &'t UtxoTx,
+    txs: &'t BTreeMap<String, UtxoTx>,
+) -> Option<(Vec<&'t UtxoTx>, &'t UtxoTx, &'t TxInput)> {
+    let (gathered, _) = only_payer(paid_in, txs)?;
+    let ours = |earlier: &UtxoTx, later: &UtxoTx| {
+        soon_after(earlier, later) && same_fee_rate(earlier, first)
+    };
+    if !soon_after(paid_in, first)
+        || !ours(gathered, paid_in)
+        || addresses(gathered) < PAYOUT_CHAIN_JOINED_ADDRESSES
+    {
+        return None;
+    }
+    let mut before = vec![gathered];
+    loop {
+        let (payer, coin) = only_payer(before[before.len() - 1], txs)?;
+        if !ours(payer, before[before.len() - 1]) {
+            before.reverse();
+            return Some((before, payer, coin));
+        }
+        before.push(payer);
+    }
+}
+
 /// Every payout chain among `txs` (by transaction id), ordered by its first transaction's id.
 ///
 /// A run is a sequence of links, each spending an output of the one before within
@@ -70,6 +144,11 @@ fn follows(earlier: &UtxoTx, later: &UtxoTx) -> Option<u64> {
 /// when the transaction that paid its first coin is among `txs` and has another fee rate (the
 /// hand that paid in is not the hand that pays out). A run whose paying transaction is not
 /// known says nothing.
+///
+/// Where the coin was gathered with the coins of [`PAYOUT_CHAIN_JOINED_ADDRESSES`] addresses or
+/// more two payments before the run, at the run's own fee rate, the hand that pays out had it
+/// already then ([`before_the_run`]): the payment in is the last one before that at another
+/// rate, and every way on from the gathering is behind it, not only the run's.
 pub fn payout_chains(txs: &BTreeMap<String, UtxoTx>) -> Vec<PayoutChain> {
     let mut next: BTreeMap<&str, Vec<&UtxoTx>> = BTreeMap::new();
     for tx in txs.values().filter(|t| is_link(t)) {
@@ -106,8 +185,11 @@ pub fn payout_chains(txs: &BTreeMap<String, UtxoTx>) -> Vec<PayoutChain> {
         if run.len() < PAYOUT_CHAIN_MIN_STEPS || same_fee_rate(paid_in, first) {
             continue;
         }
-        let coin = &first.inputs[0];
+        let (before, paid_in, coin) =
+            before_the_run(first, paid_in, txs).unwrap_or((Vec::new(), paid_in, &first.inputs[0]));
         found.push(PayoutChain {
+            joined: before.last().map_or(0, |t| addresses(t)),
+            before: before.iter().map(|t| t.txid.clone()).collect(),
             paid_in: paid_in.txid.clone(),
             entry: coin.address.as_ref().map(|a| a.to_string()),
             entry_value: coin.value,
@@ -182,6 +264,83 @@ mod tests {
 
     fn set(txs: Vec<UtxoTx>) -> BTreeMap<String, UtxoTx> {
         txs.into_iter().map(|t| (t.txid.clone(), t)).collect()
+    }
+
+    /// `prevs` spent from as many different addresses.
+    fn from_addresses(mut t: UtxoTx) -> UtxoTx {
+        const OWN: [&str; 3] = [
+            "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+            "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2",
+            "12c6DSiU4Rq3P4ZxziKxzrL5LmMBrzjrJX",
+        ];
+        for (i, a) in t.inputs.iter_mut().zip(OWN) {
+            i.address = Some(Address::parse(Chain::Bitcoin, a).unwrap());
+        }
+        t
+    }
+
+    /// A payment at another rate, `moves` payments of the paying hand, the coin gathered with
+    /// two others at the run's rate, one more payment, then the run.
+    fn gathered() -> Vec<UtxoTx> {
+        let mut txs = chain(PAYOUT_CHAIN_MIN_STEPS, 600, 27_346);
+        txs[0] = tx("pay", &[("join", 900)], &[500, 380], 4900, 22_600, 226);
+        let join = tx(
+            "join",
+            &[("move", 700), ("y", 100), ("z", 100)],
+            &[900],
+            4000,
+            27_346,
+            226,
+        );
+        txs.push(from_addresses(join));
+        txs.push(tx("move", &[("in", 710)], &[700], 3000, 27_346, 226));
+        txs.push(tx("in", &[("x", 1000)], &[710, 250], 2900, 22_600, 226));
+        txs
+    }
+
+    #[test]
+    fn a_coin_gathered_before_the_run_at_its_rate_was_the_paying_hand_s_already() {
+        let found = payout_chains(&set(gathered()));
+        assert_eq!(found.len(), 1);
+        let c = &found[0];
+        assert_eq!((c.paid_in.as_str(), c.entry_value), ("in", 710));
+        assert_eq!(c.before, ["move", "join"]);
+        assert_eq!(c.joined, PAYOUT_CHAIN_JOINED_ADDRESSES);
+        assert_eq!(c.txids, ["c0", "c1", "c2", "c3"]);
+    }
+
+    /// Anything missing, and the reading is the run's own: the payment right before it.
+    #[test]
+    fn without_every_sign_the_payment_in_is_the_one_before_the_run() {
+        let own = |txs: Vec<UtxoTx>| {
+            let found = payout_chains(&set(txs));
+            assert_eq!(found.len(), 1);
+            let c = &found[0];
+            assert_eq!((c.paid_in.as_str(), c.joined), ("pay", 0));
+            assert!(c.before.is_empty());
+        };
+        let of = |txs: &mut Vec<UtxoTx>, id: &str| txs.iter().position(|t| t.txid == id).unwrap();
+        let mut few = gathered();
+        let i = of(&mut few, "join");
+        few[i].inputs[2].address = few[i].inputs[1].address.clone();
+        own(few);
+        let mut late = gathered();
+        let i = of(&mut late, "join");
+        late[i].block.as_mut().unwrap().time = 4900 - PAYOUT_CHAIN_MAX_GAP_SECS - 1;
+        own(late);
+        let mut rate = gathered();
+        let i = of(&mut rate, "join");
+        rate[i].fee = 25_000;
+        own(rate);
+        // Two known payers of the gathering: whose payment it was cannot be said.
+        let mut two = gathered();
+        two.push(tx("y", &[("x", 200)], &[100], 2900, 22_600, 226));
+        own(two);
+        // The payment in was not read.
+        let mut unread = gathered();
+        let i = of(&mut unread, "in");
+        unread.remove(i);
+        own(unread);
     }
 
     /// A payment at 100 sat/vB into a run of `steps` links at 121 sat/vB, `gap` apart.

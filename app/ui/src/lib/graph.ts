@@ -75,10 +75,10 @@ export const NODE_SHAPES: Record<NodeStyleKey, string> = {
 /** Labels of dimmed points and lines: ink at this opacity over the paper is 5:1 or more. */
 export const DIM_TEXT_OPACITY = 0.86;
 
-/** Shapes of dimmed points: half strength, so that a point out of the chosen route still
- * reads as there, in the dark theme too (ADR-0082; it was 0.28). Its outline and the dimmed lines carry
+/** Shapes of dimmed points: four fifths of their strength (it was half, and they read as switched
+ * off, though they can hold real money): the route shows by its line and its outline. Its outline and the dimmed lines carry
  * the 3:1 a mark needs, in the muted ink at `DIM_LINE_OPACITY` (checked in colours.test.ts). */
-export const DIM_SHAPE_OPACITY = 0.5;
+export const DIM_SHAPE_OPACITY = 0.8;
 export const DIM_LINE_OPACITY = 0.8;
 
 /** Captions drawn smaller than this on screen are hidden rather than shown as a blur (ADR-0089;

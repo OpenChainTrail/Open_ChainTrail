@@ -1278,7 +1278,7 @@ function NodeDetails({
           how sure the identification of this address is. */}
       {lead ? (
         <div className="lead-meta">
-          {(lead.category ?? lead.stopLabel?.category ?? node.category) && <CategoryTag category={(lead.category ?? lead.stopLabel?.category ?? node.category)!} words={isBusyOnly(lead) ? leadCategory(lead) : undefined} />}
+          {(lead.category ?? lead.stopLabel?.category ?? node.category) && <CategoryTag category={(lead.category ?? lead.stopLabel?.category ?? node.category)!} words={isBusyOnly(lead) ? leadCategory(lead) : undefined} busy={isBusyOnly(lead)} />}
           {saysConfidence(lead) && <Meter confidence={lead.confidence} term />}
           {saysConfidence(lead) && <Basis claim={lead.claim} term />}
           <RecordTags record={record} />

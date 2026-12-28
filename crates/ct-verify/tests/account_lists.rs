@@ -433,6 +433,7 @@ async fn the_quick_check_checks_the_answers_facts_and_never_passes_as_a_full_che
     let answer = AnswerFacts {
         txs: [h(2)].into(),
         addresses: [C.to_string()].into(),
+        ..Default::default()
     };
     let never = AtomicBool::new(false);
     let v = verify_account_recording_with(
@@ -460,6 +461,30 @@ async fn the_quick_check_checks_the_answers_facts_and_never_passes_as_a_full_che
     let full = verify(&recording(chain()), &lister, &node).await;
     assert!(!serde_json::to_string(&full).unwrap().contains("scope"));
 
+    // The payment alone, at once: its transaction and the address paid, said as only that.
+    let paid = AnswerFacts {
+        payment_txs: [h(1)].into(),
+        paid: [C.to_string()].into(),
+        ..answer.clone()
+    };
+    let v = verify_account_recording_with(
+        &recording(chain()),
+        &sources,
+        0,
+        &mut |_| {},
+        &never,
+        Some(&paid.payment()),
+    )
+    .await;
+    assert_eq!(v.scope, CheckScope::Payment);
+    assert_eq!((v.transactions.checked, v.addresses.checked), (1, 1));
+    assert!(
+        v.answer_passed() && !v.passed(),
+        "{:#?} {:?}",
+        v.findings,
+        v.gaps
+    );
+
     // A wrong fact behind the answer is found.
     let mut rows = chain();
     rows[1].amount.raw = 299;
@@ -479,6 +504,7 @@ async fn the_quick_check_checks_the_answers_facts_and_never_passes_as_a_full_che
     let answer = AnswerFacts {
         txs: [h(2), h(9)].into(),
         addresses: BTreeSet::new(),
+        ..Default::default()
     };
     let v = verify_account_recording_with(
         &recording(chain()),

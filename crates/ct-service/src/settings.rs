@@ -94,7 +94,7 @@ impl SettingsStore {
         };
         let unusable = |why: String| {
             ServiceError::internal(format!(
-                "the settings file {} cannot be used ({why}); it was left as it is: repair or delete it",
+                "the settings file {} cannot be used ({why}); it was left as it is: set it aside in Settings, or repair it",
                 crate::error::file_name(p)
             ))
         };
@@ -117,6 +117,40 @@ impl SettingsStore {
             let _ = self.save(&s);
         }
         Ok(s)
+    }
+
+    /// The folder of a settings file that is there and cannot be read as settings, or `None`
+    /// where nothing is wrong with it.
+    pub fn damaged(&self) -> Option<PathBuf> {
+        let folder = self.path.as_ref()?.parent()?.to_path_buf();
+        self.try_load().is_err().then_some(folder)
+    }
+
+    /// Set a file that cannot be read as settings aside, under a name of its own beside it, so
+    /// that fresh settings can be saved: its text, which may hold keys, stays as it is. A file
+    /// that can be read is left alone. Returns the new name.
+    pub fn set_aside(&self) -> Result<String> {
+        let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+        let (Some(p), Some(folder)) = (&self.path, self.damaged()) else {
+            return Err(ServiceError::invalid(
+                "The settings file can be read: nothing was set aside.",
+            ));
+        };
+        let _lock = crate::fsutil::FileLock::acquire(
+            p.with_extension("lock"),
+            "The settings are being changed by another OpenChainTrail window; try again.",
+        )?;
+        let name = (1..)
+            .map(|n| match n {
+                1 => "settings-damaged.json".to_string(),
+                n => format!("settings-damaged-{n}.json"),
+            })
+            .find(|name| !folder.join(name).exists())
+            .unwrap_or_default();
+        std::fs::rename(p, folder.join(&name)).map_err(|e| {
+            ServiceError::internal(format!("the settings file could not be set aside: {e}"))
+        })?;
+        Ok(name)
     }
 
     /// Change the settings: read again under a lock, changed by `change`, saved. So two
@@ -195,6 +229,31 @@ fn write_private(path: &Path, contents: &[u8]) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_damaged_file_is_set_aside_whole_and_a_good_one_is_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let store = SettingsStore::new(Some(path.clone()));
+        // Nothing wrong with no file, nor with a good one.
+        assert!(store.damaged().is_none() && store.set_aside().is_err());
+        store.update(|s| s.proxy = Some("x".into())).unwrap();
+        assert!(store.damaged().is_none() && store.set_aside().is_err());
+        assert!(path.exists());
+        for name in ["settings-damaged.json", "settings-damaged-2.json"] {
+            let half = "{ \"alchemy_key\": \"abc";
+            std::fs::write(&path, half).unwrap();
+            assert_eq!(store.damaged().as_deref(), Some(dir.path()));
+            assert!(store.update(|s| s.proxy = None).is_err());
+            assert_eq!(store.set_aside().unwrap(), name);
+            assert_eq!(
+                std::fs::read_to_string(dir.path().join(name)).unwrap(),
+                half
+            );
+            assert!(store.damaged().is_none());
+            store.update(|s| s.proxy = None).unwrap();
+        }
+    }
 
     #[test]
     fn debug_never_prints_a_key() {

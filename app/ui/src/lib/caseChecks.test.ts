@@ -121,6 +121,9 @@ describe("a check of a saved trace's facts, as the activity log records it", () 
     expect(quick?.outcome).toBe("answer");
     expect(verificationText(quick)).toContain("Not every fact it read was checked");
     expect(verificationText(quick)).not.toContain("every fact it read was checked against");
+    const paid = logged(11, { passed: false, answer_passed: true, scope: "payment", wrong: 0, unverified: 0, gaps: 0, verified_at: 11 });
+    expect(verificationText(verificationRecord(paid))).toContain("The way the money went from there was not checked");
+    expect(latestVerification([paid, logged(10, { passed: false, answer_passed: true, scope: "answer", wrong: 0, unverified: 0, gaps: 0, verified_at: 9 })])?.outcome).toBe("answer");
     expect(verificationRecord(logged(10, { passed: true, scope: "answer", wrong: 0, unverified: 0, gaps: 0 }))?.outcome).toBe("incomplete");
     expect(verificationRecord(logged(10, { passed: false, answer_passed: true, scope: "answer", wrong: 1, unverified: 0, gaps: 0 }))?.outcome).toBe("wrong");
     // Any other entry about the trace is not a check.

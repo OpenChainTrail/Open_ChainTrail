@@ -160,8 +160,8 @@ impl AppService {
     }
 
     /// The whole case in one file (to keep with other records or open on another computer).
-    pub fn case_export(&self, req: cases::CaseIdRequest) -> Result<cases::CaseExport> {
-        self.case_store()?.export(&req.id)
+    pub fn case_export(&self, req: cases::CaseExportRequest) -> Result<cases::CaseExport> {
+        self.case_store()?.export(&req.id, req.without_about)
     }
 
     /// Add an exported case as a new case.

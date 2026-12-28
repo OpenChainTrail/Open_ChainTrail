@@ -112,6 +112,50 @@ try {
   }).catch(() => null);
   check((await page.locator(".side-scroll .lead").count()) > 0, "the trace ran by itself once the key was saved");
 
+  // A recovery phrase never stays in a box, pasted or typed, on the start page or on "connected?".
+  const PHRASE = "abandon ability able about above absent absorb abstract absurd abuse access accident";
+  for (const [where, box] of [["#/", "header input:not([type=checkbox])"], ["#/connect", "textarea"]]) {
+    for (const way of ["pasted", "typed"]) {
+      const other = await browser.newPage();
+      await other.goto(`${BASE}/?mock=1${where}`);
+      await other.waitForSelector(box);
+      const input = other.locator(box).first();
+      await input.fill("");
+      if (way === "typed") await other.keyboard.type(PHRASE);
+      else
+        await input.evaluate((el, text) => {
+          const data = new DataTransfer();
+          data.setData("text", text);
+          if (el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }))) el.setRangeText(text);
+        }, PHRASE);
+      await other.waitForTimeout(200);
+      // Typed, it goes with the twelfth word's third letter; what is typed after that is no phrase.
+      check(PHRASE.endsWith(await input.inputValue()) && (await input.inputValue()).length < 6 && (await other.locator("[data-secret-warning]").count()) === 1, `a recovery phrase ${way} at ${where} is taken out again, with a warning (${await input.inputValue()})`);
+      if (where === "#/" && way === "pasted") {
+        await input.press("Enter");
+        await other.waitForTimeout(200);
+        check(!(await other.locator("body").innerText()).includes("Paste a transaction id or an address first"), "Enter after it adds no second notice");
+        await other.evaluate(() => (location.hash = "#/labels"));
+        await other.waitForTimeout(400);
+        check((await other.locator("[data-secret-warning]").count()) === 0, "the notice goes with its page");
+      }
+      await other.close();
+    }
+  }
+
+  // A settings file that cannot be read: said with its folder, and set aside with one button.
+  {
+    const other = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await other.goto(`${BASE}/?mock=1&damaged=1#/settings`);
+    const box = other.locator("[data-settings-damaged]");
+    await box.waitFor({ timeout: 10000 });
+    check(((await box.textContent()) ?? "").includes("nothing is written over it"), "a damaged settings file is said, and that it is kept");
+    await box.getByRole("button", { name: "Set it aside and start fresh" }).click();
+    await other.locator("[data-settings-aside]").waitFor({ timeout: 5000 });
+    check((await box.count()) === 0, "set aside, the page says where it is now and what to do next");
+    await other.close();
+  }
+
   // The start page now says Ethereum is ready (the key is kept for this page in demo mode).
   await page.evaluate(() => (location.hash = "#/"));
   await page.waitForSelector(".readiness-list");

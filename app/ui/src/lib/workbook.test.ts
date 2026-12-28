@@ -8,7 +8,7 @@ import { leadsTable, provenance } from "./export";
 import { toTrace } from "./model";
 import { type Block, traceReport } from "./report";
 import { ALL_SECTIONS, type ReportSection } from "./reportSections";
-import { ALL_LEADS, WORKBOOK_GUIDE, caseWorkbook, columnTitle, reportSheet, summaryBlocks, traceWorkbook } from "./workbook";
+import { ALL_LEADS, WORKBOOK_GUIDE, caseWorkbook, columnTitle, excelTime, reportSheet, summaryBlocks, traceWorkbook } from "./workbook";
 import { crc32, writeXlsx } from "./xlsx";
 import { sheetRows, unzip } from "./xlsxRead.test-util";
 
@@ -98,6 +98,10 @@ describe("a trace's workbook", () => {
       // The leads: the CSV's columns and cells, amounts exact text, shares and hops numbers.
       const table = leadsTable(t, meta);
       const leads = book.get(ALL_LEADS)!;
+      // A share is written as a percentage, in every row of the sheet.
+      const sheet = sheets.find((x) => x.name === ALL_LEADS)!;
+      const shareAt = leads[0]!.indexOf(columnTitle("share_of_traced"));
+      for (const r of sheet.rows.slice(1)) expect(r[shareAt]).toMatchObject({ style: "percent" });
       // The first sheet of them holds what a reader asks, few enough columns to print, largest first.
       const key = book.get("Leads")!;
       expect(key).toHaveLength(leads.length);
@@ -116,6 +120,8 @@ describe("a trace's workbook", () => {
         const row = leads[i + 1]!;
         r.forEach((v, c) => {
           if (c === share) expect(row[place(c)]).toBe(Number(v));
+          else if (table.header[c]!.endsWith("_utc") && v !== "") expect(row[place(c)]).toBe(excelTime(String(v)));
+          else if (table.header[c] === "confidence" && v !== "") expect(String(row[place(c)]).toLowerCase()).toBe(v);
           else expect(row[place(c)] ?? "").toBe(v);
         });
         expect(row[amount + 1]).toBe(Number(r[amount]));
@@ -284,5 +290,13 @@ describe("a case's workbook", () => {
     const sheet = reportSheet(doc);
     expect(sheet.breaks!.length).toBe(doc.blocks.filter((b) => b.kind === "pagebreak").length);
     expect(sheets[0]!.landscape).toBe(true);
+  });
+});
+
+describe("a time in the workbook", () => {
+  it("is a spreadsheet's own, to the minute, and other text stays text", () => {
+    expect(excelTime("1970-01-01 00:00 UTC")).toBe(25_569);
+    expect(excelTime("2021-05-08 12:00 UTC")).toBe(44_324.5);
+    for (const text of ["", "–", "Time not known", "2021-05-08"]) expect(excelTime(text)).toBeNull();
   });
 });

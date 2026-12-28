@@ -457,7 +457,16 @@ impl AccountProvider for Tronscan {
     /// Tronscan counts; a capped `total` alone is a lower bound.
     async fn account(&self, address: &Address) -> Result<AccountSummary> {
         require_chain(Chain::Tron, address)?;
-        let a: TsAccount = self.get(&format!("/api/account?address={address}")).await?;
+        // What it is and how many token transfers it has, side by side.
+        let about = format!("/api/account?address={address}");
+        let transfers =
+            format!("/api/token_trc20/transfers?relatedAddress={address}&limit=1&start=0");
+        let (a, t) = futures_util::future::join(
+            self.get::<TsAccount>(&about),
+            self.get::<TsTotal>(&transfers),
+        )
+        .await;
+        let a = a?;
         let mut summary = AccountSummary {
             address: address.clone(),
             is_contract: false,
@@ -493,11 +502,7 @@ impl AccountProvider for Tronscan {
                 .filter(|n| !n.trim().is_empty())
                 .map(|n| ct_core::text::given_name(&n));
         }
-        let t: TsTotal = self
-            .get(&format!(
-                "/api/token_trc20/transfers?relatedAddress={address}&limit=1&start=0"
-            ))
-            .await?;
+        let t = t?;
         let total = t.total.unwrap_or(0);
         match t.range_total.filter(|r| *r >= total) {
             Some(full) => summary.token_transfer_count = full,

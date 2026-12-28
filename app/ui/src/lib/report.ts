@@ -15,6 +15,7 @@
 import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { payoutChainNotes } from "./payoutChain";
 import { feePayerNotes } from "./feePayer";
+import { SWAP_PAYEES_HEADING, SWAP_PAYEES_MEANS, swapPayeeNotes } from "./swapPayees";
 import { paysIntoNotes } from "./paysInto";
 import { swapNotes } from "./swaps";
 import { MATCHED_START_TEXT, MATCHED_START_TITLE, payoutMatchNotes } from "./payoutMatch";
@@ -369,11 +370,13 @@ export function traceHeading(t: Trace): string {
 /** Whether the trace's facts were checked, in a few words for the key figures; the part
  * "Verification of the facts" says it in full. */
 export function factsFigure(ctx: TraceContext): { value: string; detail: string; accent: string } {
-  const figure = (kind: "passed" | "answer" | "wrong" | "differs" | "incomplete" | "unverified" | "nothing" | "unclear" | "none" | "unknown", when: string) => {
+  const figure = (kind: "passed" | "answer" | "payment" | "wrong" | "differs" | "incomplete" | "unverified" | "nothing" | "unclear" | "none" | "unknown", when: string) => {
     switch (kind) {
       // The check of the answer only (ADR-0093): never "Checked", which says every fact was.
       case "answer":
         return { value: "Answer's facts checked", detail: `The facts the answer rests on were checked against independent sources${when}: none was wrong. The other facts the trace read were not.`, accent: OK };
+      case "payment":
+        return { value: "Payment checked", detail: `The payment and the address paid were checked against independent sources${when}: neither was wrong. The way the money went from there was not checked.`, accent: AMBER };
       case "differs":
         return { value: "Result differs", detail: `Made again from its facts${when}, its result is not the one shown: do not rely on this trace.`, accent: DANGER };
       case "passed":
@@ -402,7 +405,7 @@ export function factsFigure(ctx: TraceContext): { value: string; detail: string;
 /** Beside a check that found no wrong fact: the name on the answer's own end is a label or an inference,
  * which no check of facts covers ("Checked" beside "Likely ProBit" read as if the name were). */
 export function nameNotChecked(t: Trace, ctx: TraceContext): string | null {
-  if (!["Checked", "Answer's facts checked"].includes(factsFigure(ctx).value)) return null;
+  if (!["Checked", "Answer's facts checked", "Payment checked"].includes(factsFigure(ctx).value)) return null;
   const i = answerLead(t);
   const l = i === null ? undefined : t.leads[i];
   const name = l?.kind.kind === "endpoint" ? nameInTitle(l.title) : null;
@@ -541,6 +544,18 @@ export function feePayerBlocks(t: Trace): Block[] {
   ]);
 }
 
+/** Who got the other coin of the swaps the trace ends at, each address in full. */
+export function swapPayeeBlocks(t: Trace): Block[] {
+  const notes = swapPayeeNotes(t);
+  if (notes.length === 0) return [];
+  return [
+    { kind: "heading", level: 2, text: SWAP_PAYEES_HEADING },
+    ...notes.map((n): Block => ({ kind: "text", text: n.text })),
+    { kind: "fields", rows: notes.map((n) => ({ label: "Paid to", value: n.found.address, mono: true })) },
+    { kind: "text", text: SWAP_PAYEES_MEANS, style: "small" },
+  ];
+}
+
 /** ADR-0104, ADR-0125: a payment of the trace into a service that swaps coins across chains, the
  * record of what it paid out for it (its own, or NEAR's public ledger), and what the chain paid
  * out on shows. The record is the service's statement and is said as such; the trace's own ends and amounts are as they were. */
@@ -634,6 +649,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...lookBlocks(ctx.look));
   out.push(...payoutChainBlocks(t));
   if (known) out.push(...feePayerBlocks(t), ...paysIntoBlocks(t));
+  if (past === null) out.push(...swapPayeeBlocks(t));
   out.push(...swapBlocks(t));
   if (known) out.push(...payoutMatchBlocks(t));
   out.push(...listingBlocks(t));
@@ -732,7 +748,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         text: "Not known: the case's activity log, where a check of this trace's facts is recorded, could not be read when this report was made.",
       });
     else {
-      out.push({ kind: "text", text: verificationText(ctx.recorded), ...(ctx.recorded?.outcome === "passed" || ctx.recorded?.outcome === "answer" ? {} : { style: "warn" as const }) });
+      out.push({ kind: "text", text: verificationText(ctx.recorded), ...(["passed", "answer", "payment"].includes(ctx.recorded?.outcome ?? "") ? {} : { style: "warn" as const }) });
       // A damaged log can have lost a check, or a later one than the check named here.
       if (ctx.logDamaged)
         out.push({
@@ -754,7 +770,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     });
   } else {
     const d = verdict(v);
-    out.push({ kind: "text", text: `${d.title}. ${d.text}`, ...(d.kind === "passed" || d.kind === "answer" ? {} : { style: "warn" as const }) });
+    out.push({ kind: "text", text: `${d.title}. ${d.text}`, ...(["passed", "answer", "payment"].includes(d.kind) ? {} : { style: "warn" as const }) });
     const notRemade = notRemadeText(v);
     if (notRemade) out.push({ kind: "text", style: "small", text: notRemade });
     out.push({ kind: "fields", rows: tallies(v).map((x) => ({ label: x.label, value: x.text })) });
@@ -928,7 +944,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         { title: "Category", width: 0.12 },
         { title: "Address", width: 0.33, mono: true },
         { title: "Where", width: 0.12 },
-        { title: "Basis", width: 0.22 },
+        // A label's caution is sentences: under its row, not fourteen lines of a narrow column.
+        { title: "Basis", width: 0.22, under: true },
       ],
       // Where the trace met each one (ADR-0080): an end is not "passed through".
       rows: met.map((s) => [

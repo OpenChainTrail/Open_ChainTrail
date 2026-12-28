@@ -17,7 +17,7 @@ import { type Provenance, leadsTable, provenance } from "./export";
 import { formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
 import { CONFIDENCE_NAMES, categoryName, describeClaim } from "./meaning";
-import { type Trace, changeAlsoEnd, LABEL_PLACE_WORDS, labelPlace, labelRecord, severalStarts, toTrace, traceLabels } from "./model";
+import { stepOf, type Trace, changeAlsoEnd, LABEL_PLACE_WORDS, labelPlace, labelRecord, severalStarts, toTrace, traceLabels } from "./model";
 import { isStartsNote, startRows } from "./starts";
 import { labelCaution, labelStatement } from "./labelBasis";
 import { ABOUT_HEADING } from "./reportAbout";
@@ -269,6 +269,8 @@ const COLUMN_TITLES: Readonly<Record<string, string>> = {
   sha256_as_taken: "SHA-256 as taken",
   source_url: "Source URL",
   as_of: "As of",
+  hop: "Step",
+  hops: "Steps from the start",
   at_least_traced_whatever_the_rule: "At least traced, whatever the rule",
 };
 
@@ -295,6 +297,26 @@ function withNumbers(t: Table): Table {
   };
 }
 
+/** A cell as a person reads it in a spreadsheet: a share as a percentage, a time as a date that
+ * sorts, a confidence with its capital. The CSV keeps the plain values. */
+function shown(column: string, v: Cell): Cell {
+  if (column === "share_of_traced" && typeof v === "number") return { v, style: "percent" };
+  if (column === "confidence" && typeof v === "string") return v.charAt(0).toUpperCase() + v.slice(1);
+  if (column.endsWith("_utc") && typeof v === "string") {
+    const at = excelTime(v);
+    return at === null ? v : { v: at, style: "time" };
+  }
+  return v;
+}
+
+/** "2021-05-08 14:30 UTC" as a spreadsheet's own time (days since 1899-12-30); null: not one. */
+export function excelTime(text: string): number | null {
+  const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d) UTC$/.exec(text);
+  if (!m) return null;
+  const [y, mo, d, h, min] = m.slice(1).map(Number) as [number, number, number, number, number];
+  return Date.UTC(y, mo - 1, d, h, min) / 86_400_000 + 25_569;
+}
+
 /** A data sheet: header row frozen and filtered, widths from the content. */
 function dataSheet(name: string, exact: Table): Sheet {
   const t = withNumbers(exact);
@@ -303,12 +325,12 @@ function dataSheet(name: string, exact: Table): Sheet {
     let w = h.length + 2;
     for (const r of t.rows.slice(0, 200)) {
       const v = r[i];
-      const s = v === null ? "" : typeof v === "object" ? String(v.v) : String(v);
+      const s = v === null || v === undefined ? "" : typeof v === "object" ? String(v.v) : t.header[i] === "share_of_traced" ? "100.00%" : String(v);
       w = Math.max(w, Math.min(s.length + 2, 60));
     }
     return Math.min(60, Math.max(8, w));
   });
-  return { name, header: true, widths, rows: [titles, ...t.rows] };
+  return { name, header: true, widths, rows: [titles, ...t.rows.map((r) => r.map((v, i) => shown(t.header[i]!, v)))] };
 }
 
 /** Columns written as numbers. */
@@ -362,7 +384,7 @@ export function transfersTable(view: AnyTrace): Table {
     "note",
   ];
   const rows: Cell[][] = t.flows.map((f) => [
-    f.hop,
+    stepOf(t, f.hop),
     f.txid,
     f.time !== null ? formatUtc(f.time) : "",
     f.from ?? "",
@@ -399,7 +421,7 @@ export function smallBranchesTable(view: AnyTrace): Table {
       s.asset.symbol,
       s.asset.contract ?? "",
       plainUnits(s.amount, s.asset.decimals),
-      s.hop,
+      stepOf(t, s.hop),
       s.mixed_in ?? (t.chain === "bitcoin" ? "" : "not recorded"),
     ]);
   return { header, rows };

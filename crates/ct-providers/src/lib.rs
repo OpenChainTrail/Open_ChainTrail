@@ -5,6 +5,7 @@
 //! every adapter takes a base URL so a self-hosted node can be used instead.
 
 pub mod account;
+pub mod account_ahead;
 pub mod ahead;
 pub mod alchemy;
 pub mod allowance;
@@ -140,7 +141,7 @@ pub const TRON_KEY_HEADER: &str = "TRON-PRO-API-KEY";
 /// key out for a while ("…suspended for 30 s" from TronGrid above about 3 a second;
 /// "frequency limit(5) … suspended for 17 s" from Tronscan), so these stay below.
 pub const KEYED_HOST_INTERVALS: &[(&str, std::time::Duration)] = &[
-    (TRONGRID_HOST, std::time::Duration::from_millis(400)),
+    (TRONGRID_HOST, std::time::Duration::from_millis(250)),
     (TRONSCAN_HOST, std::time::Duration::from_millis(250)),
     // FastNEAR's free plan: up to 1,000 requests a minute with a key, for all its hosts.
     (NEAR_TRANSFERS_HOST, std::time::Duration::from_millis(200)),
@@ -153,19 +154,48 @@ pub const KEYED_HOST_INTERVALS: &[(&str, std::time::Duration)] = &[
 /// for 30 seconds. Measured with a key on 2026-12-26: the lists were refused within six requests
 /// 0.4 and 0.45 seconds apart and never at 0.6 to 0.7 (74 requests); the look-up of an address was
 /// refused at the second or third 0.5 and 0.65 seconds apart and never at 1.1 (28 requests); the
-/// two in turn, 0.65 seconds apart, passed (24). The node took 12 at 0.4.
+/// two in turn, 0.65 seconds apart, passed (24).
+///
+/// The limit is one of credits a second (500 with a key, 300 without: its own refusals say so),
+/// and a list costs several times what a node's request does. Measured with a key on 2026-12-27:
+/// the node took 280 requests 0.2 seconds apart and refused at 0.12; with a list among them every
+/// second it refused within three seconds where the request after a list came 0.25 seconds
+/// later, and took 134 in a minute where it came 0.65 seconds later. A block's header costs more than a transaction too: refused within a second at 0.2, 45 of
+/// 45 at 0.45, but a list after eight of those was refused. Without a key a list and a
+/// transaction by turns, one a second of each, were refused after 21 seconds. So a list and a
+/// block hold back whatever comes next, a little longer without a key.
 const KIND_GAPS: &[http::KindGap] = &[
     http::KindGap {
         host: TRONGRID_HOST,
         path: "/v1/accounts/",
         last_part: true,
         gap: std::time::Duration::from_millis(1100),
+        without_key: std::time::Duration::from_millis(1100),
+        holds_host: false,
     },
     http::KindGap {
         host: TRONGRID_HOST,
         path: "/v1/",
         last_part: false,
         gap: std::time::Duration::from_millis(650),
+        without_key: std::time::Duration::from_millis(850),
+        holds_host: true,
+    },
+    http::KindGap {
+        host: TRONGRID_HOST,
+        path: "/wallet/getblock",
+        last_part: false,
+        gap: std::time::Duration::from_millis(500),
+        without_key: std::time::Duration::from_millis(750),
+        holds_host: true,
+    },
+    http::KindGap {
+        host: TRONGRID_HOST,
+        path: "/walletsolidity/getblock",
+        last_part: false,
+        gap: std::time::Duration::from_millis(500),
+        without_key: std::time::Duration::from_millis(750),
+        holds_host: true,
     },
 ];
 
@@ -260,12 +290,14 @@ pub fn evm_provider(chain: ct_core::Chain, http: HttpClient, key: KeySource) -> 
 /// Tron from api.trongrid.io with apilist.tronscanapi.com as fallback (for `account`,
 /// `tx` and the tip; Tronscan cannot page history). `account` asks Tronscan first: it
 /// counts activity exactly, TronGrid only up to one page. TronGrid takes TRC-20 rows' block
-/// heights from Tronscan's transfer list (50 a request instead of one lookup each).
+/// heights from Tronscan's transfer list (50 a request instead of one lookup each)
+/// and a transaction's block id from Tronscan's block list.
 pub fn tron_provider(http: HttpClient) -> FallbackAccount {
     FallbackAccount::new(vec![
         Box::new(
             TronGrid::mainnet(http.clone())
                 .with_tronscan_heights("apilist.tronscanapi.com", "https://apilist.tronscanapi.com")
+                .with_tronscan_blocks("apilist.tronscanapi.com", "https://apilist.tronscanapi.com")
                 .with_listed_heights(),
         ),
         Box::new(Tronscan::mainnet(http)),
@@ -312,7 +344,7 @@ mod tests {
         assert!(config.user_agent.starts_with("chaintrail/"));
         assert_eq!(
             config.keyed_intervals[TRONGRID_HOST],
-            std::time::Duration::from_millis(400)
+            std::time::Duration::from_millis(250)
         );
         assert!(is_tron_key("0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3d4e5f"));
         assert!(!is_tron_key("short"));
