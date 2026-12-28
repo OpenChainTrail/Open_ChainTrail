@@ -853,7 +853,7 @@ ethereum = [
 entity = "BVNK"
 category = "payment_processor"
 role = "wallet that collected customers' deposits"
-note = "The wallet that BVNK's named wallet 0x82b3e30d22ac5a9002e9f30f15429e9617f06ee6 took over from: that one starts on 17 October 2024, two days after the last day of this one, and emptied 183 of the same one-use deposit addresses. In its first years it may have been run by a company before BVNK. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; counted once, no frozen test). In use from 4 November 2020 to 15 October 2024. Read on the public ledger copy."
+note = "The wallet that BVNK's named wallet 0x82b3e30d22ac5a9002e9f30f15429e9617f06ee6 took over from: that one starts on 17 October 2024, two days after the last day of this one, and emptied 183 of the same one-use deposit addresses. In its first years it may have been run by a company before BVNK. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025; a frozen test on 1,386 other days then named 27 wallets right and none wrong). In use from 4 November 2020 to 15 October 2024. Read on the public ledger copy."
 ethereum = [
     "0x897b425dab19eb886dc6ae2010fe2a0de85308fa",
 ]

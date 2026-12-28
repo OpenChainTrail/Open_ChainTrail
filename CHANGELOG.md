@@ -213,7 +213,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - 465 wallets the exchange Garantex used on Ethereum between 2021 and 2025 are named, matched by their shared customers and the money passed on between them; the uncertain ones say "probably" (ADR-0137).
 - 281 more Ethereum addresses are named: 221 busy deposit addresses at Binance, HTX, Kraken and others, and 60 wallets of SimpleSwap, WazirX, Revolut, CEX.IO and others; where one company has its account at another, the label says both (ADR-0137).
 - A Bitcoin address OFAC lists is also named as a customer's deposit address at HTX; the sanctions entry stays first (ADR-0137).
-- 63 more Ethereum wallets are named because they emptied the same deposit addresses as a company's named wallet: 45 of Garantex and 18 of Tapbit, Swapster, Stake.com, YouHodler, MaskEX and others (ADR-0137).
+- 74 more Ethereum wallets are named because they emptied the same deposit addresses as a company's named wallet: 45 of Garantex and 29 of WhiteBIT, Tapbit, Swapster, Stake.com, YouHodler, MaskEX and others (ADR-0137).
 - 72 more Bitcoin addresses at LMAX Digital, its collecting wallet and 27 deposit addresses on Ethereum, and 61 of Cumberland DRW are named, each spent together with a named one (ADR-0137).
 - A wrong name is corrected: a Bitcoin wallet called CoinW is FalconX's main wallet. 155 customer deposit addresses at FalconX are named with it (ADR-0137).
 - 91 customer deposit addresses at Bullish and six more wallets of Flow Traders are named on Bitcoin, by the payments they were spent in together (ADR-0137).
