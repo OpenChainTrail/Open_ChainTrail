@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { asServiceError, call, isDesktop } from "../api/client";
 import type { ActivityKind, Annotation, CaseFile, CaseFinding, CaseTraceEntry, CaseWorkspace, Chain } from "../api/types";
 import { Amount, Breadcrumbs, ErrorBox, Id, Loading, useLoad } from "../components/bits";
-import { CaseContext, NoteEditor, caseChanged, useCaseFile } from "../components/CaseNotes";
+import { CaseContext, NoteEditor, caseChanged, itemDraft, useCaseFile } from "../components/CaseNotes";
+import { caseDrafts, dropDrafts, readDraft } from "../lib/drafts";
 import { ActivitySection, BookmarkButton, BookmarksSection, EarlierVersions, FindingsSection } from "../components/CaseMemory";
 import { CasePictures } from "../components/CasePictures";
 import { CaseReportPanel } from "../components/CaseReport";
@@ -187,6 +188,7 @@ function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => P
     setError(null);
     try {
       await call("case_delete", { id: file.id });
+      dropDrafts(caseDrafts(file.id));
       if (currentCase()?.id === file.id) setCurrentCase(null);
       forgetRecentCase(file.id);
       go({ page: "cases" });
@@ -347,6 +349,8 @@ function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => P
         <section className="panel" style={{ display: "grid", gap: 12 }}>
           <h2>Case notes</h2>
           <NoteEditor
+            key={file.id}
+            draftKey={`${caseDrafts(file.id)}notes`}
             label="What the case is about, what was asked of whom, what is still open"
             value={file.notes}
             rows={8}
@@ -363,7 +367,7 @@ function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => P
           />
         </section>
 
-        <FindingsSection file={file} />
+        <FindingsSection key={file.id} file={file} />
 
         <CasePictures file={file} />
 
@@ -539,7 +543,8 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
 }
 
 function AnnotationItem({ file, a }: { file: CaseFile; a: Annotation }) {
-  const [editing, setEditing] = useState(false);
+  const draftKey = itemDraft(file.id, a.chain, a.target, a.item);
+  const [editing, setEditing] = useState(() => readDraft(draftKey) !== null);
   return (
     <li className="case-note">
       <div className="panel-head" style={{ marginBottom: 0 }}>
@@ -551,6 +556,7 @@ function AnnotationItem({ file, a }: { file: CaseFile; a: Annotation }) {
       </div>
       {editing ? (
         <NoteEditor
+          draftKey={draftKey}
           label="Your note (save it empty to remove it)"
           value={a.note}
           rows={3}

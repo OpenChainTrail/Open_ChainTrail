@@ -15,6 +15,7 @@ import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } fro
 import { href } from "../lib/route";
 import { ErrorBox, useLoad } from "./bits";
 import { caseChanged } from "./CaseNotes";
+import { caseDrafts, keepDraft, readDraft } from "../lib/drafts";
 import { AboutFields, aboutKeptText } from "./ReportAbout";
 
 const SECTIONS_KEY = "chaintrail-report-parts";
@@ -67,6 +68,7 @@ function About({ file, check }: { file: CaseFile; check: CaseCheck }) {
 
 export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: () => void }) {
   const head = useId();
+  const aboutDraft = `${caseDrafts(file.id)}about`;
   const [again, setAgain] = useState(0);
   // Read again when the case changes (a finding edited, a trace removed: the file itself is the
   // signal, since two changes in one second leave its time as it was) or on request ("Verify
@@ -75,7 +77,8 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
   const [picked, setPicked] = useState<Set<ReportSection>>(rememberedSections);
   const [note, setNote] = useState("");
   // The details for the report's first page (ADR-0068), kept in the case file when it is saved.
-  const [about, setAbout] = useState<CaseAbout>(file.about ?? EMPTY_ABOUT);
+  const [about, setAbout] = useState<CaseAbout>(() => readDraft<CaseAbout>(aboutDraft) ?? file.about ?? EMPTY_ABOUT);
+  useEffect(() => keepDraft(aboutDraft, sameAbout(about, file.about) ? null : about), [aboutDraft, about, file.about]);
   const [scene, setScene] = useState(sceneInReports);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);

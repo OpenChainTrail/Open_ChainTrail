@@ -587,10 +587,10 @@ function Board({
             />
           )}
           {handover.asking !== false && (
-            <AboutSheet chain={trace.chain} sender={senderOffer(trace)} notes={ex.notesCount > 0 ? { count: ex.notesCount, on: ex.withNotes, set: ex.setWithNotes } : undefined} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
+            <AboutSheet draftKey={ex.aboutDraft} chain={trace.chain} sender={senderOffer(trace)} notes={ex.notesCount > 0 ? { count: ex.notesCount, on: ex.withNotes, set: ex.setWithNotes } : undefined} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
           )}
           {ex.aboutOpen && (
-            <AboutSheet chain={trace.chain} sender={senderOffer(trace)} notes={ex.notesCount > 0 ? { count: ex.notesCount, on: ex.withNotes, set: ex.setWithNotes } : undefined} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
+            <AboutSheet draftKey={ex.aboutDraft} chain={trace.chain} sender={senderOffer(trace)} notes={ex.notesCount > 0 ? { count: ex.notesCount, on: ex.withNotes, set: ex.setWithNotes } : undefined} initial={ex.aboutStart} carried={ex.aboutCarried} inCase={ex.inCase} savedCopy={ex.savedCopy} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
           )}
         </div>
         {partial.length > 0 && (

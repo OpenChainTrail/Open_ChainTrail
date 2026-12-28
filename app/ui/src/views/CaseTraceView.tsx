@@ -10,6 +10,7 @@ import { Breadcrumbs, ErrorBox, Loading, useLoad } from "../components/bits";
 import { SavedTraceContext } from "../components/CaseMemory";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { CaseProvider, NoteEditor, caseChanged } from "../components/CaseNotes";
+import { caseDrafts } from "../lib/drafts";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { keptViewState } from "../components/SaveToCase";
 import { parseBoardView } from "../lib/boardView";
@@ -290,6 +291,8 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
           }}
           header={
             <NoteEditor
+              key={entry.id}
+              draftKey={`${caseDrafts(saved.case_id)}trace:${entry.id}`}
               label="Note on this trace"
               value={entry.note}
               rows={3}

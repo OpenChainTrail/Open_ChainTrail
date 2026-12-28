@@ -4,9 +4,10 @@
 // bundle with its two choices, and the graph as a picture; where the last one went, said once
 // for screen readers; and the menu closing on a click anywhere else, as a menu does.
 
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { call } from "../../api/client";
 import type { CaseAbout, Verification, VerifyRequest } from "../../api/types";
+import { caseDrafts } from "../../lib/drafts";
 import { exportCsv, exportJson, exportPng } from "../../lib/export";
 import type { FactCheck } from "../../lib/factCheck";
 import { freezeHeld, freezeReadingFor } from "../../lib/freezeRead";
@@ -14,12 +15,12 @@ import type { Display } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import type { PictureSource } from "../../lib/pictureSource";
 import { lookFound } from "../../lib/autoLook";
-import { aboutPayment, aboutStart, aboutTrimmed, carriedOver, carryAbout, savedAbout, savedAboutStart, rememberPerson, savedCopies, sessionAbout, setSessionAbout } from "../../lib/reportAbout";
+import { aboutPayment, aboutStart, aboutTrimmed, carriedOver, carryAbout, savedAbout, savedAboutStart, rememberPerson, savedCopies, sessionAbout, setSessionAbout, watchSavedCopies } from "../../lib/reportAbout";
 import type { FollowedPart, TraceContext } from "../../lib/report";
 import { boardPictures } from "../../lib/reportPictures";
 import { traceKey } from "../../lib/snips";
 import { sceneInReports, setSceneInReports } from "../../lib/scenePref";
-import { type CaseCtx, caseChanged } from "../CaseNotes";
+import { type CaseCtx, caseChanged, useCaseFile } from "../CaseNotes";
 import type { GraphControls } from "../GraphCanvas";
 import { pastService, startsAtMatch } from "../NextSteps";
 
@@ -46,9 +47,19 @@ export function useExports(o: {
   const id = useId();
   // The details for a report's first page (ADR-0068): the saved trace's, with its case's name and
   // reference; otherwise this window's, kept until ChainTrail closes.
-  const aboutCase = savedTrace && caseCtx ? { file: caseCtx.file, trace: savedTrace } : null;
   // This window's are the trace's own: another trace's report never prints them.
   const aboutKey = traceKey(trace);
+  // Saved to a case from this very page, its reports are that case's: they print its title, name
+  // and reference as the saved trace's own page does.
+  const copies = useSyncExternalStore(watchSavedCopies, () => savedCopies(aboutKey));
+  const copy = savedTrace ? undefined : copies[copies.length - 1];
+  const copyFile = useCaseFile(copy?.id).file;
+  const savedHere = copy && copyFile?.traces.some((t) => t.id === copy.trace) ? { file: copyFile, trace: copy.trace } : null;
+  const aboutCase = savedTrace && caseCtx ? { file: caseCtx.file, trace: savedTrace } : savedHere;
+  const caseTitle = report?.caseTitle ?? savedHere?.file.title;
+  /** The case whose notes a report may print: the one it is saved in, else the one being worked in. */
+  const notesFile = savedHere?.file ?? caseCtx?.file;
+  const traceNote = report?.traceNote ?? savedHere?.file.traces.find((t) => t.id === savedHere.trace)?.note;
   const [, aboutKept] = useState(0);
   const about: CaseAbout | null = aboutCase ? savedAbout(aboutCase.file, aboutCase.trace) : sessionAbout(aboutKey);
   // What a report prints is read when it is made: details kept a moment ago (the handover report
@@ -68,9 +79,9 @@ export function useExports(o: {
   // Notes are written for oneself: like a case report, a trace's report prints them only when ticked.
   const [withNotes, setWithNotes] = useState(false);
   const notes = withNotes
-    ? { caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined, annotations: caseCtx?.file.annotations ?? [] }
+    ? { caseNotes: caseTitle ? notesFile?.notes : undefined, annotations: notesFile?.annotations ?? [], traceNote }
     : { caseNotes: undefined, annotations: [], traceNote: undefined };
-  const notesCount = (report?.caseTitle && caseCtx?.file.notes.trim() ? 1 : 0) + (report?.traceNote?.trim() ? 1 : 0) + (caseCtx?.file.annotations.filter((a) => a.chain === trace.chain).length ?? 0);
+  const notesCount = (caseTitle && notesFile?.notes.trim() ? 1 : 0) + (traceNote?.trim() ? 1 : 0) + (notesFile?.annotations.filter((a) => a.chain === trace.chain).length ?? 0);
   const keepAbout = async (a: CaseAbout) => {
     if (aboutCase) {
       caseChanged(await call("case_update_trace", { id: aboutCase.file.id, trace: aboutCase.trace, about: a }));
@@ -110,6 +121,7 @@ export function useExports(o: {
   /** What a report prints beside the trace: the case's notes, the check, page one, the pictures. */
   const reportContextWith = async (checked: Verification | null): Promise<TraceContext> => ({
     ...report,
+    caseTitle,
     past: report?.past ?? pastService(trace),
     matched: report?.matched ?? startsAtMatch(),
     look: lookFound(trace.source.view),
@@ -141,7 +153,9 @@ export function useExports(o: {
     /** The details for page one are kept in a case. */
     inCase: !!aboutCase,
     /** Saved to a case from this window: they are kept there too. */
-    savedCopy: savedCopies(aboutKey).length > 0,
+    savedCopy: copies.length > 0,
+    /** Where the form keeps what is typed until it is saved. */
+    aboutDraft: aboutCase ? `${caseDrafts(aboutCase.file.id)}about:${aboutCase.trace}` : `about:${aboutKey}`,
     keepAbout,
     aboutOpen,
     setAboutOpen,

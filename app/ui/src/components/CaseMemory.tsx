@@ -37,6 +37,8 @@ import { href, safeHref } from "../lib/route";
 import type { Route } from "../lib/route";
 import { useFocusLater } from "../lib/focus";
 import {
+  FINDING_EMPTY,
+  findingTitle,
   hasTrace,
   SIMPLE_ATTACH,
   SIMPLE_MORE,
@@ -46,6 +48,7 @@ import {
   toggleTrace,
   writtenSimply,
 } from "../lib/findingForm";
+import { DRAFT_BACK, DRAFT_KEPT, findingDraft, keepDraft, readDraft } from "../lib/drafts";
 import { useAdvanced } from "../lib/level";
 import { ErrorBox } from "./bits";
 import { Announce } from "./Announce";
@@ -197,6 +200,11 @@ const EMPTY: Omit<CaseFinding, "id" | "created_at" | "updated_at"> = {
   questions: "",
 };
 
+interface FindingDraft {
+  fields: typeof EMPTY;
+  base: number | null;
+}
+
 /** Writes a new finding (`finding` absent) or changes one. */
 export function FindingEditor({
   file,
@@ -210,14 +218,33 @@ export function FindingEditor({
   start?: Partial<CaseFinding>;
   onDone: () => void;
 }) {
-  const [f, setF] = useState(() => ({ ...EMPTY, ...(finding ?? start ?? {}) }));
+  const draftKey = findingDraft(file.id, finding?.id);
+  const [original] = useState(() => ({ ...EMPTY, ...(finding ?? start ?? {}) }));
+  // What was typed here before and never saved; a removed finding being added again comes first.
+  const [draft] = useState(() => (start && Object.keys(start).length > 0 ? null : readDraft<FindingDraft>(draftKey)));
+  const [back, setBack] = useState(draft !== null);
+  const [f, setF] = useState(() => ({ ...original, ...draft?.fields }));
+  /** The saved finding the text was written over: one changed since is never replaced unseen. */
+  const [base, setBase] = useState(draft ? draft.base : (finding?.updated_at ?? null));
+  const changed = JSON.stringify(f) !== JSON.stringify(original);
+  useEffect(() => {
+    keepDraft(draftKey, changed ? ({ fields: f, base } satisfies FindingDraft) : null);
+  }, [draftKey, f, base, changed]);
+  const close = () => {
+    keepDraft(draftKey, null);
+    onDone();
+  };
   const advanced = useAdvanced();
   // The simple way at the Standard level; "All fields" for the analyst's form.
   const [simple, setSimple] = useState(() => startsSimple(advanced, f));
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const [missing, setMissing] = useState(false);
   const save = async () => {
+    const title = findingTitle(f);
+    setMissing(!title);
+    if (!title) return;
     setBusy(true);
     setError(null);
     try {
@@ -225,8 +252,8 @@ export function FindingEditor({
         await call("case_save_finding", {
           id: file.id,
           finding: finding?.id ?? null,
-          previous_updated_at: finding?.updated_at ?? null,
-          title: f.title,
+          previous_updated_at: base,
+          title,
           observation: f.observation,
           records: f.records,
           assessment: f.assessment,
@@ -235,7 +262,7 @@ export function FindingEditor({
           questions: f.questions,
         }),
       );
-      onDone();
+      close();
     } catch (e) {
       setError(e);
     } finally {
@@ -271,18 +298,24 @@ export function FindingEditor({
         <p className="small">The finding changed in another window. Copy your text, close this and open it again.</p>
       )}
       <div className="actions">
-        <button type="submit" className="btn primary" disabled={busy || !f.title.trim()}>
+        <button type="submit" className="btn primary" disabled={busy}>
           {finding ? "Save finding" : "Add finding"}
         </button>
-        <button type="button" className="btn subtle" onClick={onDone}>
-          Cancel
+        <button type="button" className="btn subtle" onClick={close}>
+          {changed ? "Discard" : "Cancel"}
         </button>
         {simple && (
           <button type="button" className="btn subtle" onClick={() => setSimple(false)}>
             {SIMPLE_MORE}
           </button>
         )}
+        {changed && <span className="small muted">{DRAFT_KEPT}</span>}
       </div>
+      {missing && !findingTitle(f) && (
+        <p className="small error-text" role="alert">
+          {FINDING_EMPTY}
+        </p>
+      )}
     </>
   );
   const submit = (e: FormEvent) => {
@@ -291,17 +324,35 @@ export function FindingEditor({
   };
   const label = finding ? `Edit finding ${finding.id}` : "New finding";
   const title = (
+    <>
+    {back && changed && (
+      <p className="small draft-back" role="status">
+        {DRAFT_BACK}{" "}
+        <button
+          type="button"
+          className="linklike small"
+          onClick={() => {
+            setF(original);
+            setBase(finding?.updated_at ?? null);
+            setBack(false);
+          }}
+        >
+          Discard it
+        </button>
+      </p>
+    )}
     <label className="field">
       <span>Title</span>
       <input
         value={f.title}
         onChange={(e) => set("title", e.target.value)}
         maxLength={200}
-        required
-        autoFocus
+        // Text that comes back by itself does not pull the page down to it.
+        autoFocus={!draft}
         placeholder={simple ? "A few words to find it by, such as “Money sent to a fake exchange”" : undefined}
       />
     </label>
+    </>
   );
   if (simple) {
     const others = f.records.filter((r) => r.kind !== "trace" || !file.traces.some((t) => t.id === r.trace));
@@ -408,7 +459,8 @@ function Part({ title, note, text }: { title: string; note: string; text: string
 
 /** A finding as the case page shows it, with its records and its earlier versions. */
 function FindingCard({ file, finding: f }: { file: CaseFile; finding: CaseFinding }) {
-  const [editing, setEditing] = useState(false);
+  // Open again where a change of it was typed and not saved.
+  const [editing, setEditing] = useState(() => readDraft(findingDraft(file.id, f.id)) !== null);
   const [removing, setRemoving] = useState(false);
   const [history, setHistory] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -437,6 +489,7 @@ function FindingCard({ file, finding: f }: { file: CaseFile; finding: CaseFindin
       el?.closest("section")?.querySelector<HTMLElement>(":scope > .actions button");
     try {
       caseChanged(await call("case_remove_finding", { id: file.id, finding: f.id }));
+      keepDraft(findingDraft(file.id, f.id), null);
       next?.focus();
     } catch (e) {
       setError(e);
@@ -557,7 +610,7 @@ function FindingSummary({ file, f }: { file: CaseFile; f: CaseFinding }) {
 }
 
 export function FindingsSection({ file }: { file: CaseFile }) {
-  const [adding, setAdding] = useState<null | Partial<CaseFinding>>(null);
+  const [adding, setAdding] = useState<null | Partial<CaseFinding>>(() => (readDraft(findingDraft(file.id)) ? {} : null));
   const [removed, setRemoved] = useState(false);
   const focusLater = useFocusLater();
   const newButton = useRef<HTMLButtonElement>(null);

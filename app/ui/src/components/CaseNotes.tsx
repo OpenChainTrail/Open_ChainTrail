@@ -5,7 +5,8 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ApiError, call } from "../api/client";
 import type { AnnotationTarget, CaseFile, Chain } from "../api/types";
-import { annotationOf, setCurrentCase } from "../lib/cases";
+import { annotationOf, currentCase, setCurrentCase } from "../lib/cases";
+import { DRAFT_BACK, DRAFT_KEPT, caseDrafts, keepDraft, readDraft } from "../lib/drafts";
 import { href } from "../lib/route";
 import { ErrorBox } from "./bits";
 
@@ -79,7 +80,7 @@ export function useCaseFile(id: string | null | undefined) {
       return f;
     } catch (e) {
       // A case that no longer exists is forgotten as the current one.
-      if (e instanceof ApiError && e.kind === "not_found") setCurrentCase(null);
+      if (e instanceof ApiError && e.kind === "not_found" && currentCase()?.id === id) setCurrentCase(null);
       if (order.current.current(k)) setState((s) => caseReadFailed(s, e));
       return null;
     }
@@ -112,6 +113,16 @@ export function CaseProvider({ id, children }: { id: string | null | undefined; 
   return <CaseContext.Provider value={ctx}>{children}</CaseContext.Provider>;
 }
 
+interface NoteDraft {
+  text: string;
+  /** The saved text it was written over. */
+  base: string;
+}
+
+/** Where the unsaved note on an address or transaction of a case is kept. */
+export const itemDraft = (caseId: string, chain: Chain, target: AnnotationTarget, item: string) =>
+  `${caseDrafts(caseId)}item:${chain}:${target}:${item}`;
+
 /**
  * A text box for a note, saved with a button (or Ctrl+Enter). It says what text it replaces,
  * so a change made meanwhile in another window is never overwritten unseen.
@@ -125,6 +136,7 @@ export function NoteEditor({
   rows = 4,
   placeholder,
   autoFocus,
+  draftKey,
 }: {
   label: string;
   value: string;
@@ -136,10 +148,15 @@ export function NoteEditor({
   rows?: number;
   placeholder?: string;
   autoFocus?: boolean;
+  /** Where the text is kept while it is typed (`lib/drafts.ts`). */
+  draftKey: string;
 }) {
-  const [text, setText] = useState(value);
+  // What was typed here before and never saved, with the saved text it was written over.
+  const [draft] = useState(() => readDraft<NoteDraft>(draftKey));
+  const [back, setBack] = useState(draft !== null && draft.text !== value);
+  const [text, setText] = useState(draft?.text ?? value);
   /** The saved text this editor started from. */
-  const [base, setBase] = useState(value);
+  const [base, setBase] = useState(draft && draft.text !== value ? draft.base : value);
   const [status, setStatus] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [conflict, setConflict] = useState(false);
@@ -157,6 +174,9 @@ export function NoteEditor({
     }
   }, [value]);
   const dirty = text !== base;
+  useEffect(() => {
+    keepDraft(draftKey, dirty ? ({ text, base } satisfies NoteDraft) : null);
+  }, [draftKey, text, base, dirty]);
   const save = async () => {
     if (!dirty || busy) return;
     setBusy(true);
@@ -164,7 +184,9 @@ export function NoteEditor({
     setStatus("Saving…");
     try {
       await onSave(text, base);
+      keepDraft(draftKey, null);
       setBase(text);
+      setBack(false);
       setConflict(false);
       setStatus("Saved.");
     } catch (e) {
@@ -187,13 +209,29 @@ export function NoteEditor({
   };
   return (
     <div className="note-editor">
+      {back && dirty && (
+        <p className="small draft-back" role="status">
+          {DRAFT_BACK}{" "}
+          <button
+            type="button"
+            className="linklike small"
+            onClick={() => {
+              setText(value);
+              setBase(value);
+              setBack(false);
+            }}
+          >
+            Discard it
+          </button>
+        </p>
+      )}
       <label className="field">
         <span>{label}</span>
         <textarea
           rows={rows}
           value={text}
           placeholder={placeholder}
-          autoFocus={autoFocus}
+          autoFocus={autoFocus && !back}
           onChange={(e) => {
             setText(e.target.value);
             setStatus("");
@@ -211,12 +249,19 @@ export function NoteEditor({
           Save note
         </button>
         {onCancel && (
-          <button type="button" className="btn subtle" onClick={onCancel}>
-            {dirty ? "Cancel" : "Close"}
+          <button
+            type="button"
+            className="btn subtle"
+            onClick={() => {
+              keepDraft(draftKey, null);
+              onCancel();
+            }}
+          >
+            {dirty ? "Discard" : "Close"}
           </button>
         )}
         <span className="small muted" role="status">
-          {status || (dirty ? "Not saved yet (Ctrl+Enter saves)." : "")}
+          {status || (dirty ? `Not saved yet (Ctrl+Enter saves). ${DRAFT_KEPT}` : "")}
         </span>
       </div>
       <ErrorBox error={error} />
@@ -236,9 +281,11 @@ export function NoteEditor({
 /** The investigator's note on an address or transaction in the open case. */
 export function ItemNote({ chain, target, item }: { chain: Chain; target: AnnotationTarget; item: string }) {
   const ctx = useContext(CaseContext);
+  const draftKey = ctx ? itemDraft(ctx.file.id, chain, target, item) : null;
   const [editing, setEditing] = useState(false);
-  useEffect(() => setEditing(false), [item]);
-  if (!ctx) return null;
+  // Open again where a note was typed and not saved.
+  useEffect(() => setEditing(draftKey !== null && readDraft(draftKey) !== null), [draftKey]);
+  if (!ctx || !draftKey) return null;
   const note = annotationOf(ctx.file, chain, target, item)?.note ?? "";
   const what = target === "address" ? "address" : "transaction";
   const caseLink = (
@@ -270,6 +317,8 @@ export function ItemNote({ chain, target, item }: { chain: Chain; target: Annota
   return (
     <div className="own-note">
       <NoteEditor
+        key={draftKey}
+        draftKey={draftKey}
         label={`Your note on this ${what} (case “${ctx.file.title}”; yours, not a label)`}
         value={note}
         rows={3}

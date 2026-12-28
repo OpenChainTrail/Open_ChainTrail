@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RecordRef } from "../api/types";
-import { hasTrace, startsSimple, toggleTrace } from "./findingForm";
+import { findingTitle, hasTrace, startsSimple, toggleTrace } from "./findingForm";
 
 const blank = { assessment: "", confidence: null, limitations: "", questions: "" } as const;
 
@@ -22,5 +22,16 @@ describe("the finding form's simple way", () => {
     expect(hasTrace(on, "t1")).toBe(true);
     expect(hasTrace(on, "t2")).toBe(false);
     expect(toggleTrace(on, "t1", false)).toEqual([lead]);
+  });
+});
+
+describe("a finding without a title", () => {
+  it("takes the first words of what was written, and none from nothing", () => {
+    expect(findingTitle({ title: "Mine", observation: "Other words" })).toBe("Mine");
+    expect(findingTitle({ title: " ", observation: "I paid them. Then they left." })).toBe("I paid them.");
+    const long = findingTitle({ title: "", observation: "word ".repeat(40) });
+    expect(long).toMatch(/word…$/);
+    expect(long.length).toBeLessThanOrEqual(61);
+    expect(findingTitle({ title: "", observation: " \n" })).toBe("");
   });
 });

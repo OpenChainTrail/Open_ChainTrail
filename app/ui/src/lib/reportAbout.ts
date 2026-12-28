@@ -159,15 +159,24 @@ export function aboutAsked(key: string): void {
 
 /** The saved copies of a trace made from this window, by the trace: case id, then the trace's id
  * there. Details typed for that trace afterwards, outside the case, belong in them too. */
-const savedTo = new Map<string, Map<string, string>>();
+const savedTo = new Map<string, { id: string; trace: string }[]>();
+const watchers = new Set<() => void>();
+const NONE: { id: string; trace: string }[] = [];
 
 export function noteSavedTo(caseId: string, key: string, trace: string): void {
-  savedTo.set(key, (savedTo.get(key) ?? new Map()).set(caseId, trace));
+  savedTo.set(key, [...savedCopies(key).filter((c) => c.id !== caseId), { id: caseId, trace }]);
+  watchers.forEach((w) => w());
 }
 
-/** The saved copies this window made of the trace `key`. */
+/** Calls `on` whenever a trace is saved to a case. */
+export function watchSavedCopies(on: () => void): () => void {
+  watchers.add(on);
+  return () => watchers.delete(on);
+}
+
+/** The saved copies this window made of the trace `key`, the newest last. */
 export function savedCopies(key: string): { id: string; trace: string }[] {
-  return [...(savedTo.get(key) ?? [])].map(([id, trace]) => ({ id, trace }));
+  return savedTo.get(key) ?? NONE;
 }
 
 /** Carries details typed outside a case into every saved copy of that trace that has none of its
