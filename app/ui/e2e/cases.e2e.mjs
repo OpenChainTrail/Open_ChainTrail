@@ -898,7 +898,7 @@ try {
     await ctx.close();
   }
 
-  // What is typed is never lost, and a report made right after saving says whose it is (review 23).
+  // What is typed is never lost, and a report made right after saving says whose it is.
   {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     const p = await ctx.newPage();
@@ -973,6 +973,17 @@ try {
     await p.getByRole("link", { name: /Open the saved trace/ }).click();
     await p.locator(".saved-record").waitFor();
     check((await p.locator(".story-worth").textContent()) === worth, "a saved trace shows the same worth when it is reopened");
+    // Unsaved text goes with its case (PRIVACY.md).
+    const drafts = () => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("chaintrail-draft:case:")).length);
+    await p.goto(casePage);
+    await p.getByRole("button", { name: "New finding" }).click();
+    await editor.getByLabel("What happened, in your words").fill("Not saved yet");
+    await p.waitForTimeout(200);
+    check((await drafts()) > 0, "a finding being typed is kept on this computer");
+    await p.getByRole("button", { name: "Delete case…" }).click();
+    await p.getByRole("button", { name: "Delete for good" }).click();
+    await p.waitForFunction(() => location.hash === "#/cases");
+    check((await drafts()) === 0, "deleting the case deletes what was typed into it and not saved");
     await ctx.close();
   }
 
