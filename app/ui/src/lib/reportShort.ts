@@ -20,7 +20,7 @@ import { type MLead, type Trace, isAllocated, saysConfidence, toTrace } from "./
 import { moneyAnswer } from "./storyMoney";
 import { nameQualityNote, namedByCell } from "./namedBy";
 import { nameInTitle, shortLabel } from "./names";
-import { type PastService, RECOVERY_SCAM, endsAtSame, pastByTrail, warnsOfRecovery } from "./nextSteps";
+import { nextSteps, type PastService, RECOVERY_SCAM, endsAtSame, pastByTrail, warnsOfRecovery } from "./nextSteps";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { payoutChainNotes } from "./payoutChain";
 import { aboutBlocks } from "./reportAbout";
@@ -260,6 +260,10 @@ export function shortRequestBlocks(t: Trace, services: number, brief = false): B
   if (asked.length + paid.length + chains.length === 0) {
     const possibly = [...new Set([...feePayerNotes(t), ...paysIntoNotes(t)].map((x) => x.found.entity))];
     out.push({ kind: "text", text: possibly.length > 0 ? `Ask ${possibly.join(" and ")} about the address above: it is possibly an address there (inferred). No label or behaviour names another service.` : "The trace reached no exchange or other service that could be asked for records." });
+    // As on the answer page: money that has not moved on is the urgent thing to say.
+    const end = t.leads[storyAnswer(t).outcomes[0]?.leads[0] ?? -1];
+    if (end?.address && t.direction === "forward" && !end.swapped && !end.pastChain && nextSteps(t, end, null).kind === "at_rest")
+      out.push({ kind: "text", style: "bold", text: `The money at ${end.address} is still there, so a freeze may still be possible. Act quickly: it can move at any time.` });
     return out;
   }
   if (asked.length > 0)
@@ -432,9 +436,13 @@ export function shortReport(
   // The look one step past a sweep is a lead beside the answer: after it, never in its place on page one.
   blocks.push(...lookBlocks(ctx.look));
   if (past !== "service" && past !== "chain") blocks.push(...shortRequestBlocks(t, fit.services, fit.brief));
-  blocks.push({ kind: "heading", level: 2, text: "What to know before relying on this" });
   const cautions = shortCautions(t, ctx, past).filter((x) => x.line !== facts.line);
-  blocks.push({ kind: "points", items: fit.brief ? cautions.map((x) => ({ line: x.line, text: x.text.includes("payout chain") ? x.text : "" })) : cautions });
+  // No heading over nothing.
+  if (cautions.length > 0)
+    blocks.push(
+      { kind: "heading", level: 2, text: "What to know before relying on this" },
+      { kind: "points", items: fit.brief ? cautions.map((x) => ({ line: x.line, text: x.text.includes("payout chain") ? x.text : "" })) : cautions },
+    );
   if (fit.split) blocks.push({ kind: "pagebreak" });
 
   // ---- page two ---------------------------------------------------------------------------------

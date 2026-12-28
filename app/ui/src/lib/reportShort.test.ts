@@ -20,7 +20,7 @@ import { type Block, traceReport } from "./report";
 import { ASK_SHARE_PCT, SHORT_FITS, SHORT_PAGES, answerBlock, shortCautions, shortFacts, shortReport, shortRequestBlocks } from "./reportShort";
 import { mainRouteLead, routeLeads } from "./reportSections";
 import { EMPTY_ABOUT } from "./reportAbout";
-import { answerLead, outcomeGroup, sharesNote } from "./story";
+import { answerLead, outcomeGroup, sharesNote, storyAnswer } from "./story";
 import { sharesCaution } from "./shortAnswer";
 import { nameQualityNote } from "./namedBy";
 import { busyStartNote, stoppedAtStart } from "./busyStart";
@@ -308,7 +308,8 @@ describe("page one of the short report is complete by itself (ADR-0167)", () => 
         at((b) => b.kind === "fields" || b.kind === "table"),
         at((b) => b.kind === "answer"),
         at((b) => b.kind === "heading" && b.text.startsWith("Who to ask")),
-        at((b) => b.kind === "points"),
+        // Left out where the trace has nothing to warn of (the next describe has that rule).
+        ...(shortCautions(toTrace(v), {}, null).some((c) => c.line !== shortFacts(toTrace(v), {}).line) ? [at((b) => b.kind === "points")] : []),
         at((b) => b.kind === "pagebreak"),
       ];
       expect(order.every((x, i) => x >= 0 && (i === 0 || x > order[i - 1]!)), `${file} ${order.join()}`).toBe(true);
@@ -336,6 +337,48 @@ describe("page one of the short report is complete by itself (ADR-0167)", () => 
 });
 
 describe("what to know before relying on it", () => {
+  it("has no heading over nothing, and says to act quickly where the money is still held", () => {
+    const files = import.meta.glob<{ default: unknown }>("../../fixtures/*_trace_*.json", { eager: true });
+    const seen = { none: 0, held: 0 };
+    for (const [file, m] of Object.entries(files)) {
+      const t = toTrace(m.default as AnyTrace);
+      for (const fit of SHORT_FITS) {
+        const blocks = shortReport(m.default as AnyTrace, {}, new Date(0), fit).blocks;
+        const i = blocks.findIndex((b) => b.kind === "heading" && b.text === "What to know before relying on this");
+        const items = blocks.flatMap((b) => (b.kind === "points" ? b.items : []));
+        if (i < 0) seen.none += 1;
+        expect(i >= 0, file).toBe(items.length > 0);
+        if (i >= 0) expect(blocks[i + 1]!.kind, file).toBe("points");
+      }
+      const text = shortRequestBlocks(t, 3).map((b) => (b.kind === "text" ? b.text : "")).join(" ");
+      if (text.includes("Act quickly")) {
+        seen.held += 1;
+        expect(text, file).toContain(t.leads[storyAnswer(t).outcomes[0]!.leads[0]!]!.address);
+      }
+    }
+    expect(seen.held).toBeGreaterThan(0);
+    expect(seen.none).toBeGreaterThan(0);
+  });
+
+  it("keeps how sure a name is where the largest end is another one", () => {
+    let seen = 0;
+    for (const [, m] of Object.entries(import.meta.glob<{ default: unknown }>("../../fixtures/*_trace_*.json", { eager: true }))) {
+      const t = structuredClone({ ...toTrace(m.default as AnyTrace), source: null }) as unknown as ReturnType<typeof toTrace>;
+      t.source = toTrace(m.default as AnyTrace).source;
+      const other = t.leads.find((l) => outcomeGroup(l) === "held" || outcomeGroup(l) === "open");
+      if (!other || t.direction !== "forward") continue;
+      const more = t.leads.reduce((a, l) => a + l.equiv, 1n);
+      t.shareBase += more - other.equiv;
+      t.seedAmount += more - other.equiv;
+      other.equiv = more;
+      const quality = nameQualityNote(t);
+      if (!quality || t.leads[storyAnswer(t).outcomes[0]!.leads[0]!] !== other) continue;
+      seen += 1;
+      expect(shortCautions(t, {}, null).map((x) => `${x.line} ${x.text}`).join(" ")).toContain(/^.+?\.(?= |$)/.exec(quality)![0]);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
   it("has a line for every caution the trace itself has, in every recorded trace", () => {
     const seen = { mixed: 0, quality: 0, lookalike: 0 };
     const files = import.meta.glob<{ default: unknown }>("../../fixtures/*_trace_*.json", { eager: true });
@@ -351,7 +394,7 @@ describe("what to know before relying on it", () => {
       const quality = nameQualityNote(t);
       if (quality) {
         seen.quality += 1;
-        expect(words, file).toContain(/^.+?\.(?= |$)/.exec(quality)![0]);
+        expect(words.split(/^.+?\.(?= |$)/.exec(quality)![0]).length, `${file}: once`).toBe(2);
       }
       const like = t.source.kind === "account" ? t.source.view.lookalike : null;
       if (like) {

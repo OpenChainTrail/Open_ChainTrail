@@ -380,7 +380,7 @@ try {
   await page.waitForSelector(".page-inner");
   // The Labels page says how many addresses are labelled, never which packs or where they come from (ADR-0170).
   const about = page.locator(".page-inner section", { has: page.getByRole("heading", { name: "About the labels" }) });
-  await about.waitFor({ timeout: 10000 });
+  await about.getByText("labelled addresses").waitFor({ timeout: 10000 });
   check(/[\d,]+ labelled addresses/.test(await about.textContent()) && (await page.locator(".pack-fold, .pack").count()) === 0, "the Labels page counts the labelled addresses and lists no pack");
   check(/^Check of the facts Facts of forward from /.test(await page.locator(".task-what").textContent()), "a check of a trace's facts is listed too, by what it checks");
   await page.waitForFunction(() => /checked; checking /.test(document.querySelector(".task-state")?.textContent ?? ""), null, { timeout: 5000 }).catch(() => {});
@@ -538,7 +538,7 @@ try {
   await caution.focus();
   await a11y.keyboard.press("Enter");
   check(
-    (await fold.locator(".label-caution").isVisible()) && ((await fold.locator(".label-caution").textContent()) ?? "").startsWith("Reported to Ransomwhere"),
+    (await fold.locator(".label-caution").isVisible()) && ((await fold.locator(".label-caution").textContent()) ?? "").startsWith("This name has not been confirmed."),
     "Enter on the tag opens the caution in place",
   );
   // A limit in error: its folded section opens, the field is marked invalid,

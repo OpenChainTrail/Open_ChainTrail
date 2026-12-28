@@ -67,7 +67,7 @@ describe("a name never says where it comes from (ADR-0170)", () => {
     const said = (v: unknown): unknown[] => {
       const out: unknown[] = [];
       JSON.stringify(v, (k, x) => {
-        if (["entity", "confidence", "category", "listed_from", "listed_to", "heuristic"].includes(k) || (k === "kind" && typeof x === "string")) out.push([k, x]);
+        if (["entity", "confidence", "category", "heuristic"].includes(k) || (k === "kind" && typeof x === "string")) out.push([k, x]);
         return x as unknown;
       });
       return out;
@@ -115,6 +115,50 @@ describe("quiet", () => {
     expect(quietCaution("Read from public pages.", "ransomware")).toBe("This name has not been confirmed.");
     // Never "not confirmed" of an address the company confirmed.
     expect(quiet(label({ basis: "entity_published", caution: "Its file is published monthly." })).caution).toBeNull();
+  });
+
+  it("loses no warning with its source (the check of 2026-12-28)", () => {
+    const said = (caution: string, category = "scam", basis: string | null = "third_party") => quietCaution(caution, category, basis);
+    expect(said("Etherscan showed this name tag; the service has not confirmed the tag to this project. A tag can be out of date.", "exchange")).toBe(
+      "The company has not confirmed that this address is its own. The name may be out of date.",
+    );
+    expect(said("KuCoin listed this address among its hot and cold wallets on 11 November 2022. That held then; KuCoin has published no list since, and may have retired the wallet. The post names no chain: we read it from the balance.", "exchange", "entity_published")).toBe(
+      "This was one of KuCoin's wallets on 11 November 2022. Which chain it was on is OpenChainTrail's own reading. This was so when the name was recorded; the wallet may have been retired since.",
+    );
+    expect(said("Reported to CryptoScamDB by a member of the public; a single report, not verified.")).toBe("This name has not been confirmed. It rests on a single report.");
+    expect(said("Reported to Ransomwhere; not verified, and not a finding about who controls the address.")).toContain("It is not a finding about who controls the address.");
+    expect(said("A news report attributes this address to the hack; not a court finding.")).toContain("It is not a court finding.");
+    expect(said("A researcher's data set gives this role and does not say which judgment, so it cannot be checked. It says what the address was used for.")).toBe(
+      "This name has not been confirmed. It could not be checked. It says what the address was used for.",
+    );
+    // An official act is no unconfirmed name.
+    expect(said("The FBI published this address in a public notice. The statement is the FBI's; it is not a court finding.", "hack", "official_act")).toBe("This is an official statement; it is not a court finding.");
+    // No sentence is left that speaks of a list no longer there.
+    expect(said("Etherscan showed this tag. It does not say how it knows. The address can be a contract.")).toBe("This name has not been confirmed. The address can be a contract.");
+    expect(said("DefiLlama lists it. Such a list can also hold a wallet the exchange keeps for a client.", "exchange")).toContain("The wallet may be one the exchange keeps for a client.");
+    expect(said("WalletExplorer.com names the wallet. The service has not confirmed it, and such a rule can join another owner's addresses to a wallet.", "exchange")).toBe(
+      "The service has not confirmed it, and grouping addresses can join another owner's addresses to a wallet.",
+    );
+  });
+
+  it("keeps what a note warned of, and drops how the name was found", () => {
+    const caution = (note: string) => quiet(label({ note })).caution;
+    expect(caution("Every payment went to Binance's. The data set names it as the address of a fraud platform in a criminal judgment: that is the customer's role, not the exchange's.")).toBe(
+      "A criminal judgment names it as the address of a fraud platform: that is the customer's role, not the exchange's.",
+    );
+    expect(caution("Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer")).toBe(
+      "A payment processor: an address here is one it gave to a merchant's customer.",
+    );
+    expect(caution("Arkham's page says it may be Binance's")).toBeNull();
+    expect(caution("tagged there")).toBeNull();
+  });
+
+  it("says a listing's dates in its warning only, never as the time a name holds", () => {
+    const dates = { listed_from: "2022-08-08", listed_to: "2025-03-21" };
+    const listed = quiet(label({ ...dates, caution: "OFAC listed Tornado Cash on 2022-08-08 and removed it from the SDN list on 2025-03-21." }));
+    expect([listed.listed_from, listed.listed_to]).toEqual([null, null]);
+    expect(listed.caution).toContain("2025-03-21");
+    expect(quiet(label(dates))).toMatchObject(dates);
   });
 
   it("takes the list, its date and its address out of a line of evidence", () => {

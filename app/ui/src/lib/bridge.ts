@@ -477,7 +477,7 @@ export function bridgeExitText(e: MBridgeExit): BridgeExitText {
             : d.wormhole
               ? `Recipient and amount: on-chain fact, the ${PROTOCOLS[d.protocol] ?? d.protocol} message of the token bridge ${d.contract.value}, published by Wormhole's core contract ${d.relay?.value ?? ""} (LogMessagePublished, log ${d.index}, sequence ${d.wormhole.sequence}); Wormhole names a message by its chain (2, Ethereum), emitter (the token bridge) and sequence (its whitepaper)`
               : `Recipient and amount: on-chain fact, the ${PROTOCOLS[d.protocol] ?? d.protocol} deposit event of contract ${d.contract.value} (log ${d.index})`,
-          `Destination: the label of that contract${c.kind === "attribution" ? ` (${c.source}, ${c.confidence} confidence)` : ""}, an attribution, not an on-chain fact`,
+          `Destination: the label of that contract${c.kind === "attribution" ? ` (${c.confidence} confidence)` : ""}, an attribution, not an on-chain fact`,
           ...passedOnText(o, e),
           ...cctpText(d, e.asset),
           ...(isWormhole(d)

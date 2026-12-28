@@ -45,13 +45,67 @@ function unconfirmed(category: unknown): string {
   return typeof category === "string" && NOT_COMPANIES.has(category) ? "This name has not been confirmed." : "The company has not confirmed that this address is its own.";
 }
 
+/** What a sentence that is taken out warned of, in general words: a warning is never lost with its source. */
+const WARNED: readonly (readonly [RegExp, string])[] = [
+  [/another chain/, "The address was given this name on another chain."],
+  [/sender of an attack transaction/, "This address sent an attack transaction."],
+  [/OpenChainTrail's own match/, "That this address goes by this name is OpenChainTrail's own match."],
+  [/the service's wallet or the thief's/, "It can be the service's own wallet or the thief's."],
+  [/held then|may have retired/, "This was so when the name was recorded; the wallet may have been retired since."],
+  [/out of date/, "The name may be out of date."],
+  [/a single report/, "It rests on a single report."],
+  [/cannot be checked|could not check/, "It could not be checked."],
+  [/has not checked|not checked against the chain/, "We have not checked it ourselves."],
+  [/who controls (?:it|the address)/, "It is not a finding about who controls the address."],
+  [/not a court finding/, "It is not a court finding."],
+];
+
+/** Sentences that speak of a list, a post or a note no longer shown, said so that they stand alone (or not at all). */
+const ALONE: readonly (readonly [RegExp, string])[] = [
+  [/^It does not say how it knows\.$/, ""],
+  [/^The wallet this address is in is named for the reason given with the label\.$/, ""],
+  [/^The sample states no source for a name, so this project could not check it\.$/, "It could not be checked."],
+  [/^Such a list can also hold a wallet the exchange keeps/, "The wallet may be one the exchange keeps"],
+  [/and such a rule can join/, "and grouping addresses can join"],
+  [/^Most addresses of such a wallet are/, "Most addresses of an exchange's wallet are"],
+  [/: the address passed the test its note names\./, "."],
+  [/^The statement is the FBI's; it is/, "This is an official statement; it is"],
+  [/^The post names no chain: .*$/, "Which chain it was on is OpenChainTrail's own reading."],
+  [/^(\w+) listed this address among its hot and cold wallets on (.+)\.$/, "This was one of $1's wallets on $2."],
+  [/^(\w+) said in (\w+ \d{4}), in a reply to .*, that these addresses are institutional addresses it uses\.$/, "This was one of $1's institutional addresses in $2."],
+  [/, as the source of its open-source app names it\./, "."],
+  [/^A \d{4} comparison of CoinJoin wallets lists this address as one that took part/, "This address is thought to have taken part"],
+];
+
 /** A label's warning without the sentences that say who gave the name; what those warned of is said in general. */
-export function quietCaution(caution: string, category: unknown, confirmed = false): string {
+export function quietCaution(caution: string, category: unknown, basis: unknown = null): string {
   const all = caution.match(/[^.!?]+(?:\.(?=\S)[^.!?]*)*[.!?]+(?:\s+|$)|[^.!?]+$/g)?.map((s) => s.trim()) ?? [caution];
-  const kept = all.filter((s) => !NAMES_A_SOURCE.test(s));
-  if (kept.length === all.length) return caution;
-  // Never said of an address the company did confirm.
-  return [...(confirmed || kept.some((s) => /not confirmed/.test(s)) ? [] : [unconfirmed(category)]), ...kept].join(" ");
+  const alone = (s: string) => ALONE.reduce((said, [what, instead]) => said.replace(what, instead), s);
+  const named = all.filter((s) => alone(s) === s && NAMES_A_SOURCE.test(s));
+  const kept = all.filter((s) => !named.includes(s)).map(alone).filter((s) => s !== "");
+  if (named.length === 0) return kept.join(" ");
+  const warned = WARNED.filter(([what, said]) => named.some((s) => what.test(s)) && !kept.some((s) => what.test(s) || s === said)).map(([, said]) => said);
+  // Never said of an address the company did confirm, nor of an official act.
+  const sure = basis === "entity_published" || basis === "official_act" || kept.some((s) => /not (?:been )?confirmed/i.test(s));
+  return (basis === "entity_published" ? [...kept, ...warned] : [...(sure ? [] : [unconfirmed(category)]), ...warned, ...kept]).join(" ");
+}
+
+/** What a label's note warns of: whose role it is, and whose address it may be besides. The rest of a note says how the
+ * name was found, and is not shown. */
+function noteWarns(note: unknown): string[] {
+  if (typeof note !== "string") return [];
+  const role = /names it as the address of (an? [\w ]+) in a criminal judgment: that is the customer's role, not the exchange's/.exec(note)?.[1];
+  const said = note
+    .split(/(?<=\.)\s+|;\s+/)
+    .map((s) => s.trim().replace(/\.$/, ""))
+    .filter((s) => /\bmay (?:be|also|serve|hold)\b|^A payment processor:|^Not the exchange \w+$/.test(s) && !NAMES_A_SOURCE.test(s) && !/built-in|\bpacks?\b|\bnamed\b|https?:|[(){}[\]]|\w{26,}/.test(s))
+    .map((s) => `${s.charAt(0).toUpperCase()}${s.slice(1)}.`);
+  return [...(role ? [`A criminal judgment names it as the address of ${role}: that is the customer's role, not the exchange's.`] : []), ...new Set(said)];
+}
+
+/** Whether the label's two dates are those of a sanctions listing its warning tells of, not of the name itself. */
+function datesOfAListing(l: Obj): boolean {
+  return typeof l.caution === "string" && typeof l.listed_from === "string" && typeof l.listed_to === "string" && /\blisted\b.*\bremoved\b/.test(l.caution) && l.caution.includes(l.listed_from) && l.caution.includes(l.listed_to);
 }
 
 /** One line of what an inference rests on, without the list a label is from, its date and its address. */
@@ -64,7 +118,8 @@ export function quietText(text: string): string {
 
 function quietLabel(l: Obj): Obj {
   if (l.pack === OWN || l.basis === "user") return l;
-  const caution = typeof l.caution === "string" ? quietCaution(l.caution, l.category, l.basis === "entity_published") || null : l.caution;
+  const said = [typeof l.caution === "string" ? quietCaution(l.caution, l.category, l.basis) : "", ...noteWarns(l.note)].filter((x) => x !== "").join(" ");
+  const caution = said || (typeof l.caution === "string" ? null : l.caution);
   return {
     ...l,
     pack: reference(l.pack as string),
@@ -72,7 +127,8 @@ function quietLabel(l: Obj): Obj {
     note: null,
     // Told apart only where that is what is known (a listing) or whose finding it is (ours).
     basis: l.basis === "official_act" || l.basis === "derived" || l.basis === "ledger" ? l.basis : null,
-    ...("caution" in l ? { caution } : {}),
+    ...("caution" in l || said ? { caution } : {}),
+    ...(datesOfAListing(l) ? { listed_from: null, listed_to: null } : {}),
     role: typeof l.role === "string" && (NAMES_A_SOURCE.test(l.role) || /^tagged\b/.test(l.role)) ? null : l.role,
     ...(l.named_by ? { named_by: GROUPED } : {}),
   };

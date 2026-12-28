@@ -14,6 +14,8 @@ is not needed and confuses, and that it stays with us: "just say what we think i
 1. **What is shown.** The name, what kind of place it is, whether it is a label or an inference, its confidence, and what has to
    be known before relying on it. A caution that says something about the name stays, in words that name nobody ("The company has not confirmed
    this address is its own"). It is left out only where the company itself published the address.
+   No warning goes with its source: that a name may be out of date, rests on one report, could not be checked, or that a
+   wallet may be another company's account there is said in general words (`WARNED` and `noteWarns` in `lib/quiet.ts`).
 2. **What is not shown** on any screen, in a report (PDF, HTML, Excel), CSV, JSON, the evidence bundle, a copied text or the command
    line: a label's pack, its title, source, links, licence and who gave the name. A record that needs a handle has
    `label-` and eight characters of a digest, so two records can be told apart and we can find the pack again.

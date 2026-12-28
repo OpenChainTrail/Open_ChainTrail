@@ -34,7 +34,7 @@ describe("bridge exits", () => {
     expect(t.headline).toContain("0x85b893365f37ce0f4e11119b316b76430d813222");
     expect(t.headline).toContain("Polygon PoS bridge");
     expect(t.details.join("\n")).toContain("on-chain fact");
-    expect(t.details.join("\n")).toMatch(/Destination: the label of that contract \(polygon-bridge, high confidence\), an attribution/);
+    expect(t.details.join("\n")).toMatch(/Destination: the label of that contract \(high confidence\), an attribution/);
     expect(t.details.join("\n")).toContain("not checked");
   });
 

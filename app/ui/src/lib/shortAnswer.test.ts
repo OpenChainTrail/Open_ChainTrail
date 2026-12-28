@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AnyTrace } from "./graph";
 import { type Trace, toTrace } from "./model";
+import { nameQualityNote } from "./namedBy";
 import { nextSteps, whoToTell } from "./nextSteps";
 import { cellLine, headRow, nameCaution, placeRows, senderCaution, sharesCaution, shortSteps, stepShort } from "./shortAnswer";
 import { sharesNote, storyAnswer } from "./story";
@@ -171,11 +172,24 @@ describe("the answer at a glance (ADR-0167)", () => {
     expect(shortSteps(t, swapped, nextSteps(t, l, null), null).join(" ")).not.toContain("The money is still there");
   });
 
+  it("opens the caution on a name with how sure the name is", () => {
+    let seen = 0;
+    for (const [name, t] of all) {
+      const quality = nameQualityNote(t);
+      const n = nameCaution(t, storyAnswer(t).outcomes[0]?.leads[0]);
+      if (!quality || !n || n.line.startsWith("“")) continue;
+      seen += 1;
+      expect(n.text.startsWith(quality), name).toBe(true);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
   it("keeps the whole words at an end past a possible payout chain, and says that a limit back is not the source", () => {
     const t = demo("btc_trace_payout_chain");
     const l = t.leads.find((x) => x.pastChain && ["exchange_named", "exchange_likely", "service_named", "service_likely"].includes(nextSteps(t, x, null).kind))!;
     const n = nextSteps(t, l, null);
     expect(shortSteps(t, l, n, null)).toHaveLength(n.steps.length);
+    expect(shortSteps(t, l, n, null)).not.toEqual(shortSteps(t, { ...l, pastChain: false }, n, null));
     const subs = all.filter(([, x]) => x.direction === "backward").flatMap(([name, x]) => rows(x).filter((r) => r.outcome.group === "open").map((r) => [name, r.sub] as const));
     expect(subs.length).toBeGreaterThan(0);
     for (const [name, sub] of subs) expect(sub, name).toMatch(/came from further back/);
