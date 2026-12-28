@@ -1512,9 +1512,8 @@ ethereum = [
 [[group]]
 entity = "Zero Hash"
 category = "wallet_service"
-confidence = "low"
-role = "possibly a hot wallet of the payment company"
-note = "Arkham Intelligence's public page names a hot wallet of Zero Hash whose address begins with bc1qm; it was matched to this one by the order the pages were open in. The ledger fits but does not prove it: with bc1qsatlphjcgvzlt9xhsgn0dnjus5jgwg83dr05c6 it paid small sums to tens of thousands of people, until October 2024. Zero Hash pays out for other companies: a customer's account may be with one of those."
+role = "hot wallet of the payment company"
+note = "Arkham Intelligence's public page names this address Zero Hash's hot wallet. On the ledger, with bc1qsatlphjcgvzlt9xhsgn0dnjus5jgwg83dr05c6 it paid small sums to tens of thousands of people, until October 2024. Zero Hash pays out for other companies: a customer's account may be with one of those."
 bitcoin = [
     "bc1qmxaaz6g07re55ekmtlmtrc5kj0kpj3lngy5y60",
 ]

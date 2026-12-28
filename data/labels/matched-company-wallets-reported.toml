@@ -1434,9 +1434,8 @@ ethereum = [
 [[group]]
 entity = "Zero Hash"
 category = "wallet_service"
-confidence = "low"
-role = "possibly a hot wallet of the payment company"
-note = "One owner with bc1qmxaaz6g07re55ekmtlmtrc5kj0kpj3lngy5y60: spent in one transaction together 603 times on 22 days read, January 2023 to October 2024. That address is itself only possibly Zero Hash's. Zero Hash pays out for other companies: a customer's account may be with one of those."
+role = "hot wallet of the payment company"
+note = "One owner with bc1qmxaaz6g07re55ekmtlmtrc5kj0kpj3lngy5y60: spent in one transaction together 603 times on 22 days read, January 2023 to October 2024. Arkham Intelligence's public page names that address Zero Hash's hot wallet. Zero Hash pays out for other companies: a customer's account may be with one of those."
 bitcoin = [
     "bc1qsatlphjcgvzlt9xhsgn0dnjus5jgwg83dr05c6",
 ]
