@@ -551,7 +551,7 @@ function stopWhy(t: Trace, l: MLead): string {
 }
 
 /** Whether a lead stopped at a limit a higher setting or a new trace can pass. */
-function atLimit(l: MLead): boolean {
+export function atLimit(l: MLead): boolean {
   return l.kind.kind === "unexplored" && (l.kind.stop.reason === "hop_limit" || l.kind.stop.reason === "budget");
 }
 

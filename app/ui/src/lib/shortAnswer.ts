@@ -12,7 +12,7 @@ import { nameFromText, nameQualityNote, namedBy } from "./namedBy";
 import { nameInTitle, quoted, shortLabel, unlistedTitle } from "./names";
 import { type NextSteps, type PastService, endsAtSame, recordsFrom, whoToTell } from "./nextSteps";
 import { askedFor } from "./links";
-import { type Outcome, type StoryAnswer, placesOf, unnamedService } from "./story";
+import { type Outcome, type StoryAnswer, atLimit, placesOf, unnamedService } from "./story";
 import { aboutUnits } from "./storyMoney";
 
 /** A row of the answer: one place, or several of one name. */
@@ -63,7 +63,8 @@ function plainRow(t: Trace, o: Outcome): { name: string; sub: string | null } {
   const n = placesOf(t, o.leads);
   const forward = t.direction === "forward";
   const first = t.leads[o.leads[0]!]!;
-  if (o.named) return { name: o.label, sub: null };
+  // "Not followed further" alone reads as if the money were still there.
+  if (o.named) return { name: o.label, sub: !o.leads.some((i) => atLimit(t.leads[i]!)) ? null : forward ? "it may have moved on" : "it came from further back" };
   switch (o.group) {
     case "held":
       return { name: "Still held where it arrived", sub: first.restLabel ? `an address labelled ${shortLabel(first.restLabel.entity)}` : several(n) };

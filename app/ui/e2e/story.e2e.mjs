@@ -722,8 +722,10 @@ try {
     await page.locator(".story-headline").waitFor({ timeout: 30000 });
     check((await page.locator(".story-tell").count()) === 0, "and a trace backward tells nobody to report");
     await page.goto(`${BASE}/?mock=1${trace(2)}`);
-    const limit = page.getByText("(this trace's limit was reached here; the money may have moved on)", { exact: false }).first();
-    check(await limit.waitFor({ timeout: 30000 }).then(() => true, () => false), "a stop at the trace's limit says what that means for the money");
+    const limit = page.locator(".story-outcome", { hasText: "Stopped at an address labelled" }).getByText("it may have moved on").first();
+    check(await limit.waitFor({ timeout: 30000 }).then(() => true, () => false), "a stop at the trace's limit says what that means for the money, in sight beside its share");
+    await page.locator(".story-end summary").first().click();
+    check(await page.getByText("(this trace's limit was reached here; the money may have moved on)", { exact: false }).first().isVisible(), "and the route's last step says it whole once opened");
     await page.close();
   }
 
