@@ -27,6 +27,11 @@ going to three other companies and an unnamed address.
 - **Held-out names** (`--example shared_spend_eval -- FILE --shapeless`, 1,974 stored payments of no service's shape):
   an address hidden and named by three or more others, no source on both sides and no label made from shared spends:
   35 of 35 right. Thin: 7 addresses, 34 of the 35 Huobi's. With one other address 28 of 28, with two 16 of 16.
+- **Live, by a session that did not write it** (2026-12-28): 17 payments from 70 random blocks to addresses later spent
+  with three or more labelled addresses of one service, 12 services named, none of them Huobi. All 17 end wholly at
+  that service, at the address paid; 3 did before, and 7 of the other 14 had their largest share somewhere else. They
+  were picked by the rule's own condition, so this shows it works cleanly and is no error rate. 13 payments into
+  wallets labels link to crime are followed as before; none of them met the condition, so only the tests cover that case.
 - **Over the whole ledger** ADR-0140 counted 182,326 payments with two labelled addresses or more, none with two
   services' names; asking for three is stricter.
 - **The case above:** 100% ends at the exchange, at the address paid, read with 2 transactions (before: 3 transactions
