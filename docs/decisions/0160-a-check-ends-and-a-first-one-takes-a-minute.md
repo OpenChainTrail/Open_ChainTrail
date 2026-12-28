@@ -1,6 +1,6 @@
 # 0160: A check of the facts ends when a source goes quiet, and a first one takes about a minute
 
-**Status:** Proposed (2026-12-27). Built; the owner is asked before it merges. Adds to [0093](0093-tron-checks-by-the-list.md),
+**Status:** Accepted (2026-12-27); the owner said yes. Adds to [0093](0093-tron-checks-by-the-list.md),
 [0118](0118-tron-traces-in-fewer-requests-and-faults-kept-apart.md) and [0122](0122-both-bitcoin-sources-serve-the-proofs-of-a-check.md).
 
 ## Context

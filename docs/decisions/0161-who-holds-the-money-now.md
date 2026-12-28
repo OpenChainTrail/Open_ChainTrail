@@ -1,6 +1,6 @@
 # 0161: The answer says who held or got the money where the trace stood silent
 
-**Status:** Proposed (2026-12-27). Built; the owner is asked before it merges. Adds to [0098](0098-possibly-a-services-payout-chain.md),
+**Status:** Accepted (2026-12-27); the owner said yes. Adds to [0098](0098-possibly-a-services-payout-chain.md),
 [0080](0080-the-answer-in-one-vocabulary.md) and [0152](0152-a-swap-of-several-assets-is-shared-by-worth.md).
 
 ## Context
