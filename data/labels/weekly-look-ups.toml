@@ -1,4 +1,4 @@
-# Written by tools/look_up_wallets.py (ADR-0167). A wrong group is taken out by hand, with a line in data/look-ups-left-out.tsv.
+# Written by tools/look_up_wallets.py (ADR-0168). A wrong group is taken out by hand, with a line in data/look-ups-left-out.tsv.
 [pack]
 id = "weekly-look-ups"
 title = "Wallets named one by one in the weekly look-up"

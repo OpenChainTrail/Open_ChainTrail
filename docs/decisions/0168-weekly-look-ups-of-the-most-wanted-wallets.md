@@ -1,4 +1,4 @@
-# 0167: The most wanted unnamed wallets are looked up every week, and what is found is proposed
+# 0168: The most wanted unnamed wallets are looked up every week, and what is found is proposed
 
 Date: 2026-12-28. Status: accepted by the owner (2026-12-28) as described here; switched off until they have seen it.
 

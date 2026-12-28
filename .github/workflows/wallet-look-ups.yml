@@ -1,6 +1,6 @@
 name: Wallet look-ups
 
-# Once a week the most wanted unnamed wallets are looked up in a fixed list of sources (ADR-0167).
+# Once a week the most wanted unnamed wallets are looked up in a fixed list of sources (ADR-0168).
 # `tools/look_up_wallets.py` holds the sources, the most each may be asked and what may become of an answer.
 #
 # SWITCHED OFF until the repository variable WALLET_LOOKUPS is set to `on` (Settings, Secrets and variables,
@@ -169,7 +169,7 @@ jobs:
           git add data/labels/weekly-look-ups.toml data/labels/SOURCES.md app/src-tauri/THIRD_PARTY_NOTICES.md docs/MOST_WANTED.md
           git commit --quiet -m "Names from the weekly wallet look-ups"
           git push --quiet --force origin "HEAD:refs/heads/$branch"
-          { head -c 60000 "$in/report.md"; printf '\n\nRead every name against its source before merging; a wrong one is taken out of the pack, with a line in `data/look-ups-left-out.tsv`. Its checks start with "Approve workflows to run". Found by [this run](%s) (ADR-0167).\n' "$run_url"; } > "$RUNNER_TEMP/body.md"
+          { head -c 60000 "$in/report.md"; printf '\n\nRead every name against its source before merging; a wrong one is taken out of the pack, with a line in `data/look-ups-left-out.tsv`. Its checks start with "Approve workflows to run". Found by [this run](%s) (ADR-0168).\n' "$run_url"; } > "$RUNNER_TEMP/body.md"
           if [ -n "$number" ]; then
             gh pr edit "$number" --title "$title" --body-file "$RUNNER_TEMP/body.md"
           else

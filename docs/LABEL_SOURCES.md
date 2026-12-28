@@ -234,7 +234,7 @@ The links built in are `data/linked-services.toml`, each with its source ([ADR-0
 
 ## 9. The search of 2026-12-28, by region
 
-For the weekly look-up of the most wanted wallets (ADR-0167): every region, in 13 languages. The owner approved seven of them the
+For the weekly look-up of the most wanted wallets (ADR-0168): every region, in 13 languages. The owner approved seven of them the
 same day, each with the confidence that suits it. Counts are addresses on our chains; "known" ones a built-in label named already.
 
 | Source | Region | Status | Count | Note |

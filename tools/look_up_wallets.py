@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Look up the wallets a name would help most in a fixed list of sources, once a week (ADR-0167).
+"""Look up the wallets a name would help most in a fixed list of sources, once a week (ADR-0168).
 
     python3 -B tools/look_up_wallets.py ask data/labels --work DIR [--only ID,ID] [--week N]
     python3 -B tools/look_up_wallets.py propose data/labels --work DIR [--date YYYY-MM-DD]
@@ -226,7 +226,7 @@ def ask_courts(address, get):
         link = entry.find(f"{ATOM}link")
         href = link.get("href", "") if link is not None else ""
         path = urllib.parse.urlsplit(urllib.parse.urljoin(COURT, href))
-        if path.scheme == "https" and path.netloc.endswith("courtlistener.com"):
+        if path.scheme == "https" and path.netloc == "www.courtlistener.com":
             found.append(find(entry.findtext(f"{ATOM}title") or "a filing", path.geturl()))
     return found[:5]
 
@@ -384,7 +384,7 @@ def write_pack(labels, out, as_of):
     kept.sort(key=lambda g: (g["entity"].lower(), next(g[c][0] for c in CHAINS if c in g)))
     q = official.toml_str
     lines = [
-        f"# Written by {TOOL} (ADR-0167). A wrong group is taken out by hand, with a line in data/look-ups-left-out.tsv.",
+        f"# Written by {TOOL} (ADR-0168). A wrong group is taken out by hand, with a line in data/look-ups-left-out.tsv.",
         "[pack]", f"id = {q(PACK)}", 'title = "Wallets named one by one in the weekly look-up"',
         'source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/data/wanted-wallets.tsv"',
         'publisher = "OpenChainTrail"',
@@ -405,7 +405,7 @@ def write_pack(labels, out, as_of):
     la.write_text(path, "\n".join(lines) + "\n")
     official.replace_section(os.path.join(out, "SOURCES.md"), TOOL, "\n".join([
         "## Wallets named in the weekly look-up", "",
-        f"`{PACK}.toml`, written by `{TOOL}` (ADR-0167): busy wallets of `data/wanted-wallets.tsv` that a source",
+        f"`{PACK}.toml`, written by `{TOOL}` (ADR-0168): busy wallets of `data/wanted-wallets.tsv` that a source",
         "already used here names when it is asked about that one wallet. Medium at most, third party, with a caution;",
         f"each name was read before it was merged. As of {as_of}: {len(kept)} wallets."]))
 

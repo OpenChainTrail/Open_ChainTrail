@@ -145,7 +145,7 @@ SERVICES = {
     "cryptomus": ("Cryptomus", P), "bitgo": ("BitGo", W), "matrixport": ("Matrixport", W),
     "zero hash": ("Zero Hash", W), "prime trust": ("Prime Trust", W), "wirex": ("Wirex", W),
     "freewallet": ("Freewallet", W), "cryptonator": ("Cryptonator", W), "youhodler": ("YouHodler", W),
-    # Names of wallets on the list of most wanted ones (ADR-0167, 2026-12-28).
+    # Names of wallets on the list of most wanted ones (ADR-0168, 2026-12-28).
     "pluang": ("Pluang", E), "bitcasino": ("Bitcasino", G), "gamdom": ("Gamdom", G),
 }
 # What comes after the name's colon in a tag that names a wallet (its number already taken off).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of tools/look_up_wallets.py (ADR-0167), without a request: what a source's words can and cannot do.
+"""Tests of tools/look_up_wallets.py (ADR-0168), without a request: what a source's words can and cannot do.
 Run: python3 -B tools/test_look_up_wallets.py"""
 
 import json
@@ -70,7 +70,8 @@ class Finds(unittest.TestCase):
     def test_a_filing_is_always_a_lead_and_links_only_to_the_archive(self):
         feed = (b'<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>US v. X</title>'
                 b'<link href="https://www.courtlistener.com/docket/1/"/></entry>'
-                b'<entry><title>bad</title><link href="https://evil.invalid/"/></entry></feed>')
+                b'<entry><title>bad</title><link href="https://evil.invalid/"/></entry>'
+                b'<entry><title>bad</title><link href="https://evilcourtlistener.com/"/></entry></feed>')
         got = lw.ask_courts(ETH, lambda url, headers: feed)
         self.assertEqual([(f["words"], f["entity"]) for f in got], [("US v. X", None)])
         with self.assertRaises(ValueError):

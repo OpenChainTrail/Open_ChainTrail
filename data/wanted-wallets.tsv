@@ -1,4 +1,4 @@
-# Wallets a name would help most, the most wanted first (ADR-0167): what tools/look_up_wallets.py asks about once a week.
+# Wallets a name would help most, the most wanted first (ADR-0168): what tools/look_up_wallets.py asks about once a week.
 # A place here says only that nobody is named yet: not who holds the address, and nothing bad. Named ones are passed over.
 # chain	address
 bitcoin	1KXYtRgyABTj1R3HqxjjmQGDnoEg5Tz6Zm
