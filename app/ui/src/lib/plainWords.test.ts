@@ -81,6 +81,14 @@ describe("an answer that names nobody", () => {
     const named = { ...open!, group: "exchange" as const, equiv: a.total / 5n };
     expect(namesNobody(nobody, { ...a, outcomes: [busy!, named, ...rest] })).toBe(false);
     expect(namesNobody(ten, storyAnswer(ten))).toBe(false);
+    // However small its share, an end with a name is somebody to ask or to warn of.
+    const at = nobody.leads.findIndex((l) => l.kind.kind === "unexplored" && !isBusyOnly(l));
+    const renamed = (change: object) => ({ ...nobody, leads: nobody.leads.map((l, i) => (i === at ? { ...l, ...change } : l)) });
+    const label = { entity: "Binance", category: "exchange" as const, claim: { ...nobody.leads[at]!.claim, kind: "attribution" as const } };
+    for (const change of [label, { restLabel: label }, { ...label, category: "sanctioned" as const }, { possiblySays: "possibly Binance" }]) {
+      const t = renamed(change) as typeof nobody;
+      expect(namesNobody(t, storyAnswer(t)), JSON.stringify(change)).toBe(false);
+    }
   });
 
   it("writes no letter without a recipient at its ends", () => {

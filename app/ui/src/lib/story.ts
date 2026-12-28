@@ -914,12 +914,23 @@ function endBeforeScraps(t: Trace, groups: Outcome[]): boolean {
 /** The groups of ends that say where a trace stopped, not whose the end is. */
 const NAMES_NO_END: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["open", "busy", "batches", "held"]);
 
+/** Small parts at such ends may stay unsaid: at none of them is there anyone to ask or to warn of. */
+const UNSAID: ReadonlySet<OutcomeGroup> = new Set<OutcomeGroup>(["contract", "origin", "past_chain", "service"]);
+
+/** Whether anything says whose this end is: a label on it, one it still rests at, or a name inferred for it. A program
+ * that swaps coins is nobody: it keeps no customer's records. */
+const hasName = (l: MLead): boolean =>
+  l.category !== "dex" &&
+  l.category !== "defi" &&
+  (l.claim.kind === "attribution" || Boolean(l.restLabel ?? l.possiblySays) || (l.category !== null && l.category !== "unknown_service") || Boolean(l.swapped));
+
 /** Whether an answer names nobody: its largest part is at ends without a name, no labelled address opens it, and
- * no smaller part worth a sentence is at a named one. */
+ * no end has a name, however small its share: past a busy wallet a few percent at an exchange is the one place to ask. */
 export function namesNobody(t: Trace, a: StoryAnswer): boolean {
   const main = a.outcomes[0];
   if (!main || a.way) return false;
-  return a.outcomes.every((o) => (!o.named && (NAMES_NO_END.has(o.group) || (o.group === "service" && o.leads.every((i) => unnamedService(t.leads[i]!))))) || (o !== main && o.equiv * 100n < a.total * SECOND_SHARE));
+  if (a.outcomes.some((o) => o.leads.some((i) => hasName(t.leads[i]!)))) return false;
+  return a.outcomes.every((o) => (!o.named && (NAMES_NO_END.has(o.group) || (o.group === "service" && o.leads.every((i) => unnamedService(t.leads[i]!))))) || (o !== main && UNSAID.has(o.group) && o.equiv * 100n < a.total * SECOND_SHARE));
 }
 
 /** What the headline says, in order, each point in its full and its short form (ADR-0064, as

@@ -836,7 +836,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push({
       kind: "heading",
       level: 2,
-      text: places.length < leads.length ? `Leads (${formatInt(leads.length)} in ${formatInt(places.length)} rows, largest first)` : `Leads (${formatInt(leads.length)}, largest first)`,
+      text: places.length < leads.length ? `Leads (${formatInt(leads.length)} in ${formatInt(places.length)} row${places.length === 1 ? "" : "s"}, largest first)` : `Leads (${formatInt(leads.length)}, largest first)`,
     });
     if (leads.length === 0) out.push({ kind: "text", text: "No leads." });
     else {

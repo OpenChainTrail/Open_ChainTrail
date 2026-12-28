@@ -11,7 +11,7 @@ Outside readers of the app found that
 - a backward trace from ransom coins opened with the exchange where they had been bought.
 
 ## Decision
-1. **Nobody named.** Where the address paid is a busy wallet, nobody is named and no note bears on the answer, the Story says that, whom to tell and the words
+1. **Nobody named.** Where the address paid is a busy wallet, no end has a name, however small its share, and no note bears on the answer, the Story says that, whom to tell and the words
    to copy. Shares further on are estimates of where any customer's money goes, so they are behind one line that says so. Nothing is removed. The letter asks who
    runs the address; it is not addressed to "whoever runs this address".
 2. **Swapped.** Where a swap network's own record pairs the payment with a payout, the end is "Swapped through X, paid out on Y", a statement of that record,
@@ -25,4 +25,6 @@ Outside readers of the app found that
 6. **Step numbers.** The Story numbers a step as the Route table and the reports do: both halves of a swap are one transaction, one number.
 
 ## Limits
+Text being typed is kept, but not where it has what looks like a wallet's recovery phrase or key in it (`holdsWalletSecret`): twelve words in a row that could all be on
+the wallets' English list, or a key as one word. A phrase in another language, or one broken up by other words, is not recognised.
 The short answer rests on no label being known. A name found later (by the person, or in the weekly label file) brings the full answer back.
