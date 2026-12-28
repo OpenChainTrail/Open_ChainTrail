@@ -28,6 +28,7 @@ mod payout_match;
 mod pays_into;
 mod privacy;
 pub mod progress;
+pub mod quiet;
 pub mod recent;
 mod remake;
 mod requests;

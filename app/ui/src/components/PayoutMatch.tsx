@@ -1,49 +1,35 @@
 // A payment into FixedFloat or SideShift and the payment out possibly made for it (ADR-0134): one
-// sentence marked as inferred, "Follow it", the rest on click (ADR-0055). The report prints the
+// line under the service's row, marked as inferred, the rest on click (ADR-0055, ADR-0167). The report prints the
 // same words. The trace's own end keeps its name: this is said beside it, and nothing is followed
 // before the person presses the button.
 
 import { type PayoutMatchNote, MATCHED_START_TEXT, MATCHED_START_TITLE } from "../lib/payoutMatch";
 import { href } from "../lib/route";
 import { claimRule, reasons } from "../lib/rules";
-import { Basis, Meter } from "./bits";
+import { cellLine } from "../lib/shortAnswer";
+import { UnderRow } from "./story/UnderRow";
 import { Why } from "./Why";
 
-export function FollowPayout({ note }: { note: PayoutMatchNote }) {
+export function FollowPayout({ note, className = "btn", label = "Follow it" }: { note: PayoutMatchNote; className?: string; label?: string }) {
   if (!note.follow || !note.paid) return null;
   return (
-    <a className="btn follow-payout" href={href(note.follow)} title={`A new trace from ${note.paid.tx} to ${note.paid.recipient}`}>
-      Follow it
+    <a className={`${className} follow-payout`} href={href(note.follow)} title={`A new trace from ${note.paid.tx} to ${note.paid.recipient}`}>
+      {label}
     </a>
   );
 }
 
+/** Under the service's row of the answer. "Follow it" is with what to do now. */
 export function PayoutMatchNotice({ note }: { note: PayoutMatchNote }) {
   const c = note.claim;
   return (
-    <section className="callout busy-start swap-note payout-match" aria-label={`Swapped through ${note.found.service}`}>
-      <h3>
-        {c ? `Possibly paid out by ${note.found.service}` : `Swapped through ${note.found.service}`}
-        {c && (
-          <span className="busy-start-basis">
-            <Basis claim={c} term /> <Meter confidence={c.kind === "fact" ? "certain" : c.confidence} term />
-          </span>
-        )}
-      </h3>
-      <p className="busy-start-reading">{note.short}</p>
-      {note.follow && (
-        <p className="swap-next">
-          <FollowPayout note={note} />
-        </p>
-      )}
-      <details className="fold">
-        <summary>{c ? "What fits, and what it does not show" : "What to ask"}</summary>
-        {note.means.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
-        {c && <Why reasons={reasons(claimRule(c))} />}
-      </details>
-    </section>
+    <UnderRow className="payout-match" label={`Swapped through ${note.found.service}`} line={cellLine(note.cell)} claim={c}>
+      <p>{note.short}</p>
+      {note.means.map((p) => (
+        <p key={p}>{p}</p>
+      ))}
+      {c && <Why reasons={reasons(claimRule(c))} />}
+    </UnderRow>
   );
 }
 

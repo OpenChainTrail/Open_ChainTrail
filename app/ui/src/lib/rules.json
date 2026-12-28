@@ -20,9 +20,9 @@
         "bitcoin",
         "account"
       ],
-      "detects": "The address is listed in a label pack (a sanctions list, a published dataset, or your own labels) as a named service's or person's.",
+      "detects": "The address carries a label: OpenChainTrail's own records, a sanctions list or your own labels name it as a service's or a person's.",
       "id": "label",
-      "limits": "That the named party controls the address: a label is its source's claim, as of its date, and a lead to follow up.",
+      "limits": "That the named party controls the address: a label can be wrong or out of date, and is a lead to follow up.",
       "name": "Address label",
       "section": "2",
       "thresholds": [
@@ -259,7 +259,7 @@
       ],
       "detects": "A service named from a label on another address of the same wallet: found by its transaction's shape, or an address spent together with a labelled one.",
       "id": "label.same_wallet",
-      "limits": "That the named service owns the wallet: inputs spent together usually, not always, share a wallet, and a label is its source's claim.",
+      "limits": "That the named service owns the wallet: inputs spent together usually, not always, share a wallet, and a label can be wrong.",
       "name": "Named from the same wallet",
       "section": "2",
       "thresholds": [
@@ -276,7 +276,7 @@
       ],
       "detects": "A deposit coin that a service spent in one of its own payouts, known by where that transaction returned its change: to the address a label says is where the service keeps the change of its payouts. Some services never gather deposits first, so the coin a customer paid in goes to other customers.",
       "id": "label.change_address",
-      "limits": "That the service made the transaction: anybody can pay an address, and the label is its source's claim. Nor where the customer's money went next: only the service's records, or a public ledger it keeps, say that.",
+      "limits": "That the service made the transaction: anybody can pay an address, and a label can be wrong. Nor where the customer's money went next: only the service's records, or a public ledger it keeps, say that.",
       "name": "Spent by the service itself",
       "section": "2",
       "thresholds": [
@@ -449,9 +449,9 @@
       "section": "4.7",
       "thresholds": [
         "The first page of the wallet's history of the asset that reached it is read (on Bitcoin the newest), and only its payments out are counted. Payments it received say nothing: an exchange pays its customers from its wallets too.",
-        "At least 3 of those payments went to wallets the exchange lists as its own, and what was paid to anyone else is at most one part in 10 of everything paid out. These are facts read from the ledger and the label data.",
-        "A wallet counts as the exchange's own by a label of an exchange at Medium or above (the exchange's own published list, or a source of that standing), all such labels naming one exchange (a wallet number after the name, as in \"Binance 14\", is not part of the name); an address a label calls a customer's deposit address does not count.",
-        "On Bitcoin the newest page of the address's history is read. A payment is an output of a confirmed transaction that spends from the address, to an address that transaction does not spend from, and only wallets the exchange publishes itself count: the third-party wallet sets hold customers' deposit addresses too.",
+        "At least 3 of those payments went to wallets known to be the exchange's, and what was paid to anyone else is at most one part in 10 of everything paid out. These are facts read from the ledger and the label data.",
+        "A wallet counts as the exchange's own by a label of an exchange at Medium or above, all such labels naming one exchange (a wallet number after the name, as in \"Binance 14\", is not part of the name); an address a label calls a customer's deposit address does not count.",
+        "On Bitcoin the newest page of the address's history is read. A payment is an output of a confirmed transaction that spends from the address, to an address that transaction does not spend from, and only wallets known to be the exchange's own count, not its customers' deposit addresses.",
         "Looked for on a forward Tron, Ethereum or Bitcoin trace only (the chains it was measured on), at the 3 largest busy ends that hold at least 5% of the traced amount. On Ethereum only where a token reached the end: a busy wallet's ether history takes minutes to read.",
         "That the address is held at the exchange is an inference and always Low: shown as \"possibly\", it stops no trace, changes no amount or end, and the end keeps its own name."
       ]

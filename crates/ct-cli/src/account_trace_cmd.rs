@@ -7,6 +7,7 @@ use anyhow::{Result, bail};
 use ct_core::time::format_utc;
 use ct_core::{Address, Amount, ArrivalOutcome, Asset, Chain, Claim};
 use ct_providers::AccountProvider;
+use ct_service::quiet;
 use ct_trace::account::testing::AccountRecorder;
 use ct_trace::account::{
     AccountLead, AccountSeed, AccountTraceConfig, AccountTraceReport, AllocationRule, BridgeExit,
@@ -295,11 +296,7 @@ fn render_lead(
         LeadKind::Burned => "burned",
         LeadKind::Unexplored { .. } => "not followed",
     };
-    let basis = match &l.claim {
-        Claim::Fact => "on-chain fact".to_string(),
-        Claim::Inference { heuristic, .. } => format!("inferred ({heuristic})"),
-        Claim::Attribution { source, .. } => format!("label from {source}"),
-    };
+    let basis = quiet::basis(&l.claim);
     writeln!(
         out,
         "      {kind} · {} confidence · {basis} · {} hop(s){}",
@@ -323,14 +320,10 @@ fn render_lead(
             r.seed_asset.symbol
         )?;
     }
-    match &l.claim {
-        Claim::Inference { evidence, .. } => {
-            for e in evidence {
-                writeln!(out, "      why     {e}")?;
-            }
+    if let Claim::Inference { evidence, .. } = &l.claim {
+        for e in evidence {
+            writeln!(out, "      why     {}", quiet::line(e))?;
         }
-        Claim::Attribution { url: Some(u), .. } => writeln!(out, "      source  {u}")?,
-        _ => {}
     }
     // The amount's own basis, apart from the identification's (every lead kind).
     let said = matches!(&l.claim, Claim::Inference { heuristic, .. } if heuristic.starts_with("allocation."));
@@ -569,10 +562,6 @@ fn recorded_lines(
     identical: u32,
     wrap: Option<&ct_trace::account::Wrap>,
 ) -> Result<()> {
-    let source = match destination_claim {
-        Claim::Attribution { source, .. } => format!("label from {source}"),
-        _ => "label".into(),
-    };
     record_line(out, deposit)?;
     let way = if deposit.withdrawal.is_some() {
         "through"
@@ -581,7 +570,7 @@ fn recorded_lines(
     };
     writeln!(
         out,
-        "              {way} {destination} ({source}, {} confidence)",
+        "              {way} {destination} (label, {} confidence)",
         destination_claim.confidence()
     )?;
     paired_lines(out, x, destination, deposit, identical, wrap)?;

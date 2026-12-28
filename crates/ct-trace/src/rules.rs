@@ -229,8 +229,8 @@ fn foundations(stop: Confidence) -> Vec<Rule> {
             name: "Address label",
             chains: BOTH,
             section: "2",
-            detects: "The address is listed in a label pack (a sanctions list, a published dataset, or your own \
-                      labels) as a named service's or person's."
+            detects: "The address carries a label: OpenChainTrail's own records, a sanctions list or your own \
+                      labels name it as a service's or a person's."
                 .into(),
             thresholds: vec![
                 format!(
@@ -247,8 +247,8 @@ fn foundations(stop: Confidence) -> Vec<Rule> {
                  first, then your own."
                     .into(),
             ],
-            limits: "That the named party controls the address: a label is its source's claim, as of its date, \
-                     and a lead to follow up."
+            limits: "That the named party controls the address: a label can be wrong or out of date, and is a \
+                     lead to follow up."
                 .into(),
         },
     ]
@@ -767,7 +767,7 @@ fn named_by_others() -> Vec<Rule> {
                 ),
             ],
             limits: "That the named service owns the wallet: inputs spent together usually, not always, share \
-                     a wallet, and a label is its source's claim."
+                     a wallet, and a label can be wrong."
                 .into(),
         },
         Rule {
@@ -797,9 +797,9 @@ fn named_by_others() -> Vec<Rule> {
                  addresses carry a perpetrator's or a sanctioned person's label."
                     .into(),
             ],
-            limits: "That the service made the transaction: anybody can pay an address, and the label is its \
-                     source's claim. Nor where the customer's money went next: only the service's records, or a \
-                     public ledger it keeps, say that."
+            limits: "That the service made the transaction: anybody can pay an address, and a label can be \
+                     wrong. Nor where the customer's money went next: only the service's records, or a public \
+                     ledger it keeps, say that."
                 .into(),
         },
         Rule {
@@ -1096,19 +1096,18 @@ fn possible_patterns() -> Vec<Rule> {
                  from its wallets too."
                     .into(),
                 format!(
-                    "At least {PAYS_INTO_MIN_PAYMENTS} of those payments went to wallets the exchange lists as its own, and \
+                    "At least {PAYS_INTO_MIN_PAYMENTS} of those payments went to wallets known to be the exchange's, and \
                      what was paid to anyone else is at most one part in {PAYS_INTO_ELSEWHERE_DIVISOR} of everything paid out. \
                      These are facts read from the ledger and the label data."
                 ),
-                "A wallet counts as the exchange's own by a label of an exchange at Medium or above (the \
-                 exchange's own published list, or a source of that standing), all such labels naming one \
+                "A wallet counts as the exchange's own by a label of an exchange at Medium or above, all such labels naming one \
                  exchange (a wallet number after the name, as in \"Binance 14\", is not part of the name); \
                  an address a label calls a customer's deposit address does not count."
                     .into(),
                 "On Bitcoin the newest page of the address's history is read. A payment is an output of a \
                  confirmed transaction that spends from the address, to an address that transaction does \
-                 not spend from, and only wallets the exchange publishes itself count: the third-party \
-                 wallet sets hold customers' deposit addresses too."
+                 not spend from, and only wallets known to be the exchange's own count, not \
+                 its customers' deposit addresses."
                     .into(),
                 format!(
                     "Looked for on a forward Tron, Ethereum or Bitcoin trace only (the chains it was measured on), at the {PAYS_INTO_MAX_READS} largest \

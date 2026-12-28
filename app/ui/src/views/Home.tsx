@@ -405,7 +405,7 @@ export function Home({
 
         <div className="home-legal muted small">
           <p>
-            Free and open source, provided as is (Apache License 2.0). A label is its source's claim, not proof. Not legal,
+            Free and open source, provided as is (Apache License 2.0). A label is a lead, not proof. Not legal,
             financial or investigative advice.
           </p>
           <details className="fold">
@@ -413,7 +413,7 @@ export function Home({
             <p>
               Free and open source, provided as is, without warranty of any kind (Apache License 2.0). It reads public
               blockchain data through the services named in Settings, which can see the addresses and transactions you
-              look up; the project itself collects nothing. A label is an attribution by the source it names, not proof
+              look up; the project itself collects nothing. A label says who an address is thought to belong to and how sure that is, not proof
               of who controls an address or that anyone did wrong; names of exchanges and other services are used only
               to identify them. Nothing here is legal, financial or investigative advice: verify every lead before you
               act on it.

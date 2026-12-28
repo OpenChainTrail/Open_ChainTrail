@@ -5,7 +5,7 @@ import type { AccountTraceView, TraceView } from "../api/types";
 import { toTrace } from "./model";
 import hamas from "../../fixtures/tron_trace_hamas.json";
 import { leadsTable } from "./export";
-import { groupedNamesNote, nameQualityNote, nameFromText, namedBy, namedByCell } from "./namedBy";
+import { groupedNamesNote, nameQualityNote, nameFromText, groupName, namedByCell } from "./namedBy";
 import { senderText } from "./labelNotes";
 import { nameOffer } from "./nextSteps";
 import { traceReport } from "./report";
@@ -36,17 +36,17 @@ describe("a name that rests on another address's label", () => {
   const i = viaNeighbour.leads.findIndex((l) => l.claim.kind === "inference" && l.category === "exchange");
   const l = viaNeighbour.leads[i]!;
 
-  it("says who gives it, where and what it does not establish, in every place that uses the name", () => {
-    expect(namedBy(viaNeighbour, l)).toBe("Example Intelligence");
+  it("says which address it is on and what it does not establish, in every place that uses the name", () => {
+    expect(groupName(viaNeighbour, l)).toBe(true);
     expect(nameFromText(viaNeighbour, l)?.says).toContain(LABELLED);
     const { blocks } = traceReport(viaNeighbour);
-    const rows = blocks.flatMap((b) => (b.kind === "fields" ? b.rows : []));
-    expect(rows.find((r) => r.label === "Where the name is from")?.value).toMatch(/Example Intelligence's.*not a page that names the wallet/);
-    expect(rows.some((r) => r.label === "Caution" && r.value.includes("has not confirmed"))).toBe(true);
+    const rows = blocks.flatMap((b) => (b.kind === "place" ? b.lines : []));
+    expect(rows.some((r) => r.text.includes(LABELLED))).toBe(true);
+    expect(rows.some((r) => r.label === "Caution" && r.text.includes("has not confirmed"))).toBe(true);
     const { header, rows: csv } = leadsTable(viaNeighbour);
-    expect(String(csv[i]![header.indexOf("label_stated_by")])).toMatch(new RegExp(`${LABELLED}.*Example Intelligence`));
+    expect(String(csv[i]![header.indexOf("label_says")])).toContain(LABELLED);
     expect(String(csv[i]![header.indexOf("label_caution")])).toContain("has not confirmed");
-    expect(shortReport(viaNeighbour).blocks.flatMap((b) => (b.kind === "table" ? b.rows : [])).some((r) => String(r[0]).includes("Example Intelligence's"))).toBe(true);
+    for (const r of [traceReport(viaNeighbour), shortReport(viaNeighbour)]) expect(JSON.stringify(r.blocks)).not.toMatch(/Example Intelligence|example\.org/);
   });
 
   it("never calls the end itself unlabelled without saying where the name is from", () => {
@@ -70,35 +70,37 @@ describe("a sender a label names", () => {
 
 const t = toTrace(payout as unknown as TraceView);
 
-describe("a name from a third party's grouping of addresses", () => {
-  it("is said as that party's under the answer, in the Story and in both reports", () => {
+describe("a name of a grouping of addresses", () => {
+  it("is said as a group's name, not confirmed, under the answer, in the Story and in both reports", () => {
     // Every lead at a WalletExplorer name, made the whole answer: the headline then names them.
-    const leads = t.leads.filter((l) => namedBy(t, l));
+    const leads = t.leads.filter((l) => groupName(t, l));
     expect(leads.length).toBeGreaterThan(1);
     const total = leads.reduce((s, l) => s + l.equiv, 0n);
     const only = { ...t, leads, shareBase: total };
     const said = groupedNamesNote(only)!;
-    expect(said).toMatch(/WalletExplorer\.com gives by grouping addresses, not the service's own word/);
+    expect(said).toMatch(/of a group of addresses, not confirmed by the service/);
     expect(said).toMatch(/Ask the service to confirm/);
     expect(answerBlocks(only).some((b) => b.kind === "text" && b.text === said)).toBe(true);
     const short = shortReport(only as never).blocks;
-    expect(short.some((b) => b.kind === "text" && b.text === said)).toBe(true);
-    const rows = short.flatMap((b) => (b.kind === "table" ? b.rows : []));
-    expect(rows.some((r) => String(r[0]).includes("the name is WalletExplorer.com's, from grouping addresses"))).toBe(true);
+    const points = short.flatMap((b) => (b.kind === "points" ? b.items : []));
+    expect(points.some((x) => x.text.startsWith(said) && x.line.includes("not confirmed this address is its own"))).toBe(true);
+    // An address at another company says it for itself.
+    const places = short.flatMap((b) => (b.kind === "place" ? [b.meta] : []));
+    expect(places.length).toBeGreaterThan(0);
   });
 
-  it("a third party's name on the largest end is said with the first line of its caution", () => {
+  it("an unconfirmed name on the largest end is said with the first line of its caution", () => {
     // The same trace with names of a third party that did not group addresses.
     const plain = (basis: string) =>
       toTrace(JSON.parse(JSON.stringify(payout), (k, v) => (k === "named_by" ? null : k === "basis" && v ? basis : v)) as TraceView);
     const said = nameQualityNote(plain("third_party"));
-    expect(said).toMatch(/^Where the name “HitBTC” comes from.*: .+ A lead, not proof\.$/);
+    expect(said).toMatch(/^How sure the name “HitBTC” is.*: .+ A lead, not proof\.$/);
     // The service's own published address needs no such line.
     expect(nameQualityNote(plain("entity_published"))).toBeNull();
   });
 
-  it("is not said of a small part, nor of a name from any other source", () => {
-    const small = t.leads.filter((l) => namedBy(t, l));
+  it("is not said of a small part, nor of any other name", () => {
+    const small = t.leads.filter((l) => groupName(t, l));
     expect(groupedNamesNote({ ...t, leads: small, shareBase: small.reduce((s, l) => s + l.equiv, 0n) * 1000n })).toBeNull();
     const e = toTrace(exchange as unknown as AccountTraceView);
     expect(groupedNamesNote(e)).toBeNull();

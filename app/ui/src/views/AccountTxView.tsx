@@ -165,7 +165,7 @@ function FollowBox({ chain, tx, own }: { chain: AccountChain; tx: View; own: boo
         <summary>What following does</summary>
         <p className="small muted">
           “Follow it” traces where that money went next, step by step; “Where it came from” traces the sender's funds back. The transfers are
-          on-chain facts; names on addresses come from third-party labels. Nothing is sent until you press one.
+          on-chain facts; names on addresses are labels, leads and not proof. Nothing is sent until you press one.
         </p>
       </details>
     </section>
@@ -373,8 +373,8 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
                   <summary>How to trace from here</summary>
                   <p className="small muted">
                     A trace starts from what this transaction paid one address in one asset: “Where it went” follows it
-                    onward, “Where it came from” traces the sender's funds back. Transfers are on-chain facts; names come
-                    from third-party labels.
+                    onward, “Where it came from” traces the sender's funds back. Transfers are on-chain facts; names are labels,
+                    leads and not proof.
                   </p>
                 </details>
               )}

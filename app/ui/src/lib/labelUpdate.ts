@@ -1,8 +1,8 @@
 // New address labels between versions (ADR-0130), in words: what the start page, Settings and the
-// Labels page say in each state, and how a trace's record names the label file its packs came from.
+// Labels page say in each state, and how a trace's record says of which day its labels are.
 // The service looks for them (`ct-service/src/label_update.rs`); `components/LabelUpdate.tsx` shows it.
 
-import type { LabelData, LabelUpdateView, NewerVersionView, PackRef } from "../api/types";
+import type { LabelData, LabelUpdateView, NewerVersionView } from "../api/types";
 import { formatInt, formatUtcDate } from "./format";
 import { formatAgo } from "./recent";
 
@@ -72,7 +72,7 @@ export function inUseText(v: LabelUpdateView): string {
 export function notReadText(v: LabelUpdateView): string | null {
   const n = v.in_use?.kept_built_in ?? 0;
   if (n === 0) return null;
-  return `${n === 1 ? "One" : formatInt(n)} of the fetched label packs can be read only by a newer version of OpenChainTrail. The ${n === 1 ? "one" : "ones"} built into this version ${n === 1 ? "stays" : "stay"} in use for ${n === 1 ? "it" : "them"}.`;
+  return `${n === 1 ? "One" : formatInt(n)} of the fetched label lists can be read only by a newer version of OpenChainTrail. The ${n === 1 ? "one" : "ones"} built into this version ${n === 1 ? "stays" : "stay"} in use for ${n === 1 ? "it" : "them"}.`;
 }
 
 /** What the last look came to, and when. */
@@ -128,68 +128,26 @@ export function newerVersionText(n: NewerVersionView): string {
   return `OpenChainTrail ${n.version} is out${n.published ? `, published on ${n.published}` : ""}. It may have fixes: get it before you rely on a result. OpenChainTrail does not install it for you.`;
 }
 
-// ---- the record of a trace: which text of each label pack it used ------------------------
+// ---- the record of a trace: which labels it used -----------------------
 
-/** Where the text of every pack is kept, in a file of the pack's name. */
-export const PACK_FILES = "data/labels of github.com/OpenChainTrail/Open_ChainTrail";
-
-/** Characters of a commit where its whole number would not fit: enough to find it by. */
-const SHORT_COMMIT = 12;
-
-/** The packs of a trace that came with a fetched label file. */
+/** The labels of a trace that came with a fetched label file (ADR-0130): the day it is of. */
 export interface FetchedPacks {
-  /** The day the label file is of. */
   labels_of: string;
-  packs: number;
-  /** The commit of the project whose `data/labels` holds their texts. */
-  commit: string;
-  /** Packs corrected since: their texts are at a later commit. */
-  corrected: { commit: string; packs: string[] } | null;
 }
 
-/** Null for a trace made with the packs built into its version alone. */
+/** Null for a trace made with the labels built into its version alone. */
 export function fetchedPacks(d: LabelData): FetchedPacks | null {
   const file = d.label_file;
-  const ids = d.packs.filter((p) => p.origin === "label file").map((p) => p.id);
-  if (!file || ids.length === 0) return null;
-  const later = file.corrected ? { commit: file.corrected.commit, packs: ids.filter((id) => file.corrected?.packs.includes(id)) } : null;
-  const all = later !== null && later.packs.length === ids.length;
-  return {
-    labels_of: formatUtcDate(file.labels_of),
-    packs: ids.length,
-    commit: all ? later.commit : file.commit,
-    corrected: later && later.packs.length > 0 && !all ? later : null,
-  };
+  return file && d.packs.some((p) => p.origin === "label file") ? { labels_of: formatUtcDate(file.labels_of) } : null;
 }
 
-/** In a report's record and the Advanced one: how many packs came with a label file, of when, and
- * where their exact texts are. */
+/** In a report's record and the Advanced one. */
 export function fetchedPacksText(d: LabelData): string | null {
   const f = fetchedPacks(d);
-  if (!f) return null;
-  return `${formatInt(f.packs)} of the ${formatInt(d.packs.length)} packs came with the label file of ${f.labels_of}, fetched after this version of OpenChainTrail was built. The text of each is in ${PACK_FILES} at commit ${f.commit}${f.corrected ? `; corrected since, at commit ${f.corrected.commit}: ${f.corrected.packs.join(", ")}` : ""}.`;
+  return f ? `Labels of ${f.labels_of}, fetched after this version of OpenChainTrail was built.` : null;
 }
 
-/** The same in a few words, for a cell or a line of an export. `short`: the commit cut. */
-export function fetchedPacksNote(f: FetchedPacks, short = false): string {
-  const commit = (c: string) => (short ? c.slice(0, SHORT_COMMIT) : c);
-  return `${formatInt(f.packs)} of the packs from the label file of ${f.labels_of}, commit ${commit(f.commit)}${f.corrected ? `; ${f.corrected.packs.join(", ")} of commit ${commit(f.corrected.commit)}` : ""}`;
-}
-
-/** Where one pack of a trace came from, for a table with a row a pack. */
-export function packFrom(p: PackRef, d: LabelData): string {
-  switch (p.origin) {
-    case "label file": {
-      const file = d.label_file;
-      if (!file) return "a fetched label file";
-      const commit = file.corrected?.packs.includes(p.id) ? file.corrected.commit : file.commit;
-      return `label file of ${formatUtcDate(file.labels_of)}, commit ${commit.slice(0, SHORT_COMMIT)}`;
-    }
-    case "built-in":
-      return "built in";
-    case "user":
-      return "this computer's labels folder";
-    case "extra":
-      return "a labels folder named at the start";
-  }
+/** The same in a few words, for a cell or a line of an export. */
+export function fetchedPacksNote(f: FetchedPacks): string {
+  return `labels of ${f.labels_of}`;
 }

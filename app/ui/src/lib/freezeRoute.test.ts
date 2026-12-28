@@ -76,7 +76,7 @@ describe("the freeze route (ADR-0084)", () => {
       const at = doc.blocks.findIndex((b) => b.kind === "callout" && b.text.startsWith("Tether can freeze USDT at an address on an official request: report it quickly, with this address. OpenChainTrail read the address paid on 2025-12-17 19:33 UTC: it held 22,036.12 USDT, and it was not on Tether's freeze list."));
       expect(at).toBeGreaterThan(-1);
       // Before the answer (page one), what the reading is worth right under it.
-      expect(at).toBeLessThan(doc.blocks.findIndex((b) => b.kind === "bars"));
+      expect(at).toBeLessThan(doc.blocks.findIndex((b) => b.kind === "bars" || b.kind === "answer"));
       expect(doc.blocks[at + 1]).toEqual({ kind: "text", style: "small", text: "It may be a service's wallet that holds other people's funds too. Read then from the token's contract as TronGrid answered: both can change at any time, and neither says who holds the address." });
       expect(said.some((x) => x.includes("may hold USDT now: OpenChainTrail's address page reads"))).toBe(false);
     }
@@ -95,6 +95,9 @@ describe("the freeze route (ADR-0084)", () => {
   it("says plainly when the report did not get the reading, and states neither", () => {
     const [b] = freezeRouteBlocks(tron, "not_read");
     expect(b?.kind === "callout" && b.text).toMatch(new RegExp(`^The balance and Tether's freeze list at ${PAID} were not read for this report \\(the read did not finish\\): it states neither\\. Tether can freeze USDT`));
+    // A read that brought neither the balance nor the list is worded the same, never as a reading.
+    const empty = { address: PAID, symbol: "USDT", decimals: 6, issuer: "Tether", amount: null, state: "unread", readAt: 1_797_256_800, source: null } as const;
+    expect(freezeRouteBlocks(tron, empty)).toEqual(freezeRouteBlocks(tron, "not_read"));
     // A report that reads nothing keeps what can be done; a backward or Bitcoin trace has no freeze route.
     expect(freezeRouteBlocks(tron)[0]).toMatchObject({ kind: "callout" });
     expect(freezeRouteBlocks(toTrace(tronBackward as unknown as AccountTraceView), "not_read")).toEqual([]);

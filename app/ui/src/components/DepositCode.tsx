@@ -28,7 +28,7 @@ export function DepositCodeNote({ chain, found }: { chain: AccountChain; found: 
         ))}
         <p className="small">
           The wallet they pay: <Id value={found.pays} href={href({ page: "aaddress", chain, address: found.pays })} copy />
-          {found.label && `, labelled ${found.label.entity} (${found.label.pack})`}
+          {found.label && `, labelled ${found.label.entity}`}
         </p>
         {found.label?.caution && (
           <p className="small label-caution" role="note">

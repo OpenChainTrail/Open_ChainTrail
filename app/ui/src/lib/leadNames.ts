@@ -77,32 +77,25 @@ export function plainStopTitle(direction: Direction, kind: LeadKind, maxHops: nu
   return direction === "forward" ? `We stopped here after ${steps}; the money may have moved on` : `We stopped here after ${steps}; the money came from further back`;
 }
 
-/** Who stands behind a label, in two or three words, from its own record (`lib/labelBasis.ts`
- * says the same at length). */
-function sourceKind(record: Pick<LabelView, "basis"> | null): string {
+/** Whether a label is the person's own or a match of ours; null for any other: where a name comes from is not said
+ * (ADR-0170). */
+function whoseLabel(record: Pick<LabelView, "basis"> | null): string | null {
   switch (record?.basis ?? null) {
-    case "entity_published":
-      return "the entity's own list";
-    case "official_act":
-      return "an official record";
-    case "research":
-      return "published research";
     case "derived":
       return "OpenChainTrail's own match";
     case "user":
       return "your own label";
-    case "ledger":
-      return "read from the ledger";
     default:
-      return "a third-party label";
+      return null;
   }
 }
 
-/** "one low-confidence source (published research) calls it “Coinbase”": a label on an end the
- * trace found by behaviour, said with how sure its source is and who that is. Never the owner. */
+/** "a low-confidence label calls it “Coinbase”": a label on an end the trace found by behaviour, said with how sure
+ * it is. Never the owner. */
 export function possiblyWords(label: LeadLabel, record: Pick<LabelView, "basis"> | null): string {
   const conf = label.claim.kind === "fact" ? "" : `${CONFIDENCE_NAMES[label.claim.confidence].toLowerCase()}-confidence `;
-  return `one ${conf}source (${sourceKind(record)}) calls it ${shortLabel(label.entity)}`;
+  const whose = whoseLabel(record);
+  return `a ${conf}label${whose ? ` (${whose})` : ""} calls it ${shortLabel(label.entity)}`;
 }
 
 /** The title of an end found by behaviour whose address carries a label the trace did not stop on. */

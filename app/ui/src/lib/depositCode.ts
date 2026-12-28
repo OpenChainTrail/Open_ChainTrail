@@ -14,16 +14,6 @@ export function byItsCode(claim: Claim): boolean {
   return claim.kind === "inference" && claim.heuristic === DEPOSIT_CODE_RULE;
 }
 
-/** The list of codes an end's evidence rests on (its pack's id), or null. */
-export function depositCodeList(claim: Claim): string | null {
-  if (claim.kind !== "inference") return null;
-  for (const e of claim.evidence) {
-    const list = /^its code is the same, .* \(list ([a-z0-9._-]+)[,)]/.exec(e)?.[1];
-    if (list) return list;
-  }
-  return null;
-}
-
 export interface DepositCodeWords {
   /** "Likely a customer's deposit address at Bitso". */
   title: string;

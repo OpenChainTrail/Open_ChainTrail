@@ -2,89 +2,69 @@ import { describe, expect, it } from "vitest";
 import suggestForm from "../../../../.github/ISSUE_TEMPLATE/suggest-a-name.yml?raw";
 import type { LabelView } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
-import { basisTag, groupLabels, isCrimeCategory, labelCaution, labelPer, labelStatement, labelTooltip, reportLabelHref, sourcesCount, suggestNameHref } from "./labelBasis";
+import { basisTag, groupLabels, labelCaution, labelStatement, labelTooltip, reportLabelHref, suggestNameHref } from "./labelBasis";
 import { leadKindExplanation } from "./meaning";
 
-const base = { entity: "OKX", basis: "entity_published" as const, role: "reserve wallet", listed_from: "2026-10-31", listed_to: null, as_of: "2026-12-12" };
+const base = { entity: "OKX", pack: "some-list", basis: "entity_published" as const, role: "reserve wallet", listed_from: "2026-10-31", listed_to: null };
 
 describe("label basis wording", () => {
-  it("says the entity lists the address itself, with the dates", () => {
-    expect(labelStatement(base)).toBe(
-      "OKX lists this address as its own (reserve wallet), listed since 2026-10-31, in its list as read on 2026-12-12. It is the entity's own statement, not checked on the ledger; an older list may be out of date.",
-    );
-    expect(basisTag(base)).toBe("Own list");
+  it("says what the address is thought to be and since when, never who says so", () => {
+    const said = "This address is labelled as OKX (reserve wallet): a lead, not proof.";
+    // Whoever the name is from, it reads the same.
+    for (const basis of ["entity_published", "research", "third_party", "official_act", null] as const) {
+      expect(labelStatement({ ...base, basis })).toBe(said);
+      expect(basisTag({ ...base, basis })).toBe("Label");
+    }
   });
 
-  it("says when a listing ended and what that means for later transfers", () => {
+  it("says when a label ended and what that means for later transfers", () => {
     const ended = { ...base, listed_to: "2026-11-30" };
-    expect(labelStatement(ended)).toContain("from 2026-10-31 until 2026-11-30, and lists it no more");
+    expect(labelStatement(ended)).toContain("from 2026-10-31 until 2026-11-30.");
     expect(labelStatement(ended)).toContain("later ones may belong to someone else");
-    expect(basisTag(ended)).toBe("Listed before");
+    expect(basisTag(ended)).toBe("Past label");
   });
 
-  it("keeps the old wording for packs that state no basis, and for saved responses without the fields", () => {
-    const old = { entity: "Bitfinex", as_of: "2022-12-12" } as never;
-    expect(labelStatement(old)).toBe("A third-party label names this address as Bitfinex: a lead, not proof.");
-    expect(basisTag(old)).toBe("Label");
-  });
-
-  it("never words an official list or research as proof", () => {
-    expect(labelStatement({ ...base, basis: "official_act", role: null })).toContain("not proof of who holds the keys");
-    expect(labelStatement({ ...base, basis: "research", role: null })).toContain("a lead, not proof");
-  });
-
-  it("words the app's own match as an inference, never as an official list", () => {
+  it("words the app's own match as an inference", () => {
     const ours = { ...base, entity: "Gemini", basis: "derived" as const, role: "sending wallet of a Gemini withdrawal" };
     expect(basisTag(ours)).toBe("Our match");
     expect(labelStatement(ours)).toBe(
-      "OpenChainTrail matched this address to Gemini (sending wallet of a Gemini withdrawal) by reading on the ledger the transactions a document names. It is the app's own inference, not the document's or Gemini's statement: a lead, not proof.",
+      "OpenChainTrail matched this address to Gemini (sending wallet of a Gemini withdrawal). It is the app's own inference: a lead, not proof.",
     );
-    expect(labelStatement(ours)).not.toMatch(/official|authority/i);
   });
 
-  it("gives a label's caution, and puts it in the tooltip before the source", () => {
-    const court = { ...base, basis: "official_act" as const, role: null, source: "https://example.org/case", caution: " An allegation, not a judgment. " };
+  it("gives a label's caution, in the tooltip too", () => {
+    const court = { ...base, basis: "official_act" as const, role: null, caution: " An allegation, not a judgment. " };
     expect(labelCaution(court)).toBe("An allegation, not a judgment.");
-    expect(labelTooltip(court)).toMatch(/not proof of who holds the keys\. Caution: An allegation, not a judgment\. Source: https:\/\/example\.org\/case$/);
+    expect(labelTooltip(court)).toMatch(/a lead, not proof\. Caution: An allegation, not a judgment\.$/);
     expect(labelCaution({ caution: null })).toBeNull();
     expect(labelCaution({} as never)).toBeNull();
-    expect(labelTooltip({ ...base, source: "s" })).not.toContain("Caution");
+    expect(labelTooltip({ ...base })).not.toContain("Caution");
   });
 
-  it("calls a sanctions list or a court document an official record, not a list", () => {
-    const court = { ...base, basis: "official_act" as const, role: null };
-    expect(basisTag(court)).toBe("Official record");
-    expect(labelStatement(court)).toContain("An official record (a sanctions list or a court document) names this address as");
+  it("says a sanctions listing as the finding it is: the list, and since when", () => {
+    const listed = { ...base, pack: "ofac-sdn", entity: "Garantex", basis: "official_act" as const, role: null, listed_from: "2022-04-14" };
+    expect(basisTag(listed)).toBe("Sanctions list");
+    expect(labelStatement(listed)).toBe("This address is on the US sanctions list as Garantex, listed since 2022-04-14. A listing is not proof of who holds the keys.");
+    expect(labelStatement({ ...listed, listed_from: null })).not.toContain("listed since");
+    // A match of ours to a listed company is not on a list itself.
+    expect(labelStatement({ ...listed, pack: "matched", basis: "derived" })).not.toContain("sanctions list");
   });
 
-  it("says since when an official list has named the address", () => {
-    const listed = labelStatement({ ...base, basis: "official_act", role: null, listed_from: "2022-04-14", listed_to: null });
-    expect(listed).toContain(", listed since 2022-04-14. It is the authority's statement");
-    expect(labelStatement({ ...base, basis: "official_act", role: null, listed_from: null, listed_to: null })).not.toContain("listed since");
-  });
-
-  it("says an official record taken off its list with both dates, never as one in force", () => {
-    const removed = { ...base, entity: "Tornado Cash", basis: "official_act" as const, role: null, listed_from: "2022-08-08", listed_to: "2025-03-21" };
+  it("says a listing that was taken off with both dates, never as one in force", () => {
+    const removed = { ...base, pack: "ofac-sdn", entity: "Tornado Cash", basis: "official_act" as const, role: null, listed_from: "2022-08-08", listed_to: "2025-03-21" };
     expect(labelStatement(removed)).toBe(
-      "An official record (a sanctions list or a court document) named this address as Tornado Cash from 2022-08-08 until 2025-03-21, when the authority took it off its list. It was the authority's statement, not proof of who holds the keys.",
+      "This address was on the US sanctions list as Tornado Cash from 2022-08-08 until 2025-03-21, when it was taken off. A listing is not proof of who holds the keys.",
     );
-    expect(basisTag(removed)).toBe("Official record, removed");
+    expect(basisTag(removed)).toBe("Sanctions list, removed");
   });
 });
 
-describe("crime labels and corrections", () => {
-  it("names the source and date beside a crime label", () => {
-    expect(isCrimeCategory("ransomware")).toBe(true);
-    expect(isCrimeCategory("exchange")).toBe(false);
-    expect(labelPer({ source: "https://www.ransomwhe.re/", pack: "gs-ransomwhere", as_of: "2022-02-15" })).toBe("per ransomwhe.re, 2022-02-15");
-    expect(labelPer({ source: "OFAC SDN 12345", pack: "ofac-sdn", as_of: null })).toBe("per ofac-sdn");
-  });
-
+describe("corrections", () => {
   it("links a prefilled wrong-label report", () => {
-    const url = new URL(reportLabelHref({ pack: "gs-ransomwhere", entity: "Locky" }, "1Abc"));
+    const url = new URL(reportLabelHref({ entity: "Locky" }, "1Abc"));
     expect(url.searchParams.get("template")).toBe("wrong-label.yml");
     expect(url.searchParams.get("address")).toBe("1Abc");
-    expect(url.searchParams.get("pack")).toBe("gs-ransomwhere");
+    expect(url.searchParams.has("pack")).toBe(false);
     // The project's repository: a report must not open issues anywhere else.
     expect(url.origin + url.pathname).toBe("https://github.com/OpenChainTrail/Open_ChainTrail/issues/new");
   });
@@ -142,7 +122,7 @@ describe("labels that read the same are one line", () => {
     ...extra,
   });
 
-  it("merges one name, category, confidence and tag, and keeps every source", () => {
+  it("merges one name, category, confidence and tag", () => {
     const labels = [
       binance("ex-binance-por"),
       binance("ex-binance-2022"),
@@ -153,14 +133,13 @@ describe("labels that read the same are one line", () => {
       binance("ex-binance-tron"),
     ];
     const groups = groupLabels(labels);
-    expect(groups.map((g) => [g.head.pack, g.sources.length, sourcesCount(g)])).toEqual([
-      ["ex-binance-por", 6, "6 sources"],
-      ["gs-binance", 1, ""],
+    expect(groups.map((g) => [g.head.pack, g.labels.length])).toEqual([
+      ["ex-binance-por", 1],
+      ["gs-binance", 1],
     ]);
-    // Every source reachable, in order; a caution said once.
-    expect(groups[0]!.sources.map((l) => l.pack)).toEqual(["ex-binance-por", "ex-binance-2022", "ex-binance-cold", "ex-binance-hot", "ex-binance-old", "ex-binance-tron"]);
+    // A caution said once.
     expect(groups[0]!.cautions).toEqual(["An exchange's list, not a ledger fact."]);
-    // A listing that ended reads "Listed before": not the same line.
+    // A listing that ended reads "Past label": not the same line.
     expect(groupLabels([binance("a"), binance("b", { listed_to: "2026-01-01" })]).length).toBe(2);
     expect(groupLabels([])).toEqual([]);
   });

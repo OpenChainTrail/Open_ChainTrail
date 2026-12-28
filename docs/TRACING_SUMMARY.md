@@ -23,8 +23,8 @@ A trace gives you:
 A trace stops at a **service**: an exchange, a payment processor, a mixer, a bridge, a sanctioned
 address, a gambling site. It recognises one in two ways.
 
-1. **A label** says so. Every label names its source, such as an exchange's own reserve list, a court
-   filing or a sanctions list. A label is an attribution, never a fact, and the app shows its source.
+1. **A label** says so. A label is an attribution, never a fact: the app shows how sure it is and what is not confirmed, and the
+   project keeps where each one comes from (ADR-0170).
 2. **Behaviour** suggests it. A transaction that sweeps coins from dozens of addresses at once, a batch
    payout to dozens of people, or an address that forwards every deposit to the same busy wallet looks
    like a service. The ending then reads "Likely service" with medium or low confidence and the

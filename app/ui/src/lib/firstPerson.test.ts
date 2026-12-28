@@ -176,14 +176,14 @@ describe("a ride's card", () => {
     }
   });
 
-  it("words a label as a label, with its confidence and its source", () => {
+  it("words a label as a label, with its confidence and no source", () => {
     const at = stops.findIndex((s) => s.address !== null);
     const address = stops[at]!.address!;
     const labelled = {
       ...t,
       labelsSeen: [{ address, entity: "Example Exchange", category: "exchange" as const, claim: { kind: "attribution" as const, source: "example-pack", confidence: "medium" as const, as_of: "2026-12-01" } }],
     };
-    expect(rideCard(labelled, stops, at).label).toBe("Labelled Example Exchange, medium confidence, from the “example-pack” pack: a lead, not proof.");
+    expect(rideCard(labelled, stops, at).label).toBe("Labelled Example Exchange, medium confidence: a lead, not proof.");
     expect(rideCard({ ...t, labelsSeen: [], startLabels: [] }, stops, at).label).toBeNull();
     // The trace's own labels are worded the same way.
     for (let i = 0; i < stops.length; i++) expect(rideCard(t, stops, i).label ?? "Labelled : a lead, not proof.").toMatch(/^Labelled .*: a lead, not proof\.$/);

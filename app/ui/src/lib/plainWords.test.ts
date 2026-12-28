@@ -18,7 +18,7 @@ import { RECOVERY_SCAM, nextSteps, recordsFrom, requestLetter, warnsOfRecovery, 
 import { nameNotChecked, traceReport } from "./report";
 import { namesNobody, storyAnswer } from "./story";
 import { OWN_NOTES, REPORT_SECTIONS } from "./reportSections";
-import { COMPACT_SERVICES, shortReport, shortRequestBlocks } from "./reportShort";
+import { shortReport, shortRequestBlocks } from "./reportShort";
 import { routeTable } from "./routeTable";
 import { leadMarks } from "./spoken";
 
@@ -50,12 +50,11 @@ describe("a name's own confidence", () => {
 });
 
 describe("whom to ask for records", () => {
-  it("stays a table however tight the page, with the three largest", () => {
-    const three = shortRequestBlocks(tron, 0).find((b) => b.kind === "table");
+  it("has an entry for the largest however tight the page, and the large ones after it in words", () => {
+    const of = (n: number) => shortRequestBlocks(tron, n).filter((b) => b.kind === "place");
     const services = tron.leads.filter((l) => recordsFrom(l) !== null).length;
-    expect(three?.kind === "table" && three.rows.length).toBe(Math.min(COMPACT_SERVICES, services));
-    const one = shortRequestBlocks(tron, 0, true).find((b) => b.kind === "table");
-    expect(one?.kind === "table" && one.rows).toEqual(three?.kind === "table" ? three.rows.slice(0, 1) : null);
+    expect(of(7).length).toBe(Math.min(7, services));
+    expect(of(0)).toEqual(of(7).slice(0, 1));
   });
 
   it("is a message to the service, not the steps written to the person", () => {
@@ -193,13 +192,14 @@ describe("whom to tell", () => {
       expect(saysConfidence(l)).toBe(false);
       expect(leadMarks(several, l).join(" ")).not.toMatch(/Certain|On-chain fact/);
     }
-    // Nor in the report's table of leads, beside the dash for its confidence.
+    // Nor in the report's list of places: only the amount has a basis there.
     const v = structuredClone(alloutputs) as unknown as TraceView;
     for (const l of v.report.leads) if (l.kind.kind === "unexplored") l.claim = { kind: "fact" };
-    const table = traceReport(v).blocks.find((b) => b.kind === "table" && b.columns.some((c) => c.title === "Basis") && b.columns.some((c) => c.title === "Confidence"));
-    const rows = table?.kind === "table" ? table.rows.map((r) => r.map(String)) : [];
-    const open = rows.filter((r) => r.includes("–"));
+    const open = traceReport(v).blocks.flatMap((b) => (b.kind === "place" && b.lines.some((l) => l.label === "What is known") ? [b] : []));
     expect(open.length).toBeGreaterThan(0);
-    for (const r of open) expect(r.at(-1)).toMatch(/^Amount (allocated|on-chain)$/);
+    for (const p of open) {
+      expect(p.meta).toMatch(/^[^·]+ · amount (allocated|on-chain|pro-rata share|partly allocated)/);
+      expect(p.meta).not.toMatch(/on-chain fact|confidence/);
+    }
   });
 });

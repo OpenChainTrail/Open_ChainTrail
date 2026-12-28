@@ -52,7 +52,7 @@ import { BoardPictures, useBoardPictures } from "./Snips";
 import { useDrawing, useGraphSettings } from "./board/drawing";
 import { ExportMenu } from "./board/ExportMenu";
 import { useExports } from "./board/exports";
-import { useHandoverReport } from "./board/handover";
+import { HandoverButton, useHandoverReport } from "./board/handover";
 import { copyFirst } from "../lib/nextSteps";
 import { pastService } from "./NextSteps";
 import { useBoardFollows } from "./board/follows";
@@ -562,6 +562,7 @@ function Board({
           {sideHidden && (
             <KeepActions
               className="bar-actions"
+              report={!actionsOnly}
               save={save}
               handover={handover}
               check={check}
@@ -627,6 +628,7 @@ function Board({
           tabs={tabs}
           trace={trace}
           own={own}
+          report={actionsOnly ? (className) => <HandoverButton handover={handover} className={className} /> : undefined}
           bt={bt}
           lead={firstLead}
           onChooseLead={(i) => {

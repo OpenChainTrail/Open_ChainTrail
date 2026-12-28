@@ -146,7 +146,7 @@ export function SelectionDetails({
 /** Keeping the result, the report to hand over and the check of the facts: in the results panel,
  * or in the bar above the view while the panel is hidden (before: at
  * a window where the panel folds away by itself they were behind its narrow strip). */
-export function KeepActions({ save, handover, check, onVerify, className = "" }: { save?: Saveable | null; handover: Handover; check: FactCheck; onVerify: () => void; className?: string }) {
+export function KeepActions({ save, handover, check, onVerify, report = true, className = "" }: { save?: Saveable | null; handover: Handover; check: FactCheck; onVerify: () => void; /** False where the Story's own card has the report's button. */ report?: boolean; className?: string }) {
   const { target, verification, verifying } = check;
   // The bar above the view has no room for the longer words; the results panel has.
   const short = className === "bar-actions";
@@ -154,7 +154,7 @@ export function KeepActions({ save, handover, check, onVerify, className = "" }:
     <div className={`actions keep-actions${className ? ` ${className}` : ""}`}>
       <span className="main-slot" {...{ [MAIN_SLOT]: "" }} />
       {save && <SaveToCase save={save} />}
-      <HandoverButton handover={handover} short={short} />
+      {report && <HandoverButton handover={handover} short={short} />}
       {/* The check was under every lead, found only by those told it exists. Its progress
           is under it; its result stays below the list. */}
       <button
@@ -280,7 +280,7 @@ export function ResultsList({
       {/* Keeping the result comes first, above the list ("Save to case" was under every lead),
           with the one report to hand over (ADR-0089). The other formats are in the Export menu.
           While the panel is hidden they stand in the bar above the view instead. */}
-      {!actionsAbove && <KeepActions save={save} handover={handover} check={check} onVerify={check.start} />}
+      {!actionsAbove && <KeepActions save={save} handover={handover} check={check} onVerify={check.start} report={!actionsOnly} />}
       <BeforeCheck check={check} chain={trace.chain} />
       <CheckProgress check={check} chain={trace.chain} ref={verifyRef} />
       <HandoverStatus handover={handover} started={verifying?.started ?? null} after={sinceReport(check.verification)} />

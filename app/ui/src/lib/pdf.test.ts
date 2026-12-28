@@ -290,6 +290,17 @@ describe("tags for a screen reader", () => {
 });
 
 describe("page breaks", () => {
+  it("keep \"Who to ask\" and its words with the first address, whatever stands above them", async () => {
+    const when = new Date(Date.UTC(2026, 0, 1));
+    const place: Block = { kind: "place", n: "1", title: "Likely Example (exchange)", figure: "3 ETH", address: "0x84b48f9c7f7ebcc4768fe8eed72d13c920c7a7e7", meta: "Inferred, medium confidence", lines: [{ label: "Paid in by", text: `0x${"a1".repeat(32)}, whole transfer on chain: 33.20 ETH` }] };
+    const words: Block = { kind: "text", style: "small", text: "Ask for the account behind each address, and to confirm the address is theirs: a label is not proof. ".repeat(3) };
+    for (let n = 40; n < 60; n += 1) {
+      const blocks: Block[] = [...Array.from({ length: n }, (): Block => ({ kind: "text", text: "A line." })), { kind: "heading", level: 2, text: "Who to ask" }, words, place];
+      const made = await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles());
+      // The entry is the last thing drawn, and never split: its page is the last one.
+      expect(made.headingPages, String(n)).toEqual([made.pages]);
+    }
+  }, 60_000);
   it("never leave a heading at the foot of a page, whatever stands above it", async () => {
     const when = new Date(Date.UTC(2026, 0, 1));
     for (let n = 24; n < 60; n++) {

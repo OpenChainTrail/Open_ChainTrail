@@ -42,7 +42,7 @@ export interface GraphPoint {
   /** How the outline is drawn: dashed for an inferred identification, dotted where the trace
    * stopped at a limit, double for a group or funds at rest. */
   outline: "solid" | "dashed" | "dotted" | "double";
-  /** Named from a third-party label: an outer ring. */
+  /** Named by a label: an outer ring. */
   ring: boolean;
   /** Drawn pale: funds at rest, a stop at a limit, a point on another chain not shown there. */
   pale: boolean;
@@ -484,7 +484,7 @@ export function graphCaption(p: GraphPicture, forward: boolean, inTable: boolean
   if (p.marks.bridge) marks.push("Dash-dot: a cross-chain link, as the bridge's record states it.");
   if (p.marks.lead) marks.push("Dark outline: an end of the trace (a lead).");
   if (p.marks.inferred) marks.push("Dashed outline: identified by inference, not a fact.");
-  if (p.marks.ring) marks.push("Outer ring: named by a third-party label, a lead and not proof of ownership.");
+  if (p.marks.ring) marks.push("Outer ring: named by a label, a lead and not proof of ownership.");
   out.push(marks.join(" "));
   return out;
 }

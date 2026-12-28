@@ -18,42 +18,36 @@ import { feePayerNotes } from "./feePayer";
 import { SWAP_PAYEES_HEADING, SWAP_PAYEES_MEANS, swapPayeeNotes, swapPayeesLine } from "./swapPayees";
 import { paysIntoNotes } from "./paysInto";
 import { restoreWorth } from "./worth";
-import { groupLeads } from "./leadGroups";
+import { type CasePayment, caseGlance, casePaymentBlocks } from "./reportCase";
+import { answerBlock, factsWarning } from "./reportShort";
+import { type Place, pastChainPlaces, placeBlocks } from "./reportPlaces";
 import { nameOutsideCheck } from "./nameOutsideCheck";
-import { heldMeaning, swapNotes } from "./swaps";
+import { swapNotes } from "./swaps";
 import { MATCHED_START_TEXT, MATCHED_START_TITLE, payoutMatchNotes } from "./payoutMatch";
 import { type FreezeReading, freezeRouteBlocks } from "./freezeRoute";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, TRIED, factCheckLine, itemsForRules, rateText } from "./accuracy";
-import { bridgeExitText, cap } from "./bridge";
 import type { Annotation, CaseAbout, CaseFile, CasePicture, CaseTraceView, PictureFormat, Verification } from "../api/types";
 import { OWN_GUIDE, OWN_HEADING, SUPPLIED_GUIDE, SUPPLIED_HEADING, inOrder, pictureCaption, pictureTitle, placeInTrace } from "./snips";
 import { DEMO_TEXT, DEMO_TITLE, isDemo } from "./demo";
-import { depositCodeList } from "./depositCode";
-import { keyPacks } from "./keyName";
 import { aboutBlocks, traceAboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
 import { ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection, routeLeads } from "./reportSections";
-import { ANSWER_GUIDE, answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
-import { startLabelText } from "./labelNotes";
+import { answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
+import { listedCustomerText, startLabelText } from "./labelNotes";
 import { type PastService, RECOVERY_SCAM, pastServiceNote, warnsOfRecovery, pastByTrail } from "./nextSteps";
 import type { GraphPicture } from "./reportGraph";
 import type { BarTone, Tone } from "./reportStyle";
 import { savedLook } from "./autoLook";
 import { type ImportedMark, importedMark, importedReportText } from "./imported";
 import { type CaseCheck, type CaseVerifications, CHECKED, LEVEL_NAMES, type VerificationRecord, byLevel, checkLine, verificationText } from "./caseChecks";
-import { amountBasis, exactAmount, otherLimitNotes, partialNotes, settingsText } from "./export";
+import { exactAmount, otherLimitNotes, partialNotes, settingsText } from "./export";
 import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from "./format";
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
 import { versionText } from "./madeWith";
-import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim, knownAtStop } from "./meaning";
-import { leadCategory } from "./leadNames";
-import { quoted, shortLabel } from "./names";
+import { AT_START_NAME, CONFIDENCE_NAMES, categoryName, describeClaim } from "./meaning";
 import { amountAbove, PAYMENTS_HEADING, paymentBlocks } from "./reportPayment";
-import { leadPayment } from "./routeTable";
-import { linksAt, linksText } from "./links";
-import { nameFromText } from "./namedBy";
 import { readInPartLines } from "./readInPart";
 import { startsNote } from "./starts";
 import {
@@ -62,37 +56,39 @@ import {
   LABEL_PLACE_WORDS,
   RULE_HELP,
   RULE_NAMES,
-  assetKey,
-  certainPart,
-  foundBySpend,
-  isAllocated,
   itemsOf,
   labelPlace,
   labelRecord,
-  nameRecord,
-  saysConfidence,
   toTrace,
   traceLabels,
   countedTwice,
   isAtStart,
-  leadShare,
   severalStarts,
-  leadKind,
 } from "./model";
-import { basisTag, labelCaution, labelStatement } from "./labelBasis";
+import { basisTag, labelCaution } from "./labelBasis";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
 import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";
 import { type Rule, claimRule, edgeReasons, leadReasons, ruleById, rulesVersionNote, sectionText } from "./rules";
 import { SEVERITY_NAMES, VERIFICATION_GUIDE, notRemadeText, tallies, verdict, whenAndWhere } from "./verification";
-import { PACK_FILES, fetchedPacksText, packFrom } from "./labelUpdate";
+import { fetchedPacksText } from "./labelUpdate";
 
 export type TextStyle = "normal" | "bold" | "small" | "warn";
+
+/** A place in the answer: "Likely Changelly", "swap service, at 3 addresses", its share and about how much. */
+export interface AnswerRow {
+  name: string;
+  detail: string;
+  share: string;
+  permille: number;
+  amount: string;
+  tone: BarTone;
+}
 
 export type Block =
   | { kind: "title"; text: string }
   /** The report's first lines (ADR-0058): what it is, what it is about, and a few facts about
    * how it was made. */
-  | { kind: "cover"; title: string; subtitle: string; meta: { label: string; value: string }[] }
+  | { kind: "cover"; title: string; subtitle: string; meta: { label: string; value: string }[]; /** One narrow band: the two-page report, whose first page has to hold what matters. */ slim?: boolean }
   /** Key figures side by side, each with the words that say what it counts. */
   | { kind: "stats"; items: { label: string; value: string; detail: string; accent: string; /** The words are a list of names, said in full elsewhere: a tile may cut it. */ list?: boolean }[] }
   /** A sentence set apart in a panel: the answer, or something the reader must not miss. */
@@ -119,6 +115,9 @@ export type Block =
   | { kind: "text"; text: string; style?: TextStyle }
   | { kind: "fields"; rows: { label: string; value: string; mono?: boolean }[] }
   | { kind: "list"; items: string[]; mono?: boolean }
+  /** One place a trace found (`reportPlaces.ts`): its number and name with what reached it, its address, a
+   * line of plain facts, then what is known of it, each with the word that says what it is. */
+  | { kind: "place"; n: string; title: string; figure: string; address: string | null; meta: string; lines: { label: string; text: string }[] }
   | {
       kind: "table";
       /** `strong`: a cell's first line is its name, the lines under it say more about it. */
@@ -128,6 +127,10 @@ export type Block =
       rows: string[][];
     }
   /** The investigator's own words: boxed, and labelled as theirs. */
+  /** The answer at a glance (ADR-0167): one short sentence, how much of the money that is, and a row for each place. */
+  | { kind: "answer"; text: string; figure: string | null; rows: AnswerRow[] }
+  /** What to know before relying on it: a line each, and its whole words under it. */
+  | { kind: "points"; items: { line: string; text: string }[] }
   | { kind: "note"; title: string; text: string }
   /** Share bars: one per outcome, its width in thousandths of the traced amount. */
   | {
@@ -172,45 +175,30 @@ export interface ReportDoc {
   tight?: boolean;
 }
 
-/** The label on every note in the investigator's own words. */
-/** Leads given in full (details and path) in a report; the others are in its Leads table and,
- * in full, in the Excel and JSON exports. */
-export const DETAIL_LEADS = 12;
-/** Steps of a lead's path printed in full; a longer path keeps its first and last steps. */
-export const PATH_STEPS = 16;
-
-/** A lead's path, numbered; a long one keeps its ends and says where the middle is. */
-/** A label's basis in one cell of a table: its pack, confidence and date, who stands behind it
- * where that says more than "a label", and its caution (ADR-0083). */
-export function labelBasisText(t: Trace, s: { address: string; claim: MLead["claim"] }): string {
+/** A label's basis in one cell of a table: its confidence, what kind of label it is where that says more than "a
+ * label", and its caution (ADR-0083). */
+export function labelBasisText(t: Trace, s: { address: string; claim: MLead["claim"] }, said?: Set<string>): string {
   if (s.claim.kind !== "attribution") return describeClaim(s.claim).kind;
   const record = labelRecord(t, s.address, s.claim);
   const tag = record ? basisTag(record) : "Label";
-  const caution = record ? labelCaution(record) : null;
+  const words = record ? labelCaution(record) : null;
+  // The same caution stands on many labels: once in a table.
+  const key = words ?? "";
+  const caution = words && said?.has(key) ? "the same as at the first such label, above" : words;
+  if (words) said?.add(key);
   return (
-    `Label from ${s.claim.source}, ${CONFIDENCE_NAMES[s.claim.confidence].toLowerCase()} confidence${s.claim.as_of ? `, as of ${s.claim.as_of}` : ""}` +
+    `Label, ${CONFIDENCE_NAMES[s.claim.confidence].toLowerCase()} confidence` +
     (tag !== "Label" ? ` (${tag.toLowerCase()})` : "") +
     (caution ? `. Caution: ${caution}` : "")
   );
 }
 
-export function pathText(path: string[]): string {
-  if (path.length === 0) return "(the start itself)";
-  const line = (x: string, k: number) => `${k + 1}. ${x}`;
-  if (path.length <= PATH_STEPS) return path.map(line).join("\n");
-  const half = PATH_STEPS / 2;
-  return [
-    ...path.slice(0, half).map(line),
-    `… ${formatInt(path.length - PATH_STEPS)} more steps: every one is in the Transfers table and the Excel workbook`,
-    ...path.slice(-half).map((x, k) => line(x, path.length - half + k)),
-  ].join("\n");
-}
-
-export const INVESTIGATOR_NOTE = "Note: the words of the person who made this report, not from the blockchain or a label source";
+/** The label on every note in the investigator's own words. */
+export const INVESTIGATOR_NOTE = "Note: the words of the person who made this report, not from the blockchain or a label";
 
 /** Shown at the start of every report. */
 export const READING_GUIDE = [
-  "Leads are leads, not proof. Each lead states how it is known: an on-chain fact (read from the blockchain), inferred (by a named heuristic, with its confidence and evidence) or a label (from a named third-party source). An inference or a label is never presented as a fact.",
+  "Leads are leads, not proof. Each states how it is known: an on-chain fact (read from the blockchain), inferred (by a named heuristic, with its confidence and evidence) or a label (a name an address is known by, with how sure it is). An inference or a label is never presented as a fact.",
   "Each amount states its basis too: on-chain where the traced funds were never mixed with other funds, otherwise an allocation under the trace's rule (a share, not an on-chain fact).",
   "Notes are the words of the person who made this report; they are not data and never changed the trace.",
 ];
@@ -219,10 +207,6 @@ const DIRECTION_TEXT = {
   forward: "Forward: where did the funds go?",
   backward: "Backward: where did the funds come from?",
 } as const;
-
-function byEquivDesc(a: { equiv: bigint }, b: { equiv: bigint }): number {
-  return b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0;
-}
 
 /** The case's notes on addresses and transactions that this trace shows. */
 export function notesFor(t: Trace, annotations: Annotation[]): Annotation[] {
@@ -654,7 +638,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...listingBlocks(t));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
   // view's after the scene, a lead's in its details, the rest under "Your pictures".
-  const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("lead_details"));
+  const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("leads") && has("lead_details"));
   const partName = ctx.heading ?? traceHeading(t);
   out.push(...routeBlocks(t, (i) => (placed.main.get(i) ?? []).flatMap((p) => pictureBlocks(p, `${partName}: the main route`)), has("transfers")));
   out.push(...graphBlocks(t, ctx.scene ?? null, false, has("transfers")));
@@ -727,7 +711,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           : []),
         {
           label: "Label data",
-          value: `${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses${d.labels.packs.length > 0 && has("packs") ? ` (each is named in the appendix at the end)` : ""}`,
+          value: `${formatInt(d.labels.labelled_addresses)} labelled addresses`,
         },
         { label: "Label data SHA3-256", value: d.labels.digest, mono: true },
         ...(fetched ? [{ label: "Label file", value: fetched }] : []),
@@ -819,153 +803,34 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     ],
   });
 
-  // Every lead, largest first.
-  const leads = [...t.leads].sort(byEquivDesc);
-  const amountText = (l: MLead) =>
-    account && assetKey(l.asset) !== assetKey(t.seedAsset)
-      ? `${amount(l.amount, l.asset)} (= ${amount(l.equiv)} of the traced amount)`
-      : amount(l.amount, l.asset);
-  // Coins of one wallet with the same outcome are one row, as in the results panel (before: 47 rows, six pages, for
-  // two addresses). Each coin is in the Excel workbook and the JSON export.
-  const places = groupLeads<bigint, MLead>(leads.map((lead, index) => ({ lead, index })))
-    .map((g) => ({ ...g, equiv: g.members.reduce((s, x) => s + x.lead.equiv, 0n), first: g.members[0]!.lead }))
-    .sort(byEquivDesc);
-  const each = t.chain === "bitcoin" ? "coins" : "leads";
-  const several = (g: (typeof places)[number]) => g.members.length > 1;
-  const togetherText = (g: (typeof places)[number]) => amountText({ ...g.first, amount: g.amount, equiv: g.equiv });
+  // Every place, largest first, then the transfers their ways are told in (ADR-0167).
   if (has("leads")) {
-    out.push({
-      kind: "heading",
-      level: 2,
-      text: places.length < leads.length ? `Leads (${formatInt(leads.length)} in ${formatInt(places.length)} row${places.length === 1 ? "" : "s"}, largest first)` : `Leads (${formatInt(leads.length)}, largest first)`,
-    });
-    if (leads.length === 0) out.push({ kind: "text", text: "No leads." });
-    else {
-      if (places.length < leads.length)
-        out.push({
-          kind: "text",
-          style: "small",
-          text: `${cap(each)} at one address with the same outcome are one row, their amounts added up. Each one is in the Excel workbook and the JSON export of this trace.`,
-        });
-      const said = new Set<string>();
-      out.push({
-        kind: "table",
-        columns: [
-          { title: "#", width: 0.05, right: true },
-          { title: "Lead", width: 0.33, strong: true },
-          { title: "Amount", width: 0.22 },
-          { title: "Share", width: 0.09, right: true },
-          { title: "Confidence", width: 0.11 },
-          { title: "Basis", width: 0.2 },
+    const notes = has("item_notes") && has("lead_details") ? (ctx.annotations ?? []).filter((a) => a.chain === t.chain && a.target === "address") : [];
+    const on = (p: Place) => notes.filter((a) => a.item === p.first.address);
+    const pictures = (p: Place) => p.members.flatMap((x) => placed.lead.get(x.index) ?? []);
+    out.push(
+      ...placeBlocks(t, {
+        transfers: has("transfers"),
+        details: has("lead_details"),
+        inFull: (p) => on(p).length > 0 || pictures(p).length > 0,
+        under: (p, n) => [
+          ...on(p).map((a): Block => ({ kind: "note", title: noteTitle(a), text: a.note })),
+          ...pictures(p).flatMap((x) => pictureBlocks(x, `${partName}: place ${n}`)),
         ],
-        rows: places.map((g, i) => {
-          const l = g.first;
-          // A long name in full once; after that the name alone.
-          const title = !said.has(l.title) || l.listed ? l.title : l.stopLabel ? `${quoted(shortLabel(l.stopLabel.entity))}, as in the row above that names it` : shortLabel(l.title);
-          said.add(l.title);
-          const shared = g.members.filter((x) => isAllocated(t, x.lead)).length;
-          return [
-            String(i + 1),
-            `${title}\n${leadKind(t, l)}${l.category ? `, ${leadCategory(l)}` : ""}${l.address ? `\n${l.address}` : ""}`,
-            several(g) ? `${togetherText(g)}\nin ${formatInt(g.members.length)} ${each}` : amountText(l),
-            leadShare(t, { ...l, equiv: g.equiv }) ?? "not a share",
-            saysConfidence(l) ? CONFIDENCE_NAMES[l.confidence] : "–",
-            // At an end not followed only the amount has a basis: "On-chain fact" there read as if the end were known.
-            `${saysConfidence(l) ? `${describeClaim(l.claim).kind}; amount` : "Amount"} ${shared === 0 ? "on-chain" : shared === g.members.length ? "allocated" : "partly allocated"}`,
-          ];
-        }),
-      });
-    }
+      }),
+    );
   }
   if (has("transfers")) out.push(...transferBlocks(t));
-  if (has("lead_details") && leads.length > 0) {
-    out.push({ kind: "heading", level: 2, text: "Lead details and paths" });
-    const notes = has("item_notes") ? (ctx.annotations ?? []) : [];
-    // A report for one trace stays readable (before: 24 pages, most of them
-    // paths of small leads): the largest leads in full, and any lead a note is on or that
-    // reached an exchange; the rest are in the Leads table above, and in full in the Excel
-    // workbook and the JSON export.
-    const noted = (l: (typeof leads)[number]) => notes.some((a) => a.chain === t.chain && a.target === "address" && a.item === l.address);
-    const pictures = (g: (typeof places)[number]) => g.members.flatMap((x) => placed.lead.get(t.leads.indexOf(x.lead)) ?? []);
-    const inFull = (g: (typeof places)[number], i: number) => i < DETAIL_LEADS || noted(g.first) || g.first.category === "exchange" || pictures(g).length > 0;
-    const left = places.filter((g, i) => !inFull(g, i)).length;
-    if (left > 0)
-      out.push({
-        kind: "text",
-        style: "small",
-        text: `The ${formatInt(Math.min(DETAIL_LEADS, places.length))} largest leads, and any that reached an exchange or carry a note, are given in full below. The other ${formatInt(left)} are in the Leads table above; their full details and paths are in the Excel workbook and the JSON export of this trace.`,
-      });
-    places.forEach((g, i) => {
-      if (!inFull(g, i)) return;
-      const l = g.first;
-      out.push({ kind: "heading", level: 3, text: `${i + 1}. ${l.title}` });
-      const c = describeClaim(l.claim);
-      const paid = leadPayment(t, t.leads.indexOf(l));
-      const part = certainPart(l);
-      // The label's own record (ADR-0083): who stands behind it and its caution, as on its page.
-      const record = labelRecord(t, l.address, l.claim);
-      const from = nameFromText(t, l);
-      const caution = record ? labelCaution(record) : (from?.caution ?? null);
-      out.push({
-        kind: "fields",
-        rows: [
-          { label: "Kind", value: `${leadKind(t, l)}${l.category ? `, ${leadCategory(l)}` : ""}` },
-          ...(l.address ? [{ label: "Address", value: l.address, mono: true }] : []),
-          ...(several(g)
-            ? [{ label: "In all", value: `${togetherText(g)}${isAtStart(l) ? "" : `, ${formatShare(g.equiv, t.shareBase)}`}, in ${formatInt(g.members.length)} ${each} at this address. The largest of them, from here on:` }]
-            : []),
-          { label: "Amount", value: amountText(l) },
-          isAtStart(l)
-            ? { label: "Why no share", value: atStartText(t.direction) }
-            : { label: "Share", value: `${formatShare(l.equiv, t.shareBase)} of ${twice > 0n ? `the ${amount(t.shareBase)} the starts hold once` : "the traced amount"}` },
-          { label: "Amount basis", value: amountBasis(t, l) },
-          ...(part !== null && isAllocated(t, l)
-            ? [{ label: "At least", value: `${amount(part, l.asset)} of it whatever the allocation rule` }]
-            : []),
-          ...(saysConfidence(l)
-            ? [
-                { label: "Confidence", value: `${CONFIDENCE_NAMES[l.confidence]}: ${CONFIDENCE_MEANING[l.confidence]}` },
-                { label: "How it is known", value: `${c.kind}. ${c.headline}${record ? ` ${labelStatement(record)}` : ""}` },
-              ]
-            : [{ label: "What is known", value: heldMeaning(t, t.leads.indexOf(l)) ?? knownAtStop(l.kind, t.direction) }]),
-          ...(from ? [{ label: "Where the name is from", value: from.says }] : []),
-          ...(linksAt(t, l).length > 0 ? [{ label: "Linked company", value: linksText(linksAt(t, l)) }] : []),
-          ...(caution ? [{ label: "Caution", value: caution }] : []),
-          ...(c.evidence.length > 0 ? [{ label: "Evidence", value: c.evidence.map((e) => `- ${e}`).join("\n") }] : []),
-          ...(c.url ? [{ label: "Source", value: `${c.url}${c.asOf ? ` (as of ${c.asOf})` : ""}` }] : []),
-          ...leadWhen(t, l),
-          { label: "Steps from the start", value: String(l.hops) },
-          ...(paid.txid && paid.txid !== l.txid
-            ? [{ label: "Transaction", value: paid.txid, mono: true }]
-            : l.txid
-              ? [{ label: "Transaction", value: l.vout !== null && l.vout !== undefined ? `${l.txid}:${l.vout}` : l.txid, mono: true }]
-              : []),
-          ...(l.mixed_in ? [{ label: "Mixed in", value: l.mixed_in, mono: true }] : []),
-          ...(l.bridgeExits ?? []).map((e) => {
-            const x = bridgeExitText(e);
-            return { label: x.kind, value: [cap(x.headline), ...x.details.map((d) => `- ${d}`)].join("\n") };
-          }),
-          {
-            label: "Path",
-            value: pathText(l.path),
-            mono: true,
-          },
-        ],
-      });
-      for (const a of notes.filter((a) => a.chain === t.chain && a.target === "address" && a.item === l.address))
-        out.push({ kind: "note", title: noteTitle(a), text: a.note });
-      for (const p of pictures(g)) out.push(...pictureBlocks(p, `${partName}: lead ${i + 1}`));
-    });
-  }
 
   // Labels the trace met: on the way, at its ends and at its start (ADR-0083).
   const met = traceLabels(t);
   if (has("labels") && met.length > 0) {
+    const cautions = new Set<string>();
     out.push({ kind: "heading", level: 2, text: "Labelled addresses the trace met" });
     out.push({
       kind: "text",
       style: "small",
-      text: "Statements by third-party sources about who an address belongs to. A label is a lead, not proof of ownership.",
+      text: "Who each address is thought to belong to, and how sure that is. A label is a lead, not proof of ownership.",
     });
     out.push({
       kind: "table",
@@ -983,7 +848,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         categoryName(s.category),
         s.address,
         LABEL_PLACE_WORDS[labelPlace(t, s.address)],
-        labelBasisText(t, s),
+        labelBasisText(t, s, cautions),
       ]),
     });
   }
@@ -994,134 +859,10 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push(...placed.own.flatMap((p) => pictureBlocks(p, `${partName}: ${OWN_HEADING}`)));
   }
 
-  if (has("request") && past !== "service") out.push(...requestBlocks(t, past, "past_chain"));
+  if (has("request") && past !== "service") out.push(...requestBlocks(t, past, "past_chain", has("transfers") && has("leads") ? pastChainPlaces(t) : []));
   out.push(...noteBlocks(t, ctx, has("item_notes")));
 
-  // The label packs. A one-trace report says them in one line here (before: half a page of
-  // digests meant nothing to its reader); each pack's id and the start of its digest are a
-  // table in the report's appendix (`packAppendix`), the one place a case report
-  // lists them. The record above has their combined digest, and only the labels that matched
-  // (above) bear on the trace.
-  if (has("packs") && d && d.labels.packs.length > 0 && !ctx.inCase) {
-    const used = d.labels.packs.filter((p) => usedPacks(t).has(p.id)).length;
-    out.push({ kind: "heading", level: 2, text: "Label packs" });
-    out.push({
-      kind: "text",
-      style: "small",
-      text: `Made with ${formatInt(d.labels.packs.length)} label pack${d.labels.packs.length === 1 ? "" : "s"}; ${used === 0 ? "none names an address this trace shows" : `the appendix lists the ${used === 1 ? "one" : formatInt(used)} that name${used === 1 ? "s" : ""} an address this trace shows, with the start of ${used === 1 ? "its" : "each one's"} SHA3-256 digest`}. Every pack's full digest is in the trace's JSON export and its evidence bundle; the label data digest in the record above is over every pack's id and digest.`,
-    });
-  }
   return out;
-}
-
-/** Characters of a pack's digest printed in the appendix. */
-export const PACK_DIGEST_CHARS = 16;
-
-/** The label packs that name an address a trace shows: of the packs it was made with, the only
- * ones that bear on what it says (ADR-0089). The list a contract was known by (its code,
- * ADR-0127), or an address (a key in its script, ADR-0132), labels no address itself, but the
- * end's name rests on it. */
-export function usedPacks(view: AnyTrace): Set<string> {
-  const t = toTrace(view);
-  const out = new Set<string>();
-  for (const l of traceLabels(t)) if (l.claim.kind === "attribution") out.add(l.claim.source);
-  for (const l of t.leads) {
-    const list = depositCodeList(l.claim);
-    if (list) out.add(list);
-    for (const p of keyPacks(l.claim)) out.add(p);
-    // A name worked out from the label on another address rests on that label's list.
-    const from = nameRecord(t, l);
-    if (from) out.add(from.label.pack);
-  }
-  for (const r of t.labelRecords ?? []) out.add(r.label.pack);
-  // Who sent the payment is said by its label too (`senderText`).
-  for (const l of t.source.view.label_notes?.senders ?? []) if (l.claim.kind === "attribution") out.add(l.claim.source);
-  return out;
-}
-
-/** The label packs the traces were made with, as a table at the report's end (before: it
- * was a paragraph of ids and digests after each trace). One row a pack and digest; in a case
- * report, the traces made with it. Only the packs whose labels a trace shows have a row
- * (ADR-0089: over a hundred rows printed pages that bore on nothing); the others are counted,
- * and every one is in the trace's export and under the label data digest. Where a pack came with a
- * fetched label file (ADR-0130), a column says which file each is from. */
-export function packAppendix(traces: { id: string; view: AnyTrace }[], single: boolean): Block[] {
-  const rows = new Map<string, { id: string; digest: string; from: string; traces: string[] }>();
-  let fetched = false;
-  const others = new Set<string>();
-  for (const x of traces) {
-    const d = toTrace(x.view).source.view.data;
-    const used = usedPacks(x.view);
-    for (const p of d?.labels.packs ?? []) {
-      const key = `${p.id} ${p.digest}`;
-      if (!used.has(p.id)) {
-        others.add(key);
-        continue;
-      }
-      // The same text can be one trace's built-in pack and come with another's label file: a row each.
-      // Without one there is no column to tell two rows apart by.
-      const from = d ? packFrom(p, d.labels) : "";
-      if (p.origin === "label file") fetched = true;
-      const rowKey = p.origin === "label file" ? `${key} ${from}` : key;
-      const row = rows.get(rowKey) ?? { id: p.id, digest: p.digest, from, traces: [] };
-      if (!row.traces.includes(x.id)) row.traces.push(x.id);
-      rows.set(rowKey, row);
-    }
-  }
-  for (const r of rows.values()) others.delete(`${r.id} ${r.digest}`);
-  if (rows.size === 0 && others.size === 0) return [];
-  const sorted = [...rows.values()].sort((a, b) => a.id.localeCompare(b.id) || a.digest.localeCompare(b.digest) || a.from.localeCompare(b.from));
-  const all = traces.length;
-  const made = single ? "the trace was" : "the traces were";
-  const shows = single ? "the trace shows" : "a trace shows";
-  const rest =
-    others.size === 0
-      ? ""
-      : ` The other ${formatInt(others.size)} pack${others.size === 1 ? "" : "s"} ${made} made with name${others.size === 1 ? "s" : ""} no address ${single ? "it" : "they"} show${single ? "s" : ""}.`;
-  const lead =
-    sorted.length === 0
-      ? others.size === 1
-        ? `The one label pack ${made} made with names no address ${shows}.`
-        : `None of the ${formatInt(others.size)} label packs ${made} made with names an address ${shows}.`
-      : `${sorted.length === 1 ? "The label pack that names" : `The ${formatInt(sorted.length)} label packs that name`} an address ${shows}: each pack's id and the first ${PACK_DIGEST_CHARS} characters of its file's SHA3-256.${rest}`;
-  return [
-    { kind: "heading", level: 1, text: "Appendix: label pack digests" },
-    {
-      kind: "text",
-      style: "small",
-      text: `${lead} ${single ? "Every pack's full digest is in the trace's JSON export and its evidence bundle" : "Every pack's full digest is in the case file and each trace's export"}; the label data digest in each trace's record is over every pack's id and digest. Only the labels that matched, listed with each trace, bear on it.${fetched ? ` A pack from a label file was fetched after OpenChainTrail was built: its text is the file of its name in ${PACK_FILES} at the commit given.` : ""}`,
-    },
-    ...(sorted.length === 0 ? [] : [{
-      kind: "table",
-      columns: fetched
-        ? [
-            { title: "Label pack", width: single ? 0.32 : 0.28, mono: true },
-            { title: "SHA3-256 (start)", width: single ? 0.26 : 0.24, mono: true },
-            { title: "From", width: single ? 0.42 : 0.32 },
-            ...(single ? [] : [{ title: "Traces", width: 0.16 }]),
-          ]
-        : single
-        ? [
-            { title: "Label pack", width: 0.55, mono: true },
-            { title: "SHA3-256 (start)", width: 0.45, mono: true },
-          ]
-        : [
-            { title: "Label pack", width: 0.42, mono: true },
-            { title: "SHA3-256 (start)", width: 0.33, mono: true },
-            { title: "Traces", width: 0.25 },
-          ],
-      rows: sorted.map((r) => [
-        r.id,
-        r.digest.slice(0, PACK_DIGEST_CHARS),
-        ...(fetched ? [r.from] : []),
-        ...(single ? [] : [r.traces.length === all ? "all" : r.traces.join(", ")]),
-      ]),
-    } satisfies Block]),
-  ];
-}
-
-function withBreak(blocks: Block[]): Block[] {
-  return blocks.length > 0 ? [{ kind: "pagebreak" }, ...blocks] : [];
 }
 
 /** The cover's line on the ChainTrail that made the report, where it is known. */
@@ -1191,8 +932,7 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
           pictures: f.pictures,
         }),
       ]),
-      ...withBreak(accuracyBlocks(all)),
-      ...(!ctx.sections || ctx.sections.has("packs") ? withBreak(packAppendix(all, followed.length === 0)) : []),
+      ...accuracyBlocks(all),
     ],
   );
 }
@@ -1386,7 +1126,7 @@ function accuracyBlocks(traces: { id: string; view: AnyTrace }[]): Block[] {
   out.push({
     kind: "text",
     style: "small",
-    text: 'Every measurement, with its cases and sources, is in docs/tracing/ERROR_RATES.md of the OpenChainTrail source and on the app\'s Accuracy page.',
+    text: 'Every measurement, with its cases, is in docs/tracing/ERROR_RATES.md of the OpenChainTrail source and on the app\'s Accuracy page.',
   });
   return out;
 }
@@ -1433,19 +1173,23 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
   const title = `Case report: ${file.title}`;
   const has = (part: ReportSection) => !options.sections || options.sections.has(part);
   const left = REPORT_SECTIONS.filter((x) => !has(x.id));
+  // Of several payments the first page has to hold them all: a narrow band, and its figures under "The case".
+  const band = file.traces.length > 1;
   const blocks: Block[] = [
-    {
-      kind: "cover",
-      title: "Case report",
-      subtitle: file.title,
-      meta: [
-        { label: "Saved traces", value: formatInt(file.traces.length) },
-        { label: "Findings", value: formatInt(file.findings?.length ?? 0) },
-        { label: "Case started", value: formatUtc(file.created_at) },
-        { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
-        ...madeWithMeta(options.app),
-      ],
-    },
+    band
+      ? { kind: "cover", slim: true, title: "Case report", subtitle: `made ${formatUtc(generatedAt.getTime() / 1000)}`, meta: [{ label: "Case", value: file.title }] }
+      : {
+          kind: "cover",
+          title: "Case report",
+          subtitle: file.title,
+          meta: [
+            { label: "Saved traces", value: formatInt(file.traces.length) },
+            { label: "Findings", value: formatInt(file.findings?.length ?? 0) },
+            { label: "Case started", value: formatUtc(file.created_at) },
+            { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
+            ...madeWithMeta(options.app),
+          ],
+        },
   ];
   // What was left out is said first: a reader must not take a shorter report for the whole.
   if (left.length > 0)
@@ -1456,31 +1200,39 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     });
   // The details the person making the report gave (ADR-0068): on its first page.
   blocks.push(...aboutBlocks(file.about));
-  // The answer of every saved trace first, before the case's details (ADR-0047).
-  const answers: Block[] = [];
-  for (const e of file.traces) {
+  // The answer of every saved trace first, before the case's details (ADR-0047): of several, one page with all of
+  // them, then each as page one of its own short report (ADR-0167).
+  const payments: CasePayment[] = file.traces.flatMap((e) => {
     const saved = traces.find((x) => x.entry.id === e.id);
-    if (!saved) continue;
-    const t = toTrace(saved.view);
+    if (!saved) return [];
     restoreWorth(saved);
-    answers.push(
-      { kind: "heading", level: 3, text: `Trace ${e.id}: ${e.title}` },
-      ...paymentBlocks(t, { heading: false, short: true }),
-      ...pastServiceBlocks(t, pastByTrail(t)),
-      ...answerBlocks(t, null, false, pastByTrail(t)),
-      // The look past a sweep kept with the saved trace, as its own report prints it.
-      ...(importedMark(e) === undefined ? lookBlocks(savedLook(saved.view_state)) : []),
-      // The urgent part of a case, on its first pages as on a trace's own report (ADR-0084).
-      ...freezeRouteBlocks(t, options.freezes?.get(e.id)),
+    const recorded = options.verifications?.byTrace.has(e.id) ? (options.verifications.byTrace.get(e.id) ?? null) : "unknown";
+    return [{ entry: e, t: toTrace(saved.view), ctx: { recorded, imported: importedMark(e) } }];
+  });
+  blocks.push(...caseGlance(payments, file.traces.length - payments.length, has("request")));
+  for (const p of payments) {
+    const e = file.traces.find((x) => x.id === p.entry.id)!;
+    const saved = traces.find((x) => x.entry.id === e.id)!;
+    const past = pastByTrail(p.t);
+    const listed = listedCustomerText(p.t);
+    if (payments.length > 1 && payments.length <= PAYMENT_PAGES) blocks.push({ kind: "pagebreak" });
+    blocks.push(
+      { kind: "heading", level: 2, text: file.traces.length === 1 ? "The answer" : `Payment ${payments.indexOf(p) + 1} (trace ${e.id}): ${e.title}` },
+      ...paymentBlocks(p.t, { heading: false, short: true }),
       ...traceAboutBlocks(e.about),
+      ...partialNotes(p.t).map((text): Block => ({ kind: "text", text, style: "warn" })),
+      ...pastServiceBlocks(p.t, past),
+      ...factsWarning(p.t, p.ctx),
+      // The urgent part of a case, on its first pages as on a trace's own report (ADR-0084).
+      ...freezeRouteBlocks(p.t, options.freezes?.get(e.id)),
+      ...(listed ? [{ kind: "text", text: listed, style: "warn" } as Block] : []),
+      answerBlock(p.t, past),
+      // The look past a sweep kept with the saved trace, as its own report prints it.
+      ...(p.ctx.imported === undefined ? lookBlocks(savedLook(saved.view_state)) : []),
+      ...casePaymentBlocks(p, has("request")),
     );
   }
-  if (answers.length > 0)
-    blocks.push({ kind: "heading", level: 2, text: file.traces.length === 1 ? "The answer" : "The answers, trace by trace" }, ...answers, {
-      kind: "text",
-      style: "small",
-      text: ANSWER_GUIDE,
-    }, { kind: "heading", level: 2, text: "The case" });
+  if (payments.length > 0) blocks.push({ kind: "heading", level: 2, text: "The case" });
   blocks.push(
     {
       kind: "fields",
@@ -1492,6 +1244,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
         { label: "Saved traces", value: formatInt(file.traces.length) },
         { label: "Notes on addresses and transactions", value: formatInt(file.annotations.length) },
         { label: "Findings", value: formatInt(file.findings?.length ?? 0) },
+        ...(band ? madeWithMeta(options.app) : []),
       ],
     },
     ...READING_GUIDE.map((text): Block => ({ kind: "text", text, style: "small" })),
@@ -1571,10 +1324,11 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     const accuracy = accuracyBlocks(traces.filter((x) => file.traces.some((e) => e.id === x.entry.id)).map((x) => ({ id: x.entry.id, view: x.view })));
     if (accuracy.length > 0) blocks.push({ kind: "pagebreak" }, ...accuracy);
   }
-  if (has("packs"))
-    blocks.push(...withBreak(packAppendix(traces.filter((x) => file.traces.some((e) => e.id === x.entry.id)).map((x) => ({ id: x.entry.id, view: x.view })), false)));
   return finishReport(title, generatedAt, options.app ?? options.appVersion ?? null, withContents(blocks));
 }
+
+/** Up to so many payments each start a page of their own. */
+const PAYMENT_PAGES = 4;
 
 /** The blocks with a contents list before "The case" (or at the end of the opening when there
  * is no such heading): the report's parts, and the parts of its opening. A heading's place in
@@ -1601,21 +1355,4 @@ export function withContents(blocks: Block[]): Block[] {
 }
 
 /** The parts of a trace the contents list names under it. */
-const CONTENTS_PARTS = ["The main route", "For a records request", "Leads (", "Transfers (", "Lead details and paths"];
-
-/** When a lead was reached, in the report's fields. A Bitcoin service found by the transaction
- * that moved the funds on from its address says both: when the funds arrived, and that
- * transaction with its time (ADR-0068: "First seen" was the sweep's time, hours after the
- * deposit). */
-function leadWhen(t: Trace, l: MLead): { label: string; value: string }[] {
-  const spend = foundBySpend(t, l);
-  if (spend)
-    return [
-      ...(spend.arrived !== null ? [{ label: "Funds arrived", value: formatUtc(spend.arrived) }] : []),
-      {
-        label: "Found by",
-        value: `transaction ${spend.txid}${spend.time !== null ? ` (${formatUtc(spend.time)})` : ""}, which moved the funds on from the address and shows it is a service; it is the last of the steps below`,
-      },
-    ];
-  return l.first_time !== null ? [{ label: "First seen", value: formatUtc(l.first_time) }] : [];
-}
+const CONTENTS_PARTS = ["The main route", "For a records request", "Every place it", "Transfers ("];

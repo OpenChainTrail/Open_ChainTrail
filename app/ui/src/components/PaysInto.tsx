@@ -1,38 +1,29 @@
-// Possibly an address at a named exchange (ADR-0100): one sentence marked as inferred; what was
-// read, both readings, what to do and the rule on click (ADR-0055). The report prints the same
+// Possibly an address at a named exchange (ADR-0100): one line under the end's row, marked as inferred; what
+// was read, both readings, what to do and the rule on click (ADR-0055, ADR-0167). The report prints the same
 // words. The end keeps its own name: this is said beside it.
 
 import type { PaysIntoNote } from "../lib/paysInto";
 import type { Chain } from "../api/types";
 import { href } from "../lib/route";
 import { claimRule, reasons } from "../lib/rules";
-import { Basis, Meter } from "./bits";
+import { cellLine } from "../lib/shortAnswer";
+import { UnderRow } from "./story/UnderRow";
 import { Why } from "./Why";
 
 export function PaysIntoNotice({ note, chain }: { note: PaysIntoNote; chain: Chain }) {
-  const c = note.found.claim;
-  const confidence = c.kind === "fact" ? "certain" : c.confidence;
+  const { claim, address, entity } = note.found;
   return (
-    <section className="callout busy-start pays-into" aria-label={`Possibly an address at ${note.found.entity}`}>
-      <h3>
-        Possibly at {note.found.entity}
-        <span className="busy-start-basis">
-          <Basis claim={c} term /> <Meter confidence={confidence} term />
-        </span>
-      </h3>
-      <p className="busy-start-reading">
+    <UnderRow className="pays-into" label={`Possibly an address at ${entity}`} line={cellLine(note.cell)} claim={claim}>
+      <p>
         {note.short}{" "}
-        <a href={chain === "bitcoin" ? href({ page: "address", address: note.found.address }) : href({ page: "aaddress", chain, address: note.found.address })} title={`Open ${note.found.address}`}>
+        <a href={chain === "bitcoin" ? href({ page: "address", address }) : href({ page: "aaddress", chain, address })} title={`Open ${address}`}>
           Open this address
         </a>
       </p>
-      <details className="fold">
-        <summary>What was read, and the other reading</summary>
-        {note.means.map((p) => (
-          <p key={p}>{p}</p>
-        ))}
-        <Why reasons={reasons(claimRule(c))} />
-      </details>
-    </section>
+      {note.means.map((p) => (
+        <p key={p}>{p}</p>
+      ))}
+      <Why reasons={reasons(claimRule(claim))} />
+    </UnderRow>
   );
 }

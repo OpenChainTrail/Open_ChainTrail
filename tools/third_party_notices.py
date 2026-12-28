@@ -129,7 +129,7 @@ def label_data_section(w):
                 packs.append(tomllib.load(f)["pack"])
     w("## Address label data\n\n")
     w(
-        "The app includes the address label packs of data/labels. Each label names its source; "
+        "The app includes the address label packs of data/labels. Each pack is listed below with its source; "
         "a label is that source's attribution, not proof. The data is used under the licences below; "
         "packs were filtered to the supported chains and converted to OpenChainTrail's format. "
         "Details per source: data/labels/SOURCES.md.\n\n"

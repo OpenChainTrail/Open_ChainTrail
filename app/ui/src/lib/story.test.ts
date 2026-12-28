@@ -452,7 +452,7 @@ describe("suggestedOwner", () => {
     expect(suggestedOwner([])).toBeNull();
     expect(suggestedOwner([label("Garantex", "sanctioned", "medium")])).toBeNull();
     expect(suggestedOwner([label("Gemini", "exchange", "low")])).toBe(
-      "Owner not established: the trace found this service by its behaviour, but a label on its address says Gemini (exchange, low confidence, court-exchange-wallets). Possibly Gemini: confirm who runs it before sending a request.",
+      "Owner not established: the trace found this service by its behaviour, but a label on its address says Gemini (exchange, low confidence). Possibly Gemini: confirm who runs it before sending a request.",
     );
     expect(suggestedOwner([label("Gemini", "exchange", "low"), label("Kraken", "exchange", "medium")])).toContain("Possibly Gemini or Kraken");
   });

@@ -37,6 +37,12 @@ function texts(blocks: Block[]): string[] {
         return b.items.map((i) => `- ${i}`);
       case "table":
         return [...b.columns.map((c) => c.title), ...b.rows.flat()];
+      case "place":
+        return [`${b.n}. ${b.title}`, b.figure, [b.address, b.meta, ...b.lines.map((l) => `${l.label}: ${l.text}`)].filter((x) => x !== null).join("\n")];
+      case "answer":
+        return [b.text, ...(b.figure ? [b.figure] : []), ...b.rows.flatMap((r) => [r.name, r.share, [r.amount, r.detail].filter(Boolean).join("; ")])];
+      case "points":
+        return b.items.map((x) => `- ${[x.line, x.text].filter(Boolean).join(" ")}`);
       case "note":
         return [b.title, b.text];
       case "bars":

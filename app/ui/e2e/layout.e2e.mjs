@@ -378,15 +378,10 @@ try {
   await page.waitForSelector('.task[data-task="verify"][data-state="running"]', { timeout: 10000 });
   await nav("Labels").click();
   await page.waitForSelector(".page-inner");
-  // The Labels page shows the short form (ADR-0085): the credits on screen, the packs folded, found by a word.
-  await page.locator(".pack-fold").waitFor({ timeout: 10000 });
-  check(!(await page.locator(".pack-fold").evaluate((d) => d.open)) && (await page.locator(".pack-fold > summary").textContent()).includes("packs"), "the list of label packs is folded under one line");
-  check((await page.locator(".page-inner").textContent()).includes("CC BY 4.0"), "the label sources' credits stay on screen");
-  await page.locator(".pack-fold > summary").click();
-  const allPacks = await page.locator(".pack-fold .pack").count();
-  await page.getByLabel("Find a source").fill("OFAC");
-  const ofacPacks = await page.locator(".pack-fold .pack").count();
-  check(allPacks > 1 && ofacPacks >= 1 && ofacPacks < allPacks, `a word finds the packs (${ofacPacks} of ${allPacks} for "OFAC")`);
+  // The Labels page says how many addresses are labelled, never which packs or where they come from (ADR-0170).
+  const about = page.locator(".page-inner section", { has: page.getByRole("heading", { name: "About the labels" }) });
+  await about.getByText("labelled addresses").waitFor({ timeout: 10000 });
+  check(/[\d,]+ labelled addresses/.test(await about.textContent()) && (await page.locator(".pack-fold, .pack").count()) === 0, "the Labels page counts the labelled addresses and lists no pack");
   check(/^Check of the facts Facts of forward from /.test(await page.locator(".task-what").textContent()), "a check of a trace's facts is listed too, by what it checks");
   await page.waitForFunction(() => /checked; checking /.test(document.querySelector(".task-state")?.textContent ?? ""), null, { timeout: 5000 }).catch(() => {});
   check(/running · \d+ of \d+ checked; checking (transactions|an address)/.test(await page.locator(".task-state").textContent()), "with how many facts are checked and what kind it checks now");
@@ -543,7 +538,7 @@ try {
   await caution.focus();
   await a11y.keyboard.press("Enter");
   check(
-    (await fold.locator(".label-caution").isVisible()) && ((await fold.locator(".label-caution").textContent()) ?? "").startsWith("Reported to Ransomwhere"),
+    (await fold.locator(".label-caution").isVisible()) && ((await fold.locator(".label-caution").textContent()) ?? "").startsWith("This name has not been confirmed."),
     "Enter on the tag opens the caution in place",
   );
   // A limit in error: its folded section opens, the field is marked invalid,
@@ -700,7 +695,9 @@ try {
       check(after.height >= before.height - 40, `${w}x${h}: opening the list leaves the Story its height (${Math.round(before.height)} to ${Math.round(after.height)} px)`);
       await low.locator("aside.side details.side-leads > summary").click();
       await low.locator(".board:not(.list-beside)").waitFor();
-      check((await box(low, "aside.side")).height <= 120, `${w}x${h}: closed again, the list is the slim bar`);
+      // The main button leaves the bar a frame after the Story has its width back and shows it (`MainAction`).
+      const slim = await low.waitForFunction(() => document.querySelector("aside.side").getBoundingClientRect().height <= 120, null, { timeout: 3000 }).then(() => true, () => false);
+      check(slim, `${w}x${h}: closed again, the list is the slim bar (${Math.round((await box(low, "aside.side")).height)} px)`);
       // A check's result in the bar is its verdict; the tallies open on a press.
       await low.locator("aside.side [data-verify-facts]").click();
       await low.locator(".verify-panel").waitFor({ timeout: 30000 });

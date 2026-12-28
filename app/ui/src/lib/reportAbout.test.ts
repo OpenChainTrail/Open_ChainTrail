@@ -7,7 +7,7 @@ import { renderHtml } from "./html";
 import { renderPdfCounted } from "./pdf";
 import { type Block, caseReport, traceReport } from "./report";
 import { PAYMENT_HEADING } from "./reportPayment";
-import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutStart, carriedOver, savedCopies, aboutAsked, asksAboutFirst, carryAbout, forgetAboutState, noteSavedTo, aboutPayment, ownAddressNote, addNotesText, senderOffer, rememberPerson, savedAbout, savedAboutStart, traceAboutBlocks } from "./reportAbout";
+import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutStart, carriedOver, savedCopies, aboutAsked, aboutGiven, aboutSkipped, asksAboutFirst, handoverAbout, carryAbout, forgetAboutState, noteSavedTo, aboutPayment, ownAddressNote, addNotesText, senderOffer, rememberPerson, savedAbout, savedAboutStart, traceAboutBlocks } from "./reportAbout";
 import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
 import { summarySheet } from "./workbook";
 
@@ -124,6 +124,20 @@ describe("asking for the details before the handover report, and carrying them i
     expect(asksAboutFirst("trace-1", null)).toBe(false);
     // Another trace is asked for on its own.
     expect(asksAboutFirst("trace-2", null)).toBe(true);
+  });
+
+  it("leaves out the case's own name and reference too where the report was asked for without them", () => {
+    forgetAboutState();
+    const ofCase = { ...EMPTY_ABOUT, name: "The case's own", reference: "REF-1" };
+    expect(handoverAbout("trace-1", ofCase)).toBe(ofCase);
+    aboutSkipped("trace-1");
+    expect(asksAboutFirst("trace-1", null)).toBe(false);
+    expect(handoverAbout("trace-1", ofCase)).toBeNull();
+    expect(handoverAbout("trace-2", ofCase)).toBe(ofCase);
+    // What happened was said since, on the case's page or in the form: printed, with the rest.
+    expect(handoverAbout("trace-1", about)).toBe(about);
+    aboutGiven("trace-1");
+    expect(handoverAbout("trace-1", ofCase)).toBe(ofCase);
   });
 
   it("puts details typed outside a case into the copies this window saved, never over what a case says", async () => {

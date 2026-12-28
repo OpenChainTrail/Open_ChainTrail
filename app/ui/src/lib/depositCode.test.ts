@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { AccountTraceView, Claim, DepositCodeView } from "../api/types";
 import exchange from "../../fixtures/eth_trace_exchange10.json";
 import deposit from "../../fixtures/synthetic-eth_trace_deposit_code.json";
-import { byItsCode, depositCodeList, depositCodeWords } from "./depositCode";
+import { byItsCode, depositCodeWords } from "./depositCode";
 import { leadKindExplanation } from "./meaning";
 import { type MLead, type Trace, fromAccount } from "./model";
 import { nameInTitle } from "./names";
 import { endingKind, nameOffer, nextSteps } from "./nextSteps";
-import { traceBlocks, usedPacks } from "./report";
+import { traceBlocks } from "./report";
 import { oneService, storyAnswer } from "./story";
 import { moneyAnswer } from "./storyMoney";
 
@@ -40,16 +40,14 @@ const found: DepositCodeView = {
 };
 
 describe("a contract known by its code", () => {
-  it("is told from the engine's own evidence, with the list it is in", () => {
+  it("is told from the engine's own evidence", () => {
     expect(byItsCode(end.claim)).toBe(true);
-    expect(depositCodeList(end.claim)).toBe("synthetic-codes");
     // Any other end is not.
     for (const l of fromAccount(exchange as unknown as AccountTraceView).leads) {
       expect(byItsCode(l.claim)).toBe(false);
-      expect(depositCodeList(l.claim)).toBeNull();
     }
     const contract: Claim = { kind: "inference", heuristic: "account.contract", confidence: "medium", evidence: ["the address is a contract"] };
-    expect(depositCodeList(contract)).toBeNull();
+    expect(byItsCode(contract)).toBe(false);
   });
 
   it("the Story names the one place it reached, as inferred", () => {
@@ -102,11 +100,11 @@ describe("a contract known by its code", () => {
     expect(endingKind(unnamed.leads[0]!)).toBe("service_likely");
   });
 
-  it("a report counts the list the name rests on among the packs that name an address it shows", () => {
-    expect([...usedPacks(view)].sort()).toEqual(["synthetic-codes", "synthetic-demo"]);
+  it("a report says what was counted, never in which list", () => {
     const said = JSON.stringify(traceBlocks(view));
     expect(said).toContain("Likely Example Exchange (exchange): deposit address");
-    expect(said).toContain("as that of 52,400 contracts on Ethereum (list synthetic-codes");
+    expect(said).toContain("as that of 52,400 contracts on Ethereum");
+    expect(said).not.toContain("synthetic-codes");
   });
 
   it("the address page's words: likely or possibly, what was counted, and what it does not show", () => {
