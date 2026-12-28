@@ -1204,7 +1204,7 @@ bitcoin = [
 entity = "Flow Traders"
 category = "unknown_service"
 role = "wallet of the trading firm"
-note = "Arkham Intelligence's public page names the first address so; the other is spent in one transaction together with it. On the ledger the first is paid by up to 139 addresses a day, among them Binance's and Coinbase's, and pays Coinbase, as a trading firm does. It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer."
+note = "Arkham Intelligence's public page names the first address so; the two were spent in one transaction together 148 times. On the ledger the first is paid by up to 139 addresses a day, among them Binance's and Coinbase's, and pays Coinbase, as a trading firm does. It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer."
 bitcoin = [
     "1QHDy8M5HADdb7RGhPzTgUsM4HxabCD9LY",
     "bc1qlaw9lygwc342d8nvrrllculgrxwyalpr5k47y3",
@@ -1214,7 +1214,7 @@ bitcoin = [
 entity = "Nexo"
 category = "wallet_service"
 role = "hot wallet"
-note = "Arkham Intelligence's public page names the first address so; the other is spent in one transaction together with it. On the ledger the first is paid by up to 660 addresses a day, since May 2021 or before. The ledger does not say whose it is."
+note = "Arkham Intelligence's public page names the first address so; the two were spent in one transaction together 13 times. On the ledger the first is paid by up to 660 addresses a day, since May 2021 or before. The ledger does not say whose it is."
 bitcoin = [
     "bc1qn878vf8699p32y3ehq2wwaq876uu7yye5m5ahc",
     "1F3Cpgben5uRAMptnPRL9coAbKp9YmWqfb",
