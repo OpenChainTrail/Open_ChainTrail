@@ -231,3 +231,40 @@ The links built in are `data/linked-services.toml`, each with its source ([ADR-0
 | Poloniex and Circle (2018 to 2019); Xapo's custody and Coinbase (2019) | over, or only a part of the business |
 | Korbit (Mirae), Independent Reserve (IG Group), Bitbank (SBI) | the new owner is no service the labels name |
 | Freewallet and Changelly | a swap button in a wallet app |
+
+## 9. The search of 2026-12-28, by region
+
+For the weekly look-up of the most wanted wallets (ADR-0167): every region, in 13 languages. The owner approved seven of them the
+same day, each with the confidence that suits it. Counts are addresses on our chains; "known" ones a built-in label named already.
+
+| Source | Region | Status | Count | Note |
+|---|---|---|---|---|
+| Blockscout's name tags (`docs.blockscout.com/devs/metadata-service`) | worldwide, Ethereum | approved; asked by the weekly look-up, a lead until something else confirms it | names 30 of 626 unnamed wanted wallets | against exchanges' own lists: 36 of 72 carry a name tag, 34 name the same exchange, 2 a sister company (Ceffu, Tokocrypto for Binance). Against wallets named one by one: 70 of 234 tagged, 56 the same words, 1 clear conflict (ChangeHero for our CoinEx). Partly from a public compilation on Dune (section 5); 14 of the 30 state no origin; no licence for the tags found. The documented way needs a free key |
+| CoinSwitch's reserve posts (`coinswitch.co/building-blocks/…proof-of-reserves…`) | India | built in: `ex-coinswitch`, Medium | 259 (117 listed now) | the company's own six posts, 2023 to 2026. Two it links are other companies' by their tags (Binance, Coinbase Prime): left out, and Medium for that reason |
+| FBI notice on the Binance theft of October 2026 (`fbi.gov/investigate/cyber/alerts/2026/…`) | worldwide | built in: `fbi-notices`, High | 627, 0 known | theft addresses; the notice of 2023 was 6 of 6 known |
+| Hotcoin's protection fund page | China, Australia | built in: `ex-hotcoin`, High | 10, 3 known | 2 agree, `0x974caa59…` is Stake.com's by our label and by Blockscout's tag: left out |
+| Bybit's audit reports by Hacken (PDF) | worldwide | built in: 2 in `service-published-wallets`, Medium | 207 on our chains, 205 known | the other two are on Bitcoin and OP Mainnet |
+| Israel's seizure orders, through OpenSanctions (`il_mod_crypto`) | Israel | built in: `israel-seizure-orders`, Low, never an end | 802, 10 known | CC BY-NC; the ministry's own site refuses automatic reading. A seizure does not say whose wallet it is: 3 of them are Binance's by an exchange's list, and keep that name alone |
+| Elliptic's list on the same theft (`data-cdn.elliptic.co/blocklists/…`) | worldwide | built in: `elliptic-theft-list`, Low, theft only | 43,351: 42,772 built in | no licence stated. The FBI's 573 and 6 others keep their own label |
+| California DFPI's Crypto Scam Tracker | United States | not recommended | 126, 0 known | victims' own reports |
+| CoinMarketCap, CoinGabbar | Indonesia, Thailand, Hong Kong | lead, by hand | | hold wallets of WazirX, Indodax, Korbit, CoinDCX and Bitkub; their terms forbid programs, so a person opens them |
+| ThreatView | | rejected | 1,383, 31 known | origin not stated |
+| chainquery.com | | not needed | 168, 76 known | copies of lists we have |
+| WhiteBIT's audit | Europe | not used | | its addresses are blacked out |
+
+Looked for and no list of their own found, or the site refuses automatic reading: CoinDCX, WazirX, ZebPay, Mudrex, Giottus, Unocoin
+(India); Indodax, Tokocrypto, Coins.ph, Coinhako (South-East Asia); Luno, VALR (Africa); Rain, BitOasis, CoinMENA, Nobitex, Wallex
+(Middle East); Bitso, Buda, Lemon, Buenbit, Ripio (Latin America); MaiCoin, HashKey (Taiwan, Hong Kong); Bitvavo (Europe); Kraken, NDAX,
+Shakepay (North America); BTC Markets, CoinSpot, Independent Reserve (Australia). Paribu's theft of 2026-12-22 may show its wallets once the
+thief's addresses are published (ADR-0091).
+
+**Leads (the owner's rule of 2026-12-28).** A source whose licence or terms forbid passing its content on is not ignored: it is a
+lead. What it says is kept privately, never in this repository or a public report, and a name goes in only when the ledger or a
+source that may be used shows it; the label then states that evidence. A site that refuses programs is opened by a person only.
+
+| Lead | Read by | On 664 wanted wallets, 2026-12-28 |
+|---|---|---|
+| Dune's Spellbook exchange tables (Business Source License) | `--only held-lists` | names 6 |
+| ScamSniffer's database (GPL-3.0), Open Labels Initiative | `--only held-lists` | none |
+| CryptoLabel | `--only cryptolabel` | a name for a few, mostly ones the open lists give too |
+| CoinMarketCap, CoinGabbar, OKLink, MistTrack, MetaSleuth, Nansen, Arkham, wbtc.network | a person | not counted |

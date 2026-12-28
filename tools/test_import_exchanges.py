@@ -165,6 +165,28 @@ class Parsers(unittest.TestCase):
         self.assertEqual(asked[1], "https://www.bitget.com/general-landing-static/client/js/"
                                    "pages-protection-fund.c412f16f7e2d244cc4d6.chunk.js")
 
+    def test_coinswitch_takes_our_chains_and_leaves_other_companies_out(self):
+        p = parse("coinswitch")
+        self.assertEqual(p.invalid, [])
+        self.assertTrue({"ethereum", "bitcoin"} <= chains(p) <= set(ie.CHAINS))
+        page = read(os.path.join(FIXTURES, "coinswitch.html"))
+        taken = {r.address.lower() for r in p.rows}
+        self.assertEqual(len(taken), len(p.rows))
+        for left in ie.COINSWITCH_NOT:
+            self.assertIn(left, page.lower())
+            self.assertNotIn(left, taken)
+        for other in ("another post", "<p>Proof of Reserves</p> without a link"):
+            with self.assertRaises(ValueError):
+                ie.parse_coinswitch({"coinswitch.html": other.encode()})
+
+    def test_hotcoin_takes_the_fund_but_not_the_disputed_address(self):
+        p = parse("hotcoin")
+        self.assertEqual(p.invalid, [])
+        by_chain = {c: sum(r.chain == c for r in p.rows) for c in chains(p)}
+        self.assertEqual(by_chain, {"bitcoin": 3, "ethereum": 2, "tron": 4})
+        with self.assertRaises(ValueError):
+            ie.parse_hotcoin({"hotcoin.html": b"<html>something else</html>"})
+
     def test_block_takes_the_real_inputs_of_its_proofs(self):
         p = parse("block")
         self.assertEqual(p.invalid, [])

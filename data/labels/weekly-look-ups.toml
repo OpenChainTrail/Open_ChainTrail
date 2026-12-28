@@ -1,0 +1,20 @@
+# Written by tools/look_up_wallets.py (ADR-0167). A wrong group is taken out by hand, with a line in data/look-ups-left-out.tsv.
+[pack]
+id = "weekly-look-ups"
+title = "Wallets named one by one in the weekly look-up"
+source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/data/wanted-wallets.tsv"
+publisher = "OpenChainTrail"
+licence = "Addresses and the name only (facts), each with its source, taken from sources that are built in already by the owner's decisions (ADR-0063, ADR-0101)"
+as_of = "2026-12-28"
+description = "Busy wallets that no other list named, looked up one by one in public sources: Tronscan's name tags and WalletExplorer.com's wallet names. Each was read by a person or an agent before it was built in."
+category = "exchange"
+confidence = "medium"
+basis = "third_party"
+caution = "The service has not confirmed that this wallet is its own. The name can be wrong or out of date."
+
+[[group]]
+entity = "Bibox"
+category = "exchange"
+source = "https://tronscan.org/#/address/TNF5wyWSmmAo4GxMd2NXZBtSHw47D2JnU4"
+note = "tagged \"Bibox\" by Tronscan, read on 2026-12-28."
+tron = ["TNF5wyWSmmAo4GxMd2NXZBtSHw47D2JnU4"]

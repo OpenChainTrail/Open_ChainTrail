@@ -382,6 +382,58 @@ def parse_block(files):
 
 # ---- fetching ------------------------------------------------------------------------------
 
+COINSWITCH_POST = ("https://coinswitch.co/building-blocks/coinswitch-publishes-sixth-proof-of-reserves-report-"
+                   "maintains-613-crore-surplus-above-customer-holdings/")
+COINSWITCH_LINK = re.compile(
+    r'"https?://(?:www\.)?(tronscan\.org/#|btcscan\.org|blockchain\.com/explorer/addresses|explorer\.btc\.com/btc|etherscan\.io|'
+    r'arbiscan\.io|optimistic\.etherscan\.io|basescan\.org)/(?:address/|btc/|eth/|tokenholdings\?a=)([0-9A-Za-z]+)')
+COINSWITCH_CHAINS = {"tronscan.org/#": "tron", "btcscan.org": "bitcoin", "explorer.btc.com/btc": "bitcoin",
+                     "etherscan.io": "ethereum", "arbiscan.io": "arbitrum", "optimistic.etherscan.io": "optimism",
+                     "basescan.org": "base"}
+# Linked in an edition, and another company's by its public name tag: accounts CoinSwitch held there.
+COINSWITCH_NOT = {"0x294b9b133ca7bc8ed2cdd03ba661a4c6d3a834d9",  # Binance 41
+                  "0x7d3f7a3842f18873c769a42f92f51f091954211c"}  # Coinbase Prime's custody
+
+
+def parse_coinswitch(files):
+    """A CoinSwitch reserve post: a table whose cells link each wallet on a block explorer, whose host says
+    the chain. Links to explorers of other chains are passed over. A post on something else, or
+    without links, is an error, never an empty pack."""
+    out = Parsed()
+    page = files["coinswitch.html"].decode("utf-8", "replace")
+    if not re.search(r"proof[ -]of[ -]reserves", page, re.I):
+        raise ValueError("CoinSwitch: the post is not one on its proof of reserves")
+    seen = set()
+    for host, address in COINSWITCH_LINK.findall(page):
+        chain = COINSWITCH_CHAINS.get(host) or ("ethereum" if address.startswith("0x") else "bitcoin")
+        if (chain, address.lower()) in seen or address.lower() in COINSWITCH_NOT:
+            continue
+        seen.add((chain, address.lower()))
+        out.add(chain, address, "reserve wallet")
+    if not out.rows:
+        raise ValueError("CoinSwitch: no wallet linked in the post")
+    return out
+
+
+HOTCOIN_ROW = re.compile(r">(TRON|Ethereum|Bitcoin)<(?:(?!0x|bc1).){0,900}?>(0x[0-9a-fA-F]{40}|bc1[0-9a-z]{20,71}|"
+                         r"[T13][1-9A-HJ-NP-Za-km-z]{25,34})<", re.S)
+# On Hotcoin's page and, by two other sources, Stake.com's: left out until that is settled.
+HOTCOIN_NOT = {"0x974caa59e49682cda0ad2bbe82983419a2ecc400"}
+
+
+def parse_hotcoin(files):
+    """Hotcoin's Protection Fund page: a table of asset, network and wallet address."""
+    out = Parsed()
+    page = files["hotcoin.html"].decode("utf-8", "replace")
+    if "Protection Fund Wallets" not in page:
+        raise ValueError("Hotcoin: the page has no table of the Protection Fund's wallets")
+    for address in dict.fromkeys(a for _, a in HOTCOIN_ROW.findall(page)):
+        if address.lower() not in HOTCOIN_NOT:
+            chain = "ethereum" if address[:2] == "0x" else "tron" if address[0] == "T" else "bitcoin"
+            out.add(chain, address, "Protection Fund wallet")
+    return out
+
+
 def http_get(url):
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
     with urllib.request.urlopen(req, timeout=180) as r:
@@ -617,6 +669,30 @@ SOURCES = [
         "fetch": fetch_bitget, "parse": parse_bitget,
     },
     {
+        "id": "coinswitch", "entity": "CoinSwitch", "file": "coinswitch.html",
+        "source": COINSWITCH_POST,
+        "read_from": "the same post, and the five editions before it, from 2023-01 (the newest is named in the "
+                     "tool: a new edition is a new post)",
+        "publisher": "CoinSwitch",
+        "what": "the wallets CoinSwitch links in its proof-of-reserves posts; two addresses it linked "
+                "that are other companies' by their public tags are left out",
+        "fetch": lambda _date: {"coinswitch.html": http_get(COINSWITCH_POST)}, "parse": parse_coinswitch,
+        "confidence": "medium",
+        "caution": "CoinSwitch keeps part of its customers' funds in accounts at other companies, so this wallet can be run "
+                   "by one of those.",
+    },
+    {
+        "id": "hotcoin", "entity": "Hotcoin", "file": "hotcoin.html",
+        "source": "https://www.hotcoin.com/en_US/insurance-fund/",
+        "read_from": "the same page",
+        "publisher": "Hotcoin",
+        "what": "the wallets of Hotcoin's Protection Fund: the fund's own reserve, not deposit or payout "
+                "wallets; one address on the page that two other sources give to Stake.com is left out",
+        "fetch": lambda _date: {"hotcoin.html": http_get("https://www.hotcoin.com/en_US/insurance-fund/")},
+        "parse": parse_hotcoin,
+        "caution": "Hotcoin's Protection Fund, its own reserve: not a wallet that takes deposits or pays customers.",
+    },
+    {
         "id": "block", "entity": "Cash App (Block)", "file": "block.zip",
         "source": "https://block.xyz/proof-of-reserves",
         "read_from": "the proof archive that page links",
@@ -723,7 +799,7 @@ def write_pack(spec, state, as_of, out_dir):
         f"as_of = {toml_str(as_of)}",
         f"description = {toml_str('Read from ' + spec['read_from'] + ': ' + spec['what'] + '. An address no longer listed is kept with the date it was last listed (medium confidence).')}",
         'category = "exchange"',
-        'confidence = "high"',
+        f"confidence = {toml_str(spec.get('confidence', 'high'))}",
         'basis = "entity_published"',
     ]
     groups = {}

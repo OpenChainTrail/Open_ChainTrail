@@ -148,6 +148,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `docs/MOST_WANTED.md` is written by `ct-verify/examples/most_wanted.rs` (`-- --write`; notes on wallets already looked
   into in `examples/most_wanted/notes.toml`; `wbtc-custody`, the official packs, `l2beat-escrows` and `oss-directory` keep what their source
   dropped, dated, only through this tool: refresh them with `--only ID`, not by the import tool alone; half of each sampled set held out so `named_ends` stays an honest measure)
+- `tools/look_up_wallets.py` + `.github/workflows/wallet-look-ups.yml` – the weekly look-up of the most wanted unnamed wallets
+  (ADR-0167): the list `data/wanted-wallets.tsv`, the sources and their limits in the tool's `SOURCES` (a new one needs the owner's
+  yes and a measured sample), names proposed in a draft from `labels/look-ups` and read first, turned-down ones in
+  `data/look-ups-left-out.tsv`; sources marked `held` (their terms forbid passing content on) are leads: only by `--only`, never in the job,
+  their finds never in the repository; off unless the repository variable `WALLET_LOOKUPS` is `on`; tests `tools/test_look_up_wallets.py`
 - `tools/save_sideshift_swaps.py` + `.github/workflows/sideshift-swaps.yml` – SideShift's public list of swaps saved
   before it is gone, on the branch `data/sideshift-swaps` that only this job writes, one commit a day, holes in
   `periods.csv` (ADR-0128; tests `tools/test_save_sideshift_swaps.py` run the workflow's own shell)
@@ -566,6 +571,7 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 #   then date each address from OFAC's yearly change files (download commands in the tool's first lines; needs pdftotext):
 #   python3 -B tools/import_ofac_dates.py <folder of sdnnewYY.pdf> data/labels && python3 -B tools/test_import_ofac_dates.py
 # regenerate GraphSense packs: python3 -B tools/import_graphsense.py <graphsense-tagpacks checkout> data/labels
+# regenerate Israel's seizure orders and Elliptic's theft list (live, two requests; ADR-0167): python3 -B tools/import_israel_elliptic.py data/labels [--only israel|elliptic] && python3 -B tools/test_import_israel_elliptic.py
 # regenerate exchange packs (live, one request per source, a pause between; a failed source keeps its pack):
 #   python3 -B tools/import_exchanges.py data/labels [--only binance,okx] [--save DIR | --from DIR] [--allow-shrink]
 #   python3 -B tools/import_exchanges.py data/labels --only htx --replay DIR   # an exchange's earlier files, saved as <YYYY-MM-DD>.<file>, read oldest first so retired wallets keep their dates (ADR-0078)
