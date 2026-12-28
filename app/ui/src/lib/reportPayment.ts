@@ -11,6 +11,7 @@ import { formatInt, formatUtc } from "./format";
 import { labelWords, senderText } from "./labelNotes";
 import { type MAsset, type MStart, type Trace, severalStarts } from "./model";
 import type { Block } from "./report";
+import { WORTH_IS, worthField, worthOf, worthSource } from "./worth";
 import { STARTS_SHOWN, startsNote, startsTableBlocks } from "./starts";
 
 /** Payer addresses printed; the rest are counted. */
@@ -89,10 +90,12 @@ function oneRows(t: Trace, s: MStart): { rows: Field[]; note: string | null } {
   const back = t.direction === "backward";
   const part = s.traced < s.amount ? `, of which ${exactAmount(t, s.traced)} is traced${back ? " back" : ""}` : "";
   const { field, note } = payerField(t, s);
+  const worth = worthField(t, s.amount);
   return {
     rows: [
       { label: "Date and time", value: s.time !== null ? formatUtc(s.time) : "not known: the transaction was not confirmed, or its time was not recorded" },
       { label: "Amount", value: `${exactAmount(t, s.amount)}${part}` },
+      ...(worth ? [worth] : []),
       field,
       s.address
         ? { label: bitcoin && s.vout !== null ? `To (output ${s.vout})` : "To", value: s.address, mono: true }
@@ -130,6 +133,7 @@ export function paymentBlocks(t: Trace, { heading = true, short = false }: { hea
     ...(heading ? [{ kind: "heading", level: 2, text: `${PAYMENT_HEADING}${back ? BACK : ""}` } as Block] : []),
     { kind: "fields", rows },
     ...(note ? [{ kind: "text", style: "small", text: note } as Block] : []),
+    ...(short || !worthOf(t) ? [] : [{ kind: "text", style: "small", text: `Worth in dollars: ${worthSource(t)} ${WORTH_IS}` } as Block]),
   ];
 }
 

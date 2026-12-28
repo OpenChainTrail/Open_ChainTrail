@@ -44,6 +44,7 @@ pub mod views;
 mod waits;
 pub mod withdrawal;
 mod work;
+mod worth;
 
 #[cfg(test)]
 mod tests;

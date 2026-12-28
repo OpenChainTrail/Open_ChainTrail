@@ -596,20 +596,26 @@ and 4-byte selectors are sent, never a key.
 
 ## Prices
 
-The app shows no fiat value. It reads what ether, bitcoin and TRX were worth at one minute only to compare a
-payment into FixedFloat or SideShift with what the service paid out (ADR-0134), and from the ledgers themselves,
-no price service asked (`ct-providers/src/prices.rs`):
+What the traced payment was worth in dollars is shown as an estimate (ADR-0164). The worth of ether, bitcoin and TRX at one minute is also
+read to compare a payment into FixedFloat or SideShift with what the service paid out (ADR-0134). Ether and TRX come from the ledgers
+themselves, no price service asked (`ct-providers/src/prices.rs`):
 - **Ether and bitcoin:** `slot0()` of Uniswap V3's WETH/USDT and WBTC/USDT pools (0.05%) at the block of that
   minute, by an `eth_call` to Alchemy.
 - **TRX:** the price in the last trade before it in SunSwap V3's WTRX/USDT pool, one event from TronGrid.
 - **USDT and USDC** count as one dollar. The pools against USDT are used because those against USDC read about
   0.06% lower. Each was within 0.05% of the market's minute price where compared (December 2026).
 
-For a possible later feature that shows fiat values, these sources were looked at.
+For the worth of a traced payment:
 
-- **BTC:** mempool.space `/api/v1/historical-price` (USD, CAD and others), full history.
-- **ETH and ERC-20:** no free historical source chosen yet.
-- **Stablecoins (USDT, USDC):** proposed: treat as 1 USD, flagged if a depeg period applies.
+- **BTC:** mempool.space `/api/v1/historical-price?currency=USD&timestamp=…` (`ct-providers/src/coin_price.rs`), one or two requests a trace and only
+  where the trace was read from that host. It keeps a price an hour since late 2022 and one a week before; between two weekly prices at
+  most 20% apart the line between them is taken, else nothing is shown. Compared with Bitstamp's hourly price (December 2026): 15 times since 2023, at
+  most 0.1% off; against Coinbase's price of the payment's own minute, 9 times, at most 1% off; 51 times from 2012 to 2022, half within 2%, the worst 10.4%.
+- **ETH, WETH and TRX:** the two pools above. Compared with Coinbase's and Binance's minute prices at 15 times: at most 0.4% off. Uniswap V3 opened in May
+  2021; before that, and for TRX without a trade in the half hour before, no worth is shown.
+- **USDT, USDC:** one dollar, said as the assumption it is.
+- **Any other token:** none.
+- **Looked at, not used:** Bitstamp's and Coinbase's public hourly prices are exact for old bitcoin payments too, but would be one more host told of a lookup.
 - **CoinGecko public API:** only the last 365 days without a paid plan. Not relied on.
 
 ## Attribution (labels)

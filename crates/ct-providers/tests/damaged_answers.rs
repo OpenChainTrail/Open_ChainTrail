@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use ct_core::{Address, Asset, Chain};
+use ct_providers::coin_price::CoinPrices;
 use ct_providers::damage::{Damaged, Dice, rounds, survives, words};
 use ct_providers::{
     AccountProvider, Alchemy, BitcoinProvider, Esplora, IntentsPayment, NearLedger, PaymentsAsked,
@@ -188,6 +189,18 @@ async fn the_saved_list_of_swaps_survives_damage() {
         let saved = SavedSwaps::with_transport(Arc::new(Damaged::new(sets[0].clone(), seed)));
         // The day the set holds.
         let _ = saved.between(1_798_070_400, 1_798_120_000).await;
+    })
+    .await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_price_of_a_bitcoin_survives_damage() {
+    let sets = sets("coin_price");
+    survives(rounds(300), async |seed| {
+        let prices = CoinPrices::with_transport(Arc::new(Damaged::new(sets[0].clone(), seed)));
+        for time in [1_797_000_000, 1_500_000_000] {
+            let _ = prices.bitcoin_at(time).await;
+        }
     })
     .await;
 }

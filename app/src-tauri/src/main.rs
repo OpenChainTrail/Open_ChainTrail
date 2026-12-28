@@ -92,6 +92,11 @@ async fn account_holdings(
 }
 
 #[tauri::command]
+async fn coin_worth(service: State<'_, AppService>, req: WorthRequest) -> Res<Option<WorthView>> {
+    caught(service.coin_worth(req)).await
+}
+
+#[tauri::command]
 async fn btc_address(service: State<'_, AppService>, req: AddressRequest) -> Res<AddressView> {
     caught(service.btc_address(req)).await
 }
@@ -787,6 +792,7 @@ fn main() {
             account_address,
             account_facts,
             account_holdings,
+            coin_worth,
             account_trace,
             btc_trace_recall,
             account_trace_recall,

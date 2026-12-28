@@ -731,6 +731,33 @@ export interface TraceData {
   requests?: RequestList | null;
 }
 
+/** What a trace's coin was worth when the traced payment was made (ADR-0164). */
+export interface WorthRequest {
+  chain: Chain;
+  /** The token's contract; null: the chain's own coin. */
+  contract?: string | null;
+  /** The payment's time, unix seconds. */
+  time: number;
+  /** The hosts the trace was read from: no other one is asked for a bitcoin's price. */
+  hosts: string[];
+}
+
+/** An estimate to read amounts by; never part of a trace's amounts or facts. */
+export interface WorthView {
+  /** Millionths of a dollar for one whole coin. */
+  usd_micros: number;
+  how: WorthHow;
+  /** Who the price is from; empty where it is an assumption. */
+  source: string;
+}
+
+/** How a price is known. */
+export type WorthHow =
+  | { kind: "assumed" }
+  | { kind: "hour"; time: number }
+  | { kind: "between"; from: number; to: number }
+  | { kind: "pool"; time: number };
+
 /** One request the app sent: never its address (a key can sit in one). */
 export interface RequestRecord {
   /** When the answer or the failure came, Unix milliseconds by this computer's clock. */
@@ -1122,6 +1149,7 @@ export interface Commands {
   account_address: [AccountAddressRequest, AccountAddressView];
   account_facts: [AccountPlaceRequest, AccountSummaryView];
   account_holdings: [AccountPlaceRequest, AccountHoldingsView];
+  coin_worth: [WorthRequest, WorthView | null];
   case_list: [Record<string, never>, CaseListView];
   case_create: [{ title: string; notes?: string | null }, CaseFile];
   case_get: [{ id: string }, CaseFile];

@@ -669,6 +669,10 @@ async fn run_command(
             Ok(r) => s.account_holdings(r).await.and_then(json),
             Err(e) => Err(e),
         },
+        "coin_worth" => match parse(body) {
+            Ok(r) => s.coin_worth(r).await.and_then(json),
+            Err(e) => Err(e),
+        },
         "account_trace" => match parse(body) {
             Ok(r) => {
                 let run = Registration::new(state, headers);
