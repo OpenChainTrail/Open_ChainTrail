@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-27"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 212 addresses of 97 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 215 addresses of 97 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1414,4 +1414,28 @@ role = "hot wallet"
 note = "Arkham Intelligence's public page names this address so. On the ledger it collects from many one-use deposit addresses whose fees one other wallet pays. The ledger does not say whose it is."
 ethereum = [
     "0xabe7931e45593679a9433add2686706a5134bf2f",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "wallet of the exchange"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is filled by Coinbase's wallets and paid by up to 132 addresses a day, since December 2026 or before. It held about 380 million dollars on 2026-12-27."
+bitcoin = [
+    "bc1q6thzzrlclcyu50053fcsde22zn7lshmdk8akrn",
+]
+
+[[group]]
+entity = "Kraken"
+role = "wallet of the exchange"
+note = "Arkham Intelligence's public page names this address so. On the ledger it got 5,570 bitcoin on two of the days read, since November 2026 or before. The ledger does not say whose it is."
+bitcoin = [
+    "bc1prfc8w34rjnmdvs2h9jrhtprcs36ag0td7zet6xxg5e36n76ag9csl90y55",
+]
+
+[[group]]
+entity = "Boerse Stuttgart Digital"
+role = "wallet of the exchange"
+note = "Arkham Intelligence's public page names this address so. On the ledger it got 3,884 bitcoin on two of the days read, since October 2026 or before. It held about 1.5 billion dollars on 2026-12-27. The ledger does not say whose it is."
+bitcoin = [
+    "3HX6egtUnvcNk7UMbtHmUxMT2CJUNoucVU",
 ]
