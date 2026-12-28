@@ -39,7 +39,8 @@ page first and then [AGENTS.md](../AGENTS.md).
 ## Sunday: the report
 After the label refresh, by early afternoon in Toronto. Look at every job of the week, then read `labels/weekly-review` if it
 is there: every name in it, against its source. What holds goes in without the owner's approval, by their decision of
-2026-12-27; a name that does not hold, or that nobody read, stays out. The same for `labels/look-ups`, the names the weekly look-up of
+2026-12-27; a name that does not hold, or that nobody read, stays out. A service that `data/labels/SOURCES.md` says
+`tools/import_etherscan_tags.py` does not hold yet goes into its table, or with the reason into `NOT_PLACED`. The same for `labels/look-ups`, the names the weekly look-up of
 the most wanted wallets proposes ([ADR-0168](decisions/0168-weekly-look-ups-of-the-most-wanted-wallets.md)): its draft, and
 the leads in the run's report, of which the unsure ones go to the owner. Then ask the sources whose terms forbid passing their
 content on: `python3 -B tools/look_up_wallets.py ask data/labels --work DIR --only held-lists,cryptolabel`, with DIR a scratch

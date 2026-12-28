@@ -23,6 +23,11 @@ not hold (funds, traders, protocols, exploiters), and the file's label column, w
 a row was read from and not always the service (Binance's deposit tags sit under another
 exchange's page).
 
+A service the table does not hold is never guessed. The run prints every such name that stands on a
+wallet or a deposit address of the pages of exchanges, gambling sites and payment services (`PAGES`)
+and that no other pack names, and writes it into SOURCES.md, so that whoever reads the week's labels
+sees it and adds it to `SERVICES`, or to `NOT_PLACED` with the reason.
+
 An address another built-in pack already names on that chain is left out, and the run counts how
 often the tag and an exchange's own publication name the same exchange there: the measurement
 behind the wallets' confidence. Deposit tags cannot be measured that way (no exchange but OKX
@@ -147,11 +152,54 @@ SERVICES = {
     "freewallet": ("Freewallet", W), "cryptonator": ("Cryptonator", W), "youhodler": ("YouHodler", W),
     # Names of wallets on the list of most wanted ones (ADR-0168, 2026-12-28).
     "pluang": ("Pluang", E), "bitcasino": ("Bitcasino", G), "gamdom": ("Gamdom", G),
+    # Every other service of the copy that holds customers' funds or takes their payments, read name
+    # by name on 2026-12-28 (ADR-0103 addendum); `NOT_PLACED` says which names were left out and why.
+    # A name is spelled as the other packs spell it.
+    "abcc": ("ABCC", E), "abcc exchange": ("ABCC", E), "abra": ("Abra", E), "alterdice": ("AlterDice", E),
+    "bitsten": ("Bitsten", E), "bitun.io": ("BitUN.io", E), "bw.com": ("BW.com", E), "c-patex": ("C-Patex", E),
+    "c2cx": ("C2CX", E), "coinegg": ("CoinEgg", E), "coinport": ("CoinPort", E), "coinzix": ("Coinzix", E),
+    "cryptal": ("Cryptal", E), "digital surge": ("Digital Surge", E), "emirex": ("Emirex", E),
+    "finxflo": ("Finxflo", E), "flata exchange": ("Flata.Exchange", E), "flata.exchange": ("Flata.Exchange", E),
+    "ggbtc.com": ("GGBTC.com", E), "graviex": ("Graviex", E), "indoex ltd": ("IndoEx LTD", E),
+    "multibank group": ("MultiBank Group", E), "okcoin": ("OKCoin", E), "orionx": ("Orionx", E),
+    "otcbtc": ("OTCBTC", E), "ox.fun": ("OX.FUN", E), "paybis": ("Paybis", E), "qmall": ("QMall", E),
+    "reku": ("Reku", E), "steam exchange": ("Steam Exchange", E), "txbit": ("Txbit", E), "uex": ("Uex", E),
+    "vindax": ("VinDAX", E), "youbank": ("YouBank", E),
+    "aeroswap": ("Aeroswap", S), "exch": ("eXch", S), "exch.sc": ("eXch", S),
+    "bitrefill": ("Bitrefill", P), "coinify": ("Coinify", P), "mercuryo": ("Mercuryo", P),
+    "ramp network": ("Ramp Network", P), "ramp network us": ("Ramp Network", P), "simplex": ("Simplex", P),
+    "bake.io": ("Bake.io", W), "ceffu": ("Ceffu", W), "chainup": ("ChainUp", W), "juno": ("Juno", W),
+    "oobit": ("Oobit", W),
+    "1xbet": ("1xBet", G), "betfury": ("BetFury", G), "bitcasino.io": ("Bitcasino", G), "cloudbet": ("CloudBet.com", G),
+    "duelbits": ("Duelbits", G), "old duelbits": ("Duelbits", G), "rollbit": ("Rollbit", G), "roobet": ("Roobet", G),
+    "stake.com": ("Stake.com", G), "tigergaming": ("TigerGaming", G), "wolf.bet": ("wolf.bet", G),
+    # Other spellings of services above.
+    "anchorage digital custodian": ("Anchorage Digital", W), "coincheck intermediary": ("Coincheck", E),
+    "coinspaid deposit funder": ("CoinsPaid", P), "coss exchange deposit funder": ("COSS", E), "exmo.me": ("Exmo", E),
+    "huobi": ("Huobi (HTX)", E), "mexc.com": ("MEXC", E), "paykassa.pro": ("Paykassa", P),
+    "robinhood deprecated": ("Robinhood", E), "vindax deposit funder": ("VinDAX", E), "wex exchange": ("WEX", E),
 }
+# Names on the pages below that the table leaves out on purpose: a run says which other names it met there.
+PAGES = {"exchange", "gambling", "payments", "sports", "otc", "hot-wallet", "cold-wallet"}
+NOT_PLACED = {
+    # Trading firms: their wallets are named by the project's own work, where the role says what they are.
+    "falconx", "nonco",
+    # The name is another's too: the protocol Biconomy, the data company Arkham, and Peatio, whose wallets
+    # another pack calls BigONE.
+    "arkham", "biconomy", "peatio",
+    # A company's own money, a tool, a wallet app or a contract, not a service's wallet for its customers.
+    "binance internal", "bitget proxy", "bithumb contract", "bitpie", "iconomi", "incognito chain", "liqui.io-pluton",
+    "liqui.io-vsl-btc", "panda.btm1", "tbcc global", "tokenmarket", "woo x treasury",
+    # Nobody here could say what the service is.
+    "bitfex.trade", "calypso exchange", "cryptoproworld.com", "keysecure", "sotradefx", "zovix",
+}
+# An exchange's own list also states wallets it keeps with its custodian: both names are right there.
+KEPT_WITH = {"Ceffu": "Binance"}
 # What comes after the name's colon in a tag that names a wallet (its number already taken off).
 WALLET_ROLE = re.compile(
-    r"^(|hot wallets?|cold wallets?|warm wallet|hot|cold|cold storage|multisig|wallet|main wallet|"
-    r"withdrawals?|deposit funder|[A-Z]{2,6} hot)$", re.IGNORECASE)
+    r"^(|hot wallets?|cold wallets?|warm wallet|hot|cold|cold storage|cold migration|multisig|wallet|main wallet|"
+    r"withdrawals?|eth withdrawal|payout|deposits|(custody )?deposit funder|custody|custodian|custody hot wallets?|"
+    r"[A-Z]{2,6} hot)$", re.IGNORECASE)
 DEPOSIT = re.compile(r"^(.+?) Dep: (0x[0-9a-fA-F]{40})$")
 NAMED = re.compile(r"^([^:(]+?)(?:: ([^:]*?))?(?: \d+)?$")
 # Packs in which an exchange states its own wallets: what the tags are measured against.
@@ -183,6 +231,12 @@ DEPOSIT_CAUTION = (
     "{date}; it does not say how it knows. The address is one customer's: a payment into it went to that "
     "customer's account at the exchange, and the exchange alone knows whose."
 )
+
+
+def same_service(entity, own):
+    """Whether every name of `own` (what the exchanges' own lists call an address) is `entity`'s."""
+    return all(e == entity or e.split(":")[0].split(" (")[0] in (entity.split(" (")[0], KEPT_WITH.get(entity))
+               for e in own)
 
 
 def classify(tag):
@@ -274,6 +328,29 @@ def parse_elsewhere(text):
             if a not in on_ethereum and a not in mixed and chains.get(a)}
 
 
+def not_in_table(text, known):
+    """{name: addresses} of the wallet and deposit tags on the pages of `PAGES` whose service neither
+    the table nor `NOT_PLACED` holds, for addresses no other pack names: what a person should read."""
+    names = {}
+    for row in csv.DictReader(io.StringIO(text)):
+        tag = " ".join(str(row.get("nameTag") or "").split())
+        address = str(row.get("address", "")).strip().lower()
+        if row.get("label") not in PAGES or classify(tag) or any((c, address) in known for c, _ in CHAINS.values()):
+            continue
+        deposit, m = DEPOSIT.match(tag), NAMED.match(tag)
+        if not deposit and not (m and WALLET_ROLE.match(re.sub(r" \d+$", "", m.group(2) or "").strip())):
+            continue
+        name = (deposit or m).group(1).strip()
+        if name.lower() not in SERVICES and name.lower() not in NOT_PLACED and tag != "null":
+            names.setdefault(name, set()).add(address)
+    return {name: len(addresses) for name, addresses in names.items()}
+
+
+def listed(names):
+    """The names `not_in_table` found, the one with the most wallets first."""
+    return ", ".join(f"{name} ({n})" for name, n in sorted(names.items(), key=lambda x: (-x[1], x[0].lower())))
+
+
 def same_on_both(text):
     """(same, differing) over the addresses with a wallet tag on Ethereum's page and on another
     chain's: how often both name one service. `differing` holds (address, Ethereum's, other)."""
@@ -339,7 +416,7 @@ def select_elsewhere(elsewhere, accounts, known):
         key = ("ethereum", address)
         own = [(p, SAME.get(e, e)) for p, e in known.get(key, []) if OWN_LISTS.match(p)]
         if own:
-            if all(e.split(":")[0].split(" (")[0] == entity.split(" (")[0] or e == entity for _p, e in own):
+            if same_service(entity, [e for _p, e in own]):
                 report["agree"] += 1
             else:
                 report["differ"].append((address, tag, own))
@@ -381,7 +458,7 @@ def select_rollups(groups, other_groups, tags, accounts, known):
                 continue
             for chain in ROLLUPS:
                 own = [SAME.get(e, e) for p, e in known.get((chain, address), []) if OWN_LISTS.match(p)]
-                if own and all(e.split(":")[0].split(" (")[0] == entity.split(" (")[0] or e == entity for e in own):
+                if own and same_service(entity, own):
                     own_agree += 1
                 elif own:
                     own_differ.append((chain, address, entity, own))
@@ -432,7 +509,7 @@ def select(tags, known):
             continue
         own = [(p, SAME.get(e, e)) for p, e in known.get(key, []) if OWN_LISTS.match(p)]
         if own and c[3] == "wallet":
-            if all(e.split(":")[0].split(" (")[0] == c[0].split(" (")[0] or e == c[0] for _p, e in own):
+            if same_service(c[0], [e for _p, e in own]):
                 agree += 1
             else:
                 differ.append((chain, address, tags[key], own))
@@ -445,8 +522,9 @@ def select(tags, known):
                     "wallets": count("wallet"), "deposits": count("deposit")}
 
 
-def write(groups, report, as_of, out_dir, deposit_confidence="medium", other=None):
-    """`other`: (groups, report, same, differing) of the other-chain tags, or None."""
+def write(groups, report, as_of, out_dir, deposit_confidence="medium", other=None, unknown=None):
+    """`other`: (groups, report, same, differing) of the other-chain tags, or None. `unknown`: what
+    `not_in_table` found, said in SOURCES.md so that whoever reads the change sees it."""
     q = official.toml_str
     measured = report["agree"] + len(report["differ"])
     caution = CAUTION.format(date=as_of)
@@ -546,7 +624,10 @@ def write(groups, report, as_of, out_dir, deposit_confidence="medium", other=Non
         f"As of {as_of}: {report['wallets']} wallets and {report['deposits']} customers' deposit addresses of",
         f"{services} services. Tagged wallets an exchange also lists itself: {measured}, the same exchange named in",
         f"{report['agree']}. Left out: {report['elsewhere']} another pack names.",
-    ] + elsewhere_source)
+    ] + elsewhere_source + ([
+        "",
+        f"Services with wallet tags the tool's table does not hold yet, for a person to read: {listed(unknown)}.",
+    ] if unknown else []))
     official.replace_section(os.path.join(out_dir, "SOURCES.md"), TOOL, body)
 
 
@@ -595,8 +676,11 @@ def main():
     if same < 20 * len(differing):
         sys.exit(f"wallets tagged on both pages name the same service in only {same} of "
                  f"{same + len(differing)}: nothing written")
+    unknown = not_in_table(text, known)
     write(groups, report, as_of or copy_date(clone), out_dir, deposits,
-          (other_groups, other_report, same, differing, rollup_groups, rollup_report))
+          (other_groups, other_report, same, differing, rollup_groups, rollup_report), unknown)
+    if unknown:
+        print(f"services the table does not hold yet: {listed(unknown)}")
     print(f"rollups: {rollup_report['taken']} wallets of Ethereum carried to Arbitrum One, OP Mainnet and Base; tagged on "
           f"Ethereum and on a rollup: the same service in {rollup_report['agree']} of "
           f"{rollup_report['agree'] + len(rollup_report['differ'])}; an exchange's own list for the rollup: the same "

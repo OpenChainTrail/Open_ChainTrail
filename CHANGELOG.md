@@ -205,6 +205,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Once a week the installed app fetches new address labels by itself, signed and checked before they are used. The start
   page says so before the first time, Settings switches it off, and all labels stay built in as before (ADR-0130).
 - The same look says when a newer version of ChainTrail is out; nothing is installed by itself (ADR-0130).
+- The weekly label update covers 64 more services on Ethereum, among them Stake.com, 1xBet, Rollbit, Bitrefill and eXch: about 130 more
+  wallets from its next run on (ADR-0103).
 - "Update the OFAC list now" no longer keeps an older list over a newer one that came with the app (ADR-0130).
 - Marketplaces and bridges are no longer called "Darknet market", nor 1inch's and Etherscan's own addresses a scam: the
   kind of service in every built-in list was read again (ADR-0063).
