@@ -1305,6 +1305,67 @@ mod tests {
         );
     }
 
+    /// A list known by its number only names an end; the trace is saved, opened again from its
+    /// files and checked where that list is gone: the same result, from the labels kept with its
+    /// facts, and what was saved holds the list's number and nothing of where a name comes from.
+    #[tokio::test]
+    async fn a_trace_named_by_a_numbered_list_is_saved_and_made_again_without_it() {
+        const SOURCE: &str = "Ask with this list's number and the address";
+        let dir = tempfile::tempdir().unwrap();
+        let labels = dir.path().join("labels");
+        std::fs::create_dir_all(&labels).unwrap();
+        let list = format!(
+            "[pack]\nid = \"list-907\"\ntitle = \"Labels, list-907\"\nsource = \"{SOURCE}\"\n\
+             licence = \"Facts\"\ncategory = \"exchange\"\nconfidence = \"medium\"\n\n\
+             [[group]]\nentity = \"Example Exchange\"\nrole = \"hot wallet\"\nbitcoin = [\"{}\"]\n",
+            addr(3)
+        );
+        std::fs::write(labels.join("list-907.toml"), list).unwrap();
+        let pays = |n: u32, from: u32, sats: u64| {
+            let (payer, paid) = (addr(n as u8), addr(n as u8 + 1));
+            let from = txid(from);
+            tx(
+                &txid(n),
+                100 + u64::from(n),
+                &[(&from, 0, &payer, sats + 10_000)],
+                &[(&paid, sats)],
+            )
+        };
+        let chain = MemoryBitcoin::new([pays(1, 900, 100_010_000), pays(2, 1, 100_000_000)]);
+        let config = ServiceConfig::in_folder(dir.path());
+        let s = AppService::with_provider(Box::new(chain), config, None).unwrap();
+        let t = trace(&s).await;
+        assert_eq!(t.report.leads[0].title, "Example Exchange (exchange)");
+        let request = serde_json::json!({"txid": txid(1), "vout": 0, "direction": "forward", "min_sats": 1, "check_addresses": false});
+        let trace = saved(
+            &s,
+            TraceKind::Bitcoin,
+            request,
+            serde_json::to_value(&t).unwrap(),
+        );
+        let case = s.case_list().unwrap().cases[0].id.clone();
+        let store = s.case_store().unwrap();
+        let facts = store
+            .read_evidence(&case, &trace.entry.id)
+            .unwrap()
+            .unwrap();
+        // The list is gone, as an old number would be after years: another program folder.
+        let elsewhere = tempfile::tempdir().unwrap();
+        let without = service(elsewhere.path()).labels();
+        assert!(without.packs().iter().all(|p| p.meta.id != "list-907"));
+        assert_eq!(
+            crate::remake::remake(&Evidence::from_file(&facts).unwrap(), &trace, &without).await,
+            ct_verify::Remade::Same
+        );
+        let kept = format!(
+            "{}{}",
+            trace.view["report"],
+            String::from_utf8_lossy(&facts)
+        );
+        assert!(kept.contains("list-907"));
+        assert!(!kept.contains("http"), "{kept}");
+    }
+
     /// The same on an account chain, where labels and arrivals are kept with the facts.
     #[tokio::test]
     async fn a_saved_account_result_is_made_again_from_its_facts() {
