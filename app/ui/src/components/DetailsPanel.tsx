@@ -233,6 +233,7 @@ function pastCaution(lead: MLead, service: string): string {
   }
   if (ownWallet(lead)) return `A label links this address to crime (${categoryName(lead.category).toLowerCase()}), as its source says. Where the traced funds met other money there, each payment on is a share, not the same coins. `;
   const listed = lead.category === "sanctioned" ? "This address is on a sanctions list: check legal and reporting obligations before acting on these funds. If a service runs it: " : "";
+  if (lead.listed) return `This address is on a sanctions list (${lead.listed.person}): check legal and reporting obligations before acting on these funds. ${service}`;
   return listed + (listed ? service.charAt(0).toLowerCase() + service.slice(1) : service);
 }
 

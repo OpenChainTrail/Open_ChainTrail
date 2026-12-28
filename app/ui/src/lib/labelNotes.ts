@@ -150,14 +150,15 @@ export function listingSentence(n: ListingNote): string {
 }
 
 /** The addresses a forward trace was paid to that are a listed person's deposit address at a service. A trace
- * follows its own start whatever its label, so it goes on there; one that ends there is `MLead.listed`. */
+ * follows its own start whatever its label, so it goes on there (a remainder still at the address, too); one
+ * that ends there and nowhere else is `MLead.listed` alone. */
 export function listedStarts(t: Trace): { address: string; person: string; service: string }[] {
   if (t.direction !== "forward") return [];
-  const ends = new Set(t.leads.flatMap((l) => (l.listed ? [l.address] : [])));
+  const whole = (a: string) => t.leads.length > 0 && t.leads.every((l) => l.address === a);
   const paid = t.graph.nodes.flatMap((n) => (n.seed && n.address ? [n.address] : []));
   // A trace of a whole Bitcoin transaction starts at the transaction's point.
   if (t.source.kind === "bitcoin") paid.push(...t.source.view.report.seed_outputs.flatMap((o) => (o.address ? [o.address.value] : [])));
-  return [...new Set(paid)].filter((a) => !ends.has(a)).flatMap((address) => {
+  return [...new Set(paid)].filter((a) => !whole(a)).flatMap((address) => {
     const at = listedAt(t.source.view.label_notes, address);
     return at ? [{ address, ...at }] : [];
   });

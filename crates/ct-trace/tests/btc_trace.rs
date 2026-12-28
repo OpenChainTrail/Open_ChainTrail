@@ -1418,6 +1418,11 @@ fn label(n: u8, entity: &str, category: EntityCategory, confidence: Confidence) 
 /// Deposit address 9 is swept with 59 others; one co-spent address (100) is a labelled
 /// exchange wallet, so the deposit is that exchange's.
 fn sweep_graph() -> MemoryBitcoin {
+    sweep_with(59)
+}
+
+/// The coin at address 9 swept together with `others` addresses, 100 and up.
+fn sweep_with(others: u8) -> MemoryBitcoin {
     let t2 = tx(
         &txid(2),
         101,
@@ -1426,14 +1431,15 @@ fn sweep_graph() -> MemoryBitcoin {
     );
     let mut ins: Vec<(String, u32, ct_core::Address, u64)> =
         vec![(txid(2), 0, addr(9), BTC - 1_000)];
-    for i in 0..59u8 {
+    for i in 0..others {
         ins.push((txid(1000 + i as u32), 0, addr(100 + i), 1_000_000));
     }
     let ins_ref: Vec<(&str, u32, &ct_core::Address, u64)> = ins
         .iter()
         .map(|(t, v, a, x)| (t.as_str(), *v, a, *x))
         .collect();
-    let sweep = tx(&txid(3), 102, &ins_ref, &[(&addr(250), 150 * BTC / 100)]);
+    let paid = (100 + u64::from(others) * 50 / 59) * BTC / 100;
+    let sweep = tx(&txid(3), 102, &ins_ref, &[(&addr(250), paid)]);
     MemoryBitcoin::new(with_funding([victim_payment(), t2, sweep]))
 }
 
@@ -3861,6 +3867,67 @@ async fn the_starts_own_sweep_is_followed_when_the_labels_name_two_services() {
         "{:?}",
         r.leads
     );
+}
+
+/// One company under two spellings (ADR-0165): the start's own label neither names nor hinders.
+#[tokio::test]
+async fn the_starts_own_label_does_not_hinder_its_sweeps_name() {
+    let p = sweep_graph();
+    let n = ct_trace::btc::START_WALLET_LABELLED_MIN as u8;
+    let mut named: Vec<(u8, &str)> = (0..n).map(|i| (100 + i, "Example")).collect();
+    named.push((9, "Example (EX)"));
+    let r = run_with_labels(
+        &p,
+        &exchange_labels(&named),
+        from_the_swept_address(),
+        forward(),
+    )
+    .await;
+    assert_eq!(r.leads.len(), 1, "{:?}", r.leads);
+    assert!(
+        r.leads[0].title.starts_with("Likely Example (exchange)"),
+        "{}",
+        r.leads[0].title
+    );
+    assert_eq!(r.leads[0].address, Some(addr(9)));
+}
+
+/// ADR-0165: a listed person's deposit address keeps a small sweep (Low by its shape) a service's
+/// once it goes by the service's label; the same label without the listing does not.
+#[tokio::test]
+async fn a_small_sweep_of_a_listed_persons_deposit_address_ends_at_the_service() {
+    let p = sweep_with(29);
+    let n = ct_trace::btc::START_WALLET_LABELLED_MIN as u8;
+    let ends = |others: u8, note: &str| {
+        let deposit = Label {
+            note: Some(format!("deposit address of one customer; {note}")),
+            ..label(
+                9,
+                "Example Exchange",
+                EntityCategory::Exchange,
+                Confidence::Medium,
+            )
+        };
+        let named = (0..others).map(|i| {
+            label(
+                100 + i,
+                "Example Exchange",
+                EntityCategory::Exchange,
+                Confidence::Medium,
+            )
+        });
+        let labels = MemoryLabels::new(named.chain([deposit]));
+        let p = &p;
+        async move {
+            let r = run_with_labels(p, &labels, from_the_swept_address(), forward()).await;
+            assert_eq!(r.accounted(), r.seed_amount);
+            r.leads[0].title.contains("swept together")
+        }
+    };
+    let listed = ct_core::entity::LISTED_PERSONS_DEPOSIT;
+    assert!(ends(n, listed).await);
+    assert!(!ends(n, "listed since 2026-01-01").await);
+    assert!(!ends(n - 1, listed).await);
 }
 
 #[tokio::test]

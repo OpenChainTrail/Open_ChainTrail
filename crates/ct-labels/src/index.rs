@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 
-use ct_core::entity::CHANGE_COMES_BACK;
+use ct_core::entity::{CHANGE_COMES_BACK, LISTED_PERSONS_DEPOSIT};
 use ct_core::{
     Address, Chain, Claim, CodeFamily, Confidence, EntityCategory, KeyFamily, Label, LabelLookup,
 };
@@ -785,19 +785,25 @@ impl LabelLookup for LabelIndex {
     fn lookup(&self, address: &Address) -> Option<Label> {
         let all = self.all(address);
         let first = all.first()?;
-        let mut label = match listed_person(first) {
-            true => all.iter().find(|r| customer_deposit(r)).unwrap_or(first),
-            false => first,
-        }
-        .to_label();
+        let deposit = match listed_person(first) {
+            true => all.iter().find(|r| customer_deposit(r)),
+            false => None,
+        };
+        let mut label = deposit.unwrap_or(first).to_label();
         // Said in the note, as a pack that knows it from the service itself says it: what a
         // trace was told is then whole in the labels it keeps.
-        if self.changes.contains_key(address) {
+        let mut say = |words: &str| {
             let note = label.note.take();
             label.note = Some(match note {
-                Some(n) => format!("{}; {CHANGE_COMES_BACK}", n.trim_end_matches('.')),
-                None => CHANGE_COMES_BACK.to_string(),
+                Some(n) => format!("{}; {words}", n.trim_end_matches('.')),
+                None => words.to_string(),
             });
+        };
+        if deposit.is_some() {
+            say(LISTED_PERSONS_DEPOSIT);
+        }
+        if self.changes.contains_key(address) {
+            say(CHANGE_COMES_BACK);
         }
         Some(label)
     }
@@ -855,7 +861,12 @@ mod tests {
         };
         const DEPOSIT: &str = "deposit address of one customer at the exchange";
         let both = index("Individual", DEPOSIT, "medium");
-        assert_eq!(both.lookup(&a).unwrap().entity, "An Exchange");
+        let label = both.lookup(&a).unwrap();
+        assert_eq!(label.entity, "An Exchange");
+        assert_eq!(
+            label.note.unwrap(),
+            format!("{DEPOSIT}; {LISTED_PERSONS_DEPOSIT}")
+        );
         assert_eq!(
             both.shown_name(&a).unwrap(),
             "On a sanctions list (A PERSON): An Exchange"

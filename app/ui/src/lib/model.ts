@@ -378,6 +378,16 @@ function withStartLabels(nodes: MNode[], labels: MLabelSeen[]): MNode[] {
   });
 }
 
+/** A listed person's deposit address at a service in every picture (ADR-0165): the listing's colour and icon, and it opens the name. */
+function withListed(nodes: MNode[], notes: LabelNotesView | null | undefined): MNode[] {
+  return nodes.map((n) => {
+    const at = listedAt(notes, n.address);
+    if (!at) return n;
+    const name = `Sanctioned person at ${at.service}`;
+    return { ...n, entity: name, label: name, category: "sanctioned" };
+  });
+}
+
 // ---- one name for one end (lib/leadNames.ts) ---------------------------------------------------
 
 /** A lead's name on screen: the plain words at the Standard level, the exact ones at Advanced. */
@@ -731,7 +741,7 @@ export function fromBtc(view: TraceView): Trace {
       continuedFrom: r.config.continued_from ?? null,
     },
     graph: {
-      nodes: withStartLabels(view.graph.nodes.map(node), startLabels(view.label_notes)),
+      nodes: withListed(withStartLabels(view.graph.nodes.map(node), startLabels(view.label_notes)), view.label_notes),
       edges: view.graph.edges.map((e) => ({
         id: e.id,
         source: e.source,
@@ -1310,7 +1320,7 @@ export function fromAccount(view: AccountTraceView): Trace {
       mixedIn: r.config.mixed_in,
       continuedFrom: r.config.continued_from,
     },
-    graph: { nodes: withStartLabels(kept, startLabels(view.label_notes)), edges },
+    graph: { nodes: withListed(withStartLabels(kept, startLabels(view.label_notes)), view.label_notes), edges },
     generatedAt: view.generated_at,
     source: { kind: "account", view },
   };
@@ -1450,6 +1460,15 @@ export function namedByWeak(weak: WeakNames, n: Pick<MNode, "address" | "entity"
   return n.address !== null && n.entity !== null && weak.get(n.address)?.has(n.entity) === true;
 }
 
+/** The listed persons at the trace's addresses that go by a service's label (ADR-0165), each as the label it is. */
+export function listedPersons(t: Trace): MLabelSeen[] {
+  return (t.labelRecords ?? []).flatMap(({ address, label: l }) =>
+    l.category === "sanctioned" && listedAt(t.source.view.label_notes, address)
+      ? [{ address, entity: l.entity, category: l.category, claim: { kind: "attribution" as const, source: l.pack, confidence: l.confidence, url: l.source, as_of: l.as_of } }]
+      : [],
+  );
+}
+
 /** Every label the trace shows, once each: the labels it passed or stopped at as its record
  * lists them, the labels of its ends (a Bitcoin record lists only those it passed), and the
  * start's (ADR-0083). */
@@ -1463,7 +1482,7 @@ export function traceLabels(t: Trace): MLabelSeen[] {
     seen.add(k);
     out.push(l);
   };
-  for (const l of t.labelsSeen) add(l);
+  for (const l of [...listedPersons(t), ...t.labelsSeen]) add(l);
   for (const lead of t.leads) {
     if (!lead.address || lead.claim.kind !== "attribution") continue;
     const record = labelRecord(t, lead.address, lead.claim);

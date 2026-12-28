@@ -166,7 +166,7 @@ pub async fn btc_trace(
         starts.filter_map(|o| o.address.as_ref()),
         report.leads.iter().filter_map(|l| l.address.as_ref()),
     );
-    text.push_str(&render(&report, p.name())?);
+    text.push_str(&render(&report, p.name(), labels)?);
     if let Some(v) = &verification {
         text.push('\n');
         text.push_str(&crate::verify_cmd::render(v)?);
@@ -201,7 +201,10 @@ pub fn listed_first<'a>(
 ) -> String {
     let mut said = std::collections::HashSet::new();
     let ends: Vec<_> = ends.collect();
-    let all = starts.filter(|a| !ends.contains(a)).map(|a| (a, false));
+    // What went on from a start is not at its end, a remainder still there or not.
+    let all = starts
+        .filter(|a| ends.iter().any(|e| e != a))
+        .map(|a| (a, false));
     all.chain(ends.iter().map(|a| (*a, true)))
         .filter(|(a, _)| said.insert(*a))
         .filter_map(|(a, end)| {
@@ -233,12 +236,26 @@ pub fn shown_title<'a>(title: &'a str, claim: &Claim) -> &'a str {
     }
 }
 
-fn render_lead(out: &mut String, n: usize, l: &Lead, seed_amount: u64) -> Result<()> {
+/// What opens the name of an end at a listed person's deposit address (ADR-0165).
+pub fn listed_words(labels: &dyn ct_core::LabelLookup, a: Option<&Address>) -> String {
+    a.and_then(|a| labels.listed(a))
+        .map(|p| format!("On a sanctions list ({}): ", p.entity))
+        .unwrap_or_default()
+}
+
+fn render_lead(
+    out: &mut String,
+    n: usize,
+    l: &Lead,
+    seed_amount: u64,
+    labels: &dyn ct_core::LabelLookup,
+) -> Result<()> {
     writeln!(
         out,
-        "{n:>3}. {:>18} {:>8}  {}",
+        "{n:>3}. {:>18} {:>8}  {}{}",
         btc(l.amount),
         share(l.amount.into(), seed_amount.into()),
+        listed_words(labels, l.address.as_ref()),
         shown_title(&l.title, &l.claim)
     )?;
     let kind = match &l.kind {
@@ -338,7 +355,7 @@ pub(crate) fn share(part: u128, whole: u128) -> String {
     format!("{}.{:02}%", bps / 100, bps % 100)
 }
 
-fn render(r: &TraceReport, source: &str) -> Result<String> {
+fn render(r: &TraceReport, source: &str, labels: &dyn ct_core::LabelLookup) -> Result<String> {
     let mut out = String::new();
     let dir = match r.direction {
         Direction::Forward => "Forward trace (where did it go?)",
@@ -389,7 +406,7 @@ fn render(r: &TraceReport, source: &str) -> Result<String> {
         writeln!(out, "  (none found within the limits)")?;
     }
     for (n, l) in found.iter().enumerate() {
-        render_lead(&mut out, n + 1, l, r.seed_amount)?;
+        render_lead(&mut out, n + 1, l, r.seed_amount, labels)?;
     }
 
     if !open.is_empty() {
@@ -434,6 +451,14 @@ fn render(r: &TraceReport, source: &str) -> Result<String> {
             "LABELLED ADDRESSES PASSED THROUGH (not treated as endpoints)"
         )?;
         for l in &r.labels_seen {
+            if let Some(person) = labels.listed(&l.address) {
+                writeln!(
+                    out,
+                    "  {}  {}",
+                    l.address,
+                    crate::lookup::describe_label(&person)
+                )?;
+            }
             writeln!(
                 out,
                 "  {}  {} ({}, {} confidence)",
@@ -507,6 +532,12 @@ mod tests {
         assert!(text.contains("their deposit address at Huobi (HTX): the trace ends there"));
         let text = super::listed_first(&labels, [&listed].into_iter(), [&other].into_iter());
         assert!(text.contains("at Huobi (HTX): what follows may be"));
+        let text = super::listed_first(
+            &labels,
+            [&listed].into_iter(),
+            [&other, &listed].into_iter(),
+        );
+        assert!(text.contains("what follows may be") && !text.contains("ends there"));
         assert_eq!(
             super::listed_first(&labels, [&other].into_iter(), [].into_iter()),
             ""

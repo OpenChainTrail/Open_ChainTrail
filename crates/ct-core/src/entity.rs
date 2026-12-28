@@ -150,6 +150,10 @@ pub struct KeyFamily {
 /// payment than where a note says `change address`.
 pub const CHANGE_COMES_BACK: &str = "its wallet's change comes back here";
 
+/// The part of a service's label's note that says a sanctions list gives the same address for a
+/// person, whose deposit address at the service it is (ADR-0165).
+pub const LISTED_PERSONS_DEPOSIT: &str = "on a sanctions list for the person paying in here";
+
 /// Something that can say who an address belongs to. Implemented by the label index
 /// (`ct-labels`) and by test doubles.
 pub trait LabelLookup: Send + Sync {
