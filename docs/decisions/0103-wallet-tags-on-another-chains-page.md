@@ -117,3 +117,30 @@ here; other packs stay as they are.
    These rows are small: the rule rests on the address format, and the counts only show that nothing
    contradicts it.
 5. A label on a rollup does not say the wallet was ever used there.
+
+## Addendum (2026-12-28): every service in the copy read, and names nobody has placed yet
+
+The weekly refresh reads this copy (ADR-0106), but the tool takes a tag only where its table holds the
+service, and nothing said which names it passed over. The names of all wallet and deposit tags on the
+copy's pages for exchanges, gambling sites, payments, sports betting, trading desks and hot and cold
+wallets were read one by one.
+
+1. The table has 70 more names of 64 services, spelled as the other packs spell them. New kinds:
+   gambling sites, which hold their customers' money as an exchange does and which other packs already
+   name (the addendum above had left them out), and custodians for companies.
+2. Ceffu is taken now. A wallet on Binance's own list stays with that list; the tag names only wallets
+   the list does not hold. Where both name one wallet they agree: Binance's list says of its wallets
+   there that they are held with Ceffu.
+3. 23 names are left out on purpose, in `NOT_PLACED`, by reason: trading firms (named by the project's own
+   work, with a role that says so), names another project bears too, a company's own money or a
+   contract, and services nobody here could place.
+4. A run names every other service it meets on those pages, in its output and in `data/labels/SOURCES.md`,
+   where whoever reads the week's labels sees it. Today there is none.
+5. Result on the copy of 2026-09-25: 134 more wallets on Ethereum, of 61 services (48 new to the pack),
+   and the same accounts on the three rollups; no label gone or changed. The tags name the same exchange
+   as exchanges' own lists in 79 of 79 and 206 of 206, and both pages agree in 892 of 897. Not taken: 9
+   contracts and 42 addresses never used on Ethereum.
+6. One check from outside the copy: the project's linking study had found fourteen wallets that took over
+   from one another, one company's, without a name (2021 to 2025). Four of them now carry a tag, and all
+   four say 1xBet.
+7. The labels come in with the weekly refresh, after they are read (ADR-0106), not with this change.

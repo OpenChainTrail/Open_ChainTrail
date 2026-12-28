@@ -47,6 +47,36 @@ class Classify(unittest.TestCase):
                     "0x: Allowance Holder", "Binance Charity", "FTX: 3X Short Bitcoin Token (BEAR)", "null", ""):
             self.assertIsNone(et.classify(tag), tag)
 
+    def test_the_services_read_name_by_name_in_december_2026(self):
+        for tag, entity, category in (
+                ("Stake.com 12", "Stake.com", "gambling"), ("1xBet", "1xBet", "gambling"), ("eXch.sc 2", "eXch", "swap_service"),
+                ("Bitrefill: Deposit Funder 1", "Bitrefill", "payment_processor"), ("Oobit 3", "Oobit", "wallet_service"),
+                ("Ceffu: Custody Hot Wallet 2", "Ceffu", "wallet_service"), ("Cobo: Custody 4", "Cobo", "wallet_service"),
+                ("YouBank: Deposits 1", "YouBank", "exchange"), ("Coinbase: Cold Migration 3", "Coinbase", "exchange"),
+                ("CoinsPaid Deposit Funder 2", "CoinsPaid", "payment_processor"), ("Huobi 1", "Huobi (HTX)", "exchange")):
+            self.assertEqual(et.classify(tag)[:2] + et.classify(tag)[3:], (entity, category, "wallet"), tag)
+        # A trading firm, a name two services share, a company's own money, its account at another exchange.
+        for tag in ("FalconX 3", "Biconomy 2", "Binance Internal", "Celsius: CEL Treasury", "AltCoinTrader: Binance Deposit 1",
+                    "Coinbase: Deposit 1", "Coinbase: Commerce Fee 1"):
+            self.assertIsNone(et.classify(tag), tag)
+        self.assertFalse(et.NOT_PLACED & set(et.SERVICES))
+
+    def test_a_run_says_which_services_the_table_does_not_hold(self):
+        a = ["0x" + str(i) * 40 for i in range(1, 8)]
+        text = "address,chainId,label,nameTag\n" + "".join(f'"{x}",{c},"{page}","{tag}"\n' for x, c, page, tag in (
+            (a[0], 1, "exchange", "Newcomer 1"), (a[0], 480, "exchange", "Newcomer 1"), (a[1], 480, "exchange", "Newcomer: Hot Wallet"),
+            (a[2], 1, "gambling", f"Second Dep: {a[2]}"), (a[3], 1, "exchange", "Newcomer: Token"), (a[4], 1, "exchange", "Kraken 4"),
+            (a[5], 1, "exchange", "Falconx 9"), (a[6], 1, "exchange", "Third 1"), (a[4], 1, "aave", "Fourth 1")))
+        found = et.not_in_table(text, {("ethereum", a[6]): [("ex-third", "Third")]})
+        self.assertEqual(found, {"Newcomer": 2, "Second": 1})
+        self.assertEqual(et.listed(found), "Newcomer (2), Second (1)")
+
+    def test_a_custodians_wallet_on_the_exchanges_own_list_is_no_contradiction(self):
+        self.assertTrue(et.same_service("Ceffu", ["Binance", "Binance"]))
+        self.assertTrue(et.same_service("Huobi (HTX)", ["Huobi (HTX)"]))
+        self.assertFalse(et.same_service("Ceffu", ["OKX"]))
+        self.assertFalse(et.same_service("Kraken", ["Kraken", "Binance"]))
+
     def test_a_deposit_tag_names_the_exchange_and_says_what_it_is(self):
         tag = "Bitget Dep: 0x000483C56FE99127fbd62da5D8b899a159116dc1"
         self.assertEqual(et.classify(tag), ("Bitget", "exchange", "Bitget Dep", "deposit"))
