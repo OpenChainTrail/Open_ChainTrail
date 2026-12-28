@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { TraceView, WorthView } from "../api/types";
+import type { CaseFile, CaseTraceView, TraceView, WorthView } from "../api/types";
 
 const asked = vi.hoisted(() => ({ requests: [] as unknown[], answer: (() => null) as () => unknown }));
 vi.mock("../api/client", async (original) => ({
@@ -15,6 +15,7 @@ import several from "../../fixtures/synthetic-eth_trace_several.json";
 import bitcoin from "../../fixtures/btc_trace_alloutputs.json";
 import hamas from "../../fixtures/tron_trace_hamas.json";
 import { toTrace } from "./model";
+import { caseReport } from "./report";
 import { paymentBlocks, paymentLines } from "./reportPayment";
 import { WORTH_IS, aboutDollars, dollars, endWorth, readWorth, restoreWorth, worthLine, worthOf, worthSource } from "./worth";
 
@@ -24,10 +25,12 @@ const HOUR: WorthView = { usd_micros: 58_913_480_000, how: { kind: "hour", time:
 const WEEKS: WorthView = { usd_micros: 54_364_327_968, how: { kind: "between", from: 1_620_259_200, to: 1_620_864_000 }, source: "mempool.space" };
 const ONE: WorthView = { usd_micros: 1_000_000, how: { kind: "assumed" }, source: "" };
 
+const MADE_HERE = { id: "t1" };
+
 /** The trace with the price as a saved trace keeps it. */
 function priced(f: keyof typeof FILES, worth: unknown) {
   const v = read(f);
-  restoreWorth(v, { worth });
+  restoreWorth({ entry: MADE_HERE, view: v, view_state: { worth } } as unknown as CaseTraceView);
   return toTrace(v);
 }
 
@@ -137,6 +140,22 @@ describe("reading the price", () => {
     readWorth(t);
     expect(asked.requests).toEqual([]);
     expect(worthOf(t)).toEqual(WEEKS);
+  });
+
+  it("never comes from a case file somebody else made, its facts checked here or not", () => {
+    for (const mark of [{ imported: true }, { imported_checked: true }]) {
+      const v = read("colonial");
+      const entry = { id: "t1", title: "A trace", chain: "bitcoin", direction: "forward", seed: "", seed_amount: "1", symbol: "BTC", decimals: 8, leads: 1, generated_at: 1, tip_height: null, ...mark };
+      const saved = { entry, view: v, view_state: { worth: HOUR } } as unknown as CaseTraceView;
+      restoreWorth(saved);
+      expect(worthOf(toTrace(v))).toBeNull();
+      // Nor in a case's report, which opens the saved traces itself.
+      const file = { id: "c1", title: "A case", reference: "", notes: "", created_at: 1, updated_at: 1, annotations: [], findings: [], bookmarks: [], traces: [entry] } as unknown as CaseFile;
+      const said = () => JSON.stringify(caseReport(file, [saved]).blocks);
+      expect(said()).not.toContain("Worth when paid");
+      Object.assign(entry, { imported: undefined, imported_checked: undefined });
+      expect(said()).toContain("Worth when paid");
+    }
   });
 
   it("takes nothing odd from a case file", () => {

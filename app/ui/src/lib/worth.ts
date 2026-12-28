@@ -4,9 +4,10 @@
 // is, and where no price is known nothing is shown but one line that says so.
 
 import { useSyncExternalStore } from "react";
-import type { WorthHow, WorthView } from "../api/types";
+import type { CaseTraceView, WorthHow, WorthView } from "../api/types";
 import { call } from "../api/client";
 import { formatInt, formatUtc, formatUtcDate } from "./format";
+import { importedMark } from "./imported";
 import { type MAsset, type Trace, severalStarts } from "./model";
 
 export type Worth = { state: "asked" } | { state: "none" } | { state: "known"; worth: WorthView };
@@ -74,11 +75,12 @@ function checked(x: unknown): Worth | null {
   return { state: "known", worth: { usd_micros: w.usd_micros, how, source: w.source } };
 }
 
-/** Shows a saved trace's price again as it was kept: the same number, source and time, nothing read. */
-export function restoreWorth(of: object, viewState: unknown): void {
-  if (held.has(of)) return;
-  const w = checked((viewState as { worth?: unknown } | null | undefined)?.worth);
-  if (w) held.set(of, w);
+/** Shows a saved trace's price again as it was kept: the same number, source and time, nothing read. Never one that
+ * came in with somebody else's case file, checked or not: Verify facts does not check a price. */
+export function restoreWorth({ entry, view, view_state }: Pick<CaseTraceView, "entry" | "view" | "view_state">): void {
+  if (held.has(view) || importedMark(entry) !== undefined) return;
+  const w = checked((view_state as { worth?: unknown } | null | undefined)?.worth);
+  if (w) held.set(view, w);
 }
 
 /** Digits that mean something: three of a price read at the time, two of one worked out between two days or weeks. */

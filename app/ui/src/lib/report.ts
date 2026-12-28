@@ -1461,7 +1461,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     const saved = traces.find((x) => x.entry.id === e.id);
     if (!saved) continue;
     const t = toTrace(saved.view);
-    if (importedMark(e) === undefined) restoreWorth(saved.view, saved.view_state);
+    restoreWorth(saved);
     answers.push(
       { kind: "heading", level: 3, text: `Trace ${e.id}: ${e.title}` },
       ...paymentBlocks(t, { heading: false, short: true }),

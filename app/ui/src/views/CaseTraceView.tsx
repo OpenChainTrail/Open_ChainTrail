@@ -180,8 +180,8 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
   // An imported file's own words about a look are not shown as this program's.
   if (importedMark(saved.entry) === undefined) {
     restoreLook(saved.view, (saved.view_state as { look?: unknown } | null)?.look);
-    restoreWorth(saved.view, saved.view_state);
   }
+  restoreWorth(saved);
   const own = (saved.view_state as { own?: unknown } | null)?.own === true;
   const [entry, setEntry] = useState(saved.entry);
   const [kept, setKept] = useState("");

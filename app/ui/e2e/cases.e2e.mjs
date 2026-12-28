@@ -539,6 +539,7 @@ try {
   await page.waitForSelector(".saved-record", { timeout: 10000 });
   const mark = page.locator(".continuation.imported-trace");
   check((await mark.count()) === 1, "the imported trace's page carries the mark");
+  check(exported.bytes.toString("utf8").includes('"usd_micros"') && (await page.locator(".story-worth").count()) === 0, "a worth inside somebody else's case file is not shown");
   // Every report on it says so on its first page (ADR-0088 part B): the HTML file prints the
   // blocks the PDFs and the Excel report sheet print.
   const importedHtml = (await saved("Save report (HTML)")).bytes.toString("utf8");
