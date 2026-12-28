@@ -214,8 +214,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - 281 more Ethereum addresses are named: 221 busy deposit addresses at Binance, HTX, Kraken and others, and 60 wallets of SimpleSwap, WazirX, Revolut, CEX.IO and others; where one company has its account at another, the label says both (ADR-0137).
 - A Bitcoin address OFAC lists is also named as a customer's deposit address at HTX; the sanctions entry stays first (ADR-0137).
 - 63 more Ethereum wallets are named because they emptied the same deposit addresses as a company's named wallet: 45 of Garantex and 18 of Tapbit, Swapster, Stake.com, YouHodler, MaskEX and others (ADR-0137).
-- 59 more Bitcoin addresses at LMAX Digital, its collecting wallet and 27 deposit addresses on Ethereum, and 61 of Cumberland DRW are named, each spent together with a named one (ADR-0137).
-- A wrong name is corrected: a Bitcoin wallet called CoinW is FalconX's main wallet. 77 customer deposit addresses at FalconX are named with it (ADR-0137).
+- 72 more Bitcoin addresses at LMAX Digital, its collecting wallet and 27 deposit addresses on Ethereum, and 61 of Cumberland DRW are named, each spent together with a named one (ADR-0137).
+- A wrong name is corrected: a Bitcoin wallet called CoinW is FalconX's main wallet. 155 customer deposit addresses at FalconX are named with it (ADR-0137).
 - 91 customer deposit addresses at Bullish and six more wallets of Flow Traders are named on Bitcoin, by the payments they were spent in together (ADR-0137).
 - 55 more wallets are named, 48 on Bitcoin and seven on Ethereum, of Garantex, Swapster, Paxos, BIT.com, Coinbase, F2Pool, AntPool, Robinhood, CoinSpot, Bullish, Flow Traders, Nexo, Coincheck, Upbit, Cobo, Ledn, n.exchange, Belqi.net, Boerse Stuttgart Digital, Cumberland DRW, Anchorage Digital, SpiderPool, CoinEx, Luxor, Duel.com, Blockchain.com, Kraken, MoonPay, FalconX, Bridgers, Galaxy Digital, LMAX Digital, Fidelity Digital Assets and Copper (ADR-0135).
 - 26 more Ethereum addresses are named, 13 of them Upbit's, most by the small test payment a company makes when it opens a wallet (ADR-0137).
