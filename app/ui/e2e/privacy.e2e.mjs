@@ -198,7 +198,7 @@ try {
   check(/OpenChainTrail 0\.9\.0 is out, published on \d{4}-\d\d-\d\d\./.test(await words(newer)) && (await page.locator("[data-old-copy]").count()) === 0, "a newer version is said on the start page, in place of this version's age");
   await demo("version", "#/settings/version");
   await newer.waitFor({ timeout: 5000 });
-  check((await words(panel)).includes("2 of the fetched label packs can be read only by a newer version"), "Settings says which packs stay as built in, and names the newer version");
+  check((await words(panel)).includes("2 of the fetched label lists can be read only by a newer version"), "Settings says how many label lists stay as built in, and names the newer version");
 
   await demo("served", "#/settings/address-labels");
   await look.waitFor({ timeout: 5000 });

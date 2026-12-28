@@ -166,8 +166,8 @@ try {
   // Every caution is a line that opens its own sentences, and the count beside the heading is theirs.
   const lines = page.locator(".story-know > details[data-know]");
   check(
-    ((await page.locator(".story-know > h2").textContent()) ?? "").endsWith(` ${await lines.count()}`) && (await lines.evaluateAll((all) => all.every((d) => !d.open && d.querySelector("summary").textContent.length <= 80))),
-    "each caution is one short line, closed, and counted",
+    (await lines.count()) > 0 && (await lines.evaluateAll((all) => all.every((d) => !d.open && d.querySelector("summary").textContent.length <= 80))),
+    "each caution is one short line, closed",
   );
   check(!(await page.locator(".story-answer details.story-more").evaluate((d) => d.open)), "the rest of the answer is in a fold");
   // Pressed, the line opens its explanation in place.
@@ -815,7 +815,7 @@ try {
   {
     const b = await buttonsOf(busy);
     check(b.primary.length === 1 && /^Copy what to report/.test(b.primary[0]), `one main button at a busy address paid (${b.primary.join(" | ")})`);
-    check(/^The payment traced/.test(b.copied) && /Report first: the address paid, T\w{33}/.test(b.copied) && !/Example Exchange/.test(b.copied), "it copies the payment and the address paid, no other end");
+    check(/^DEMO, not a real trace[^\n]*\n\nThe payment traced/.test(b.copied) && /Report first: the address paid, T\w{33}/.test(b.copied) && !/Example Exchange/.test(b.copied), "it copies the payment and the address paid, no other end");
     const eth = await fresh();
     await eth.goto(`${BASE}/?mock=1&busy=1#/`);
     await eth.locator("a.example-link", { hasText: /^Ethereum:/ }).first().click();

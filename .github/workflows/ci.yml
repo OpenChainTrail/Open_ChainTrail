@@ -185,6 +185,8 @@ jobs:
       - run: python3 -B tools/test_import_graphsense.py
       - run: python3 -B tools/test_label_addresses.py
       - run: python3 -B tools/test_refresh_labels.py
+      - run: python3 -B tools/test_look_up_wallets.py
+      - run: python3 -B tools/test_import_israel_elliptic.py
       - run: python3 -B tools/test_watch_mac_check.py
       - run: python3 -B tools/test_publish_labels.py
       - run: python3 -B tools/test_save_sideshift_swaps.py

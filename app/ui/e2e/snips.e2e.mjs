@@ -118,7 +118,7 @@ try {
   await page.locator("[data-act=snip]").click();
   await sheet.waitFor({ timeout: 10000 });
   const caption = (await sheet.locator("[data-act=snip-caption]").textContent()) ?? "";
-  check(/^Graph, lead 1 \(.+, [\d.,]+% of the traced amount\), taken /.test(caption), `the sheet shows the app's caption: “${caption.slice(0, 70)}…”`);
+  check(/^DEMO, not a real trace: Graph, lead 1 \(.+, [\d.,]+% of the traced amount\), taken /.test(caption), `the sheet shows the app's caption: “${caption.slice(0, 70)}…”`);
   check(await sheet.locator(".crop-picker img").isVisible(), "the sheet shows the picture, to drag out a part of it");
   await shot("sheet");
   await keep("The first hops after the start");
@@ -145,7 +145,7 @@ try {
   await page.locator(".river-layer").focus().catch(() => {});
   await page.keyboard.press("Control+Shift+S");
   await sheet.waitFor({ timeout: 10000 });
-  check(/^River/.test((await sheet.locator("[data-act=snip-caption]").textContent()) ?? ""), "Ctrl+Shift+S on the River takes its picture");
+  check(/^DEMO, not a real trace: River/.test((await sheet.locator("[data-act=snip-caption]").textContent()) ?? ""), "Ctrl+Shift+S on the River takes its picture");
   await keep("");
   await tab("3D").click();
   await page.locator(".scene-canvas").waitFor({ timeout: 15000 });
@@ -156,7 +156,7 @@ try {
     () => false,
   );
   if (space) {
-    check(/^3D/.test((await sheet.locator("[data-act=snip-caption]").textContent()) ?? ""), "the 3D view takes its picture");
+    check(/^DEMO, not a real trace: 3D/.test((await sheet.locator("[data-act=snip-caption]").textContent()) ?? ""), "the 3D view takes its picture");
     await keep("");
   } else check(/3D view cannot be drawn/.test((await page.locator(".snip-note").textContent()) ?? ""), "the 3D view says it has no picture where it cannot be drawn");
   await tab("Story").click();
