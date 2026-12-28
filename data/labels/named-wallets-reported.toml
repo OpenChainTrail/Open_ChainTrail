@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-27"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 222 addresses of 101 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 224 addresses of 102 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1498,4 +1498,23 @@ role = "customer deposit address"
 note = "Arkham Intelligence's public page names this address as a deposit address at LMAX Digital. It is a deposit contract, and its own storage names 0x9cbdbd7fa768ad6e9546ff57238722fa9b925329, the exchange's collecting wallet, as its owner. Whose account it is, the ledger does not say."
 ethereum = [
     "0x9a9956e3f03e40eca19d13566a1005fc8d44dc83",
+]
+
+[[group]]
+entity = "B2C2"
+category = "unknown_service"
+role = "wallet of the trading firm"
+note = "Arkham Intelligence's public page names this address B2C2 Group's. On the ledger it deals with exchanges and other large firms (Kraken, Coinbase, OKX, Bullish, Circle). B2C2 deals with companies and has no private customers, so money that reaches it was not paid in by a customer."
+ethereum = [
+    "0xc333e80ef2dec2805f239e3f1e810612d294f771",
+]
+
+[[group]]
+entity = "Zero Hash"
+category = "wallet_service"
+confidence = "low"
+role = "possibly a hot wallet of the payment company"
+note = "Arkham Intelligence's public page names a hot wallet of Zero Hash whose address begins with bc1qm; it was matched to this one by the order the pages were open in. The ledger fits but does not prove it: with bc1qsatlphjcgvzlt9xhsgn0dnjus5jgwg83dr05c6 it paid small sums to tens of thousands of people, until October 2024. Zero Hash pays out for other companies: a customer's account may be with one of those."
+bitcoin = [
+    "bc1qmxaaz6g07re55ekmtlmtrc5kj0kpj3lngy5y60",
 ]

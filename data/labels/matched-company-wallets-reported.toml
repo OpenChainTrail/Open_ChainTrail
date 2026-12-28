@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-27"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 569 addresses of 38 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 571 addresses of 40 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1419,4 +1419,24 @@ ethereum = [
     "0xeb4c242a8c4cd60e8dcfd44df1cf32c0ec14dddf",
     "0xec88a560d7ce71fe0df7e4696aa4c8e73a61177c",
     "0xee18c6f0f34fb36170e57f2df7e5ca7f675c0eab",
+]
+
+[[group]]
+entity = "B2C2"
+category = "unknown_service"
+confidence = "low"
+role = "possibly a wallet of the trading firm"
+note = "It sends money both ways with 0xc333e80ef2dec2805f239e3f1e810612d294f771, which Arkham Intelligence's public page names B2C2 Group's: 274 payments on four days of November and December 2026, each the other's largest partner by far, while it deals with about 100 clients. Another firm that trades with B2C2 every day could look the same. B2C2 deals with companies and has no private customers, so money that reaches it was not paid in by a customer."
+ethereum = [
+    "0xa29e963992597b21bcdcaa969d571984869c4ff5",
+]
+
+[[group]]
+entity = "Zero Hash"
+category = "wallet_service"
+confidence = "low"
+role = "possibly a hot wallet of the payment company"
+note = "One owner with bc1qmxaaz6g07re55ekmtlmtrc5kj0kpj3lngy5y60: spent in one transaction together 603 times on 22 days read, January 2023 to October 2024. That address is itself only possibly Zero Hash's. Zero Hash pays out for other companies: a customer's account may be with one of those."
+bitcoin = [
+    "bc1qsatlphjcgvzlt9xhsgn0dnjus5jgwg83dr05c6",
 ]
