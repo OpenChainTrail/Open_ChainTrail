@@ -397,3 +397,9 @@ spent alone or with the same company only in 80 of 100 spends.
    labelled as those exchanges'. All Medium.
 37. **SoFi's payout wallet on Ethereum.** All but about 2% of what came into it in four months came from SoFi's hot wallet, and it
    pays hundreds of addresses a day. Medium.
+38. **Kraken's Bitcoin payout wallets since April 2026.** Kraken changes the wallet it pays customers from several times a day, and
+   each wallet hands its change to the next. 866 of them are named "payout wallet, in use for hours", Medium: 593 are paid directly by
+   Kraken's collecting wallet, 273 stand between two others of a row. The 164 with one neighbour only stay unnamed. A sample of
+   20, read again on another source, agreed.
+39. **SoFi's collecting wallet on Ethereum**, by where its money goes and by who pays in and is paid out: 20 in 100 of its payers are
+   also paid by SoFi's payout wallet, where the next best of 379 other wallets reaches 2 in 100. Medium.

@@ -1577,8 +1577,8 @@ ethereum = [
 
 [[group]]
 entity = "SoFi"
-role = "deposit address"
-note = "Arkham Intelligence's public page names this address so. Read on 2026-12-28: it passed 3.7 million USDC on to SoFi's hot wallet in eleven days."
+role = "wallet its deposits pass through"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-28: SoFi's own collecting wallet 0xb0b5dffd… is its only real payer, and it passed 3.7 million USDC on to SoFi's hot wallet in eleven days."
 ethereum = [
     "0xb1ba17c56212e036caec2e522e66003d1aad103a",
 ]
