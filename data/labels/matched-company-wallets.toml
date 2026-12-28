@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 12,724 addresses of 147 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 12,725 addresses of 148 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -17926,4 +17926,12 @@ role = "deposit address of one customer at the service"
 note = "The customer is Indodax, another exchange: one payment of 2M USDT from TXgxhYTD…, swept into Poloniex's hot wallet a minute later. Read on 2026-12-28."
 tron = [
     "TX4ct1ndqreqqEoL4ooeUCVWhxqWqQpyQ5",
+]
+
+[[group]]
+entity = "SoFi"
+role = "hot wallet that pays customers"
+note = "In the four months to 2026-12-28 SoFi's hot wallet 0x21551728… gave it 13.4 million USDC and 4,246 ether, all but about 2% of what came in, and it pays hundreds of addresses a day."
+ethereum = [
+    "0x0a784e0c41dee3055ed881e19430ce09cc04a2b4",
 ]

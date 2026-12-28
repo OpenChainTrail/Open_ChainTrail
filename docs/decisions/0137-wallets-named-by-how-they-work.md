@@ -395,3 +395,5 @@ spent alone or with the same company only in 80 of 100 spends.
 36. **Indodax on Tron.** Its reserve wallet, whose whole life was read, and four wallets used before the end of 2022, which handed
    what they held to the wallets named already. Three deposit addresses at Binance and Poloniex that only Indodax pays into are
    labelled as those exchanges'. All Medium.
+37. **SoFi's payout wallet on Ethereum.** All but about 2% of what came into it in four months came from SoFi's hot wallet, and it
+   pays hundreds of addresses a day. Medium.
