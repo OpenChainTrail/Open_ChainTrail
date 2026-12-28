@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-27"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 215 addresses of 97 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 220 addresses of 100 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1438,4 +1438,41 @@ role = "wallet of the exchange"
 note = "Arkham Intelligence's public page names this address so. On the ledger it got 3,884 bitcoin on two of the days read, since October 2026 or before. It held about 1.5 billion dollars on 2026-12-27. The ledger does not say whose it is."
 bitcoin = [
     "3HX6egtUnvcNk7UMbtHmUxMT2CJUNoucVU",
+]
+
+[[group]]
+entity = "FalconX"
+category = "unknown_service"
+role = "collecting wallet of the trading firm"
+note = "Arkham Intelligence's public page names this address so. On the ledger it pays only bc1q42kvqt0e3f27qhd2ucnprarl5ywpuj7tu0h9v2, FalconX's main wallet, on every one of 33 days read from February 2024 to December 2026. FalconX deals with companies and funds, not with the public."
+bitcoin = [
+    "bc1q7lm0jvwz9sk346fyzsy4ujlycpweky3wmh6m83",
+]
+
+[[group]]
+entity = "Bridgers"
+category = "bridge"
+role = "wallet of the swap service"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is paid by up to 719 addresses a day and pays up to 493, since March 2025 or before; it sent 68 bitcoin to the wallet named Bridgers here and got 90 from it on the days read."
+bitcoin = [
+    "bc1q7t4vyehjsexdme84qhdgd4dawcn54djh0m78fz",
+]
+
+[[group]]
+entity = "Galaxy Digital"
+category = "unknown_service"
+role = "customer deposit address"
+note = "Arkham Intelligence's public pages name both addresses as deposit addresses at Galaxy Digital. On the ledger they were spent in one transaction together 41 times. Whose accounts they are, the ledger does not say."
+bitcoin = [
+    "148i7usnmfgaecsk6bAuqtZ7NkiA8qhkwt",
+    "bc1qyfwe69e4xyueud8d8prlc2epj78scxjsk2x39t",
+]
+
+[[group]]
+entity = "Copper"
+category = "wallet_service"
+role = "address at the custodian"
+note = "Arkham Intelligence's public page names this address as a deposit address at Copper, which keeps wallets for other companies. On the ledger it sends each payment on, one for one, to many wallets without a name, so it may be one company's address there."
+bitcoin = [
+    "1MVG5a32pzBR4r5dMd8mAucDo3vhFMtSvo",
 ]

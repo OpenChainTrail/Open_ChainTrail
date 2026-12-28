@@ -49,3 +49,8 @@ why = "Two tags the ledger contradicts taken out: 0x15ece0d7de25436bcfcf3d62a908
 pack = "tayvano-thefts"
 on = "2026-12-27"
 why = "Three wallets taken out that the notes mark both as the theft and as the victim's own: the thief had gathered the funds in the victim's wallet (ADR-0044)."
+
+[[correction]]
+pack = "defillama-cex-wallets"
+on = "2026-12-28"
+why = "One Bitcoin wallet the ledger contradicts taken out: bc1q42kvqt0e3f27qhd2ucnprarl5ywpuj7tu0h9v2 (listed as CoinW's) is FalconX's main wallet; it now stands in matched-company-wallets-reported under that name (ADR-0137)."

@@ -355,3 +355,8 @@ spent alone or with the same company only in 80 of 100 spends.
    into the hot wallet a third party's page names. 91 were found from four of them: 22 spent together in two or more payments are Medium, 69 seen once
    are Low. The labels say "customer deposit address"; whose account it is stays unsaid. Six wallets spent two or more times with Flow Traders' are in
    too; 29 seen once are left out, since they could be a partner's.
+27. **FalconX on Bitcoin, and a wrong CoinW.** DefiLlama's list puts bc1q42kvqt0e3f27qhd2ucnprarl5ywpuj7tu0h9v2 among CoinW's wallets. The ledger shows a
+   dealer's main wallet: 3,521 bitcoin from only 31 addresses in a day, 75 payments out to large desks, no dealings with CoinW's other wallets, and all the
+   money of the wallet a third party's page names FalconX. It is named FalconX now. 77 addresses whose money goes only there, or back to that
+   wallet, are its deposit addresses: Medium on two or more days or shared spends, 11 Low. 49 seen once and never spent with it are left
+   out: each could be a customer's own wallet.

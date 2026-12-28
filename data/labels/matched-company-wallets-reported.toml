@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-27"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 250 addresses of 33 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 329 addresses of 35 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1014,4 +1014,115 @@ role = "wallet that pays the fees of the service's deposit addresses"
 note = "It gave the ether for their fees to deposit addresses that were emptied into 0xabe7931e45593679a9433add2686706a5134bf2f, which Arkham Intelligence's public page names MoonPay's hot wallet, and into the one before it: 472 and 61 of their payers on 11 days read. It sends them no dollars, and no other company's addresses were seen paid by it. Read on the public ledger copy."
 ethereum = [
     "0x9d34c01d7e848b5c62f4677cb65aab1385b47414",
+]
+
+[[group]]
+entity = "FalconX"
+category = "unknown_service"
+role = "main wallet of the trading firm"
+note = "All the money of bc1q7lm0jvwz9sk346fyzsy4ujlycpweky3wmh6m83, which Arkham Intelligence's public page names FalconX's hot wallet, goes here. On 4 December 2026 it took 3,521 bitcoin from only 31 addresses and paid out 75 times, up to 490 bitcoin, to Coinbase, Binance and other large desks. DefiLlama's list puts it among CoinW's wallets; an exchange for the public would show thousands of small payments, and it has no dealings with CoinW's other wallets on that list. FalconX deals with companies and funds, not with the public."
+bitcoin = [
+    "bc1q42kvqt0e3f27qhd2ucnprarl5ywpuj7tu0h9v2",
+]
+
+[[group]]
+entity = "FalconX"
+category = "unknown_service"
+role = "customer deposit address"
+note = "A deposit address at FalconX: its money goes only to bc1q42kvqt0e3f27qhd2ucnprarl5ywpuj7tu0h9v2, FalconX's main wallet, or back to bc1q7lm0jvwz9sk346fyzsy4ujlycpweky3wmh6m83, which Arkham Intelligence's public page names FalconX's hot wallet (one day a month read, September 2023 to December 2026). Seen on two or more days, or spent together with the latter two or more times. Whose account it is, the ledger does not say."
+bitcoin = [
+    "bc1q462kc9vnymx6lf05ttj4a6c0js08tfrnseqca8",
+    "bc1qz6ppauc9hcatugvcwm7w25dm3e38crz9ydtzjh",
+    "bc1qctl8qrkvnr9nf3wm02n2uqzjn5lqv6n28qk5l0",
+    "bc1qx4j4gdudrjsfj4ac2q9xe93dz4uzmf8fufkvtf",
+    "bc1qar8cqnmuglw3e9tetumx5s2rc3h0ygemdfa6z6",
+    "bc1qkyxaj66rmty0z52yg4ajtesygw228ljgx9xdsd",
+    "bc1qjmm3es8c6k8q7cy57ef59v87p20lnnh4yvsmyt",
+    "bc1qj80sphn2zvaqxgeag5ypgcpjar728t0fxh78hc",
+    "bc1qdxeup5xljpyxwrvy226j77e6remge0yj4ysv6m",
+    "bc1qpgty4050xt4hdwhkhegsdjc0f6urddf7428kar",
+    "bc1qw0wl2gh5wuptakcha6ah88huza7vnr0n5srghw",
+    "bc1qz22hck24yp20agyp57f9dtq2s5yu9cpts87qwh",
+    "bc1q2e42cev8s0ges6qf9dxnztj46297j3p9hc4j0k",
+    "bc1qyh6sldrrszchp8xn0h4f8n9urn60vw4md4p4tv",
+    "bc1qk8lw890red4mrtvd065nzwh7dk7ru968rds2re",
+    "bc1qrj7a6tzz5tx6vm2027ngaprplw7lyc9g5kkz0j",
+    "bc1q4a590z552ynqnvwv3jwxdqp789gcwm0dtqz7ht",
+    "bc1qlyhpn9kx68q239kd064788xjphsfn25thw898q",
+    "bc1q7n2s5sqz78hl6t2lfu3wv2c0qk4l49mhmej8cm",
+    "bc1qct6lpmzpy3lc7cg2yxs3thp6jy8az3l3gv9fs4",
+    "bc1q36rvaed2nhvsg4h4hg8gupk3q0ewenrsmx7ssh",
+    "bc1q347d0v8475x62dydg9yy5sj4y03rm6xtx0e4wh",
+    "bc1qzm4y8jawn7hrgc63m4x6sgxre0l80p2jfmu7ne",
+    "bc1qsna47t5zlsnwux0saqnat9peh52hq7k4hndf0w",
+    "bc1q82arwth2rqc9utewt5jgxzsuxksnsey937ujf4",
+    "bc1qhg59fjl6tzs72spkcg8apm8ll236yqua3ellzg",
+    "bc1q209v9pds2f2ldz9xe5dzqkrmd7el0jqlpuzem8",
+    "bc1q2xx3j8lvft325kvq8kek8y3kwg3nres35z65dp",
+    "bc1q5869j4844ljqwdt668jkzyrd004md7dzkz7vt4",
+    "bc1qqg28ls2lmq2jkk6w5dl2s3pz2p6fuwceu3kvxp",
+    "bc1q04dfaue3fsj6hnrg7d55l6kug0nefrlpdp8j5u",
+    "bc1qtehm4whj9kxs48w5qvkv0c897jhrxhm2ul3ttw",
+    "bc1qv20g6xvujk8jyf5uzk3q0x6mrywxf8qt73ca6v",
+    "bc1qvzuuadu699dehmz306umq54cy7p7hmf985pfzt",
+    "bc1q6e8f43a87uurl9cgy4cr4amartfsh9x0y3zazu",
+    "bc1qa5ycqp390mm2h7qm7xagflmhnfpd53gtx2pdfl",
+    "bc1qdvz8ct44tlnygc4nauaa6nzady3946e79u43sf",
+    "bc1qdnu93j5sv2tg0k3warrx309l6a92dqpjurd3em",
+    "bc1q58dze4553jpjds7fpg4zr4s25qake73u8cje5c",
+    "bc1qcl9jr9rjqhnlvtdnn5vrexf4shuf4m49uu3z4j",
+    "bc1qu0duzd4f8dvnkradlrrjw2u8ss57tmawkp5pzv",
+    "bc1qrehahgqyskdgqyg25rkky8r3sf22s92juzgvvg",
+    "bc1q6e2kecnvcsz03yng8awqgm9g5p368jtgu3sv4h",
+    "bc1q3suazu0qpwszg38k73jzqq2dz9sskm7ffccmfl",
+    "bc1q9hfcy8c5mcn9jx25cnu8u0lhktfks3lpaahxux",
+    "bc1qfyw6yl4t2f62f0fnhrtr0q9yg56a70ls7w6gzd",
+    "bc1qvn8gwnxap5rk0hm396m65vaup6q3jgr7rey2ze",
+    "bc1qqmulkkhhs5dpj5ln8c0a0d8avxmwzpkkp4fhlq",
+    "bc1qyfggk82fswl4vxgu93z0mdpgpxp6eduln93zs3",
+    "bc1qvs47x2mlnjcr3nxmycvl698276ryadevxylejh",
+    "bc1q06zgrz3x9q5e4hg6auvy9re9udf9c5gug4r50x",
+    "bc1qjkxe8drugwux8yssjmwzgedm0nk4v5mjx83unp",
+    "bc1qc6q0ugr29lfc9qtdrak8age8yuwxaf39l8ec8r",
+    "bc1qhmylvnrjg5xtn05cxdh0wz7f3sw2jwwh5wve8k",
+    "bc1qvn65dk2qkzgj0ze7tdkxtm65l26k7hg6geu4ug",
+    "bc1qj7cx4mafpkkj5jhj072ullgle0hc9vj9u6hf0h",
+    "bc1qxcpqyp4ryyuwvprmfs7k5pddwwc2fpfl2cvy3z",
+    "bc1q75pxvwhwhtdr6ke0lfdshlhwv63mqekn83zfth",
+    "bc1qkwfskq6vyxv0v95mr7savrpqx3z72d8gxyetm8",
+    "bc1q9ac363kluhmtgkuhygjcj6qw3u68e2jzu8q8sc",
+    "bc1q72mkt2pyyp64lw0n5vdchr9jg7j4lqhmgf9c07",
+    "bc1qta5ah89wu8vx0dlwq4yjjquvglnhh5e8c6y0l7",
+    "bc1qglzq95yazn6sdrmz8d76ad9duddp82yvdx54ft",
+    "bc1qkkgley8uty6vqtawvnlv8v8nwqc52rhr2eqgk4",
+    "bc1qvtzsl4kj08k7g6h7jgk6s2p49jzr6y5jhf7zcx",
+    "bc1q46pq3rzjdx2vh69r2nymp8sz5nz6p0euzxkhc0",
+]
+
+[[group]]
+entity = "FalconX"
+category = "unknown_service"
+confidence = "low"
+role = "customer deposit address"
+note = "A deposit address at FalconX: its money goes only to bc1q42kvqt0e3f27qhd2ucnprarl5ywpuj7tu0h9v2, FalconX's main wallet, or back to bc1q7lm0jvwz9sk346fyzsy4ujlycpweky3wmh6m83, which Arkham Intelligence's public page names FalconX's hot wallet (one day a month read, September 2023 to December 2026). Seen on one day only, spent together with the latter once. Whose account it is, the ledger does not say."
+bitcoin = [
+    "bc1q7j5xg4xy9lhdcumywcuy2m9wk2aucxdtedy9xr",
+    "bc1qxfeu8c6qqhu6pggfwfcqqcdnec8ccfm7aflk3z",
+    "bc1qnajf66k86w7nlhstyzgunnpt6st8svhks3y3sn",
+    "bc1qffq3634e8m03crr4exxeqd7yw34efvzp490z2s",
+    "bc1qr5uqurzkme2f4nyhy8judt5kreu3vu859uxh75",
+    "bc1q3lh93aujeyxs53r6p4najvtp4284fcuclr72y6",
+    "bc1qdf78vmhq0zldgdug8hrpcplmjmg5f2a8h3l4n0",
+    "bc1qzkw85zqtahvd4cjv8z46qnpv2wu7nh3at4cxp0",
+    "bc1qqwds28e8uq2pfyxs280j56cnesundnqz596svd",
+    "bc1qgmt83ze8l2jajkmv9q3faper045vn6sme7kj5r",
+    "bc1qattshwd2dadur9keqcdkccwszfazqfrfay93rw",
+]
+
+[[group]]
+entity = "Coincheck"
+role = "wallet of the exchange"
+note = "Spent in one transaction together with bc1qnsupj8eqya02nm8v6tmk93zslu2e2z8chlmcej, which Arkham Intelligence's public page names Coincheck's hot wallet, 33 times (one day a month read, September 2023 to December 2026)."
+bitcoin = [
+    "bc1qsw55gkezdyssgy6jg5fuxd6upmrc5r59llefly",
 ]
