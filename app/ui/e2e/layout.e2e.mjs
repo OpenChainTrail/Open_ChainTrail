@@ -700,7 +700,9 @@ try {
       check(after.height >= before.height - 40, `${w}x${h}: opening the list leaves the Story its height (${Math.round(before.height)} to ${Math.round(after.height)} px)`);
       await low.locator("aside.side details.side-leads > summary").click();
       await low.locator(".board:not(.list-beside)").waitFor();
-      check((await box(low, "aside.side")).height <= 120, `${w}x${h}: closed again, the list is the slim bar`);
+      // The main button leaves the bar a frame after the Story has its width back and shows it (`MainAction`).
+      const slim = await low.waitForFunction(() => document.querySelector("aside.side").getBoundingClientRect().height <= 120, null, { timeout: 3000 }).then(() => true, () => false);
+      check(slim, `${w}x${h}: closed again, the list is the slim bar (${Math.round((await box(low, "aside.side")).height)} px)`);
       // A check's result in the bar is its verdict; the tallies open on a press.
       await low.locator("aside.side [data-verify-facts]").click();
       await low.locator(".verify-panel").waitFor({ timeout: 30000 });
