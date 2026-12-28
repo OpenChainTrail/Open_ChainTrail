@@ -40,6 +40,8 @@ import { sharesLine } from "../lib/panelWords";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
+import { freezeAtHand } from "../lib/freezeRead";
+import { freezeLines } from "../lib/freezeRoute";
 import { type Outcome, type StepBasis, type StoryStep, answerDocumentNote, backwardAddresses, basisText, beyondBar, endHeading, limitCountText, namesNobody, ofWhole, placesOf, plainKind, routeChoices, sharesNote, stepDates, stepNumbers, storyAnswer, storyRoute, wayLabel, wayLeads } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { linkedNotes } from "../lib/links";
@@ -317,7 +319,7 @@ export function StoryView({
   const copyPaid = reportFirst
     ? leading(
         <CopyText
-          text={() => busyReportLines(t, busy).join("\n")}
+          text={() => busyReportLines(t, busy, freezeLines(t, freezeAtHand(t))).join("\n")}
           className={main}
           label="Copy what to report"
           title="Copies the payment and the address paid, to paste into a message"

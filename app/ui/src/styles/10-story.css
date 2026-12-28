@@ -198,6 +198,11 @@ details.fold > summary,
   width: fit-content;
 }
 
+/* A title inside it stands on the arrow's own line. */
+details.fold > summary > h3 {
+  display: inline;
+}
+
 details.fold[open] > summary {
   margin-bottom: 6px;
 }
@@ -322,9 +327,13 @@ li.story-outcome-rest {
 .story-num {
   display: grid;
   place-items: center;
-  width: 32px;
+  /* A round mark for one number; "10–11" makes it a longer one instead of falling out of it. */
+  justify-self: center;
+  min-width: 32px;
   height: 32px;
-  border-radius: 50%;
+  padding: 0 5px;
+  border-radius: 16px;
+  white-space: nowrap;
   border: 2px solid var(--route);
   background: var(--surface);
   font-weight: 700;

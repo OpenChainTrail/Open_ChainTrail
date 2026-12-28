@@ -5,6 +5,7 @@
 
 import { amountQuery, findNodes, nodeForLead } from "./graph";
 import { type MAsset, type MEdge, type MLead, type Trace, groupByAsset } from "./model";
+import { leadPayment } from "./routeTable";
 import { type Outcome, storyAnswer } from "./story";
 
 /** The list is offered from this many places: fewer are read at a glance in the results. */
@@ -74,7 +75,7 @@ function amountFits(text: string, amounts: End["amounts"]): boolean {
 /** What a place can be found by in words: every name it has on the screen, its label and its ids. */
 const words = (l: MLead, kind: string) => [l.title, l.plain, l.stopLabel?.entity, l.address, l.txid, kind].filter(Boolean).join("\n").toLowerCase();
 
-const timeOf = (t: Trace, e: End) => Math.max(...e.leads.map((i) => t.leads[i]!.first_time ?? 0));
+const timeOf = (t: Trace, e: End) => Math.max(...e.leads.map((i) => leadPayment(t, i).time ?? 0));
 
 /** The ends the search and the kinds leave, in the order chosen. */
 export function filterEnds(t: Trace, { list, kinds }: Ends, f: EndFilter, nameOf: (e: End) => string): End[] {

@@ -5,7 +5,7 @@ import { formatShare, formatUnitsShort } from "./format";
 import { type MLead, type Trace, severalStarts } from "./model";
 import { listedFirst } from "./labelNotes";
 import { labelName, nameInTitle } from "./names";
-import { storyAnswer } from "./story";
+import { answerName, storyAnswer } from "./story";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -27,19 +27,32 @@ function namedEnd(l: MLead): { name: string; said: string } | null {
 }
 
 /** Where the money went, with how much of it: "99.95% reached likely ProBit", "all came from an address
- * labelled Coinbase". The payment itself went to another address, and other parts elsewhere. */
+ * labelled Coinbase". The payment itself went to another address, and other parts elsewhere. One rule with the
+ * answer (`answerName`): the title names an exchange or a service only where the headline opens with that name. */
 function whereTo(t: Trace): string {
   const forward = t.direction === "forward";
   const { outcomes, way } = storyAnswer(t);
-  const lead = t.leads[outcomes[0]?.leads[0] ?? -1];
-  const end = lead ? namedEnd(lead) : null;
-  // Every end of that name counts, as in the Story's answer: said as likely where one of them is.
-  const same = way || !end ? [] : outcomes[0]!.leads.map((i) => t.leads[i]!).filter((l) => namedEnd(l)?.name === end.name);
-  const name = way ? `an address labelled ${labelName(way.entity)}` : end && (same.every((l) => namedEnd(l)!.said === end.said) ? end.said : `likely ${end.name}`);
-  if (name === null) return "";
-  const equiv = way ? way.equiv : same.reduce((s, l) => s + l.equiv, 0n);
+  const first = outcomes[0];
+  const lead = t.leads[first?.leads[0] ?? -1];
   const bound = t.chain !== "bitcoin" && t.rule === "poison" ? "up to " : "";
-  return `, ${bound}${equiv >= t.shareBase ? "all" : formatShare(equiv, t.shareBase)} ${forward ? "reached" : "came from"} ${name}`;
+  const say = (equiv: bigint, what: string) => `, ${bound}${equiv >= t.shareBase ? "all" : formatShare(equiv, t.shareBase)} ${forward ? "reached" : "came from"} ${what}`;
+  if (way) return say(way.equiv, `an address labelled ${labelName(way.entity)}`);
+  if (!first || !lead) return "";
+  const sum = (ls: readonly MLead[]) => ls.reduce((s, l) => s + l.equiv, 0n);
+  let same: MLead[];
+  if (first.group === "exchange" || first.group === "service") {
+    const name = answerName(t, first);
+    // Several names and none that holds most of it: the headline names none of them either.
+    if (!name) return first.group === "exchange" && first.leads.every((i) => namedEnd(t.leads[i]!)) ? say(first.equiv, "several exchanges") : "";
+    same = name.leads.map((i) => t.leads[i]!);
+  } else {
+    const end = namedEnd(lead);
+    same = end ? first.leads.map((i) => t.leads[i]!).filter((l) => namedEnd(l)?.name === end.name) : [];
+  }
+  const end = same[0] ? namedEnd(same[0]) : null;
+  if (!end) return "";
+  // Every end of that name counts, as in the Story's answer: said as likely where one of them is.
+  return say(sum(same), same.every((l) => namedEnd(l)!.said === end.said) ? end.said : `likely ${end.name}`);
 }
 
 /** "0.0502 BTC paid 10 Dec 2026, all reached likely Shakepay". */

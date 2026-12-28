@@ -143,6 +143,17 @@ export function freezeReadingParts(r: FreezeReading, who = `the address the trac
   return { read, basis, act, whose };
 }
 
+/** The same for a text the person copies and sends, to whoever it goes: who can freeze the token, and what was
+ * read at the address paid, or that nothing was. Nothing where no issuer can freeze it. */
+export function freezeLines(t: Trace, reading: FreezeReading | null): string[] {
+  const token = t.chain === "bitcoin" || t.direction !== "forward" ? undefined : knownToken(t.chain, t.seedAsset.contract);
+  if (!token?.issuer) return [];
+  const can = `${token.issuer}, which issues ${token.symbol}, can freeze it at an address on an official request.`;
+  if (!reading) return [`${can} The balance and ${token.issuer}'s freeze list at ${severalStarts(t) ? "the addresses" : "the address"} paid were not read for this text.`];
+  const { read, basis } = freezeReadingParts(reading);
+  return [`${can} ${read}`, basis];
+}
+
 /** In a report of a forward trace of a token its issuer can freeze: the freeze route. With the
  * reading the screen made (`lib/freezeRead.ts`), the balance and freeze state as read, with the
  * time; `"not_read"`: said plainly that they were not read for this report; absent (a report

@@ -8,6 +8,8 @@ import { paysIntoAt, paysIntoNotes } from "../lib/paysInto";
 import { swapAt, swapNotes } from "../lib/swaps";
 import { payoutMatchAt, payoutMatchNotes } from "../lib/payoutMatch";
 import { FollowPayout } from "./PayoutMatch";
+import { freezeAtHand } from "../lib/freezeRead";
+import { freezeLines } from "../lib/freezeRoute";
 import { useId, useState } from "react";
 import { isBusyOnly } from "../lib/leadNames";
 import { opensPublicForm } from "../lib/demo";
@@ -59,8 +61,10 @@ export function CopyText({ text, className, label, title }: { text: () => string
 
 export function CopyDetails({ trace, lead, next: n, className, label, first = [] }: { trace: Trace; lead: MLead; next: NextSteps; className: string; label: string; first?: readonly string[] }) {
   const asked = recordsFrom(lead, pastService(trace));
-  if (asked) return <CopyText text={() => requestLetter(trace, lead, n, asked, first, sessionAbout(traceKey(trace))?.what_happened)} className={className} label={label} title={isBusyOnly(lead) && !lead.restLabel ? "Copies what to say in your report about this end, with the details below" : `Copies a message to the ${asked} with the details below, to paste and send`} />;
-  const text = () => [...(first.length > 0 ? [...first, ""] : []), ...n.steps, "", ...n.give.map((d) => `${d.label}: ${d.value}`)].join("\n");
+  // Read when the button is pressed: what the address paid holds may have come in since.
+  const freeze = () => (pastService(trace) === null ? freezeLines(trace, freezeAtHand(trace)) : []);
+  if (asked) return <CopyText text={() => requestLetter(trace, lead, asked, first, sessionAbout(traceKey(trace))?.what_happened, freeze())} className={className} label={label} title={isBusyOnly(lead) && !lead.restLabel ? "Copies what to say in your report about this end, with the details below" : `Copies a message to the ${asked} with the details below, to paste and send`} />;
+  const text = () => [...(first.length > 0 ? [...first, ""] : []), ...n.steps, "", ...n.give.map((d) => `${d.label}: ${d.value}`), ...freeze().flatMap((x) => ["", x])].join("\n");
   return <CopyText text={text} className={className} label={label} title="Copies the steps and the details below, to paste into a message" />;
 }
 

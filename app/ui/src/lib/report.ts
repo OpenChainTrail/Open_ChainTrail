@@ -15,7 +15,7 @@
 import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { payoutChainNotes } from "./payoutChain";
 import { feePayerNotes } from "./feePayer";
-import { SWAP_PAYEES_HEADING, SWAP_PAYEES_MEANS, swapPayeeNotes } from "./swapPayees";
+import { SWAP_PAYEES_HEADING, SWAP_PAYEES_MEANS, swapPayeeNotes, swapPayeesLine } from "./swapPayees";
 import { paysIntoNotes } from "./paysInto";
 import { restoreWorth } from "./worth";
 import { groupLeads } from "./leadGroups";
@@ -548,6 +548,7 @@ export function swapPayeeBlocks(t: Trace): Block[] {
   if (notes.length === 0) return [];
   return [
     { kind: "heading", level: 2, text: SWAP_PAYEES_HEADING },
+    { kind: "text", text: swapPayeesLine(t, notes) ?? "" },
     ...notes.map((n): Block => ({ kind: "text", text: n.text })),
     { kind: "fields", rows: notes.map((n) => ({ label: "Paid to", value: n.found.address, mono: true })) },
     { kind: "text", text: SWAP_PAYEES_MEANS, style: "small" },

@@ -21,7 +21,7 @@ import { useSaveStatus } from "./lib/saveStatus";
 import { tasks } from "./lib/tasks";
 import { AccountAddressView } from "./views/AccountAddressView";
 import { AccountTraceView } from "./views/AccountTraceView";
-import { AccountTxView } from "./views/AccountTxView";
+import type { AccountTxView } from "./views/AccountTxView";
 import { AddressView } from "./views/AddressView";
 import { CaseTraceView } from "./views/CaseTraceView";
 import { Home } from "./views/Home";
@@ -30,6 +30,7 @@ import { TxView } from "./views/TxView";
 
 // Pages of their own that few open: read apart from the app's own code, so that it starts sooner,
 // and fetched while the window has nothing to do.
+const AccountTx = laterPage<Parameters<typeof AccountTxView>[0]>(() => import("./views/AccountTxView").then((m) => m.AccountTxView));
 const Accuracy = laterPage(() => import("./views/AccuracyView").then((m) => m.AccuracyView));
 const Labels = laterPage(() => import("./views/LabelsView").then((m) => m.LabelsView));
 const Connect = laterPage(() => import("./views/ConnectView").then((m) => m.ConnectView));
@@ -37,7 +38,7 @@ const Settings = laterPage<{ section?: string; version: string | null }>(() => i
 const Glossary = laterPage<{ term?: string }>(() => import("./views/GlossaryView").then((m) => m.GlossaryView));
 const Cases = laterPage(() => import("./views/CasesView").then((m) => m.CasesView));
 const Case = laterPage<{ id: string }>(() => import("./views/CaseView").then((m) => m.CaseView));
-const LATER = [Labels, Settings, Accuracy, Connect, Glossary, Cases, Case];
+const LATER = [AccountTx, Labels, Settings, Accuracy, Connect, Glossary, Cases, Case];
 
 function Logo() {
   return (
@@ -262,7 +263,7 @@ export function App() {
       page = <TraceView params={route.params} />;
       break;
     case "atx":
-      page = <AccountTxView key={`${route.chain}:${route.hash}`} chain={route.chain} hash={route.hash} own={route.own === true} />;
+      page = <AccountTx.Page key={`${route.chain}:${route.hash}`} chain={route.chain} hash={route.hash} own={route.own === true} />;
       break;
     case "atrace":
       page = <AccountTraceView key={route.chain} chain={route.chain} params={route.params} />;

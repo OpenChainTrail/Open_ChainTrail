@@ -338,8 +338,8 @@ impl AppService {
         } else {
             Vec::new()
         };
-        // Who sent a forward trace's payment: the addresses its start transactions spent from.
-        let paid_by: Vec<ct_core::Address> = if report.direction == ct_trace::Direction::Forward {
+        // Who paid the start transactions: the addresses they spent from.
+        let paid_by: Vec<ct_core::Address> = {
             let mut seeds: Vec<&str> = report
                 .seed_outputs
                 .iter()
@@ -351,8 +351,6 @@ impl AppService {
                 .filter_map(|t| recording.txs.get(*t))
                 .flat_map(|t| t.inputs.iter().filter_map(|i| i.address.clone()))
                 .collect()
-        } else {
-            Vec::new()
         };
         // The payment the trace starts at and each transfer's own amount, for its reports.
         let start_payers = start_payment::bitcoin_payers(&report, &recording.txs);

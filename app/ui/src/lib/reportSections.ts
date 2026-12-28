@@ -2,7 +2,7 @@
 // it pictures. Apart from `report.ts`, which writes a report and is loaded only when one is saved.
 
 import { type MLead, type Trace, isAtStart } from "./model";
-import { leadCanBeAsked } from "./story";
+import { answerLead, leadCanBeAsked } from "./story";
 
 /** A part of a case report that the investigator can leave out. */
 export type ReportSection =
@@ -64,22 +64,27 @@ export const OWN_NOTES: ReadonlySet<ReportSection> = new Set<ReportSection>(["no
 export const ALWAYS_IN_REPORT =
   "Always in the report: each trace's answer and main route, the case's details, how to read the report, which parts were left out, the list of saved traces, and for each trace its warnings, what was traced, the record of what it was made with, the verification of its facts and the accounting.";
 
-/** Routes pictured: the largest lead's, and the largest service's when that is another. */
+/** Routes pictured: the answer's own end's, and the largest service's when that is another. */
 export const ROUTES = 2;
 
 export function byEquivDesc(a: MLead, b: MLead): number {
   return b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0;
 }
 
-/** The leads whose routes are pictured: the largest, and the largest exchange or service. */
+/** The lead whose route is the main one, in every report as on the screen (`answerLead`): the two reports
+ * once chose for themselves, and told of two different routes for one trace. */
+export function mainRouteLead(t: Trace): number | null {
+  const largest = () => t.leads.map((l, i) => ({ l, i })).filter((x) => !isAtStart(x.l)).sort((a, b) => byEquivDesc(a.l, b.l))[0]?.i ?? null;
+  return answerLead(t) ?? largest();
+}
+
+/** The leads whose routes the full report pictures: the main one, and the largest exchange or service, which a
+ * records request goes to. */
 export function routeLeads(t: Trace): number[] {
-  const order = t.leads
+  const main = mainRouteLead(t);
+  const service = t.leads
     .map((l, i) => ({ l, i }))
-    .filter((x) => !isAtStart(x.l))
-    .sort((a, b) => byEquivDesc(a.l, b.l));
-  const picked: number[] = [];
-  if (order[0]) picked.push(order[0].i);
-  const service = order.find((x) => leadCanBeAsked(t, x.i));
-  if (service && !picked.includes(service.i)) picked.push(service.i);
-  return picked.slice(0, ROUTES);
+    .filter((x) => !isAtStart(x.l) && leadCanBeAsked(t, x.i))
+    .sort((a, b) => byEquivDesc(a.l, b.l))[0];
+  return [...new Set([...(main === null ? [] : [main]), ...(service ? [service.i] : [])])].slice(0, ROUTES);
 }

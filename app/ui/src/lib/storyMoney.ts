@@ -18,7 +18,7 @@ import type { Trace } from "./model";
 import { labelName, quoted, shortLabel } from "./names";
 import type { PastService } from "./nextSteps";
 import { heldAfterSwap } from "./swaps";
-import { BATCH_WALLETS, type Outcome, type StoryAnswer, allAcross, mostlyOneExchange, namedEnds, oneExchange, oneService, unnamedService } from "./story";
+import { BATCH_WALLETS, type Outcome, type StoryAnswer, allAcross, answerName, mostlyOneExchange, mostlyOneService, namedEnds, oneExchange, oneService, unnamedService } from "./story";
 
 export interface MoneyAnswer {
   /** The largest end in the person's money: "About 1,685 of your 2,000 USDT reached …". */
@@ -208,9 +208,13 @@ function servicePoints(t: Trace, o: Outcome, labelled: Map<string, string>): Poi
     });
   }
   if (named.length > 0) {
-    const cats = [...new Set(named.map((i) => categoryName(t.leads[i]!.category).toLowerCase()))].join(", ");
-    const said = oneService(t, named) ?? `services a label names or the trace identified (${cats})`;
-    out.push({ equiv: sum(t, named), phrase: `reached ${said}`, brief: `reached ${said}` });
+    const cats = (ls: number[]) => [...new Set(ls.map((i) => categoryName(t.leads[i]!.category).toLowerCase()))].join(", ");
+    const say = (ls: number[], said: string) => out.push({ equiv: sum(t, ls), phrase: `reached ${said}`, brief: `reached ${said}` });
+    const most = mostlyOneService(t, named);
+    if (most) {
+      say(most.leads, most.one);
+      say(most.others, `other services a label names or the trace identified (${cats(most.others)})`);
+    } else say(named, oneService(t, named) ?? `services a label names or the trace identified (${cats(named)})`);
   }
   return out.sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
 }
@@ -228,14 +232,20 @@ export function moneyAnswer(t: Trace, answer: StoryAnswer, o: { past: PastServic
   // The first point is a part of the largest bar only where no other bar is larger than that
   // part (ADR-0064: the largest group first, never a smaller one); else the bar as one.
   const second = answer.outcomes[1]?.equiv ?? 0n;
-  if (parts.length > 1 && parts[0]!.equiv < second)
-    parts = first.group === "exchange" ? [{ equiv: first.equiv, phrase: EXCHANGES, brief: EXCHANGES_BRIEF }] : [
-      {
-        equiv: first.equiv,
-        phrase: "reached services: some no label names (an exchange or similar), some a label names or the trace identified",
-        brief: "reached services, some named and some not",
-      },
+  if (parts.length > 1 && parts[0]!.equiv < second) {
+    // The name that holds most of it is still said, inside the bar as one.
+    const name = answerName(t, first);
+    const at = name ? `, ${formatShare(sum(t, name.leads), total)} of the payment at ${(first.group === "exchange" ? oneExchange : oneService)(t, name.leads)}` : "";
+    parts = [
+      first.group === "exchange"
+        ? { equiv: first.equiv, phrase: `${EXCHANGES}${at}`, brief: EXCHANGES_BRIEF }
+        : {
+            equiv: first.equiv,
+            phrase: `reached services: some no label names (an exchange or similar), some a label names or the trace identified${at}`,
+            brief: "reached services, some named and some not",
+          },
     ];
+  }
   // The labelled address most of it went through opens the answer (ADR-0141); every end follows as itself.
   const way = answer.way;
   if (way) {

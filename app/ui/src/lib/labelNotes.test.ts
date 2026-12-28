@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, Claim, EntityCategory, TraceView } from "../api/types";
 import payoutChain from "../../fixtures/btc_trace_payout_chain.json";
+import colonialBackward from "../../fixtures/btc_trace_colonial_backward.json";
 import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
 import { againstListing, listedCustomerText, listedFirst, listedStarts, listingNotes, listingSentence, senderText, startLabelText, timesAt } from "./labelNotes";
 import { fromAccount, leadName, toTrace, traceLabels } from "./model";
 import { nameInTitle } from "./names";
-import { nextSteps, requestLetter } from "./nextSteps";
+import { requestLetter } from "./nextSteps";
 import { savedTitle } from "./savedTitle";
 import { answerBlocks, listingBlocks, routeSteps } from "./reportParts";
 import { traceBlocks, usedPacks } from "./report";
@@ -119,7 +120,7 @@ describe("a listed person's deposit address at a service (ADR-0165)", () => {
   });
   it("opens the copied letter, the spoken line and a saved trace's title", () => {
     const l = t.leads[lead]!;
-    const letter = requestLetter(t, l, nextSteps(t, l), "exchange");
+    const letter = requestLetter(t, l, "exchange");
     expect(letter.split("\n\n")[0]).toBe("To An Exchange:");
     expect(letter.split("\n\n")[1]).toMatch(/^Please note first: this address is on a sanctions list, as an address of A PERSON\./);
     expect(finishedSummary(t, false, false)).toMatch(FIRST);
@@ -204,6 +205,20 @@ describe("a sanctions label's listing dates beside the transfers'", () => {
 });
 
 describe("the sender's label", () => {
+  it("is on the way of a trace back from a whole transaction, once, on its point and in the list of labels seen", () => {
+    const v = structuredClone(colonialBackward) as unknown as TraceView;
+    const payer = v.graph.nodes.find((n) => n.address && !v.report.labels_seen.some((l) => l.address.value === n.address))!;
+    const label = { address: { chain: "bitcoin", value: payer.address! }, entity: "Example ransom wallet", category: "ransomware", claim } as never;
+    const before = toTrace(structuredClone(v)).labelsSeen.length;
+    v.label_notes = { ...v.label_notes, senders: [label, ...v.report.labels_seen.slice(0, 1)] } as TraceView["label_notes"];
+    const t = toTrace(v);
+    expect(t.labelsSeen).toHaveLength(before + 1);
+    expect(t.graph.nodes.find((n) => n.address === payer.address)!.label).toContain("Example ransom wallet");
+    expect(JSON.stringify(shortReport(v, {}).blocks) + JSON.stringify(traceBlocks(v))).toContain("Example ransom wallet");
+    // Forward it is who sent the payment, said in its own sentence.
+    expect(senderText(t)).toBeNull();
+  });
+
   it("counts its pack among those that name an address the trace shows, as the report prints it", () => {
     const v = structuredClone(payoutChain) as unknown as TraceView;
     const sender = v.label_notes!.senders![0]!;

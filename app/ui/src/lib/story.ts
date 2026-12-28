@@ -239,10 +239,27 @@ export function oneExchange(t: Trace, leads: readonly number[]): string | null {
   return oneNamed(t, leads, (l) => (l.category === "exchange" || l.category === null ? "an exchange" : null));
 }
 
+/** Several ends of which one name holds at least half: that one in the words of a sentence, its leads and the others'. */
+export interface MostlyOne {
+  one: string;
+  leads: number[];
+  others: number[];
+}
+
 /** Where these ends are at several exchanges and one of them holds at least half: that one in the words
  * of a sentence, its leads and the others'. "Addresses labelled or detected as exchanges" over a trace that
  * went almost whole to one left the reader to look for its name. */
-export function mostlyOneExchange(t: Trace, leads: readonly number[]): { one: string; leads: number[]; others: number[] } | null {
+export function mostlyOneExchange(t: Trace, leads: readonly number[]): MostlyOne | null {
+  return mostlyOne(t, leads, oneExchange);
+}
+
+/** The same for services that are no exchanges: the answer once said "services a label names" of a payment more
+ * than half of which reached one swap service, while the trace's own title named it. */
+export function mostlyOneService(t: Trace, leads: readonly number[]): MostlyOne | null {
+  return mostlyOne(t, leads, oneService);
+}
+
+function mostlyOne(t: Trace, leads: readonly number[], say: (t: Trace, leads: readonly number[]) => string | null): MostlyOne | null {
   const by = new Map<string, number[]>();
   for (const i of leads) {
     const name = nameInTitle(t.leads[i]!.title);
@@ -251,16 +268,34 @@ export function mostlyOneExchange(t: Trace, leads: readonly number[]): { one: st
   const sum = (ls: readonly number[]) => ls.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
   const all = sum(leads);
   const top = [...by.values()].find((ls) => ls.length < leads.length && all > 0n && sum(ls) * 2n >= all);
-  const one = top ? oneExchange(t, top) : null;
+  const one = top ? say(t, top) : null;
   return top && one ? { one, leads: top, others: leads.filter((i) => !top.includes(i)) } : null;
 }
 
-/** The exchanges' sentence where most of it is at one of them (`mostlyOneExchange`). */
-function mostlyOneText(t: Trace, leads: readonly number[], share: string, forward: boolean): string | null {
-  const most = mostlyOneExchange(t, leads);
+/** The one name the answer opens with, and its ends: what the headline, and the name a trace is saved under,
+ * both say. `all`: every named end of the answer's first part has that name. Null where the answer names nobody
+ * first: services no label names hold more, or several names and none of them half. */
+export function answerName(t: Trace, first: Outcome): { leads: number[]; all: boolean } | null {
+  if (first.group !== "exchange" && first.group !== "service") return null;
+  const named = first.group === "exchange" ? [...first.leads] : first.leads.filter((i) => !unnamedService(t.leads[i]!));
+  const [one, most] = first.group === "exchange" ? [oneExchange(t, named), mostlyOneExchange(t, named)] : [oneService(t, named), mostlyOneService(t, named)];
+  const leads = one ? named : (most?.leads ?? null);
+  if (!leads) return null;
+  const sum = (ls: readonly number[]) => ls.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
+  // A label on a service found by behaviour is only a possibility: its part is its own, as the headline counts it.
+  const seen = new Set(t.labelsSeen.map((l) => l.address));
+  const rest = first.leads.filter((i) => !named.includes(i));
+  const other = [rest.filter((i) => seen.has(t.leads[i]!.address ?? "")), rest.filter((i) => !seen.has(t.leads[i]!.address ?? ""))];
+  return other.some((ls) => sum(ls) > sum(leads)) ? null : { leads, all: one !== null };
+}
+
+/** The sentence where most of it is at one of them (`mostlyOne`). */
+function mostlyOneText(t: Trace, group: OutcomeGroup, leads: readonly number[], share: string, forward: boolean): string | null {
+  const most = group === "exchange" ? mostlyOneExchange(t, leads) : mostlyOneService(t, leads);
   if (!most) return null;
+  const what = group === "exchange" ? "exchanges (labelled or detected)" : "services other than exchanges (named by a label or identified)";
   const of = (ls: readonly number[]) => formatShare(ls.reduce((s, i) => s + t.leads[i]!.equiv, 0n), t.shareBase);
-  return `${share} ${forward ? "reached" : "came from"} exchanges (labelled or detected): ${of(most.leads)} ${forward ? "at" : "from"} ${most.one}, ${of(most.others)} ${forward ? "at" : "from"} others.`;
+  return `${share} ${forward ? "reached" : "came from"} ${what}: ${of(most.leads)} ${forward ? "at" : "from"} ${most.one}, ${of(most.others)} ${forward ? "at" : "from"} others.`;
 }
 
 /** What a service that is no exchange is, for a sentence that names it. */
@@ -412,11 +447,17 @@ function serviceParts(t: Trace, leads: number[], share: string, forward: boolean
     .sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0))
     .map(([c, e]) => `${c} ${formatShare(e, total)}`)
     .join(", ");
+  const names = leads.filter((i) => !unnamedService(t.leads[i]!));
+  const one = oneService(t, names);
+  const most = mostlyOneService(t, names);
+  const at = (ls: readonly number[]) => formatShare(ls.reduce((s, i) => s + t.leads[i]!.equiv, 0n), total);
+  // One name that holds it, or most of it, is said: the title of the trace says it too.
+  const who = one ? `${formatShare(named, total)} at ${one}` : most ? `${at(most.leads)} at ${most.one}, ${at(most.others)} at others other than exchanges` : null;
   const verb = forward ? "reached" : "came from";
   const behave = `${formatShare(unnamed, total)} at wallets that behave like a service (an exchange or similar)${anyLabel ? ", a label on some of them only a possibility" : ", which no label names"}`;
   return {
-    full: `${share} ${verb} services: ${behave}, and ${formatShare(named, total)} at services other than exchanges that a label names or the trace identified (${cats}).`,
-    short: `${share} ${verb} services: ${formatShare(unnamed, total)} at ones ${anyLabel ? "found by behaviour" : "no label names"} (an exchange or similar), ${formatShare(named, total)} at named ones other than exchanges.`,
+    full: `${share} ${verb} services: ${behave}, and ${who ?? `${formatShare(named, total)} at services other than exchanges that a label names or the trace identified (${cats})`}.`,
+    short: `${share} ${verb} services: ${formatShare(unnamed, total)} at ones ${anyLabel ? "found by behaviour" : "no label names"} (an exchange or similar), ${who ?? `${formatShare(named, total)} at named ones other than exchanges`}.`,
   };
 }
 
@@ -628,7 +669,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
               ? `${share} ${forward ? "reached" : "came from"} addresses that behave like a service (an exchange or similar); a label on some of them is only a possibility.`
               : parts
               ? parts.full
-              : (group === "exchange" && mostlyOneText(t, leads, share, forward)) || groupText(group, share, forward, group === "exchange" ? oneExchange(t, leads) : group === "service" ? oneService(t, leads) : group === "mixer" || group === "flagged" ? namedEnds(t, leads) : null, group === "contract" ? allAcross(t, leads) : null);
+              : ((group === "exchange" || group === "service") && mostlyOneText(t, group, leads, share, forward)) || groupText(group, share, forward, group === "exchange" ? oneExchange(t, leads) : group === "service" ? oneService(t, leads) : group === "mixer" || group === "flagged" ? namedEnds(t, leads) : null, group === "contract" ? allAcross(t, leads) : null);
     const label = unnamed
       ? forward
         ? "Reached services no label names (an exchange or similar)"
