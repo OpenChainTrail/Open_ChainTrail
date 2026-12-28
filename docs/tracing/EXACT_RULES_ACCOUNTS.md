@@ -494,7 +494,11 @@ and does not count again. A failed read (which a reference never meets, see the 
 counts and is kept like any other: at (b) the candidate is then not a service wallet; at (c) the
 payment is not a swap and reaches the recipient's key; at (d) the key is not a swap key; at (e)
 the pieces are not placed (rule 27); at (a), whenever the address is a key's, the key ends as a
-data error (rule 14 step 1).
+data error (rule 14 step 1). The lookup of a payment's transaction (rules 16 and 17) can fail too, which
+a reference never meets either: the payment then reaches the contract's key, and that key, wherever
+rule 14 or 20 would end it as an `endpoint`, ends "Not followed: data error (what this contract
+paid out in the same transaction could not be read: *error*)" (rule 9); one that ended before is
+changed to that.
 
 **14. An address's facts at a key's first step** (rule 4 step 2a, rule 10 step 2a), after its
 label (rule 20, which changes steps 2 and 3 with labels on), in this order:

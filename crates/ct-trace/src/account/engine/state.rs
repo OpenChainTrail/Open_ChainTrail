@@ -249,6 +249,9 @@ pub(super) struct KeyState {
     /// the recipients gave for them (so the result never depends on which payment reached it
     /// first).
     pub(super) swap: bool,
+    /// A contract whose payment may have been a swap that could not be read: why. It ends as
+    /// not followed, never as a contract that paid nothing back.
+    pub(super) unread_swap: Option<String>,
 }
 
 impl KeyState {
@@ -275,6 +278,7 @@ impl KeyState {
             parked_lead: None,
             targets: BTreeMap::new(),
             swap: false,
+            unread_swap: None,
         }
     }
 }
@@ -344,6 +348,21 @@ impl Keys {
                 index,
                 key: st.key.clone(),
             })
+    }
+
+    /// The `n` keys that come next as things stand, in [`Self::next_pending`]'s order.
+    pub(super) fn largest_pending(&self, n: usize) -> Vec<Held> {
+        let mut waiting: Vec<(u128, usize)> = (self.states.iter().enumerate())
+            .filter(|(_, st)| st.pending > 0)
+            .map(|(i, st)| (st.pending, i))
+            .collect();
+        waiting.sort_unstable_by(|a, b| b.cmp(a));
+        (waiting.into_iter().take(n))
+            .map(|(_, index)| Held {
+                index,
+                key: self.states[index].key.clone(),
+            })
+            .collect()
     }
 
     /// How many keys have traced value waiting.

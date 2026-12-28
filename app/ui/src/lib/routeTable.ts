@@ -11,7 +11,7 @@ import type { CrossStatus } from "./cross";
 import { leadPath, nodeForLead } from "./graph";
 import { CONFIDENCE_NAMES, equalSwapWords } from "./meaning";
 import { traceNames } from "./names";
-import {
+import { stepOf,
   type MAsset,
   type MCrossRef,
   type MEdge,
@@ -75,8 +75,8 @@ export interface RouteRow {
   /** The graph line this row is (the two views share their selection by it). */
   edge: string;
   hop: number;
-  /** Its place on this route, 1 at the start of the trace: rows side by side share one, and none is
-   * left out, as the Story counts them. */
+  /** Its place on this route, 1 at the start of the trace (traced back: at the payment asked about): rows side by side share one, and none is
+   * left out, as the Story counts them. Traced back, one can be left out (`skipped`). */
   step: number;
   /** When the transfer was made; for a cross-chain link, when the other chain shows the
    * arrival (null: not known, or not arrived). */
@@ -293,10 +293,11 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
   const times = rows.filter((r) => r.time !== null).map((r) => r.time!);
   const hops = new Set(rows.map((r) => r.hop));
   const inOrder = [...hops].sort((a, b) => a - b);
-  for (const r of rows) r.step = inOrder.indexOf(r.hop) + 1;
+  // Traced back, the trace's own number: the one the reports' list of transfers has beside it.
+  for (const r of rows) r.step = forward ? inOrder.indexOf(r.hop) + 1 : stepOf(t, r.hop);
   // Such as a wallet moving its own coins between two of these transfers.
   const skipped: number[] = [];
-  for (let n = 1; n < Math.max(0, ...hops); n += 1) if (!hops.has(n)) skipped.push(n);
+  for (let n = 1; n < Math.max(0, ...hops); n += 1) if (!hops.has(n)) skipped.push(stepOf(t, n));
   return {
     lead: leadIndex,
     skipped,
@@ -316,8 +317,8 @@ export function routeLines(t: Trace, leadIndex: number): { nodes: Set<string>; e
   return { nodes: path.nodes, edges: new Set([...path.edges, ...rows.map((r) => r.edge)]) };
 }
 
-/** Why the rows' numbers skip some: said wherever they do. */
-export function skippedText(skipped: readonly number[]): string {
+/** "Steps 2 and 3 are": the numbers left out, as a sentence starts. */
+export function skippedList(skipped: readonly number[], unit: "Hop" | "Step" = "Step"): string {
   const one = skipped.length === 1;
   // Three or more in a row as "4 to 9".
   const runs: number[][] = [];
@@ -328,7 +329,12 @@ export function skippedText(skipped: readonly number[]): string {
   }
   const parts = runs.flatMap((r) => (r.length > 2 ? [`${r[0]} to ${r[r.length - 1]}`] : r.map(String)));
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
-  return `Hop${one ? "" : "s"} ${list} ${one ? "is" : "are"} not in this table: the trace counted ${one ? "a move" : "moves"} there such as an address paying itself, named in the lead's path.`;
+  return `${unit}${one ? "" : "s"} ${list} ${one ? "is" : "are"}`;
+}
+
+/** Why the rows' numbers skip some: said wherever they do. */
+export function skippedText(skipped: readonly number[], unit: "Hop" | "Step" = "Hop"): string {
+  return `${skippedList(skipped, unit)} not in this table: the trace counted ${skipped.length === 1 ? "a move" : "moves"} there such as an address paying itself, named in the lead's path.`;
 }
 
 /** What a row is, in a few words. */

@@ -80,7 +80,7 @@ pub async fn verify_arrivals(
     if held.is_empty() {
         return;
     }
-    second_try::pause(stop).await;
+    failures.pause(stop).await;
     for (s, a, counted, findings) in held {
         if stop.load(Ordering::Relaxed) {
             v.transactions.add(&counted);

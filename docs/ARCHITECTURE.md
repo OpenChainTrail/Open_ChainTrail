@@ -61,7 +61,7 @@ with the user's free key (`alchemy.rs`, `alchemy/`), including bridge deposits d
 Tronscan for some facts (`trongrid.rs`). Two services that swap coins across chains keep a public record of
 each payment, read for the note beside a trace: THORChain's node (`thornode.rs`, ADR-0104) and NEAR's ledger for
 NEAR Intents (`near.rs`, ADR-0125). `http.rs` is the one shared client: per-host pacing, backoff
-on 429 and 5xx, keys only in headers, keys redacted from every error. `ahead.rs` asks for a Bitcoin
+on 429 and 5xx, keys only in headers, keys redacted from every error. `account_ahead.rs` fetches what an account trace says it will ask next (ADR-0160); `ahead.rs` asks for a Bitcoin
 trace's next answers while it waits, at the same pace and with the same result (ADR-0113). `damage.rs`
 damages saved answers for the tests: no reader may panic on one (ADR-0118).
 
@@ -111,7 +111,8 @@ client and its errors (`tools/check_code_shape.py`, run by CI). Its tests hold:
 - the **short-trace set** (`tests/short_traces/`): traces from sampled seeds, replayed offline in CI and
   checked live by the gate (ADR-0035 A);
 - the **blind reference implementations** (`tests/reference_btc*`, `tests/reference_account*`), written
-  from TRACING.md alone and compared with the engine, each with a `DISAGREEMENTS.md`;
+  from TRACING.md alone and compared with the engine, each with a `DISAGREEMENTS.md`, which marks as "Not blind"
+  the later rules that the session which changed the engine wrote here too;
 - the **measured error rates** (`tests/error_rates/`), recomputed offline into [ERROR_RATES.md](tracing/ERROR_RATES.md) and the app's
   Accuracy page (ADR-0035 B).
 
@@ -143,7 +144,7 @@ payment alone, and `change_card.rs` by what its addresses did before and after (
 run of payouts that may be a service's (ADR-0098); `split.rs` a round share of a crime's money (ADR-0144); `lightning.rs` the closing of a
 Lightning channel; `dormancy.rs` long-held coins gathered by their owner, which are no deposit sweep. On every chain: `lookalike.rs` addresses made to look like another (ADR-0059);
 `pays_into.rs` a busy wallet that pays into one exchange (ADR-0100),
-`fee_payer.rs` a Tron address whose fees one company's wallet pays (ADR-0150). The account chains' deposit and busy-wallet rules are in `account.rs`.
+`fee_payer.rs` a Tron address whose fees one company's wallet pays (ADR-0150). Who a swap that paid another address paid is `ct-service/src/swap_payees.rs` (ADR-0161). The account chains' deposit and busy-wallet rules are in `account.rs`.
 
 ## What is said beyond the route
 

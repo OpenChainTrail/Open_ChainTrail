@@ -13,6 +13,8 @@ import {
   verifyLeftText,
   bandText,
   beforeCheck,
+  sinceReport,
+  shortCheck,
   whyThisLong,
   findingGroups,
   verifyProgressText,
@@ -137,6 +139,12 @@ describe("which check stands when another ends", () => {
     expect(kept.notes).toEqual([STOPPED_AFTER]);
     expect(laterCheck(kept, stopped)).toBe(kept);
     expect(laterCheck(stopped, quick)).toBe(quick);
+    // The payment alone says less than either, and is never said as either.
+    const payment = right({ scope: "payment" });
+    expect(verdict(payment)).toMatchObject({ kind: "payment", title: "The payment and the address paid: checked, none wrong" });
+    expect(verdict(payment).text).toContain("not the way the money went from there");
+    expect([laterCheck(quick, payment), laterCheck(full, payment), laterCheck(payment, quick)]).toEqual([quick, full, quick]);
+    expect(sinceReport(payment)).toBeNull();
     // A wrong fact found before the stop is always shown.
     const found = right({ gaps: stopped.gaps, findings: [wrong] });
     expect(laterCheck(full, found)).toBe(found);
@@ -222,14 +230,21 @@ describe("the progress of a facts check", () => {
   it("offers the check of the answer's facts only before a long check", () => {
     const answer = { low: 10, high: 30 };
     const with_keys = null;
-    expect(beforeCheck({ all: { low: 300, high: 700 }, answer, with_keys })).toEqual({ all: "Checking every fact takes 5 to 15 minutes.", answer: "under a minute", keys: null });
-    expect(beforeCheck({ all: { low: 30, high: 70 }, answer, with_keys }).answer).toBeNull();
-    expect(beforeCheck({ all: { low: 300, high: 700 }, answer: null, with_keys }).answer).toBeNull();
+    expect(beforeCheck({ all: { low: 300, high: 700 }, answer, payment: null, with_keys })).toEqual({ all: "Checking every fact takes 5 to 15 minutes.", answer: "under a minute", payment: null, keys: null });
+    expect(beforeCheck({ all: { low: 30, high: 70 }, answer, payment: null, with_keys }).answer).toBeNull();
+    expect(beforeCheck({ all: { low: 300, high: 700 }, answer: null, payment: null, with_keys }).answer).toBeNull();
     // A long Tron check without the two free keys says what they would make of it.
-    expect(beforeCheck({ all: { low: 584, high: 1636 }, answer: null, with_keys: { low: 234, high: 701 } }, "tron").keys).toBe("With Tron's two free keys: 3 to 15 minutes.");
+    expect(beforeCheck({ all: { low: 584, high: 1636 }, answer: null, payment: null, with_keys: { low: 234, high: 701 } }, "tron").keys).toBe("With Tron's two free keys: 3 to 15 minutes.");
     // A Tron check says before it starts that a busy wallet can make it long; the others do not.
-    expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, with_keys }, "tron").all).toBe("Checking every fact takes 1 to 3 minutes. A busy Tron wallet can make it much longer, up to half an hour.");
-    expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, with_keys }, "bitcoin").all).not.toMatch(/longer/);
+    expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, payment: null, with_keys }, "tron").all).toBe("Checking every fact takes 1 to 3 minutes. A busy Tron wallet can make it much longer, up to about an hour.");
+    expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, payment: null, with_keys }, "bitcoin").all).not.toMatch(/longer/);
+  });
+  it("offers the payment alone where even the answer's facts take minutes, and says a long time once", () => {
+    const busy = { all: { low: 834, high: 2501 }, answer: { low: 499, high: 1498 }, payment: { low: 14, high: 42 }, with_keys: null };
+    expect(beforeCheck(busy, "tron")).toEqual({ all: "Checking every fact takes 10 to 50 minutes.", answer: "8 to 25 minutes", payment: "under a minute", keys: null });
+    expect(shortCheck(busy)).toEqual({ scope: "payment", time: busy.payment });
+    expect(shortCheck({ ...busy, payment: null })?.scope).toBe("answer");
+    expect(shortCheck({ ...busy, payment: null, answer: null })).toBeNull();
   });
   it("explains why a check is slow without a time of its own", () => {
     for (const c of ["bitcoin", "tron", "ethereum"] as const) expect(whyThisLong(c)).not.toMatch(/minute|hour|second try|quick/);

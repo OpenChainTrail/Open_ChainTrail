@@ -127,7 +127,8 @@ export function Search({
     e.preventDefault();
     if (!q) {
       // Said beside the box, which keeps the focus (before: an empty "Look it up" did nothing).
-      setEmpty(true);
+      // Not under the notice that a recovery phrase was just taken out of the box.
+      setEmpty(document.querySelector("[data-secret-warning]") === null);
       input.current?.focus();
       return;
     }

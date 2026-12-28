@@ -5,19 +5,28 @@
 import type { Ref } from "react";
 import type { Chain } from "../api/types";
 import type { FactCheck } from "../lib/factCheck";
-import { beforeCheck, verifyProgressText, whyThisLong } from "../lib/verification";
+import { CHECK_OF, beforeCheck, verifyProgressText, whyThisLong } from "../lib/verification";
 
 /** Before a check starts: how long it takes, and the check of the answer's facts beside it. */
 export function BeforeCheck({ check, chain }: { check: FactCheck; chain?: Chain }) {
   if (!check.target || !check.plan || check.verification || check.verifying) return null;
-  const { all, answer, keys } = beforeCheck(check.plan, chain);
+  const { all, answer, payment, keys } = beforeCheck(check.plan, chain);
   return (
     <p className="small check-time">
       {all}
+      {payment && (
+        <>
+          {" "}
+          <button type="button" className="linklike small" onClick={() => check.startQuick("payment")} data-check-payment>
+            Check the payment and the address paid now
+          </button>{" "}
+          ({payment}).
+        </>
+      )}
       {answer && (
         <>
           {" "}
-          <button type="button" className="linklike small" onClick={check.startQuick}>
+          <button type="button" className="linklike small" onClick={() => check.startQuick()}>
             Check only the facts behind the answer
           </button>{" "}
           ({answer}).
@@ -42,7 +51,7 @@ export function CheckProgress({ check, chain, ref }: { check: FactCheck; chain: 
     <div className="verify-progress small" ref={ref}>
       <div className="verify-line">
         <span>
-          {v.answerOnly ? "Facts behind the answer" : "Every fact"}:{" "}
+          {v.scope === "all" ? "Every fact" : CHECK_OF[v.scope]}:{" "}
           {v.stopping ? "stopping; what was checked so far is kept" : p ? verifyProgressText(p) : "starting"}
           {!v.stopping && v.left ? `; ${v.left}` : ""}
         </span>

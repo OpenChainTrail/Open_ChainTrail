@@ -292,6 +292,7 @@ async fn the_demo_traces_are_what_the_service_gives() {
         lookalike: None,
         busy_start: None,
         label_notes: None,
+        swap_payees: Vec::new(),
         pays_into: Vec::new(),
         fee_payer: Vec::new(),
         payout_matches: Vec::new(),

@@ -60,6 +60,9 @@ function limitWords(direction: Direction): string {
   return direction === "forward" ? "this trace's limit; the money may have moved on" : "this trace's limit; the money came from further back";
 }
 
+/** The title of money still held at an address a label names, before the name. */
+export const REST_LABELLED = "Still held at an address labelled";
+
 /** The title of a lead not followed past an address a label names. */
 export function labelledStopTitle(direction: Direction, label: LeadLabel, stop: StopReason): string {
   const low = isLow(label.claim) ? " (low-confidence label)" : "";

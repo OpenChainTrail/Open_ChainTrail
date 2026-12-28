@@ -367,9 +367,22 @@ pub struct KindGap {
     pub path: &'static str,
     pub last_part: bool,
     pub gap: Duration,
+    /// The gap while no key is set for the host.
+    pub without_key: Duration,
+    /// Whether the gap holds back every request to the host after one of this kind, not only the
+    /// next of its kind: a host can count one of its questions for several.
+    pub holds_host: bool,
 }
 
 impl KindGap {
+    fn now(&self, keys: &HostKeys) -> Duration {
+        if keys.has(self.host) {
+            self.gap
+        } else {
+            self.without_key
+        }
+    }
+
     fn is(&self, url: &reqwest::Url) -> bool {
         url.host_str() == Some(self.host)
             && url
@@ -529,7 +542,7 @@ impl HttpClient {
             Some(reason) => Err(ProviderError::Unavailable {
                 source_name: source_name.to_string(),
                 detail: format!(
-                    "nothing was sent: the proxy in Settings cannot be used ({reason}). Save the proxy again in Settings, or remove it, then start OpenChainTrail again"
+                    "nothing was sent: the proxy in Settings cannot be used ({reason}). Put that right in Settings, then start OpenChainTrail again"
                 ),
             }),
             None => Ok(()),
@@ -958,16 +971,20 @@ impl HttpClient {
             if let Some(at) = *next {
                 sleep_until(at).await;
             }
-            held.push((next, self.config.kind_gaps[k].gap));
+            held.push((next, self.config.kind_gaps[k].now(&self.config.keys)));
         }
-        self.wait_for_slot(host).await;
+        let holds = kinds.iter().map(|&k| &self.config.kind_gaps[k]);
+        let holds = holds.filter(|k| k.holds_host);
+        let holds = holds.map(|k| k.now(&self.config.keys)).max();
+        self.wait_for_slot(host, holds.unwrap_or_default()).await;
         for (mut next, gap) in held {
             *next = Some(Instant::now() + gap);
         }
     }
 
-    async fn wait_for_slot(&self, host: &str) {
-        let interval = self.interval(host);
+    /// `holds`: the least time to the next request to the host, where this one asks for it.
+    async fn wait_for_slot(&self, host: &str, holds: Duration) {
+        let interval = self.interval(host).max(holds);
         let slot = {
             let mut map = self.hosts.lock().await;
             let now = Instant::now();
@@ -2055,7 +2072,8 @@ mod tests {
         assert_eq!(gap("api.trongrid.io/v1/accounts/TAddr"), 1100);
         let list = "api.trongrid.io/v1/accounts/TAddr/transactions/trc20?limit=200";
         assert_eq!(gap(list), 650);
-        assert_eq!(gap("api.trongrid.io/wallet/getblock"), 0);
+        assert_eq!(gap("api.trongrid.io/wallet/getblock"), 500);
+        assert_eq!(gap("api.trongrid.io/wallet/gettransactionbyid"), 0);
         assert_eq!(gap("localhost/v1/accounts/TAddr"), 0);
 
         const GAP: Duration = Duration::from_millis(300);
@@ -2066,6 +2084,8 @@ mod tests {
                 path: "/a/",
                 last_part: false,
                 gap: GAP,
+                without_key: GAP,
+                holds_host: false,
             }],
             ..HttpConfig::default()
         })
@@ -2081,6 +2101,27 @@ mod tests {
             }
         );
         assert!(after < GAP, "{after:?}");
+        assert!(start.elapsed() >= GAP);
+
+        // One that counts for several holds back whatever comes next.
+        let http = HttpClient::new(HttpConfig {
+            min_interval: Duration::ZERO,
+            kind_gaps: &[KindGap {
+                host: "h",
+                path: "/a/",
+                last_part: false,
+                gap: GAP,
+                without_key: GAP,
+                holds_host: true,
+            }],
+            ..HttpConfig::default()
+        })
+        .unwrap();
+        let start = Instant::now();
+        http.wait_for_turn("h", &[0]).await;
+        http.wait_for_turn("other", &[]).await;
+        assert!(start.elapsed() < GAP);
+        http.wait_for_turn("h", &[]).await;
         assert!(start.elapsed() >= GAP);
     }
 

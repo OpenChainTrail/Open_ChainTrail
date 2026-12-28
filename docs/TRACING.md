@@ -182,6 +182,7 @@ writes this table from the code and fails when a constant has no row here.
 | Payout chain: transactions in a row, at least | 4 | `PAYOUT_CHAIN_MIN_STEPS` | [ct-heuristics/btc/payout_chain.rs](../crates/ct-heuristics/src/btc/payout_chain.rs) | [§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop) |
 | Payout chain: time between two of them, at most | 60 minutes | `PAYOUT_CHAIN_MAX_GAP_SECS` | [ct-heuristics/btc/payout_chain.rs](../crates/ct-heuristics/src/btc/payout_chain.rs) | [§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop) |
 | Payout chain: fee rates count as one within | 2% | `PAYOUT_CHAIN_FEE_RATE_PERCENT` | [ct-heuristics/btc/payout_chain.rs](../crates/ct-heuristics/src/btc/payout_chain.rs) | [§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop) |
+| Payout chain: addresses a payment before the run gathers coins of, at least | 3 | `PAYOUT_CHAIN_JOINED_ADDRESSES` | [ct-heuristics/btc/payout_chain.rs](../crates/ct-heuristics/src/btc/payout_chain.rs) | [§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop) |
 | Payout chain: share of the traced amount to be said, at least | 5% | `PAYOUT_CHAIN_MIN_SHARE_PERCENT` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop) |
 | **Ethereum, its rollups and Tron: limits of a trace** | | | | |
 | Steps from the start, unless set | 8 | `AccountTraceConfig::max_hops` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
@@ -941,6 +942,17 @@ least 4 transactions and the transaction that created its first input is among t
 and has another fee rate than the run's first link by the same test (a run whose paying
 transaction was not read says nothing).
 
+*Before the run.* Let P be that paying transaction. Among the transactions read, take the one
+that created coins P spends, if it is exactly one transaction, G. When G spends coins of at
+least 3 addresses, has the run's fee rate by the same test against the run's first link, G is at
+most 3,600 seconds before P and P at most 3,600 seconds before the run, the hand that pays out
+already had the coin at G. From G, go back while the one transaction read that created coins of
+the current one has the run's rate too and is at most 3,600 seconds before it. The first that
+fails either test is the payment in, instead of P, and the address it paid the one to ask about;
+the leads "reached through the run" are then those whose route holds that payment directly
+followed by the earliest transaction of the same hand. Where one of these steps finds no
+transaction read, or more than one, the run stands as above, with P.
+
 **When it is said** (`ct_service::payout_chain`): on a forward trace, for each such run, the
 leads whose route holds the paying transaction directly followed by the run's first
 transaction are "reached through the run"; the run is said when their amounts together are
@@ -1442,7 +1454,11 @@ contract; the edge names it from labels or the verified contract name; both side
 carry the contract (`swap` on flows and graph edges). Backward, funds that such a contract paid
 are traced back through what the recipient gave in another asset (to anyone) in the same
 transaction; a busy wallet that is not a contract is not a swap. Swaps that pay a different
-address (swap and send) end at the contract. Wrapping ether into WETH and unwrapping it are swaps at the WETH
+address (swap and send) end at the contract, and who got the other coin is said beside the end (ADR-0161,
+`ct_service::swap_payees`; a note: no lead, amount or end changes): of the addresses that send nothing in the
+transaction (a pool gives and takes), leaving out the contract, the sender, burn addresses and the token contracts themselves,
+the one that got at least 90% of what they were paid, when that is one single other asset. At most 8 such addresses
+are said for a trace, the ones most of the traced money stands behind. Wrapping ether into WETH and unwrapping it are swaps at the WETH
 contract: its `Deposit` and `Withdrawal` events are read as WETH from and to the contract
 (ADR-0021), never as a mint or a burn.
 

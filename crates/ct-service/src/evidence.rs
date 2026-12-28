@@ -120,9 +120,10 @@ pub struct CheckTally {
     /// A saved trace's result made again from its facts is not the one it shows (ADR-0088
     /// part B).
     pub differs: bool,
-    /// A quick check of the facts the answer rests on only (ADR-0093): `passed` is then always
-    /// false, and `answer_passed` says whether those facts were all right.
-    pub quick: bool,
+    /// Which facts it covered. A check of the answer's facts only, or of the payment alone
+    /// (ADR-0093): `passed` is then always false, and `answer_passed` says whether those facts
+    /// were all right.
+    pub scope: ct_verify::CheckScope,
     pub answer_passed: bool,
     /// The person stopped it before it finished.
     pub stopped: bool,
@@ -138,15 +139,15 @@ impl CheckTally {
             gaps: v.gaps.len(),
             verified_at: v.verified_at,
             differs: v.result_differs(),
-            quick: v.scope == ct_verify::CheckScope::Answer,
+            scope: v.scope,
             answer_passed: v.answer_passed(),
             stopped: v.gaps.iter().any(|g| g.starts_with(STOPPED)),
         }
     }
 
     /// Whether this check, the later one, takes the place of `earlier` as what is known of the
-    /// facts. One that found something wrong always does. A check that was stopped, or of the
-    /// answer's facts only, never replaces a finished check of more: it says less (the page and
+    /// facts. One that found something wrong always does. A check that was stopped, or of
+    /// fewer facts, never replaces a finished check of more: it says less (the page and
     /// the case report decide the same way, `laterCheck` in `app/ui/src/lib/verification.ts` and
     /// `latestVerification` in `caseChecks.ts`).
     pub fn replaces(&self, earlier: &CheckTally) -> bool {
@@ -154,7 +155,7 @@ impl CheckTally {
             || self.differs
             || earlier.confirmed == 0
             || earlier.stopped
-            || !(self.stopped || (self.quick && !earlier.quick))
+            || !(self.stopped || self.scope < earlier.scope)
     }
 }
 
@@ -458,7 +459,7 @@ mod tests {
             gaps: 0,
             verified_at: 1,
             differs: false,
-            quick: false,
+            scope: ct_verify::CheckScope::All,
             answer_passed: false,
             stopped: false,
         };
@@ -494,12 +495,12 @@ mod tests {
             gaps: 0,
             verified_at: 1,
             differs: false,
-            quick: true,
+            scope: ct_verify::CheckScope::Answer,
             answer_passed: true,
             stopped: false,
         };
         let stopped = CheckTally {
-            quick: false,
+            scope: ct_verify::CheckScope::All,
             answer_passed: false,
             gaps: 1,
             stopped: true,
@@ -507,12 +508,19 @@ mod tests {
         };
         let full = CheckTally {
             passed: true,
-            quick: false,
+            scope: ct_verify::CheckScope::All,
             ..done
         };
         assert!(!stopped.replaces(&done));
         assert!(!stopped.replaces(&full));
         assert!(!done.replaces(&full));
+        // The payment alone says less than the answer's facts.
+        let payment = CheckTally {
+            scope: ct_verify::CheckScope::Payment,
+            ..done
+        };
+        assert!(!payment.replaces(&done) && !payment.replaces(&full));
+        assert!(done.replaces(&payment) && payment.replaces(&payment));
         assert!(full.replaces(&done));
         assert!(done.replaces(&stopped));
         assert!(stopped.replaces(&stopped));

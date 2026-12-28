@@ -202,7 +202,7 @@ describe("the report to hand over with a check of the answer only", () => {
     const c = twoPart();
     r.run("k", c.check, s.save);
     expect(r.state("k")).toEqual({ kind: "checking", quick: true });
-    expect(handoverText(r.state("k"))).toBe("Checking the facts behind the answer; the report is saved when that ends.");
+    expect(handoverText(r.state("k"))).toBe("Checking the facts that matter most; the report is saved when that ends.");
     c.q.end(quick);
     await settle();
     await settle();

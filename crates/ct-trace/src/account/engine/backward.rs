@@ -306,6 +306,11 @@ impl AccountTracer<'_> {
         let asset = self.key_asset(key);
         let targets: Vec<Colour> = self.keys[key].targets.values().cloned().collect();
         let mut handled = false;
+        let payments: Vec<_> = targets
+            .iter()
+            .map(|t| (key.0.clone(), t.tx_hash.clone()))
+            .collect();
+        self.expect_payments(&payments);
         for target in targets {
             let spot = (target.pos, target.tx_hash.clone(), target.from.clone());
             let (done_a, done_e) = self.keys[key]
@@ -319,8 +324,12 @@ impl AccountTracer<'_> {
             let Some(recipient) = target.from.clone() else {
                 continue;
             };
-            let Ok(tx) = self.tx(&target.tx_hash).await else {
-                continue;
+            let tx = match self.tx(&target.tx_hash).await {
+                Ok(tx) => tx,
+                Err(e) => {
+                    self.keys[key].unread_swap = Some(e.to_string());
+                    continue;
+                }
             };
             let gave: Vec<_> = tx
                 .transfers

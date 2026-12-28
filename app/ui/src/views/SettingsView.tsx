@@ -7,6 +7,7 @@ import { KeySteps } from "../components/KeySetup";
 import { ForgetSection, ProxySection, WhoSees } from "../components/Privacy";
 import { ThemeSection } from "../components/ThemeChoice";
 import { href } from "../lib/route";
+import { DamagedSettings } from "../components/DamagedSettings";
 import { LabelSection, useLabelUpdates } from "../components/LabelUpdate";
 import { UpdateSection } from "../components/UpdateCheck";
 import { ADDRESS_LABELS, looksByItself } from "../lib/labelUpdate";
@@ -60,6 +61,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
         </header>
         {loaded.loading && !current && <Loading what="Reading settings…" />}
         <ErrorBox error={loaded.error} />
+        {current && <DamagedSettings settings={current} onSaved={setSettings} />}
 
         <ThemeSection />
 

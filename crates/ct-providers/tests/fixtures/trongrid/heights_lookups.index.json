@@ -5,5 +5,7 @@
   "https://api.trongrid.io/wallet/gettransactioninfobyid?value=19a8d3a1afee1a2f95ce920b746e240c5a7204f7d0b4c24aff0188be4833fe10": "heights_lookups-003.json",
   "https://api.trongrid.io/wallet/gettransactioninfobyid?value=460acced798b95b90d377ce4cdd7030e7d72b0aa092f5a16750e47f35a7464a4": "heights_lookups-006.json",
   "https://api.trongrid.io/wallet/gettransactioninfobyid?value=6de0d7cbc27115d893f016d6769168667cb067f8599dd04c3edb331a8dc14075": "heights_lookups-004.json",
-  "https://api.trongrid.io/wallet/gettransactioninfobyid?value=9e05433464f14eeb5856f638ef2e00605a543b97269953a5bb959aaa39c1c0b4": "heights_lookups-005.json"
+  "https://api.trongrid.io/wallet/gettransactioninfobyid?value=85649a1bf70ffc9ec728a1774b8c637a7466acade2ef0b7403b61971521f4618": "heights_lookups-007.json",
+  "https://api.trongrid.io/wallet/gettransactioninfobyid?value=9e05433464f14eeb5856f638ef2e00605a543b97269953a5bb959aaa39c1c0b4": "heights_lookups-005.json",
+  "https://api.trongrid.io/wallet/gettransactioninfobyid?value=dac486c5a2606518e18ff41fa19d638e713aca74393a2aaec3493bae529c3c2f": "heights_lookups-008.json"
 }

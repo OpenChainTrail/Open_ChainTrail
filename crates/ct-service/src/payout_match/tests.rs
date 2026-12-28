@@ -844,6 +844,7 @@ async fn demo(hash: &str, list: Option<&SavedSwaps>, file: &str) {
         lookalike: None,
         busy_start: None,
         label_notes: None,
+        swap_payees: Vec::new(),
         pays_into: Vec::new(),
         fee_payer: Vec::new(),
         swaps: Vec::new(),

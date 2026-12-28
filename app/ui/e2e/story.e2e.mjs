@@ -723,6 +723,21 @@ try {
     await page.close();
   }
 
+  // ---- Swaps that paid other addresses (ADR-0161): one line under the bars, never above the answer ---
+  {
+    const swapped = await fresh();
+    await swapped.goto(`${BASE}/?mock=1#/trace?chain=tron&hash=0d73217df04c30ac97803ad62b04ee78f468111f720ff7f4835c98f876f193ca&to=THQKidZhdjyaemxCM4XEGmuAyiTEAmpaUE&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=forward&run=1`);
+    const line = swapped.locator(".story-swapped");
+    await line.waitFor({ timeout: 20000 });
+    const text = (await line.textContent()) ?? "";
+    check(/^3\.34% was swapped, and the other coin was paid to 4 other addresses/.test(text) && !/TRX/.test(text), `the swaps are one line, without the whole payments' amounts (${text})`);
+    const top = (sel) => swapped.locator(sel).first().evaluate((e) => e.getBoundingClientRect().top);
+    check((await top(".story-swapped")) > (await top(".story-outcomes")) && (await top(".story-outcomes")) < 900 - 100, "the bars stand above it, on the first screen");
+    await line.getByRole("button", { name: "Who was paid" }).click();
+    check((await swapped.locator(".swap-payees li a").count()) === 4 && (await swapped.locator(".swap-payees").isVisible()), "pressed, it shows each address with a trace that goes on from it");
+    await swapped.close();
+  }
+
   // ---- The address paid is itself a busy wallet (ADR-0066) -------------------------------------
   const busy = await fresh();
   await busy.goto(`${BASE}/?mock=1&busy=1#/`);
@@ -737,7 +752,7 @@ try {
   check((await busy.locator(".callout.busy-start").count()) === 0, "the busy-wallet box does not stand before the freeze route");
   // The answer opens with what to report, as the report's page one does; the shares come second.
   const clause = (await busy.locator(".story-answer .story-headline").textContent()) ?? "";
-  check(/^Report the address (you )?paid first\. It is a busy wallet: a service's, such as an exchange's, or one that whoever (you paid|was paid) collects money in \(inferred\)/.test(clause), `the answer opens with what to report, the busy wallet an inference (${clause})`);
+  check(/^Report the address (you )?paid first\. It is a busy wallet, and we could not find out whose: a service's, such as an exchange's, or one that whoever (you paid|was paid) collects money in \(inferred\)/.test(clause), `the answer opens with what to report, the busy wallet an inference (${clause})`);
   const after = (await busy.locator(".story-answer .story-after-busy").textContent()) ?? "";
   check(/^Past that address(, as estimated shares| the trace could not go):/.test(after), `the shares follow as the second sentence (${after.slice(0, 80)})`);
   await busy.locator(".story-answer details.story-more > summary").click();
@@ -758,7 +773,27 @@ try {
   // The headline says to report the address paid, so its button copies that address, not the details of an
   // end past it. It is the one dark button on the screen; the report to hand over is the second (ADR-0153).
   const buttonsOf = async (p) => {
-    const primary = await p.locator(".board .btn.primary:visible").allTextContents();
+    // On the screen, so in view: while the answer's own button is under the edge, the same one stands
+    // in the bar (components/MainAction.tsx), and never both.
+    const inView = () => p.locator(".board .btn.primary:visible").evaluateAll((all) =>
+      all.filter((b) => { const r = b.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return top !== null && b.contains(top); }).map((b) => b.textContent ?? ""),
+    );
+    // The bar takes the button a frame or two after a scroll: up to 3 s on a slow machine.
+    const settled = async () => {
+      let now = await inView();
+      for (let i = 0; i < 15 && now.length !== 1; i++) {
+        await p.waitForTimeout(200);
+        now = await inView();
+      }
+      return now;
+    };
+    const primary = await settled();
+    const own = p.locator(".story-view .main-action .btn").first();
+    if (await own.count()) {
+      await own.scrollIntoViewIfNeeded();
+      const now = await settled();
+      check(now.length === 1, `one main button too with the answer's own in view (${now.join(" | ")})`);
+    }
     await p.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: (s) => ((window.__copied = s), Promise.resolve()) }, configurable: true }));
     await p.locator(".story-view .btn:visible", { hasText: "Copy what to report" }).first().click();
     return { primary, copied: (await p.evaluate(() => window.__copied)) ?? "" };

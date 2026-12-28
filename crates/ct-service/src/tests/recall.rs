@@ -88,7 +88,7 @@ async fn a_finished_trace_is_recalled_and_a_stopped_one_is_not() {
             gaps: 0,
             verified_at: 1,
             differs: false,
-            quick: false,
+            scope: ct_verify::CheckScope::All,
             answer_passed: false,
             stopped: false,
         },

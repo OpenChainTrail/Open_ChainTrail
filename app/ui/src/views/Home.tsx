@@ -116,7 +116,7 @@ const BTC_EXAMPLES = [
 const ACCOUNT_EXAMPLES: { title: string; text: string; params: AccountTraceParams }[] = [
   {
     title: "Exchange 10 hack, September 2019 (Ethereum USDT)",
-    text: "Follow 194,591 stolen USDT through Defendant Properties 170 and 171 to an exchange's busy wallet (forfeiture complaint 1:20-cv-02396, ¶¶ 50, 59).",
+    text: "Follow 194,591 stolen USDT through Defendant Properties 170 and 171 to a busy wallet the complaint calls an exchange's (forfeiture complaint 1:20-cv-02396, ¶¶ 50, 59).",
     params: {
       chain: "ethereum",
       hash: "0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b",

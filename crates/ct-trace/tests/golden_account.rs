@@ -129,8 +129,8 @@ async fn golden_account_cases() {
         let report = trace_account(
             &replay,
             &replay.labels(&NoLabels),
-            seed,
-            config,
+            seed.clone(),
+            config.clone(),
             &mut |_| {},
         )
         .await
@@ -140,6 +140,16 @@ async fn golden_account_cases() {
         let mut misses = replay.misses();
         misses.sort();
         misses.dedup();
+        // The same trace with reading ahead, which may ask for more, says the same.
+        let ahead = ct_providers::account_ahead::AccountReadAhead::new(&replay);
+        let labels = replay.labels(&NoLabels);
+        let again = trace_account(&ahead, &labels, seed, config, &mut |_| {}).await;
+        assert_eq!(
+            format!("{:?}", again.expect("traced once")),
+            format!("{report:?}"),
+            "{}",
+            case.case.id
+        );
         for m in &misses {
             if !case.known_misses.contains(m) {
                 failures.push(format!(

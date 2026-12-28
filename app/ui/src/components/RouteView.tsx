@@ -5,12 +5,12 @@
 // The rows are the lines the graph highlights for the lead (lib/routeTable.ts): choosing a
 // row selects its line, and a line chosen on the graph marks its row.
 
-import { mainRouteHops, routeLengthText, rowsLengthText } from "../lib/story";
+import { afterLengthText, mainRouteHops, rowsLengthText } from "../lib/story";
 import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { CHAIN_NAMES } from "../lib/assets";
 import { CROSS_NAMES, crossLabel } from "../lib/cross";
 import { formatShare, formatUtc, shortId } from "../lib/format";
-import { type Trace, RULE_NAMES, changeAlsoEnd, addressHref, assetKey, foundBySpend, leadName, txHref } from "../lib/model";
+import { stepOf, type Trace, RULE_NAMES, changeAlsoEnd, addressHref, assetKey, foundBySpend, leadName, txHref } from "../lib/model";
 import { useAdvanced } from "../lib/level";
 import { hopsBeyond } from "../lib/meaning";
 import { shortLabel } from "../lib/names";
@@ -182,7 +182,7 @@ export function RouteView({
             <>
               {" "}
               after{" "}
-              <Term id="hop">{advanced ? routeLengthText(lead.hops, mainRouteHops(table.rows), unit) : length.text}</Term>
+              <Term id="hop">{advanced ? afterLengthText(lead.hops, mainRouteHops(table.rows), unit) : length.text}</Term>
               {hopsBeyond(advanced ? lead.hops : length.shown, t.config.maxHops)}
               {spend && (
                 <>
@@ -198,10 +198,10 @@ export function RouteView({
           {!advanced && length.apart && ` (${length.apart})`}
           . {transfers === 1 ? "1 transfer" : `${transfers} transfers`} on the way
           {table.span !== null && table.span > 0 ? `, over ${days(table.span)}` : ""}.
-          {advanced && table.skipped.length > 0 && (
+          {(advanced || !forward) && table.skipped.length > 0 && (
             <span className="muted">
               {" "}
-              {skippedText(table.skipped)}
+              {skippedText(table.skipped, advanced ? "Hop" : "Step")}
             </span>
           )}
           {start && (
@@ -217,7 +217,7 @@ export function RouteView({
             <summary>How to read this table</summary>
             <p className="small">
               Each row is one transfer on the <Term id="route">route</Term>, in the order the funds moved
-              {forward ? "" : " (traced back: the sources first, the payment traced last)"}, with the traced amount it carried. Funds
+              {forward ? "" : " (traced back: the sources first, the payment traced last; the steps count back from it)"}, with the traced amount it carried. Funds
               split and join on the way, so a row can carry more than {forward ? "reached" : "came from"} this lead.
               {table.branches && ` Rows with the same ${unit} number are side by side: the funds took more than one way.`}
               {!crossing && ` Every row is on ${CHAIN_NAMES[t.chain]}.`}
@@ -318,11 +318,11 @@ export function RouteView({
                       <button
                         type="button"
                         className="linklike route-pick"
-                        aria-label={`${advanced ? "Hop" : "Step"} ${advanced ? r.hop : r.step}: ${what}. Show its details`}
+                        aria-label={`${advanced ? "Hop" : "Step"} ${advanced ? stepOf(t, r.hop) : r.step}: ${what}. Show its details`}
                         aria-pressed={on}
                         onClick={() => onSelect(r.edge)}
                       >
-                        {advanced ? r.hop : r.step}
+                        {advanced ? stepOf(t, r.hop) : r.step}
                       </button>
                     </td>
                     <td className="num">

@@ -218,6 +218,13 @@ pub trait AccountProvider: Send + Sync {
         false
     }
 
+    /// What its caller expects to ask for next, the most likely first, in place of what it said
+    /// before. Only a hint: [`crate::account_ahead::AccountReadAhead`] fetches it meanwhile,
+    /// every other source leaves it.
+    fn ahead(&self, expected: Vec<crate::account_ahead::AccountExpected>) {
+        let _ = expected;
+    }
+
     /// What the chain's own coin was worth at `time` (unix seconds), and bitcoin where the chain
     /// trades it ([`crate::prices`]). Never cached. Sources without it answer `Unsupported`.
     async fn prices_at(&self, time: u64) -> Result<Prices> {

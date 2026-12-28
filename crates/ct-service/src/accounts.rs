@@ -18,7 +18,7 @@ use crate::waits::Waits;
 use crate::{AppService, app_build, app_version, now_secs, off_the_async_workers};
 use crate::{
     answers, busy_start, evidence, fee_payer, label_notes, lookalike, payout_match, pays_into,
-    recent, remake, start_payment, swaps, verify,
+    recent, remake, start_payment, swap_payees, swaps, verify,
 };
 
 /// What a contract's code says of whose deposit address it is (ADR-0127).
@@ -446,7 +446,9 @@ impl AppService {
         // The source it reads (Alchemy for Ethereum): verification checks its facts
         // against other sources only.
         let history_source = provider.history_source();
-        let recorder = ct_trace::account::testing::AccountRecorder::new(provider);
+        // What it will ask for next is fetched while it waits, at the sources' own pace.
+        let ahead = ct_providers::account_ahead::AccountReadAhead::new(provider);
+        let recorder = ct_trace::account::testing::AccountRecorder::new(&ahead);
         // Every label looked up is kept with the recording: a replay reads them from it.
         let recorded_labels = recorder.labels(&labels.index);
         let mut report = trace_account(&recorder, &recorded_labels, seed, config, progress).await?;
@@ -514,6 +516,8 @@ impl AppService {
         // busy wallet (ADR-0066); the trace followed it either way.
         let busy_start =
             busy_start::at_start(&report, recording.accounts.get(report.seed_to.as_str()));
+        // Who got the other coin of a swap that did not pay the sender back.
+        let swap_payees = swap_payees::found(&labels.index, &report, &recording.txs);
         // Who paid the start, where it was more than the one address the report names.
         let start_payers = start_payment::account_payers(&report, &recording.txs);
         // No history holds a movement after this block; how far each one read to its end is
@@ -550,6 +554,7 @@ impl AppService {
             label_notes,
             pays_into,
             fee_payer,
+            swap_payees,
             swaps,
             payout_matches,
             start_payers,

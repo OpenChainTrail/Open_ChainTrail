@@ -191,6 +191,9 @@ pub async fn account_trace(
             let _ = e.flush();
         }
     };
+    // What the trace will ask for next is fetched while it waits, at the sources' own pace.
+    let ahead = ct_providers::account_ahead::AccountReadAhead::new(p);
+    let p: &dyn AccountProvider = &ahead;
     let history_source = p.history_source();
     let tx_source = p.name().to_string();
     let (mut report, recording) = if args.record.is_some() || args.verify {

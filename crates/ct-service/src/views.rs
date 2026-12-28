@@ -382,8 +382,12 @@ pub struct PayoutChainView {
     pub address: String,
     /// The transaction that paid it.
     pub paid_in: String,
-    /// The run's first transaction.
+    /// The run's first transaction, or the first one before it by the same hand.
     pub first: String,
+    /// Before the run the coin was gathered with coins of other addresses at the run's fee rate:
+    /// of how many addresses, this one included. 0: not seen.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub joined: u32,
     /// Transactions in the run.
     pub steps: u32,
     /// The longest time between two of them (seconds).
@@ -525,6 +529,9 @@ pub struct CheckPlanView {
     /// Only the facts its answer rests on. `None` where that is not much less work, or the
     /// trace's result is not held.
     pub answer: Option<CheckBand>,
+    /// Only the payment and the address paid: where even the shortest of the two above may take
+    /// minutes (a busy wallet on the way), and this is much less.
+    pub payment: Option<CheckBand>,
     /// Every fact, with the free keys that raise the chain's limits (Tron's two): only where
     /// they are not both set and the check would take less than half as long with them.
     pub with_keys: Option<CheckBand>,
@@ -708,6 +715,13 @@ pub struct SettingsView {
     /// then this run sends nothing (never around the proxy asked for).
     #[serde(default)]
     pub proxy_pending: bool,
+    /// The settings file is there and cannot be read: the folder it is in. No setting can be saved
+    /// until it is set aside or repaired.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub damaged_in: Option<String>,
+    /// After setting such a file aside: the name it has now, in the same folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub set_aside: Option<String>,
 }
 
 /// Save (or, empty, remove) the proxy every request goes through.
@@ -1144,6 +1158,10 @@ pub struct AccountTraceView {
     /// the ends looked at, or not looked for.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fee_payer: Vec<FeePayerView>,
+    /// Who got the other coin of the swaps the trace ends at (TRACING.md §4.3): facts of the
+    /// transactions it read, said beside it. Empty: no such swap, or no one address.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub swap_payees: Vec<SwapPayeeView>,
     /// As [`TraceView::swaps`].
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub swaps: Vec<SwapView>,
@@ -1154,6 +1172,36 @@ pub struct AccountTraceView {
     /// report's own sender is the one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub start_payers: Vec<StartPayersView>,
+}
+
+/// An address that swaps of a forward trace paid the other coin to, instead of the address that
+/// gave the first one: read from the swaps' own transactions.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SwapPayeeView {
+    /// The contract the traced coins went into.
+    pub contract: String,
+    /// Who got the other coin, and the name the label data gives it.
+    pub address: String,
+    pub name: Option<String>,
+    pub asset: AssetView,
+    /// All it got in these swaps, whole transfers (base units of `asset`).
+    #[serde(with = "ct_trace::account::report::units")]
+    pub amount: u128,
+    pub paid: Vec<SwapPaidView>,
+    /// Indexes into the report's leads.
+    pub leads: Vec<u32>,
+}
+
+/// One swap of [`SwapPayeeView`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SwapPaidView {
+    pub tx_hash: String,
+    pub time: Option<u64>,
+    #[serde(with = "ct_trace::account::report::units")]
+    pub amount: u128,
+    /// The part of `amount` that stands for the traced share of what was swapped.
+    #[serde(with = "ct_trace::account::report::units")]
+    pub share: u128,
 }
 
 /// A payment of a forward trace into a service that swaps coins across chains, and what it paid
@@ -1677,4 +1725,8 @@ pub struct TokenBalanceView {
     /// Base units (decimal string in JSON).
     #[serde(with = "ct_trace::account::report::units")]
     pub amount: u128,
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }

@@ -12,6 +12,8 @@ import { isBusyOnly } from "./leadNames";
 import { csvCell } from "./format";
 import { buildDisplay } from "./graph";
 import { saysConfidence, toTrace, weakLabelled } from "./model";
+import { transferBlocks } from "./reportParts";
+import { transfersTable } from "./workbook";
 import { RECOVERY_SCAM, nextSteps, recordsFrom, requestLetter, warnsOfRecovery, whoToTell } from "./nextSteps";
 import { nameNotChecked, traceReport } from "./report";
 import { storyAnswer } from "./story";
@@ -79,11 +81,21 @@ describe("the warning about paying again", () => {
 });
 
 describe("the route's steps at Standard", () => {
-  it("count 1, 2, 3 without a gap, rows side by side sharing one", () => {
-    const table = routeTable(toTrace(silkroad as unknown as TraceView), 0)!;
+  it("traced back, are the trace's own numbers in the Story, the Route tab, the reports and the workbook", () => {
+    const t = toTrace(silkroad as unknown as TraceView);
+    const table = routeTable(t, 0)!;
+    const numbers = new Map(transfersTable(t).rows.map((r) => [`${r[1]} ${r[3]}`, r[0]]));
+    for (const r of table.rows) {
+      const own = t.flows.filter((f) => f.txid === r.txid && f.hop === r.hop);
+      expect(own.length).toBeGreaterThan(0);
+      for (const f of own) expect(numbers.get(`${f.txid} ${f.from ?? ""}`)).toBe(r.step);
+    }
+    const printed = JSON.stringify(transferBlocks(t));
+    expect(printed).toContain("which is step 1");
+    expect(printed).not.toContain('["0"');
+    // The payment asked about is 1, and what the table leaves out is said.
+    expect(table.rows.at(-1)!.step).toBe(1);
     expect(table.skipped.length).toBeGreaterThan(0);
-    const steps = [...new Set(table.rows.map((r) => r.step))].sort((a, b) => a - b);
-    expect(steps).toEqual(steps.map((_, i) => i + 1));
     for (const a of table.rows) for (const b of table.rows) expect(Math.sign(a.step - b.step)).toBe(Math.sign(a.hop - b.hop));
   });
 });

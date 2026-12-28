@@ -86,11 +86,16 @@ pub(crate) fn damage(view: &Value) -> Option<&'static str> {
 /// How much of a trace's text may be nothing a trace has: fields of another version, spaces.
 const SPARE_BYTES: usize = 1024 * 1024;
 
+/// Whether a trace's request is larger than any request is.
+pub(super) fn request_is_large(request: &RawValue) -> bool {
+    request.get().len() > SPARE_BYTES
+}
+
 /// Whether an imported trace carries far more text than the trace in it: megabytes in fields no
 /// trace has, which would be held in memory and kept on disk without a word. Read here without
 /// keeping such a field; what cannot be read as a trace is refused by the check after this one.
 pub(super) fn carries_more(kind: TraceKind, request: &RawValue, view: &RawValue) -> bool {
-    if request.get().len() > SPARE_BYTES {
+    if request_is_large(request) {
         return true;
     }
     fn own_size<'a, T: serde::Deserialize<'a> + serde::Serialize>(raw: &'a str) -> Option<usize> {

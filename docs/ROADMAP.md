@@ -144,7 +144,7 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#accuracy-control-adr-0015).
       service (ordered-014 of `docs/tracing/NAMES.md`; ADR-0156 stops it where the wallet pays many people in batches)
 - [ ] Exchange wallet lists refreshed from proof-of-reserves
 - [ ] Deposit addresses that sweep to several collecting wallets without labels (OKX's, ADR-0035 B.7): the
-      Ethereum exchange-account row is measured with labels off and still reads 3 errors of 16. ADR-0053
+      Ethereum exchange-account row is measured with labels off and reads 4 errors of 17. ADR-0053
       covers the labelled case only ("several wallets of one labelled exchange"); what is open is a
       label-free rule, a decision to re-measure the row with labels on (a new version of the row), or to
       accept the 3 errors as the labels-off result

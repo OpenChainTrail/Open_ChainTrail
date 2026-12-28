@@ -16,6 +16,7 @@ import { BusyStartNotice } from "./BusyStart";
 import { PayoutChainNotice } from "./PayoutChain";
 import { payoutChainNotes } from "../lib/payoutChain";
 import { FeePayerNotice } from "./FeePayer";
+import { SwapPayeesPart } from "./SwapPayees";
 import { PaysIntoNotice } from "./PaysInto";
 import { SwapNotice } from "./Swaps";
 import { MatchedStartBox, PayoutMatchNotice } from "./PayoutMatch";
@@ -23,14 +24,16 @@ import { CarryOnLines } from "./CarryOn";
 import { swapNotes } from "../lib/swaps";
 import { payoutMatchNotes } from "../lib/payoutMatch";
 import { feePayerNotes } from "../lib/feePayer";
+import { swapPayeeNotes, swapPayeesLine } from "../lib/swapPayees";
 import { paysIntoNotes } from "../lib/paysInto";
 import { SavedTraceContext } from "./CaseMemory";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
 import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
-import { useContext, useId, useMemo, useRef } from "react";
+import { type ReactNode, useContext, useId, useMemo, useRef } from "react";
+import { MainAction } from "./MainAction";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, plural, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
-import { type Trace, leadName, saysConfidence, txHref } from "../lib/model";
+import { COUNTS_BACK, type Trace, leadName, saysConfidence, txHref } from "../lib/model";
 import { useKeys } from "./useKeys";
 import { sharesLine } from "../lib/panelWords";
 import { STARTS_SHOWN, startText } from "../lib/starts";
@@ -59,7 +62,7 @@ import {
   CopyDetails,
   CopyText,
 } from "./NextSteps";
-import { RECOVERY_SCAM, warnsOfRecovery, backwardSummary, copyFirst, nameOffer, nextSteps, recordsFrom, whoToTell } from "../lib/nextSteps";
+import { type NextSteps, RECOVERY_SCAM, warnsOfRecovery, backwardSummary, copyFirst, nameOffer, nextSteps, recordsFrom, whoToTell } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
 import { otherLimitNotes } from "../lib/export";
 import { moneyAnswer } from "../lib/storyMoney";
@@ -100,12 +103,14 @@ function StoryText({ text }: { text: string }) {
 }
 
 function Step({ trace, step, index }: { trace: Trace; step: StoryStep; index: number }) {
+  // Traced back, a step has the number it has in the Route tab and the reports.
+  const number = trace.direction === "backward" ? (step.rows[0]?.step ?? index + 1) : index + 1;
   const exact = `${formatUnits(step.amount, step.asset.decimals)} ${step.asset.symbol}`;
   const word = basisWord(step.basis);
   return (
     <li className="story-step">
       <span className="story-num" aria-hidden="true">
-        {index + 1}
+        {number}
       </span>
       <details className="story-step-body">
         <summary className="story-line">
@@ -269,6 +274,7 @@ export function StoryView({
   // ADR-0150: an unnamed end that is possibly a company's deposit address, by who pays its fees.
   const feePayer = useMemo(() => feePayerNotes(t), [t]);
   const swaps = useMemo(() => swapNotes(t), [t]);
+  const swapPart = useId();
   const payouts = useMemo(() => payoutMatchNotes(t), [t]);
   const grouped = useMemo(() => ((pastService(t) ?? "chain") === "chain" ? nameQualityNote(t) : null), [t]);
   const linked = useMemo(() => ((pastService(t) ?? "chain") === "chain" ? linkedNotes(t) : []), [t]);
@@ -276,6 +282,8 @@ export function StoryView({
   const senderFrom = useMemo(() => senderPacks(t), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService(t);
+  const swapPayees = useMemo(() => (past === null ? swapPayeeNotes(t) : []), [t, past]);
+  const swapLine = swapPayeesLine(t, swapPayees);
   // Past what is only possibly a service's payout chain (ADR-0098) the ends may be this money's own:
   // what is known of them is still said, after the words that open the Story.
   const known = past === null || past === "chain";
@@ -302,15 +310,22 @@ export function StoryView({
   const copyLabel = reportFirst ? "Copy this end's details" : "Copy what to report";
   const main = copyFirst(t, past) ? "btn primary" : "btn";
   const offerCopies = offerSteps !== null && offerSteps.give.length > 0 && !(reportFirst && offerIsPaid);
-  const copyPaid =
-    reportFirst ? (
-      <CopyText
-        text={() => busyReportLines(t, busy).join("\n")}
-        className={main}
-        label="Copy what to report"
-        title="Copies the payment and the address paid, to paste into a message"
-      />
-    ) : null;
+  /** The first thing to do, which stays in view (`MainAction`). */
+  const leading = (button: ReactNode) => (main === "btn primary" ? <MainAction>{button}</MainAction> : button);
+  const copyPaid = reportFirst
+    ? leading(
+        <CopyText
+          text={() => busyReportLines(t, busy).join("\n")}
+          className={main}
+          label="Copy what to report"
+          title="Copies the payment and the address paid, to paste into a message"
+        />,
+      )
+    : null;
+  const copyEnd = (steps: NextSteps) => {
+    const button = <CopyDetails trace={t} lead={t.leads[answerIndex!]!} next={steps} first={paymentLines(t)} className={reportFirst ? "btn" : main} label={copyLabel} />;
+    return reportFirst ? button : leading(button);
+  };
   // The way on where a real part stopped at the trace's own limit: the main button of the answer.
   // From a saved trace it is a new trace on the trace page: the saved one stays as it is.
   const again = useContext(SavedTraceContext)?.again;
@@ -342,6 +357,7 @@ export function StoryView({
     limits.length > 0 ||
     ledByBusy ||
     Boolean(answer.starts) ||
+    swapLine !== null ||
     says !== null ||
     offer !== null ||
     (past === null && lookRead) ||
@@ -697,6 +713,15 @@ export function StoryView({
             </li>
           )}
         </ul>
+        {/* Beside the bar of the swaps, never above the answer: often a small part of the money. */}
+        {swapLine && (
+          <p className="story-note story-swapped">
+            {swapLine}{" "}
+            <button type="button" className="linklike story-opens" onClick={() => openMore(swapPart)}>
+              Who was paid
+            </button>
+          </p>
+        )}
         {further && (
           <div className="story-further">
             {isMock ? (
@@ -720,7 +745,7 @@ export function StoryView({
           // name are with this end, under "What you can do now".
           <div className="story-name-offer">
             {offer && <p>{offer.line}</p>}
-            {offerCopies && <CopyDetails trace={t} lead={t.leads[answerIndex!]!} next={offerSteps!} first={paymentLines(t)} className={reportFirst ? "btn" : main} label={copyLabel} />}
+            {offerCopies && copyEnd(offerSteps!)}
             {offer?.explorer && !offer.who && (
               <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener" title={offer.explorer.then}>
                 Look it up on {offer.explorer.link.name}
@@ -764,6 +789,7 @@ export function StoryView({
                 )}
               </section>
             )}
+            {swapPayees.length > 0 && <SwapPayeesPart notes={swapPayees} id={swapPart} />}
             {says && (
               <section className="story-more-part" id={saysPart} tabIndex={-1}>
                 <h3>What the document says, address by address</h3>
@@ -816,7 +842,9 @@ export function StoryView({
                 </select>
               </label>
             )}
-            <p className="muted small">{story.intro} Click a line for its details.</p>
+            <p className="muted small">
+              {story.intro} {!forward && story.steps.length > 1 && `${COUNTS_BACK} `}{story.gaps && `${story.gaps} `}Click a line for its details.
+            </p>
             <ol className="story-steps">
               {!forward && (
                 <li className="story-step story-end story-origin">

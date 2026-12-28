@@ -432,6 +432,7 @@
       "thresholds": [
         "At least 4 transactions in a row, each with one input and two outputs that can carry value, each spending an output of the one before and confirmed at most 60 minutes after it, at its fee rate to within 2%. These are facts read from the transactions.",
         "The transaction that paid the coin the run starts from was made at another fee rate: the hand that paid in is not, by that sign, the hand that pays out.",
+        "Where a payment before the run, made at the run's own fee rate, gathered the coin with coins of other addresses (3 or more in all) and each payment from there to the run came within 60 minutes, the paying hand had the coin already then: the last payment before that at another fee rate is the payment in, and every way on from there is behind the run.",
         "Said only on a forward trace, and only where the ends reached through the run hold at least 5% of the traced amount.",
         "That the run is a service's is an inference and always Low: shown as \"possibly\", it stops no trace and changes no amount or end."
       ]
