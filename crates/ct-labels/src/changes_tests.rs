@@ -4,7 +4,7 @@
 use ct_core::entity::CHANGE_COMES_BACK;
 use ct_core::{Address, Chain, Confidence, LabelLookup};
 
-use crate::builtin::builtin_packs;
+use crate::builtin::pack_with;
 use crate::{LabelIndex, PackFile};
 
 const CHANGELLY: &str = "1ArG3JwEbF4WrCiEnXQXUAgQumAVzqnQHD";
@@ -90,10 +90,7 @@ fn a_row_adds_its_words_to_the_label_and_labels_nothing_itself() {
 #[test]
 fn the_built_in_list_adds_to_labels_that_every_user_has() {
     let index = LabelIndex::with_builtin().unwrap();
-    let (file, text) = builtin_packs()
-        .iter()
-        .find(|(name, _)| *name == "change-addresses.toml")
-        .unwrap();
+    let (file, text) = pack_with("\n[[change]]");
     let pack = PackFile::parse(text, file).unwrap();
     let rows: Vec<Address> = pack
         .change_rows()

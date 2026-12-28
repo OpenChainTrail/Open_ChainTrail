@@ -3,7 +3,7 @@
 
 use ct_core::{Address, Chain, Confidence, LabelLookup};
 
-use crate::builtin::builtin_packs;
+use crate::builtin::pack_with;
 use crate::{LabelIndex, PackFile};
 
 const LENDER: &str = "TSCsF4wVuwvYKfVtTnzsTrfjRYs2m11rAy";
@@ -103,10 +103,7 @@ fn of_two_packs_with_one_lender_the_last_loaded_answers() {
 #[test]
 fn the_built_in_lenders_are_named_by_their_own_labels() {
     let index = LabelIndex::with_builtin().unwrap();
-    let (name, text) = builtin_packs()
-        .iter()
-        .find(|(name, _)| name.starts_with("energy-lenders"))
-        .expect("the list of lenders is built in");
+    let (name, text) = pack_with("\n[[lender]]");
     let list = PackFile::parse(text, name).unwrap();
     assert!(list.groups.is_empty() && list.sets.is_empty() && list.keys.is_empty());
     let rows = list.lender_rows().unwrap();
