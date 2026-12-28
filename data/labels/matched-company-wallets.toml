@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 12,716 addresses of 147 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 12,724 addresses of 147 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -17862,4 +17862,68 @@ ethereum = [
     "0xa7d1ad552dfd892961c4c12d0238dcc8b0fd7026",
     "0xc207bef3a934feb3392d903ac4d4e68a2bf58eb3",
     "0xda152deb10bed8915bb5e795afcb77e22c1e033a",
+]
+
+[[group]]
+entity = "Indodax"
+role = "reserve wallet"
+note = "Whole life read (164 transactions, 2023-01-04 to 2026-06-06): all its TRX but dust, 19,850,100 in 9 payments, came from Indodax's TWe5pEnP…; it paid only TSZWxVKQ… (6.3M TRX, 9 times), TN1mYD2f… (4.06M, 4 times; named by another pack) and TRjaVPDP… (124,000, passed on to TMtY58jq…). Read on 2026-12-28."
+tron = [
+    "TSekudCtZV8KEXTxxYyJXA3mxvQrREUxWx",
+]
+
+[[group]]
+entity = "Indodax"
+role = "earlier wallet that paid customers, 2018 to 2022"
+note = "Since December 2022 it hands what it collects to TSZWxVKQ… (5.3M TRX and 3.3M USDT); 237.8M TRX and 176M USDT moved to TXgxhYTD… and back. Read on 2026-12-28."
+tron = [
+    "TU43k3jUoW8LgCiRL7f2Ko5fm6R94yJjJZ",
+]
+
+[[group]]
+entity = "Indodax"
+role = "earlier reserve wallet, 2019 to 2022"
+note = "Handed 36.9M TRX and 5M USDT to TSZWxVKQ… when that one took over in 2022; deals only with TU43k3jU…, TXxxM5Ks…, TAYNuxAB… and accounts at Binance and Poloniex. Read on 2026-12-28."
+tron = [
+    "TXgxhYTDK7PQeH4KcRMpDvJoZjVWjaKWJY",
+]
+
+[[group]]
+entity = "Indodax"
+role = "first reserve wallet, 2018"
+note = "Deals almost only with TU43k3jU… (18 payments, 34M TRX) and handed 58.6M TRX to TXgxhYTD… at the end. Read on 2026-12-28."
+tron = [
+    "TXxxM5KspCtvE7MxZpB9VrtKhKT5HYWJeZ",
+]
+
+[[group]]
+entity = "Indodax"
+role = "wallet between the reserve and the paying wallet, 2019 to 2021"
+note = "Whole life read: paid by TXgxhYTD… (25 times, 55M TRX) and by Binance (3 times, 15M TRX), pays only TU43k3jU… (27 times, 70M TRX). Read on 2026-12-28."
+tron = [
+    "TAYNuxABS84hh9XAwdpK12HwvMNFYGBG6a",
+]
+
+[[group]]
+entity = "Binance"
+role = "deposit address of one customer at the service"
+note = "The customer is Indodax, another exchange: 2019 to 2023: every USDT it got came from Indodax's wallets (hundreds of millions), all swept into Binance's hot wallets. Read on 2026-12-28."
+tron = [
+    "TU51BCQtoYNq1YBF7SgcLtTZe71DMQbrcF",
+]
+
+[[group]]
+entity = "Binance"
+role = "deposit address of one customer at the service"
+note = "The customer is Indodax, another exchange: since 2023-05: every USDT from Indodax's TWe5pEnP… and TSZWxVKQ… (at least 340M in the two pages read), all swept into Binance's hot wallets. Read on 2026-12-28."
+tron = [
+    "TMtY58jqkvYuDtDxBQFXZWYGfsNP81xK5S",
+]
+
+[[group]]
+entity = "Poloniex"
+role = "deposit address of one customer at the service"
+note = "The customer is Indodax, another exchange: one payment of 2M USDT from TXgxhYTD…, swept into Poloniex's hot wallet a minute later. Read on 2026-12-28."
+tron = [
+    "TX4ct1ndqreqqEoL4ooeUCVWhxqWqQpyQ5",
 ]

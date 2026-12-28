@@ -392,3 +392,6 @@ spent alone or with the same company only in 80 of 100 spends.
 35. **1xBet on Ethereum.** Fourteen wallets took over from each other, 2021 to 2025, and empty the same 3,838 one-use deposit
    addresses (point 25's sign). Six of them are tagged 1xBet in public and none otherwise. Ten are named here, Medium; the other
    four come with the weekly refresh.
+36. **Indodax on Tron.** Its reserve wallet, whose whole life was read, and four wallets used before the end of 2022, which handed
+   what they held to the wallets named already. Three deposit addresses at Binance and Poloniex that only Indodax pays into are
+   labelled as those exchanges'. All Medium.
