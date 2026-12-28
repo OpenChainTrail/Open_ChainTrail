@@ -58,7 +58,8 @@ class Workflow(unittest.TestCase):
         with open(path, encoding="utf-8") as file:
             text = file.read()
         rust = len(re.findall(r"^ +- \{ name: .* id: ", text, re.M))
-        ui = len(re.search(r"^ +file: \[(.*)\]$", text, re.M).group(1).split(","))
+        ui = len(re.findall(r"^ +- \{ id: .* file: ", text, re.M))
+        self.assertGreater(ui, 0)
         self.assertIn(f"tools/report_mutants.py results {rust + ui}\n", text)
 
 

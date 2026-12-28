@@ -81,6 +81,24 @@ fn the_index_answers_for_a_lender_and_gives_it_no_label() {
     assert_eq!(index.fee_lender(&at), None);
 }
 
+/// Two packs list the wallet: the one loaded last answers, and the other again when it is gone.
+#[test]
+fn of_two_packs_with_one_lender_the_last_loaded_answers() {
+    let at = Address::parse(Chain::Tron, LENDER).unwrap();
+    let other = PACK
+        .replace("id = \"lenders\"", "id = \"later\"")
+        .replace("periods = 8", "periods = 3");
+    let mut index = LabelIndex::new();
+    index.add_pack(pack(PACK), "mine.toml").unwrap();
+    index.add_pack(pack(&other), "later.toml").unwrap();
+    let l = index.fee_lender(&at).unwrap();
+    assert_eq!((l.source.as_str(), l.periods), ("later", 3));
+    let none = other.split_once("[[lender]]").unwrap().0;
+    index.add_pack(pack(none), "later.toml").unwrap();
+    let l = index.fee_lender(&at).unwrap();
+    assert_eq!((l.source.as_str(), l.periods), ("lenders", 8));
+}
+
 /// The built-in list: every lender carries one company's label, sure enough to pass on.
 #[test]
 fn the_built_in_lenders_are_named_by_their_own_labels() {

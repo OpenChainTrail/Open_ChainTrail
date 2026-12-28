@@ -106,3 +106,9 @@ invariant would panic the trace rather than fail to compile.
   was accepted; these are now no number, so a malformed answer is an error, never a zero.
 - The mutation and coverage reports need someone to read them; no list of known survivors is kept
   in the repository yet (ADR-0079).
+
+## Addendum (2026-12-28): parts that finish
+On 2026-12-27 seven of the 28 parts reached their 350 minutes and left no list (four of the fact checker's, one of the labels', the UI's `model.ts` and
+`report.ts`), and others lost their machine after hours. The fact checker now has 16 parts, the labels 8, and those two files run in halves by line: 42 in
+all, the number `tools/report_mutants.py` is given. Two bugs an outside reader planted by hand, and no test noticed, have a test each: one wrap of ether
+answering for two claimed ones in an old recording (`account_compare.rs`), and which of two lists answers for a wallet that pays fees (`lenders_tests.rs`).

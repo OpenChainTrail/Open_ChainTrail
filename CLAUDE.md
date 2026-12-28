@@ -510,6 +510,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `components/SwapPayees.tsx`, `restLabel` in `lib/leadNames.ts`, `lib/late.ts`, `stepOf` in `lib/model.ts` (every step number shown goes through it),
   `lib/secretWords.ts` with `components/SecretGuard.tsx` (a box of several lines says `data-takes-ids`), `components/MainAction.tsx` (the main button stays in view),
   `components/DamagedSettings.tsx` (the demo's `&damaged=1`)
+- An answer that names nobody, a swapped coin and grouped rows (ADR-0163): `namesNobody` in `lib/story.ts` (the short Story), `asSwapped` in `lib/swaps.ts` (`MLead.swapped`),
+  `lib/leadGroups.ts` one row for leads at one place, `transferGroups` in `lib/reportParts.ts`, `lib/nameOutsideCheck.ts` what a check leaves out, `TRIED` in `lib/accuracy.ts`,
+  `stepNumbers` in `lib/story.ts`
 - `docs/ARCHITECTURE.md` names every rule file; `tools/check_architecture.py` fails CI when one is missing there or a named file is gone
 - The payment a report opens with: `ct-service/src/start_payment.rs`, `lib/reportPayment.ts`; the build that made it,
   `lib/madeWith.ts`; a saved trace's facts check kept beside it, `ct-service/src/cases/kept_check.rs` (bound to the result and
