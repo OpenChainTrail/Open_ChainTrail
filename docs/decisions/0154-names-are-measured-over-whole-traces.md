@@ -48,6 +48,9 @@ papers that describe a wallet as a person's own.
   that only a tracing tool gives to the exchange keep their numbers and are no cases. The 11 on Ethereum are read in January: they take about 2 million
   units of Alchemy's free monthly 30 million. The first run showed one label of ours to be wrong: *stated-038* is Binance US's, which its complaint
   calls "Binance" for short.
+- **One case read again from another payment** (2026-12-28): *stated-054*. ADR-0162 ends the first trace at Paxful, whose wallet the money was paid into whole and
+  which then paid 31 receivers in one payment, the address among them. That is where such a trace should end, so by point 2 a later payment into the address was taken; the
+  answer is Binance as before. That payment too goes to many receivers at once: the case shows that the address is named, not that the money before it was the customer's.
 
 ## No longer independent
 - *stated-031, 035, 039, 055, 065, 066, 071* (2026-12-27): their missing names led to ADR-0159. *ordered-006* and *ordered-009* got their names from it unasked.

@@ -14,7 +14,7 @@ court papers speak of thefts and frauds in the United States, most of them throu
 "the ledger agreeing" flatters the app and stands apart: its addresses are in the label pack because
 their payments go to the exchange's published wallets, which is close to what a trace looks for.
 
-Read from the chains 2026-12-27 to 2026-12-27: 299 of 324 cases.
+Read from the chains 2026-12-27 to 2026-12-28: 299 of 324 cases.
 
 ## Payments into a named service
 
