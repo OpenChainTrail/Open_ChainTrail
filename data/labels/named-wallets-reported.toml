@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-27"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 229 addresses of 105 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 232 addresses of 106 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1565,4 +1565,29 @@ role = "hot wallet"
 note = "Arkham Intelligence's public page names this address so. In use by March 2025 and until 20 August 2026, when another wallet began to empty the same deposit addresses."
 ethereum = [
     "0x147ac0b39675769e55a0f0e7fdd3641b47963661",
+]
+
+[[group]]
+entity = "SoFi"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-28: 18 addresses paid it in eleven days, one of them SoFi's deposit address 0xb1ba17c5… with 3.7 million USDC, and it paid ten."
+ethereum = [
+    "0x21551728d74c08aff093ef88c7768718ff07dbc5",
+]
+
+[[group]]
+entity = "SoFi"
+role = "deposit address"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-28: it passed 3.7 million USDC on to SoFi's hot wallet in eleven days."
+ethereum = [
+    "0xb1ba17c56212e036caec2e522e66003d1aad103a",
+]
+
+[[group]]
+entity = "Gamba"
+category = "gambling"
+role = "hot wallet that pays customers"
+note = "Arkham Intelligence's public page names this address so. Read on 2026-12-28: 74 of the newest 94 payments to it come from Gamba's other hot wallet, and it paid 70 addresses in one day, in small sums."
+ethereum = [
+    "0xfd4a5d7f04b14929dd8e766ad2ae48bcae90dce7",
 ]
