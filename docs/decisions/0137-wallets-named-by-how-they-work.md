@@ -363,4 +363,5 @@ spent alone or with the same company only in 80 of 100 spends.
 28. **LMAX Digital and Cumberland DRW on Bitcoin.** Addresses spent together with a wallet a third party's page names, in transactions of up to 40 inputs,
    and with the wallets so found. LMAX Digital: 59, Medium where three or more of the group were spent with it (55). Cumberland DRW: 42 Medium, spent with
    the named wallet twice or more; 19 Low, spent with three or more of the group; the rest are left out.
-   One wallet that received only from BIT.com is Low, "possibly".
+   One wallet that received only from BIT.com is Low, "possibly". On Ethereum LMAX Digital's deposit
+   contracts keep their owner in their own storage: 21 of 24 payers read name the same wallet, which is therefore the exchange's (Medium).
