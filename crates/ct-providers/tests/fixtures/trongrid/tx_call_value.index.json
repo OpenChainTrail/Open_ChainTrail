@@ -1,0 +1,5 @@
+{
+  "https://api.trongrid.io/wallet/getblock?id_or_num=23406891&detail=false": "tx_call_value-002.json",
+  "https://api.trongrid.io/wallet/gettransactionbyid?value=74fa6211ac5295dcd6efc68761617112514c7341ba515fc1fd19a8f211427718": "tx_call_value-000.json",
+  "https://api.trongrid.io/wallet/gettransactioninfobyid?value=74fa6211ac5295dcd6efc68761617112514c7341ba515fc1fd19a8f211427718": "tx_call_value-001.json"
+}

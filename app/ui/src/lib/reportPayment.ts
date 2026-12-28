@@ -69,8 +69,9 @@ export function paymentLines(t: Trace): string[] {
 }
 
 /** What to report where the address paid is itself a busy wallet (ADR-0066), ready to paste: the
- * payment, that address, and why it comes before any end the trace reached past it. */
-export function busyReportLines(t: Trace, n: BusyStartNote): string[] {
+ * payment, that address, and why it comes before any end the trace reached past it. `freeze`: who can
+ * freeze the token there, and what was read (`freezeLines`). */
+export function busyReportLines(t: Trace, n: BusyStartNote, freeze: readonly string[] = []): string[] {
   const several = severalStarts(t);
   const label = t.startLabels.find((l) => l.address === n.found.address);
   const who = label
@@ -82,6 +83,7 @@ export function busyReportLines(t: Trace, n: BusyStartNote): string[] {
     `Report first: the address paid, ${n.found.address}`,
     n.short,
     `${who} Whoever runs it can say whose account ${several ? "these payments" : "this payment"} went to.`,
+    ...freeze,
   ];
 }
 

@@ -4,6 +4,7 @@
 // received them at the end need not be the one of whoever was paid at the start.
 
 import { isAtStart, type Trace } from "./model";
+import { leadPayment } from "./routeTable";
 
 const DAY = 86_400;
 /** From this many days on, an end is said to be late. */
@@ -24,8 +25,10 @@ export function seedTime(t: Trace): number | null {
 export function yearsLate(t: Trace, leadIndex: number): number | null {
   const l = t.leads[leadIndex];
   const start = t.direction === "forward" ? seedTime(t) : null;
-  if (!l || isAtStart(l) || start === null || l.first_time === null) return null;
-  const days = Math.floor((l.first_time - start) / DAY);
+  // When the money arrived, never the later transaction a service was known by.
+  const time = l ? leadPayment(t, leadIndex).time : null;
+  if (!l || isAtStart(l) || start === null || time === null) return null;
+  const days = Math.floor((time - start) / DAY);
   return days >= LATE_DAYS ? Math.floor(days / 365.25) || 1 : null;
 }
 

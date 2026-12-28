@@ -19,7 +19,7 @@ export interface SwapPayeeNote {
 
 export const SWAP_PAYEES_HEADING = "Swapped, and the other coin sent on";
 export const SWAP_PAYEES_MEANS =
-  "The swaps took in the traced money and paid the other coin to another address in the same transaction. That is read from the ledger; who holds that address is not known from it. The amounts are the whole payments: a part of each stands for the traced money, and a trace from there follows that part.";
+  "The swaps took in the traced money and paid the other coin to another address in the same transaction. That is read from the ledger; who holds that address is not known from it. Of each payment only a part stands for the traced money, said first; the rest is other people's money, and a trace from there follows that part alone.";
 
 export function swapPayeeNotes(t: Trace): SwapPayeeNote[] {
   if (t.source.kind !== "account" || t.direction !== "forward" || t.chain === "bitcoin") return [];
@@ -29,13 +29,15 @@ export function swapPayeeNotes(t: Trace): SwapPayeeNote[] {
     const [first, ...more] = starts;
     if (!first) return [];
     const at = t.leads[found.leads[0] ?? -1]?.title ?? "A contract";
-    const amount = `${formatUnitsShort(BigInt(found.amount), found.asset.decimals)} ${found.asset.symbol}`;
+    const amount = (n: bigint) => `${formatUnitsShort(n, found.asset.decimals)} ${found.asset.symbol}`;
+    // The traced money's own part first: the whole payments can be many times it.
+    const own = found.paid.reduce((s, p) => s + BigInt(p.share), 0n);
     const n = found.paid.length;
     const who = `${shortId(found.address)}${found.name ? `, labelled ${quoted(found.name)}` : ""}`;
     return [
       {
         found,
-        text: `${at} paid the other coin to ${who}: ${amount} in ${formatInt(n)} payment${n === 1 ? "" : "s"}.`,
+        text: `${at} paid the other coin to ${who}: ${amount(own)} for the traced money, out of ${amount(BigInt(found.amount))} in ${formatInt(n)} payment${n === 1 ? "" : "s"}.`,
         next: {
           page: "atrace",
           chain,

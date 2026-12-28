@@ -115,7 +115,7 @@ try {
   // A recovery phrase never stays in a box, pasted or typed, on the start page or on "connected?".
   const PHRASE = "abandon ability able about above absent absorb abstract absurd abuse access accident";
   for (const [where, box] of [["#/", "header input:not([type=checkbox])"], ["#/connect", "textarea"]]) {
-    for (const way of ["pasted", "typed"]) {
+    for (const way of ["pasted", "pasted with words in front", "typed"]) {
       const other = await browser.newPage();
       await other.goto(`${BASE}/?mock=1${where}`);
       await other.waitForSelector(box);
@@ -127,7 +127,7 @@ try {
           const data = new DataTransfer();
           data.setData("text", text);
           if (el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }))) el.setRangeText(text);
-        }, PHRASE);
+        }, way === "pasted" ? PHRASE : `my recovery phrase is ${PHRASE}`);
       await other.waitForTimeout(200);
       // Typed, it goes with the twelfth word's third letter; what is typed after that is no phrase.
       check(PHRASE.endsWith(await input.inputValue()) && (await input.inputValue()).length < 6 && (await other.locator("[data-secret-warning]").count()) === 1, `a recovery phrase ${way} at ${where} is taken out again, with a warning (${await input.inputValue()})`);

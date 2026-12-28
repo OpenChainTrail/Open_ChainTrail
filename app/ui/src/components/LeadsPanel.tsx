@@ -34,6 +34,7 @@ import { stepOf,
 } from "../lib/model";
 import { AT_START_NAME, atStartText, historyLimit } from "../lib/meaning";
 import { startsShort } from "../lib/starts";
+import { leadPayment } from "../lib/routeTable";
 import { continuationTrail, href, safeHref } from "../lib/route";
 import { Amount, Basis, CautionTag, Meter, categoryColor } from "./bits";
 import { Term } from "./Term";
@@ -72,6 +73,7 @@ function LeadRow({
   count?: number;
 }) {
   const total = trace.shareBase;
+  const { time } = leadPayment(trace, index);
   // Money counted at another start has an amount and no share (ADR-0095).
   const twice = isAtStart(lead);
   const pct = Math.min(100, Number(shareBasisPoints(lead.equiv, total)) / 100);
@@ -193,7 +195,7 @@ function LeadRow({
         >
           {stepsText(lead.hops, trace.config.maxHops, advanced)}
         </span>
-        {lead.first_time !== null && <span>{formatUtcDate(lead.first_time)}</span>}
+        {time !== null && <span>{formatUtcDate(time)}</span>}
       </div>
       {(lead.bridgeExits ?? []).map((e, k) => {
         const x = bridgeExitText(e);

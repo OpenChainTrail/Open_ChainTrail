@@ -203,7 +203,20 @@ class Typesetter {
           add(token);
           continue;
         }
-        // Longer than a whole line: break it where the line is full.
+        // Longer than a whole line: an id on lines of its own is cut into even parts (its last two characters
+        // stood alone on a line), anything else where the line is full.
+        if (width === 0 && w <= max * 4) {
+          const parts = Math.ceil(w / max + 0.02);
+          const each = Math.ceil(token.length / parts);
+          const cut = Array.from({ length: Math.ceil(token.length / each) }, (_, k) => token.slice(k * each, (k + 1) * each));
+          if (!/[\uD800-\uDFFF]/.test(token) && cut.every((c) => this.width(c, face, size) <= max)) {
+            cut.forEach((c, k) => {
+              if (k > 0) flush();
+              add(c);
+            });
+            continue;
+          }
+        }
         let chunk = "";
         for (const ch of token) {
           if (width + this.width(chunk + ch, face, size) > max && (chunk || width > 0)) {
@@ -1163,11 +1176,30 @@ class Layout {
     }
   }
 
+  /** The columns' widths: their own shares, but a number is never cut in two. What its column lacks comes from
+   * the columns of ids, which are cut anywhere. */
+  private tableWidths(columns: { title: string; width: number; mono?: boolean; strong?: boolean }[], cells: string[][]): number[] {
+    const pad = 4;
+    const total = columns.reduce((a, col) => a + col.width, 0);
+    const widths = columns.map((col) => (col.width / total) * this.width);
+    const lacks = columns.map((col, i) => {
+      if (col.mono) return 0;
+      const style = col.strong ? this.look.cellStrong : this.look.cell;
+      const numbers = cells.flatMap((row) => (row[i] ?? "").split(/\s+/).filter((w) => /^[>~≈]?[\d.,]+[;,)]?$/.test(w)));
+      return Math.max(0, ...numbers.map((n) => this.type.width(n, style.face, style.size) + pad * 2 + 0.5 - widths[i]!));
+    });
+    const lack = lacks.reduce((a, x) => a + x, 0);
+    const spare = columns.reduce((a, col, i) => a + (col.mono ? widths[i]! : 0), 0);
+    // An id's column keeps two thirds of its own width; without that room the table stays as it was.
+    if (lack === 0 || lack > spare / 3) return widths;
+    return widths.map((w, i) => (columns[i]!.mono ? w - (lack * w) / spare : w + lacks[i]!));
+  }
+
   /** The room a table starts with: its header and its first row (at least three lines of it). */
   private tableStart(columns: { title: string; width: number; mono?: boolean; strong?: boolean }[], rows: string[][]): number {
     const pad = 4;
-    const total = columns.reduce((a, col) => a + col.width, 0);
-    const lines = (text: string, i: number, style: Style) => this.type.wrap(text, style.face, style.size, (columns[i]!.width / total) * this.width - pad * 2).length;
+    const widths = this.tableWidths(columns, rows);
+    const lines = (text: string, i: number, style: Style) => this.type.wrap(text, style.face, style.size, widths[i]! - pad * 2).length;
     const head = Math.max(...columns.map((col, i) => lines(col.title, i, this.look.cellHead)));
     const first = Math.max(1, ...columns.map((col, i) => lines(rows[0]?.[i] ?? "", i, col.mono ? this.look.cellMono : col.strong ? this.look.cellStrong : this.look.cell)));
     return (head + Math.min(Math.max(3, first), 24)) * lineHeight(this.look.cell) + pad * 4;
@@ -1179,8 +1211,7 @@ class Layout {
     // no head of its own: its words stand from the second column to the edge, and say themselves what they are.
     const columns = given.filter((col) => !col.under);
     const under = given.findIndex((col) => col.under);
-    const total = columns.reduce((a, col) => a + col.width, 0);
-    const widths = columns.map((col) => (col.width / total) * this.width);
+    const widths = this.tableWidths(columns, under < 0 ? rows : rows.map((r) => r.filter((_, i) => i !== under)));
     const xs = widths.map((_, i) => MARGIN.left + widths.slice(0, i).reduce((a, w) => a + w, 0));
     const lh = lineHeight(this.look.cell);
     const cellLines = (text: string, i: number, style: Style) => this.type.wrap(text, style.face, style.size, widths[i]! - pad * 2).map((line) => ({ line, style }));

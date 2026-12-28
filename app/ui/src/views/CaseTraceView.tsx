@@ -14,33 +14,15 @@ import { caseDrafts } from "../lib/drafts";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { keptViewState } from "../components/SaveToCase";
 import { restoreWorth } from "../lib/worth";
-import { parseBoardView } from "../lib/boardView";
+import { parseViewState } from "../components/board/viewState";
 import { CHAIN_NAMES } from "../lib/assets";
 import { rerunRoute, shortDigest } from "../lib/cases";
 import { restoreLook } from "../lib/autoLook";
 import { formatInt, formatUtc } from "../lib/format";
 import { toTrace } from "../lib/model";
-import { parseCamera } from "../lib/camera";
 import { addRecent } from "../lib/recent";
 import { href } from "../lib/route";
 import { fetchedPacks, fetchedPacksNote } from "../lib/labelUpdate";
-
-/** A saved screen state, if it has the shape the board keeps. */
-function asViewState(v: unknown): ViewState | null {
-  if (!v || typeof v !== "object") return null;
-  const s = v as Partial<ViewState>;
-  if (typeof s.hideBp !== "number" || typeof s.simplify !== "boolean" || !Array.isArray(s.expanded)) return null;
-  return {
-    lead: typeof s.lead === "number" ? s.lead : null,
-    hideBp: s.hideBp,
-    simplify: s.simplify,
-    expanded: s.expanded.filter((x): x is string => typeof x === "string"),
-    // Only when it says one: a state kept before the views existed opens on the graph, as it did.
-    ...(parseBoardView(s.view) ? { view: parseBoardView(s.view)! } : {}),
-    // Where the graph was looked at; a state kept before it was (or a damaged one) opens as usual.
-    ...(parseCamera(s.camera) ? { camera: parseCamera(s.camera)! } : {}),
-  };
-}
 
 /** When the trace was found, and to which block, in a few words. */
 export function foundWhen(view: TraceView | AccountTraceView): string {
@@ -79,8 +61,8 @@ export function openingView(
   kept: unknown,
 ): ViewState | null {
   if (history) return history;
-  const left = workspace?.last_trace === trace ? asViewState(workspace.view_state) : null;
-  return left ?? asViewState(kept);
+  const left = workspace?.last_trace === trace ? parseViewState(workspace.view_state) : null;
+  return left ?? parseViewState(kept);
 }
 
 /** `lead`: a lead to select on opening (from a link to it in a finding or bookmark). */
@@ -149,7 +131,7 @@ export function DamagedWays({ id, saved }: { id: string; saved: Saved }) {
 function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseWorkspace | null; lead?: number }) {
   const trace = useMemo(() => toTrace(saved.view), [saved.view]);
   const [restore, focusLead] = useMemo(() => {
-    const history = asViewState(savedViewState());
+    const history = parseViewState(savedViewState());
     // A linked lead is selected on opening; Back and Forward return to the screen as it was left.
     return [openingView(history, workspace, saved.entry.id, saved.view_state), history ? null : (lead ?? null)] as const;
     // Decided once, when the trace opens.

@@ -13,6 +13,17 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- The words to copy for a company list every address the money reached there, with the total, and for USDT and USDC what the issuer can freeze and
+  what was read of the balance; before, they had one address (ADR-0166).
+- The name a trace is saved under and its headline always name the same place, and the short and the full report show the same main route (ADR-0166).
+- A saved trace opens again with your marks, pins, hidden points and the picture you chose (ADR-0166).
+- The time beside an end is when the money got there, in the saved picture of the graph and the lists as in the reports (ADR-0166).
+- A trace back from a whole transaction names the labelled addresses that paid it (ADR-0166).
+- "Look one step past the sweep" on Bitcoin opens as that look, with its own explanation.
+- Where a swap paid the other coin to somebody else, the traced money's own part is said before the whole payment.
+- In the PDF reports long ids are cut into even lines, and amounts get the room they need instead of breaking in two.
+- A proxy on port 80 or 443 can be saved. "Forget my data" also deletes settings files set aside as damaged. A recovery phrase is taken out of a
+  box with words in front of it too.
 - A trace that reaches a sanctioned person's deposit address at an exchange ends at that exchange, and the sanctions listing is said first
   on screen, in reports and in the words to copy; before, it went on into other customers' money (ADR-0165).
 - The Story and the reports say what the traced payment was worth in dollars when it was made, as an estimate with its source; nothing is shown

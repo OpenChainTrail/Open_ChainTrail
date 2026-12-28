@@ -18,6 +18,10 @@ const FAILED_TX: &str = "fb01a0f0eee8352a12723a80a379b1a3a452ff000768b71d59f9670
 /// A JustSwap swap paying 62,460.416712 TRX out of the pair contract internally (Sep 2020).
 const INTERNAL_TX: &str = "1d7e3bf1c6c2d7a3dd28f53bff1eed2d622e69b012942dc28c32ac439dd88757";
 
+/// A JustSwap purchase of an exact amount of USDT (Sep 2020): 2,483.431581 TRX sent along with
+/// the call, and what was too much of it paid back by the pair contract in the same transaction.
+const BUY_TOKEN_TX: &str = "74fa6211ac5295dcd6efc68761617112514c7341ba515fc1fd19a8f211427718";
+
 fn tron(a: &str) -> Address {
     Address::parse(Chain::Tron, a).unwrap()
 }
@@ -317,6 +321,31 @@ async fn trx_moved_by_a_contract() {
         Address::tron_from_hex("41021bef512c6486d4ae482e2cba95843e0e802629").unwrap()
     );
     assert!(tx.transfers.iter().any(|t| t.kind == TransferKind::Token));
+}
+
+/// The TRX a person sends along with a contract call is a transfer of the transaction, beside
+/// what the contract pays back and the tokens it sends.
+#[tokio::test]
+async fn trx_sent_along_with_a_contract_call() {
+    let (t, _) = api("tx_call_value");
+    let tx = t.tx(BUY_TOKEN_TX).await.unwrap();
+    assert!(tx.success);
+    let payer = tron("TRAjf2H94QbwPpXPnWiEMXJo3Ka3p2DvqZ");
+    let pair = tron("TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE");
+    let moves: Vec<_> = tx
+        .transfers
+        .iter()
+        .map(|t| (t.kind, t.index, t.amount.raw, &t.from, &t.to))
+        .collect();
+    assert_eq!(
+        moves,
+        [
+            (TransferKind::Native, 0, 2_483_431_581, &payer, &pair),
+            // The second of the calls the contract made itself: the first carried no TRX.
+            (TransferKind::Internal, 2, 12_390_082, &pair, &payer),
+            (TransferKind::Token, 0, 70_000_000, &pair, &payer),
+        ]
+    );
 }
 
 #[tokio::test]

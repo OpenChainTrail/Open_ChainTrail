@@ -434,8 +434,9 @@ pub struct LabelNotesView {
     pub labels: Vec<TraceLabelView>,
     /// The labels of the addresses that sent a forward trace's payment (Bitcoin: the addresses
     /// its start transactions spent from), where the label data names them. The engine never
-    /// looks the payer up; the UI reads this so that funds sent from a labelled perpetrator's
-    /// address are never called "your" money. Labels, never findings.
+    /// looks the payer up; traced back, those of them the report itself does not name. The UI
+    /// reads this so that funds sent from a labelled perpetrator's address are never called "your"
+    /// money. Labels, never findings.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub senders: Vec<ct_trace::LabelSeen>,
     /// For each end a name was worked out for (a deposit address, a wallet spent together), the

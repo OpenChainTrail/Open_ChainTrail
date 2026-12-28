@@ -13,7 +13,7 @@ import { exactAmount, otherLimitNotes, partialNotes } from "./export";
 import { formatInt, formatShare, formatUtc } from "./format";
 import type { AnyTrace } from "./graph";
 import { leadCategory } from "./leadNames";
-import { type MLead, type Trace, isAllocated, isAtStart, toTrace } from "./model";
+import { type MLead, type Trace, isAllocated, toTrace } from "./model";
 import { amountAbove, paymentBlocks, printsWhole, wholeGuide, wholeLine } from "./reportPayment";
 import {
   type Block,
@@ -43,7 +43,8 @@ import { answerBlocks, askedService, busyStartAsk, busyStartRows, graphBlocks, l
 import type { Tone } from "./reportStyle";
 import { namedByCell } from "./namedBy";
 import { paidFrom, serviceTransfers } from "./routeTable";
-import { SECOND_SHARE, answerLead, leadCanBeAsked } from "./story";
+import { mainRouteLead } from "./reportSections";
+import { leadCanBeAsked } from "./story";
 
 /** The pages the short report is laid out to fit. */
 export const SHORT_PAGES = 2;
@@ -88,28 +89,6 @@ export type ShortPicture = "answer" | "first" | "last" | "none";
 
 function byEquivDesc(a: MLead, b: MLead): number {
   return b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0;
-}
-
-/** Where the answer's own end took more than this many times what the largest service did, the answer's
- * route is the one pictured: an 11.81% route under an answer of 71.71% read as its route. */
-const ROUTE_ANSWER_TIMES = 3n;
-
-/** The lead whose route the short report pictures: the largest exchange or service, the one a
- * records request would go to; without one, or where what reached it is no real share of the
- * traced amount (`SECOND_SHARE`, as in the headline), the answer's own end: a 0.21% side branch
- * was pictured as the main route of a trace whose answer was another end. */
-export function shortRouteLead(t: Trace): number | null {
-  const order = t.leads
-    .map((l, i) => ({ l, i }))
-    .filter((x) => !isAtStart(x.l))
-    .sort((a, b) => byEquivDesc(a.l, b.l));
-  const service = order.find((x) => leadCanBeAsked(t, x.i));
-  const there = service ? order.filter((x) => x === service || (service.l.address !== null && x.l.address === service.l.address)).reduce((s, x) => s + x.l.equiv, 0n) : 0n;
-  const answer = answerLead(t) ?? order[0]?.i ?? null;
-  const end = answer === null ? undefined : t.leads[answer];
-  const atEnd = end ? order.filter((x) => x.i === answer || (end.address !== null && x.l.address === end.address)).reduce((s, x) => s + x.l.equiv, 0n) : 0n;
-  if (service && there * 100n >= t.shareBase * SECOND_SHARE && there * ROUTE_ANSWER_TIMES >= atEnd) return service.i;
-  return answer;
 }
 
 /** The service named first under who to ask. */
@@ -413,7 +392,7 @@ export function shortReport(
   ];
   if (fit.guideFirst) blocks.push(...guide);
   if (picture === "first") blocks.push(...graph);
-  const lead = shortRouteLead(t);
+  const lead = mainRouteLead(t);
   const route = lead !== null ? routeSteps(t, lead, Math.max(1, fit.steps), true) : null;
   if (lead !== null && route && fit.steps === 0) {
     const l = t.leads[lead]!;
