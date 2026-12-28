@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { AnyTrace } from "./graph";
-import { type Trace, toTrace } from "./model";
-import { nameQualityNote } from "./namedBy";
+import { type Trace, nameRecord, toTrace } from "./model";
+import { groupName, nameQualityNote } from "./namedBy";
+import { GROUPED } from "./quiet";
 import { nextSteps, whoToTell } from "./nextSteps";
 import { cellLine, headRow, nameCaution, placeRows, senderCaution, sharesCaution, shortSteps, stepShort } from "./shortAnswer";
 import { sharesNote, storyAnswer } from "./story";
@@ -170,6 +171,31 @@ describe("the answer at a glance (ADR-0167)", () => {
     expect(shortSteps(t, { ...l, swapped: undefined } as never, nextSteps(t, l, null), null)[0]).toMatch(/^The money is still there/);
     const swapped = { ...l, swapped: { to: "x" } } as never;
     expect(shortSteps(t, swapped, nextSteps(t, l, null), null).join(" ")).not.toContain("The money is still there");
+  });
+
+  it("says how sure a name is in the words of its confidence, a weak one never as a sure one", () => {
+    const said = (confidence: "high" | "medium" | "low") => {
+      const t = { ...demo("tron_trace_hamas") };
+      t.leads = t.leads.map((l, i) => (i === 0 && l.claim.kind === "attribution" ? { ...l, claim: { ...l.claim, confidence } } : l));
+      return nameCaution(t, 0)!.text;
+    };
+    expect(said("high")).toMatch(/^We are quite sure of it \(high confidence\)\./);
+    expect(said("medium")).toMatch(/^We are fairly sure of it \(medium confidence\)\./);
+    expect(said("low")).toMatch(/^We are not very sure of it \(low confidence\)\./);
+  });
+
+  it("says a company has not confirmed the address by the label's own words, and for a name of a group", () => {
+    const line = "Gemini has not confirmed this address is its own.";
+    const own = demo("btc_trace_colonial_backward");
+    expect(groupName(own, own.leads[0]!)).toBe(false);
+    expect(nameCaution(own, 0)!.line).toBe(line);
+    // A small end of a group's name: no note under the answer speaks of it, so the group alone says it.
+    const [, m] = Object.entries(files).find(([f]) => f.endsWith("/tron_trace_hamas.json"))!;
+    const t = toTrace(structuredClone(m.default) as AnyTrace);
+    t.leads[0] = { ...t.leads[0]!, equiv: 1n };
+    expect(nameCaution(t, 0)!.line).toBe("The name Binance is a label: a lead, not proof.");
+    nameRecord(t, t.leads[0])!.label.named_by = GROUPED;
+    expect(nameCaution(t, 0)).toMatchObject({ line: "Binance has not confirmed this address is its own.", text: expect.not.stringContaining("not confirmed") as string });
   });
 
   it("opens the caution on a name with how sure the name is", () => {

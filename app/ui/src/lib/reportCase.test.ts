@@ -3,6 +3,7 @@ import type { AccountTraceView, CaseTraceView, TraceView } from "../api/types";
 import chain from "../../fixtures/btc_trace_payout_chain.json";
 import forward from "../../fixtures/synthetic-eth_trace_forward.json";
 import payout from "../../fixtures/synthetic-eth_trace_payout_match.json";
+import poison from "../../fixtures/synthetic-eth_trace_forward_poison.json";
 import hamas from "../../fixtures/tron_trace_hamas.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import { toTrace } from "./model";
@@ -74,6 +75,20 @@ describe("the first page of a case with several payments (ADR-0167)", () => {
     const on = again((t) => { t.config = { ...t.config, continuedFrom: markTrail("t1", "service") ?? null }; });
     expect(pastByTrail(on.t)).toBe("service");
     expect(caseTotal([three[0]!, on])).toEqual(no);
+  });
+  it("adds nothing up under the rule that counts each amount as the most it can be", () => {
+    const most = pay("t2", poison, "1000000");
+    expect([most.t.rule, most.t.direction]).toEqual(["poison", "forward"]);
+    expect(caseTotal([most, three[2]!])).toEqual({ why: "Their amounts are not added up: two of them may hold the same money." });
+  });
+  it("keeps one company's addresses apart where they are known with another confidence", () => {
+    const weak = pay("t2", hamas, null);
+    weak.t.leads = weak.t.leads.map((l) => (l.claim.kind === "attribution" ? { ...l, confidence: "low" as const, claim: { ...l.claim, confidence: "low" as const } } : l));
+    const rows = table(caseGlance([three[0]!, weak])).filter((r) => String(r[0]).startsWith("Binance (exchange)"));
+    expect(rows.map((r) => [r[0], r[1]])).toEqual([
+      ["Binance (exchange)\nLabel, medium confidence", "1 address, payment 1"],
+      ["Binance (exchange)\nLabel, low confidence", "1 address, payment 2"],
+    ]);
   });
   it("says on page one that a payment's trace came from another file", () => {
     const imported = { ...three[1]!, ctx: { imported: "not_checked" } } as unknown as CasePayment;
