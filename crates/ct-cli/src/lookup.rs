@@ -7,6 +7,7 @@ use ct_core::time::format_utc;
 use ct_core::{Address, Amount, Chain, Claim, Confidence, Label, LabelLookup, ScriptType, UtxoTx};
 use ct_heuristics::btc::{TxShape, classify, detect_change, is_peel_step};
 use ct_providers::BitcoinProvider;
+use ct_service::quiet;
 use ct_trace::btc::key_label_in;
 
 pub fn btc(sats: u64) -> String {
@@ -37,7 +38,7 @@ pub(crate) fn write_by_key(out: &mut String, l: &Label) -> Result<()> {
     )?;
     if let Claim::Inference { evidence, .. } = &l.claim {
         for e in evidence {
-            writeln!(out, "          - {e}")?;
+            writeln!(out, "          - {}", quiet::line(e))?;
         }
     }
     Ok(())
@@ -268,12 +269,12 @@ pub async fn btc_tx(
 }
 
 pub(crate) fn describe_label(l: &ct_core::Label) -> String {
-    let source = match &l.claim {
-        ct_core::Claim::Attribution { source, .. } => source.as_str(),
-        _ => "inferred",
+    let how = match &l.claim {
+        ct_core::Claim::Attribution { .. } => "",
+        _ => ", inferred",
     };
     format!(
-        "{} ({}, {} confidence, from {source})",
+        "{} ({}, {} confidence{how})",
         l.entity,
         l.category.as_str(),
         l.claim.confidence()

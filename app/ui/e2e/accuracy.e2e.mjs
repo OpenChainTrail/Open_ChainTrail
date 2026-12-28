@@ -71,7 +71,7 @@ try {
       continue;
     }
     check(card.text.includes(`${row.n - row.errors} of ${row.n}`), `${row.id}: its counts as measured`);
-    if (row.rate === null) check(!/\d%/.test(card.text.split("The full measurement")[0]), `${row.id}: no percentage where none was printed`);
+    if (row.rate === null) check(!/\d%/.test(card.text.split("More about this measurement")[0]), `${row.id}: no percentage where none was printed`);
     else check(card.text.includes(`${row.rate.errors_pct}%`), `${row.id}: the printed rate`);
   }
   const total = checks.sets.reduce((a, s) => a + s.traces, 0);

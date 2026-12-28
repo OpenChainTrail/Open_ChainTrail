@@ -71,27 +71,11 @@ function Measured({ item, current }: { item: AccuracyItem; current: boolean }) {
         )}
       </dl>
       <details className="acc-detail" open={current}>
-        <summary>The full measurement</summary>
+        <summary>More about this measurement</summary>
         <dl>
           <dt>Decision, and what an error does</dt>
           <dd>
             <Text text={row.decision} />
-          </dd>
-          <dt>Question</dt>
-          <dd>
-            <Text text={row.question} />
-          </dd>
-          <dt>Cases</dt>
-          <dd>
-            <Text text={row.cases} />
-          </dd>
-          <dt>Truth source and its limits</dt>
-          <dd>
-            <Text text={row.truth} />
-          </dd>
-          <dt>Result</dt>
-          <dd>
-            <Text text={row.result} />
           </dd>
           <dt>Rate</dt>
           <dd>
@@ -197,8 +181,7 @@ export function AccuracyView({ row }: { row?: string }) {
         <section className="panel acc-section" aria-labelledby="acc-guesses">
           <h2 id="acc-guesses">How often its guesses matched the truth</h2>
           <p>
-            Some decisions were tested on wallets whose owner an independent source names: a court filing, an exchange's
-            own list, a mixer's source code. Each test below says what came out, what a wrong answer does to a trace,
+            Some decisions were tested on wallets whose owner is known. Each test below says what came out, what a wrong answer does to a trace,
             and what the test cannot show.
           </p>
           <p className="small acc-promise" role="note">
@@ -212,7 +195,7 @@ export function AccuracyView({ row }: { row?: string }) {
         <section className="panel acc-section" aria-labelledby="acc-not">
           <h2 id="acc-not">Not measured yet</h2>
           <p>
-            For these decisions no allowed source was found to test against, so nothing is known about how often they
+            For these decisions there was nothing to test against, so nothing is known about how often they
             are wrong beyond the rule itself. The app still marks every one of them as a guess.
           </p>
           <dl className="acc-not">

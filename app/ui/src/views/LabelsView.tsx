@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { call } from "../api/client";
 import type { AddLabelRequest, Chain, EntityCategory, LabelView, OfacUpdateView } from "../api/types";
-import { ErrorBox, Loading, useLoad } from "../components/bits";
+import { ErrorBox, useLoad } from "../components/bits";
 import { Why } from "../components/Why";
 import { OwnLabels } from "../components/OwnLabels";
 import { WithdrawalSeed } from "../components/WithdrawalSeed";
@@ -49,15 +49,8 @@ export function LabelsView({
   const [queryChain, setQueryChain] = useState<Chain | undefined>(initialChain);
   const [looked, setLooked] = useState<{ address: string; chain: Chain; labels: LabelView[] } | null>(null);
   const [lookupError, setLookupError] = useState<unknown>(null);
-  const packs = useLoad(() => call("label_packs", {}), []);
+  const status = useLoad(() => call("status", {}), []).data;
   const updates = useLabelUpdates().view;
-  const [packQuery, setPackQuery] = useState("");
-  const packWords = packQuery.toLowerCase().split(/\s+/).filter(Boolean);
-  const shownPacks = (packs.data ?? []).filter((p) => {
-    const text = `${p.title} ${p.id} ${p.licence} ${p.source} ${p.as_of ?? ""}`.toLowerCase();
-    return packWords.every((w) => text.includes(w));
-  });
-
   const lookup = async (a: string, c: Chain) => {
     setLookupError(null);
     try {
@@ -135,8 +128,7 @@ export function LabelsView({
         <header style={{ display: "grid", gap: 8 }}>
           <h1>Labels</h1>
           <p className="muted" style={{ maxWidth: "70ch" }}>
-            Labels say who owns an address and where that claim comes from. Every label links to its source; none
-            is treated as proof.
+            Labels say who an address is thought to belong to, and how sure that is. None is treated as proof.
           </p>
           {updates && (
             <p className="small">
@@ -238,7 +230,7 @@ export function LabelsView({
                   <option value="" disabled>
                     Choose…
                   </option>
-                  <option value="high">High: confirmed by the owner or an official source</option>
+                  <option value="high">High: confirmed by the owner or an official record</option>
                   <option value="medium">Medium: strong evidence</option>
                   <option value="low">Low: a hint only (never stops a trace)</option>
                 </select>
@@ -282,64 +274,14 @@ export function LabelsView({
 
         <section className="panel">
           <div className="panel-head">
-            <h2>Label sources</h2>
-            {packs.data && (
-              <span className="muted small">
-                {formatInt(packs.data.reduce((s, p) => s + p.labels, 0))} labels in {packs.data.length} packs
-              </span>
-            )}
+            <h2>About the labels</h2>
+            {status && <span className="muted small">{formatInt(status.labelled_addresses)} labelled addresses</span>}
           </div>
           <p className="small muted" style={{ maxWidth: "80ch" }}>
-            Label data comes from the sources listed below, each under its own licence (shown with the pack). It
-            includes GraphSense TagPacks (MIT); the Ransomwhere dataset by Jack Cable and the ransomware payments
-            dataset of Paquet-Clouston, Haslhofer and Dupont and the mining-pool dataset of Romiti, Judmayer, Zamyatin
-            and Haslhofer (all CC BY 4.0); public sector information licensed
-            under the Open Government Licence v3.0 (the UK sanctions list); the EU consolidated sanctions list (©
-            European Union, CC BY 4.0); and US government works. A label is the named source's attribution, not
-            proof. If one is wrong, open the address and use “Report this label as wrong”.
+            A label is a name an address is known by, with how sure it is. It is a lead, not proof. If one is wrong, open the
+            address and use “Report this label as wrong”. The licences and credits of the data in OpenChainTrail are in the
+            file THIRD_PARTY_NOTICES.md that comes with it.
           </p>
-          {packs.loading && <Loading what="Loading packs…" />}
-          <ErrorBox error={packs.error} />
-          {/* The list of packs opens in place (ADR-0055, ADR-0085); the credits above stay on screen. */}
-          {packs.data && (
-            <details className="fold pack-fold">
-              <summary>
-                The {formatInt(packs.data.length)} packs: each one's source, licence and date
-              </summary>
-              <label className="field" style={{ maxWidth: "32rem", marginTop: 8 }}>
-                <span>Find a source</span>
-                <input type="search" value={packQuery} onChange={(e) => setPackQuery(e.target.value)} placeholder="OFAC, exchange, CC BY, Tron…" />
-              </label>
-              <p className="small muted" role="status">
-                {packWords.length === 0 ? `${formatInt(packs.data.length)} packs` : shownPacks.length === 0 ? "No pack matches." : `${formatInt(shownPacks.length)} of them match`}
-              </p>
-              <div className="pack-list">
-                {shownPacks.map((p) => (
-                  <div key={p.id} className="pack">
-                    <strong>{p.title}</strong>
-                    <span className="muted small" style={{ textAlign: "right" }}>
-                      {p.labels === 0 && p.codes ? `${formatInt(p.codes)} contract codes` : p.labels === 0 && p.keys ? `${formatInt(p.keys)} company keys` : p.labels === 0 && p.changes ? `${formatInt(p.changes)} change addresses` : p.labels === 0 && p.lenders ? `${formatInt(p.lenders)} fee payers` : `${formatInt(p.labels)} labels`}
-                    </span>
-                    <span className="small muted">
-                      {p.as_of ? `As of ${p.as_of}. ` : ""}
-                      {p.origin === "label file" ? "Fetched since this version was built. " : ""}
-                      {p.licence}.{" "}
-                      {/^https?:\/\//.test(p.source) ? (
-                        <a href={p.source} target="_blank" rel="noreferrer noopener">
-                          Source
-                        </a>
-                      ) : (
-                        p.source
-                      )}
-                    </span>
-                    <span className="small muted mono" style={{ textAlign: "right" }}>
-                      {p.id}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </details>
-          )}
         </section>
       </div>
     </div>

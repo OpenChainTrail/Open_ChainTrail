@@ -6,12 +6,12 @@ import colonial from "../../fixtures/btc_trace_colonial.json";
 import stopped from "../../fixtures/earlier/btc_trace_colonial.json";
 import { verificationRecord } from "./caseChecks";
 import { reportFileName } from "./caseReportData";
-import { DEMO_TEXT, DEMO_TITLE, opensPublicForm } from "./demo";
+import { DEMO_TEXT, DEMO_TITLE, copyable, opensPublicForm } from "./demo";
 import { renderHtml } from "./html";
 import { graphInline } from "./pdf";
 import { shortPdf } from "./pdfExport";
 import { factsFigure, finishReport, traceReport } from "./report";
-import { shortFactsBlock, shortReport } from "./reportShort";
+import { shortFacts, shortReport } from "./reportShort";
 import { verdict } from "./verification";
 import { summarySheet } from "./workbook";
 
@@ -46,6 +46,10 @@ describe("the demo's first example (ADR-0141)", () => {
 });
 
 describe("the other files saved in the demo", () => {
+  it("says it first in a text copied there, and in no other", () => {
+    expect(copyable("Hello", true)).toMatch(/^DEMO, not a real trace: .+Do not send it\.\n\nHello$/);
+    expect(copyable("Hello", false)).toBe("Hello");
+  });
   it("carry the mark in their names (CSV, JSON, PNG, ZIP) and the bundle's README says it first", async () => {
     const { baseName } = await import("./export");
     const { bundleReadme } = await import("./bundle");
@@ -181,7 +185,7 @@ describe("the short report's two pages", () => {
     const freeze = { address: ten.report.seed_to.value, symbol: "USDT", decimals: 6, issuer: "Tether", amount: null, state: "unknown", readAt: 1_797_256_800, source: "demo" };
     // The 0.05% stood alone on top of page two.
     const made = await shortPdf(ten as never, { about, freeze: freeze as never }, when);
-    expect(made).toMatchObject({ pages: 2, cut: false });
+    expect(made).toMatchObject({ pages: 2, answerPage: 1 });
   }, 120_000);
   it("keep a busy address paid, a freeze note and a look-alike on two pages, and a small graph in the demo", async () => {
     const { default: eth } = await import("../../fixtures/synthetic-eth_trace_forward.json");
@@ -190,7 +194,7 @@ describe("the short report's two pages", () => {
     const busy = { ...eth, busy_start: { address: eth.report.seed_to.value, tx_count: 2002, token_transfer_count: 1874, claim } };
     expect((await shortPdf(busy as never, {}, when)).pages).toBe(2);
     // The person's own payment, its token still freezable: the route drawn, not told in one line over an empty foot.
-    expect(await shortPdf(eth as never, { freeze: "not_read" }, when)).toMatchObject({ pages: 2, steps: 1, cut: false });
+    expect(await shortPdf(eth as never, { freeze: "not_read" }, when)).toMatchObject({ pages: 2, answerPage: 1 });
     // Before: a third of the second page stood empty and the graph was left out.
     expect((await shortPdf(stopped as never, {}, when)).picture).not.toBe("none");
     // The same of the example as it is recorded now, its four steps kept.
@@ -207,20 +211,21 @@ describe("the short report's two pages", () => {
     const freeze = { address: to, symbol: "USDT", decimals: 6, issuer: "Tether", amount: 21_836_000_000n, state: "not_frozen", readAt: 1_797_256_800, source: "api.trongrid.io" } as const;
     for (const v of [forward, busy]) {
       const made = await shortPdf(v as never, { freeze }, when);
-      expect(made).toMatchObject({ pages: 2, cut: false });
+      expect(made).toMatchObject({ pages: 2, answerPage: 1 });
       expect(made.services).toBeGreaterThanOrEqual(2);
-      const { blocks } = shortReport(v as never, { freeze }, when, { steps: made.steps, services: made.services, brief: true });
+      const { blocks } = shortReport(v as never, { freeze }, when, { steps: made.steps, services: made.services });
       const at = (f: (b: (typeof blocks)[number]) => boolean) => blocks.findIndex(f);
       const freezeAt = at((b) => b.kind === "callout" && b.text.startsWith("Tether can freeze"));
       expect(freezeAt).toBeGreaterThan(0);
       // The answer is on page one uncut, so what stands before it is too.
-      expect(freezeAt).toBeLessThan(at((b) => b.kind === "bars"));
-      expect(blocks.some((b) => b.kind === "table" && b.rows.some((r) => r[0]!.startsWith("Example Exchange")))).toBe(true);
-      expect(at((b) => b.kind === "callout" && b.text.startsWith("Were the facts checked?"))).toBeGreaterThan(0);
+      expect(freezeAt).toBeLessThan(at((b) => b.kind === "answer"));
+      expect(blocks.some((b) => b.kind === "place" && b.title.startsWith("Example Exchange"))).toBe(true);
+      // With the answer, on page one: never the last of the cautions.
+      expect(at((b) => b.kind === "text" && b.text.startsWith("Were the facts checked?"))).toBe(at((b) => b.kind === "answer") + 1);
     }
     // With no room for the wide table, the services are still rows, the address paid above them.
     const words = JSON.stringify(shortReport(busy as never, { freeze }, when, { steps: 0, services: 0 }).blocks);
-    expect(words).toContain("Example Exchange (exchange)\\n");
+    expect(words).toContain("Example Exchange (exchange)");
   }, 120_000);
   it("starts the answer on page one where the look past a sweep is said too, details typed or skipped (ADR-0145)", async () => {
     vi.stubGlobal("window", { location: { search: "?mock=1" } });
@@ -239,20 +244,20 @@ describe("the short report's two pages", () => {
     }
     for (const { blocks } of [shortReport(forward as never, { look } as never, when), traceReport(forward as never, { look } as never, when)]) {
       const said = blocks.findIndex((b) => b.kind === "text" && b.text.startsWith("One step further past"));
-      expect(said).toBeGreaterThan(blocks.findIndex((b) => b.kind === "bars"));
+      expect(said).toBeGreaterThan(blocks.findIndex((b) => b.kind === "answer"));
     }
   }, 120_000);
   it("does not tell a demo's reader to check the facts and hand it over", () => {
-    const real = shortFactsBlock(toTrace(btc as never), {}, false);
-    const demo = shortFactsBlock(toTrace(btc as never), {}, true);
-    expect(real.kind === "callout" && real.text).toMatch(/Hand it over now; one checked with “Verify facts” can follow/);
-    expect(demo.kind === "callout" && demo.text).toMatch(/^Were the facts checked\? Not checked\./);
-    expect(demo.kind === "callout" && demo.text).not.toMatch(/Verify facts|handing/);
+    const real = shortFacts(toTrace(btc as never), {}, false);
+    const demo = shortFacts(toTrace(btc as never), {}, true);
+    expect(real.text).toMatch(/Hand it over now; one checked with “Verify facts” can follow/);
+    expect(demo.line).toBe("Were the facts checked? Not checked.");
+    expect(demo.text).not.toMatch(/Verify facts|handing/);
   });
   it("say who to ask before the route, and take the graph only where it can be read", async () => {
-    const heads = shortReport(tron, {}, when).blocks.flatMap((b) => (b.kind === "heading" ? [b.text] : []));
-    expect(heads.indexOf("Who to ask for records")).toBeLessThan(heads.indexOf("The main route"));
-    expect(heads.indexOf("Who to ask for records")).toBeGreaterThan(0);
+    const heads = shortReport(tron, {}, when).blocks.flatMap((b) => (b.kind === "heading" ? [b.text.replace(/: .+$/, "")] : []));
+    expect(heads.indexOf("Who to ask")).toBeLessThan(heads.indexOf("How the largest part got there"));
+    expect(heads.indexOf("Who to ask")).toBeGreaterThan(0);
     expect(shortReport(btc, {}, when, undefined, "last").blocks.filter((b) => b.kind === "graph")).toHaveLength(1);
     expect(shortReport(btc, {}, when).blocks.filter((b) => b.kind === "graph")).toHaveLength(0);
     expect(graphInline({ width: 400, height: 200 } as never)).toBe(true);

@@ -98,7 +98,7 @@ enum LabelsCommand {
         #[arg(long)]
         chain: Option<String>,
     },
-    /// List loaded label packs with their sources and licences.
+    /// How many labels are in use, and the lists you added yourself.
     Packs,
     /// Add your own label (stored in your user data folder, labels/user.toml).
     Add {

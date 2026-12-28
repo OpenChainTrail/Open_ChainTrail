@@ -9,6 +9,7 @@ import { CASE_WRITES, LAYOUT_WRITES, trackSave } from "../lib/saveStatus";
 import type { AccountTraceRequest, Commands, Reading, ServiceError, TraceProgress } from "./types";
 import { NATIVE } from "../lib/assets";
 import { shortMessage } from "../lib/errorText";
+import { asReceived, quiet } from "../lib/quiet";
 
 type Req<K extends keyof Commands> = Commands[K][0];
 type Res<K extends keyof Commands> = Commands[K][1];
@@ -84,14 +85,21 @@ function plain<T>(req: T): T {
   if (typeof req === "string") return withoutDirection(req) as T;
   if (Array.isArray(req)) return req.map(plain) as T;
   if (req === null || typeof req !== "object") return req;
-  return Object.fromEntries(Object.entries(req).map(([k, v]) => [k, plain(v)])) as T;
+  // A result sent back (saved to a case) goes as the program made it, whatever was taken out for the screen.
+  const own = asReceived(req);
+  return Object.fromEntries(Object.entries(own).map(([k, v]) => [k, plain(v as unknown)])) as T;
 }
 
+/** Every answer comes in without where its names are from (ADR-0170). */
 async function send<K extends keyof Commands>(name: K, req: Req<K>): Promise<Res<K>> {
+  return quiet(await ask(name, req));
+}
+
+async function ask<K extends keyof Commands>(name: K, req: Req<K>): Promise<Res<K>> {
   try {
     if (isMock) {
       const { mockCall } = await import("./mock");
-      return (await mockCall(name, req)) as Res<K>;
+      return (await mockCall(name, plain(req))) as Res<K>;
     }
     if (isDesktop) {
       const { invoke } = await import("@tauri-apps/api/core");
@@ -135,8 +143,14 @@ export interface RunningTrace<K extends TraceCommand = "btc_trace"> {
   stop: () => void;
 }
 
-/** Start a trace with progress and Stop, in the desktop app and in the browser alike. */
-export function startTrace<K extends TraceCommand>(
+/** Start a trace with progress and Stop, in the desktop app and in the browser alike. Its answer too comes in
+ * without where its names are from: a comparison of wallets is shown as it is, with no model in between. */
+export function startTrace<K extends TraceCommand>(name: K, req: Req<K>, onProgress: (p: TraceProgress) => void): RunningTrace<K> {
+  const { result, stop } = run(name, req, onProgress);
+  return { result: result.then(quiet), stop };
+}
+
+function run<K extends TraceCommand>(
   name: K,
   req: Req<K>,
   onProgress: (p: TraceProgress) => void,
@@ -152,7 +166,7 @@ export function startTrace<K extends TraceCommand>(
       });
       try {
         const { invoke } = await import("@tauri-apps/api/core");
-        return await invoke<Res<K>>(name, { req, id });
+        return await invoke<Res<K>>(name, { req: plain(req), id });
       } catch (e) {
         throw asServiceError(e);
       } finally {

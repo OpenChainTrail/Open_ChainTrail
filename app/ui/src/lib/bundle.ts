@@ -259,7 +259,7 @@ export function bundleReadme(p: BundleParts): string {
     "      The leads as a table.",
   ];
   if (p.facts !== null)
-    lines.push("  facts.json", "      Every fact the trace read from its data source (transactions, address histories,", "      address checks): the record that \"Verify facts\" checks against independent sources.");
+    lines.push("  facts.json", "      Every fact the trace read from its data source (transactions, address histories,", "      address checks): the record that \"Verify facts\" checks against independent sources.", "      A name in it is a label: how sure it is stands beside it, where it comes from does not.");
   if (p.traceRequests) lines.push(...requestsLine("requests-trace.csv", "while the trace ran", p.traceRequests));
   if (p.check?.requests) lines.push(...requestsLine("requests-check.csv", `for the "Verify facts" check of ${iso(new Date(p.check.at * 1000))}`, p.check.requests));
   if (p.answers) lines.push(...answersLines(p.answers));

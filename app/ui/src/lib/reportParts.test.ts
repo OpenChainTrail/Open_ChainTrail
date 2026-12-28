@@ -12,7 +12,8 @@ import tronBack from "../../fixtures/synthetic-tron_trace_backward.json";
 import synthetic from "../../fixtures/synthetic-eth_trace_forward.json";
 import { fromAccount, isAllocated, isCertain, toTrace } from "./model";
 import { type Block, traceBlocks, traceReport } from "./report";
-import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, mainRouteTxids, PAID_FROM_NOTE, requestBlocks, routeChanges, routeSteps, transferBlocks } from "./reportParts";
+import { exactAmount } from "./export";
+import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, mainRouteTxids, PAID_FROM_NOTE, requestBlocks, routeChanges, routeSteps, transferBlocks, transferNumbers } from "./reportParts";
 import { mainRouteLead, routeLeads } from "./reportSections";
 import { routeTable } from "./routeTable";
 import { limitSaid, routeWays, storyAnswer } from "./story";
@@ -199,12 +200,12 @@ describe("for a records request", () => {
   });
 
   it("says so when the trace reached no service", () => {
-    // A service that got under a ten-thousandth is left to the leads table, unless there is no other.
+    // A service that got under a ten-thousandth is left to the list of places, unless there is no other.
     const got = (equiv: bigint) => {
       const t = { ...eth, leads: eth.leads.map((l, i) => (i === 0 || l.kind.kind !== "endpoint" ? l : { ...l, equiv })) };
       const b = requestBlocks(t);
       const rows = b.find((x) => x.kind === "table");
-      return { rows: rows?.kind === "table" ? rows.rows.length : 0, said: b.some((x) => x.kind === "text" && /smaller services? (is|are) in the leads table/.test(x.text)) };
+      return { rows: rows?.kind === "table" ? rows.rows.length : 0, said: b.some((x) => x.kind === "text" && /smaller services? (is|are) in the list of places/.test(x.text)) };
     };
     const least = eth.shareBase / 10_000n;
     expect(got(least + 1n).said).toBe(false);
@@ -219,19 +220,26 @@ describe("the transfer table", () => {
     const sdny = toTrace((await import("../../fixtures/tron_trace_sdny.json")).default as unknown as AccountTraceView);
     const table = transferBlocks(sdny).find((b) => b.kind === "table");
     if (table?.kind !== "table") throw new Error("no table");
-    const shown = [...sdny.flows].sort((a, b) => a.hop - b.hop).slice(0, TRANSFER_ROWS);
-    expect(shown.some((f) => isCertain(f) && f.mixed_in)).toBe(true);
-    shown.forEach((f, k) => {
-      if (isCertain(f)) expect(table.rows[k]![4]).not.toContain("(allocated)");
-      else if (isAllocated(sdny, f)) expect(table.rows[k]![4]).toContain("(allocated)");
-    });
+    expect(sdny.flows.some((f) => isCertain(f) && f.mixed_in)).toBe(true);
+    const numbers = transferNumbers(sdny);
+    let tx = "";
+    for (const r of table.rows) {
+      tx = r[0] || tx;
+      const [to, amount] = [r[1]!.split("→ ")[1], r[2]!.split(" ")[0]];
+      const same = sdny.flows.filter((f) => numbers.get(f.txid) === tx && f.to === to && exactAmount(sdny, f.amount, f.asset).split(" ")[0] === amount);
+      if (same.length > 0 && same.every(isCertain)) expect(r[2]).not.toContain("(allocated)");
+      if (same.length > 0 && same.every((f) => isAllocated(sdny, f))) expect(r[2]).toContain("(allocated)");
+    }
+    expect(table.rows.some((r) => r[2]!.includes("(allocated)"))).toBe(true);
   });
 
   it(`lists the transfers by hop, at most ${TRANSFER_ROWS}`, () => {
     const table = transferBlocks(btc).find((b) => b.kind === "table");
     if (table?.kind !== "table") throw new Error("no table");
     expect(table.rows.length).toBe(Math.min(btc.flows.length, TRANSFER_ROWS));
-    const hops = table.rows.map((r) => Number(r[0]));
+    // A payment of the transaction above says no step of its own.
+    const hops = table.rows.flatMap((r) => (/ · step (\d+)/.test(r[2]!) ? [Number(/ · step (\d+)/.exec(r[2]!)![1])] : []));
+    expect(hops.length).toBeGreaterThan(0);
     expect([...hops].sort((a, b) => a - b)).toEqual(hops);
   });
 });

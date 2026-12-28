@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CaseAbout } from "../../api/types";
-import { aboutAsked, aboutEmpty, asksAboutFirst } from "../../lib/reportAbout";
+import { aboutAsked, aboutSkipped, aboutEmpty, asksAboutFirst } from "../../lib/reportAbout";
 import { type FactCheck, checkKeyOf } from "../../lib/factCheck";
 import type { Trace } from "../../lib/model";
 import { isMock } from "../../api/client";
@@ -71,7 +71,7 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
     },
     /** Makes the report without them, and does not ask again for this trace. */
     skip: () => {
-      aboutAsked(key);
+      aboutSkipped(key);
       setAsking(false);
       void make();
     },

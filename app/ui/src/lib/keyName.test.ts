@@ -5,12 +5,12 @@ import trace from "../../fixtures/synthetic-btc_trace_company_key.json";
 import facts from "../../fixtures/synthetic-tron_facts_same_key.json";
 import sameKey from "../../fixtures/synthetic-tron_trace_same_key.json";
 import forward from "../../fixtures/btc_trace_forward.json";
-import { byItsKey, keyPacks, keyNameWords } from "./keyName";
+import { byItsKey, keyNameWords } from "./keyName";
 import { leadKindExplanation } from "./meaning";
 import { fromAccount, fromBtc } from "./model";
 import { nameInTitle } from "./names";
 import { endingKind, nameOffer, nextSteps } from "./nextSteps";
-import { traceBlocks, usedPacks } from "./report";
+import { traceBlocks } from "./report";
 import { storyAnswer } from "./story";
 
 // The service's own answers for a payment into such an address (ADR-0132), all of it made up.
@@ -20,12 +20,10 @@ const end = t.leads[0]!;
 const found = (page as unknown as AddressView).by_key!;
 
 describe("an address named by a company's key", () => {
-  it("is told from the engine's own evidence, with the lists it rests on", () => {
+  it("is told from the engine's own evidence", () => {
     expect(byItsKey(end.claim)).toBe(true);
-    expect(keyPacks(end.claim)).toEqual(["synthetic-keys", "synthetic-demo"]);
     for (const l of fromBtc(forward as unknown as TraceView).leads) {
       expect(byItsKey(l.claim)).toBe(false);
-      expect(keyPacks(l.claim)).toEqual([]);
     }
   });
 
@@ -46,11 +44,11 @@ describe("an address named by a company's key", () => {
     expect(leadKindExplanation(end.kind, end.category, "forward", "bitcoin", end.title, end.claim)).toMatch(/holds a key that a service puts into all its shared-signature addresses/);
   });
 
-  it("a report counts the list the name rests on among its packs, and prints what it rests on", () => {
-    expect([...usedPacks(view)].sort()).toEqual(["synthetic-demo", "synthetic-keys"]);
+  it("a report prints what the name rests on, never the list it is in", () => {
     const said = JSON.stringify(traceBlocks(view));
     expect(said).toContain("Likely Example Exchange (exchange)");
-    expect(said).toContain("the same in all of 4,210 addresses seen with it (list synthetic-keys");
+    expect(said).toContain("the same in all of 4,210 addresses seen with it");
+    expect(said).not.toMatch(/synthetic-(keys|demo)/);
   });
 
   it("the address page's words: likely or possibly, what it rests on, and what it does not show", () => {
@@ -79,9 +77,8 @@ describe("an address named by the same key on another chain", () => {
     expect(leadKindExplanation(end.kind, end.category, "forward", "tron", end.title, end.claim)).toMatch(/also runs an address labelled as a service's on another chain/);
   });
 
-  it("a report counts the list the name comes from among its packs", () => {
-    expect(keyPacks(end.claim)).toEqual(["synthetic-demo"]);
-    expect([...usedPacks(view)]).toEqual(["synthetic-demo"]);
+  it("a report never says which list the name is in", () => {
+    expect(JSON.stringify(traceBlocks(view))).not.toContain("synthetic-demo");
   });
 
   it("the address page says whose label it is, never that the script holds a key", () => {

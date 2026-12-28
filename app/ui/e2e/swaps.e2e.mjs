@@ -83,13 +83,13 @@ try {
   await page.goto(`${BASE}/?mock=1&debug=1&delay=1500&carry=1#/trace?txid=${SEED}&vout=0&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   const note = await text(".swap-note");
-  check(/Swapped through THORChain/.test(note), "the Story has a note on the swap under its answer");
+  check((await page.locator(".story-outcomes > li").first().locator(".swap-note").count()) === 1 && /58\.94 ETH on Ethereum/.test(await text(".swap-note summary")), "the Story has a line on the swap under THORChain's own row");
   check(
     /1\.92 BTC went into THORChain, a network that swaps coins across chains\. Its record says it paid out 58\.94 ETH on Ethereum to 0x445eED…069e65, and Ethereum shows that payment\./.test(note),
     "it says what the network's record states and that the other chain shows the payment",
   );
-  check(/Where it ended: THORChain \(bridge\)/.test(await text(".story-layer")), "the trace's own end is still THORChain, by its label");
-  const next = page.locator(".swap-note a.btn", { hasText: "Continue on Ethereum" });
+  check(/THORChain bridge/.test(await text("button.story-outcome")) && /labelled THORChain/.test(await text(".story-headline")), "the trace's own end is still THORChain, by its label");
+  const next = page.locator(".story-todo .main-action a", { hasText: "Continue on Ethereum" });
   const link = (await next.getAttribute("href")) ?? "";
   check(link.includes("chain=ethereum") && link.includes(`hash=${OUT}`) && link.includes(`to=${PAID}`) && /share=\d+/.test(link), "“Continue on Ethereum” is a trace at the paying transaction and its recipient, with the traced part as its share");
   await shot(page, "swap-story-running.png");
@@ -104,8 +104,8 @@ try {
   const done = await text(".carry-on");
   check(/of this went on to Ethereum through a swap \(the network's own record, not a ledger fact\)\. Traced on there, as a trace of its own:/.test(done), "when it finishes the Story says the other trace's answer as that trace's");
   check(/Its record says it paid out 58\.94 ETH/.test(await text(".swap-note")), "the swap note stays as it was");
-  await page.locator(".swap-note details.fold > summary").click();
-  const fold = await text(".swap-note details.fold");
+  await page.locator(".swap-note details > summary").click();
+  const fold = await text(".swap-note details");
   check(/the network's statement, not a fact of the ledger this trace reads/.test(fold) && /not the same coins/.test(fold), "the fold says the record is the network's statement and the payout is not the same coins");
   await shot(page, "swap-story-carried.png");
 
@@ -127,7 +127,7 @@ try {
   await page.goto(`${BASE}/?mock=1&debug=1&delay=1500&carry=1#/trace?chain=ethereum&hash=${NEAR_PAID}&to=${NEAR_ADDRESS}&token=${USDT}&dir=forward&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   const near = await text(".swap-note");
-  check(/Swapped through NEAR Intents\s*NEAR's public ledger/.test(near), "the note names the service, and NEAR's public ledger as what it rests on");
+  check(/NEAR Intents/.test(await text("button.story-outcome")) && /NEAR's public ledger/.test(await text(".swap-note summary")), "the note names the service, and NEAR's public ledger as what it rests on");
   check(
     /NEAR's public ledger says it paid out 719\.35 USDT on Tron to TPngVF5X…uEywt3, and Tron shows a payment that fits\./.test(near),
     "it says what the ledger states, and that the payment on Tron is one that fits, not that it is named",
@@ -136,17 +136,17 @@ try {
   check(/Carrying on on Tron: NEAR's public ledger states the payment out, and that chain shows one that fits/.test(await text(".carry-on")), "the trace on Tron starts by itself");
   await page.locator(".carry-on .basis", { hasText: "Carried on" }).waitFor({ timeout: 30000 });
   check(/through a swap \(which payment there is this one's is inferred\)/.test(await text(".carry-on")), "the Story says that the link between the two traces is inferred");
-  await page.locator(".swap-note details.fold > summary").click();
-  check(/That it is the payment the record means is an inference/.test(await text(".swap-note details.fold")), "the fold says what is a fact there and what is inferred");
+  await page.locator(".swap-note details > summary").click();
+  check(/That it is the payment the record means is an inference/.test(await text(".swap-note details")), "the fold says what is a fact there and what is inferred");
   await shot(page, "near-story-carried.png");
 
   await page.goto("about:blank");
   await page.goto(`${BASE}/?mock=1&debug=1#/trace?txid=${NEAR_COIN}&vout=0&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
-  check(/All of the 0\.01399 BTC paid went into NEAR Intents, a swap service that paid out on Tron by its own record\./.test(await text(".story-headline")), "an unspent coin the service has paid out for is not said as money still held there");
+  check(/All of the money went into NEAR Intents, a swap service that paid out on Tron by its own record\./.test(await text(".story-headline")), "an unspent coin the service has paid out for is not said as money still held there");
   const advice = await text(".next-steps");
   check(/freezing the coin here would not stop it/.test(advice) && !/a freeze may still be possible/.test(advice), "the advice does not promise that a freeze there would help");
-  check((await page.locator(".swap-note a.btn", { hasText: "Continue on Tron" }).count()) === 1, "and the payment out on Tron can be followed");
+  check((await page.locator(".story-todo .main-action a", { hasText: "Continue on Tron" }).count()) === 1, "and the payment out on Tron can be followed");
   await shot(page, "near-story-rest.png");
 
   // ---- Bridgers (ADR-0147): the Bitcoin payment's own note, forward and on the way back --------------
@@ -155,19 +155,19 @@ try {
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   const bridgers = await text(".swap-note");
   check(
-    /Swapped through Bridgers\s*the payment's own note/.test(bridgers) && /The payment's own note asks for USDT on Tron to TAcN9gFv…\w+, and Tron shows a payment that fits\./.test(bridgers),
+    /Bridgers: its note asks for USDT on Tron/.test(await text(".swap-note summary")) && /The payment's own note asks for USDT on Tron to TAcN9gFv…\w+, and Tron shows a payment that fits\./.test(bridgers),
     "a payment into Bridgers: the note's words, and that the payment on Tron is one that fits",
   );
   await page.locator(".carry-on .basis", { hasText: "Carried on" }).waitFor({ timeout: 30000 });
   check(/which payment there is this one's is inferred/.test(await text(".carry-on")), "it carries on on Tron by itself, the link said as inferred");
-  await page.locator(".swap-note details.fold > summary").click();
+  await page.locator(".swap-note details > summary").click();
   await shot(page, "bridgers-story.png");
 
   await page.goto("about:blank");
   await page.goto(`${BASE}/?mock=1&debug=1&carry=1#/trace?txid=${BRIDGERS_OUT}&vout=0&dir=backward&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   check(/came out of Bridgers.*it was made for 3,050\.25 USDT on Tron, paid in by TAX4GjRB…/.test(await text(".swap-note")), "backward it says what was paid in for the payment, and by whom");
-  const behind = (await page.locator(".swap-note a.btn", { hasText: "Continue back on Tron" }).getAttribute("href")) ?? "";
+  const behind = (await page.locator(".story-todo .main-action a", { hasText: "Continue back on Tron" }).getAttribute("href")) ?? "";
   check(/dir=backward/.test(behind) && /chain=tron/.test(behind), "“Continue back on Tron” is a backward trace there");
   check((await page.locator(".carry-on").count()) === 0, "backward nothing starts by itself");
   await shot(page, "bridgers-story-back.png");
@@ -175,7 +175,7 @@ try {
   await page.goto("about:blank");
   await page.goto(`${BASE}/?mock=1&debug=1#/trace?txid=${VAULT_PAID}&vout=0&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
-  check(/likely one of “THORChain”, a bridge \(inferred\)/.test(await text(".story-headline")), "a busy address whose own payments show a vault is said as likely the network's");
+  check(/likely reached THORChain, a bridge/.test(await text(".story-headline")) && (await page.locator(".story-figure .basis.inference").count()) === 1, "a busy address whose own payments show a vault is said as likely the network's");
   await shot(page, "swap-vault-story.png");
 
   // A wallet that pays many people in batches: what it does, never whose it is (ADR-0156).

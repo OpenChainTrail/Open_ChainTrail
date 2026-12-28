@@ -16,12 +16,12 @@ body:
     validations:
       required: true
   - type: input
-    id: pack
+    id: name
     attributes:
-      label: Label pack
-      description: The pack the label comes from, as shown under the label (for example gs-ransomwhere).
+      label: Name shown
+      description: The name OpenChainTrail gives the address, and its confidence if you have it.
     validations:
-      required: true
+      required: false
   - type: dropdown
     id: problem
     attributes:
@@ -30,7 +30,7 @@ body:
         - The address belongs to someone else
         - The category is wrong (for example, not a scam)
         - It was true once but is out of date
-        - The source has withdrawn or corrected it (delisting, case dismissed, funds returned)
+        - It was withdrawn or corrected (delisting, case dismissed, funds returned)
         - Other
     validations:
       required: true
@@ -38,6 +38,6 @@ body:
     id: evidence
     attributes:
       label: Evidence
-      description: Links to public sources that show the label is wrong (an official delisting, a court order, the entity's own published list, a correction by the original source).
+      description: Links to public sources that show the label is wrong (an official delisting, a court order, the entity's own published list, a published correction).
     validations:
       required: true

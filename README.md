@@ -10,8 +10,8 @@ wallet), and hand over a report that says how sure each step is.
 
 - **It answers "where did the money go?"** A trace stops at places in the real world and says so: *"4.2 BTC reached
   a deposit address at Exchange X on 2026-03-02"*.
-- **It is honest.** Everything is marked as an on-chain fact, an inference or a label, with its source and
-  confidence. An uncertain link is never shown as certain.
+- **It is honest.** Everything is marked as an on-chain fact, an inference or a label, with how
+  sure it is. An uncertain link is never shown as certain.
 - **It costs nothing.** A desktop app on free public data sources: no server, no subscription, no telemetry.
 - **Its labels are open.** Every address label is in this repository with its source, for anyone to correct.
 

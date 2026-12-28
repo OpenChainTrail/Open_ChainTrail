@@ -70,7 +70,7 @@ describe("pictures in a trace's report (ADR-0075 points 6 and 9)", () => {
     const doc = traceReport(t, { pictures: [p] });
     const got = images(doc.blocks);
     expect(got).toHaveLength(1);
-    expect(got[0]!.part).toMatch(/^Forward trace from .*: lead \d+$/);
+    expect(got[0]!.part).toMatch(/^Forward trace from .*: place \d+$/);
   });
 
   it("says when a picture's file is gone or changed, and prints no picture for it", () => {

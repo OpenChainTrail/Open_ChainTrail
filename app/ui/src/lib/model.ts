@@ -55,6 +55,7 @@ import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
 import { REST_LABELLED, labelledStopKind, labelledStopTitle, plainStopTitle, busyTitle, isBatchPayer, isBusyOnly, isPlainContract, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { listedTitle, nameInTitle, quoted, shortLabel, unlistedTitle } from "./names";
 import { categoryName } from "./meaning";
+import { quiet } from "./quiet";
 import { href } from "./route";
 import { type SwappedEnd, asSwapped } from "./swaps";
 
@@ -219,7 +220,7 @@ export interface MLead {
   /** An end the trace found by behaviour whose address carries a label the trace did not stop
    * on (a low-confidence one): the label, said with its source. The end stays inferred. */
   possibly?: MLabelSeen | null;
-  /** That label in words for a sentence: "one low-confidence source (a third-party label) calls it Coinbase". */
+  /** That label in words for a sentence: "a low-confidence label calls it Coinbase". */
   possiblySays?: string;
   /** Its address is a listed person's deposit address at a service (ADR-0165): who is listed, and the service. */
   listed?: { person: string; service: string };
@@ -1350,8 +1351,11 @@ export function toTrace(v: Trace | TraceView | AccountTraceView): Trace {
   if (isTrace(v)) return v;
   let t = cache.get(v);
   if (!t) {
-    t = "chain" in v.report ? fromAccount(v as AccountTraceView) : fromBtc(v as TraceView);
+    // Without where its names come from (ADR-0170), however the result got here.
+    const q = quiet(v);
+    t = "chain" in q.report ? fromAccount(q as AccountTraceView) : fromBtc(q as TraceView);
     cache.set(v, t);
+    cache.set(q, t);
   }
   return t;
 }

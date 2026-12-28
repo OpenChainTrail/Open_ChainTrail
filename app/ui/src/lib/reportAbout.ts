@@ -157,6 +157,26 @@ export function aboutAsked(key: string): void {
   asked.add(key);
 }
 
+/** Traces whose handover report was asked for without them ("Skip"). */
+const skipped = new Set<string>();
+
+/** "Skip: make the report without them": the handover report of the trace `key` leaves them all out, the case's
+ * own name and reference too, until details are given. */
+export function aboutSkipped(key: string): void {
+  asked.add(key);
+  skipped.add(key);
+}
+
+/** Details were given for the trace `key`: a report made without them is no longer what is wanted. */
+export function aboutGiven(key: string): void {
+  skipped.delete(key);
+}
+
+/** The details the handover report of the trace `key` prints. */
+export function handoverAbout(key: string, about: CaseAbout | null): CaseAbout | null {
+  return skipped.has(key) && !aboutPayment(about) ? null : about;
+}
+
 /** The saved copies of a trace made from this window, by the trace: case id, then the trace's id
  * there. Details typed for that trace afterwards, outside the case, belong in them too. */
 const savedTo = new Map<string, { id: string; trace: string }[]>();
@@ -207,6 +227,7 @@ export async function carryAbout<F extends AboutFile>(
 /** For tests: nothing asked, nothing saved. */
 export function forgetAboutState(): void {
   asked.clear();
+  skipped.clear();
   savedTo.clear();
   session.clear();
   person = { name: "", reference: "" };

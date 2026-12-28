@@ -85,7 +85,7 @@ describe("exports say what the trace was made with", () => {
     expect(meta.data_source).toBe("mempool.space");
     expect(meta.chain_tip).toBe(925_000);
     expect(meta.traced_at).toBe("2026-11-20 12:00 UTC");
-    expect(meta.label_data).toEqual({ packs: 0, labelled_addresses: 10, digest: "ab".repeat(32) });
+    expect(meta.label_data).toEqual({ labelled_addresses: 10, digest: "ab".repeat(32) });
     const csv = leadsCsvWithProvenance(v, meta);
     // Cells with commas are quoted.
     const split = (line: string) => [...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/g)].map((m) => m[1]!.replace(/^"|"$/g, "")).slice(0, -1);
@@ -138,7 +138,7 @@ describe("partial and labelled results are never lost in exports", () => {
     ];
     const csv = leadsCsv(v);
     expect(csv.split("\r\n")[0]).toContain("address_labels");
-    expect(csv).toContain("Example Person (Sanctioned, high confidence, ofac-sdn)");
+    expect(csv).toContain("Example Person (Sanctioned, high confidence)");
   });
 
   it("groups leads with the same outcome at one address", () => {

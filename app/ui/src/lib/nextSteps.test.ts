@@ -486,8 +486,8 @@ describe("past a service (ADR-0077)", () => {
     expect(text(traceBlocks(view))).toContain("For a records request");
     expect(text(traceBlocks(view, { past: "service" }))).not.toContain("For a records request");
     expect(text(shortReport(view, { past: "service" }).blocks)).toContain("Traced on past a service.");
-    expect(text(shortReport(view).blocks)).toContain("Who to ask for records");
-    expect(text(shortReport(view, { past: "service" }).blocks)).not.toContain("Who to ask for records");
+    expect(text(shortReport(view).blocks)).toContain('"text":"Who to ask');
+    expect(text(shortReport(view, { past: "service" }).blocks)).not.toContain('"text":"Who to ask');
     // The Excel report sheet keeps it with the answer.
     expect(text(summaryBlocks(traceBlocks(view, { past: "service" })))).toContain("Traced on past a service.");
     // One step past a sweep keeps the records request: it names the deposit address swept.

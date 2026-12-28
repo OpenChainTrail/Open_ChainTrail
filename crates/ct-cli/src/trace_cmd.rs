@@ -7,6 +7,7 @@ use anyhow::Result;
 use ct_core::time::format_utc;
 use ct_core::{Address, Chain, Claim};
 use ct_providers::BitcoinProvider;
+use ct_service::quiet;
 use ct_trace::{Direction, FlowRole, Lead, LeadKind, Seed, TraceConfig, TraceReport};
 
 use crate::lookup::btc;
@@ -265,11 +266,7 @@ fn render_lead(
         LeadKind::Burned => "burned",
         LeadKind::Unexplored { .. } => "unexplored",
     };
-    let basis = match &l.claim {
-        Claim::Fact => "on-chain fact".to_string(),
-        Claim::Inference { heuristic, .. } => format!("inferred ({heuristic})"),
-        Claim::Attribution { source, .. } => format!("label from {source}"),
-    };
+    let basis = quiet::basis(&l.claim);
     writeln!(
         out,
         "      {kind} · {} confidence · {basis} · {} hop(s){}",
@@ -285,14 +282,10 @@ fn render_lead(
     if let Some(t) = &l.txid {
         writeln!(out, "      tx      {t}")?;
     }
-    match &l.claim {
-        Claim::Inference { evidence, .. } => {
-            for e in evidence {
-                writeln!(out, "      why     {e}")?;
-            }
+    if let Claim::Inference { evidence, .. } = &l.claim {
+        for e in evidence {
+            writeln!(out, "      why     {}", quiet::line(e))?;
         }
-        Claim::Attribution { url: Some(u), .. } => writeln!(out, "      source  {u}")?,
-        _ => {}
     }
     // A label says who; after mixing, how much is an allocation (inferences say so in their
     // evidence already).

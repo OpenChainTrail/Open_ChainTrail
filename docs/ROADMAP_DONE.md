@@ -1286,6 +1286,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (`tools/check_architecture.py`)
 - [x] Easier work on large traces (the owner's ask of 2026-12-26, ADR-0146): "Find and filter", a list of every place the money ended beside the
       graph, ticked to draw routes, opened by a click on a group; several points boxed to hide, mark or gather in one step
+- [x] The answer page as an answer and a next step, the two-page report with page one complete by itself, the full report without repeated ids, and a first
+      page for a case with several payments (ADR-0167)
 
 ## Working with more than one AI (ADR-0097)
 - [x] Rules for Claude sessions and GitHub Copilot CLI on one repository: `AGENTS.md`, `.github/copilot-instructions.md`,

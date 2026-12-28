@@ -110,7 +110,6 @@ describe("the accuracy part of a trace report", () => {
     const doc = traceReport(large as never);
     const at = doc.blocks.findIndex((b) => b.kind === "heading" && b.text === "How accurate the method is");
     expect(at).toBeGreaterThan(0);
-    expect(doc.blocks[at - 1]).toEqual({ kind: "pagebreak" });
     const heads = doc.blocks.slice(at).flatMap((b) => (b.kind === "heading" && b.level === 3 ? [b.text] : []));
     expect(heads.length).toBeGreaterThan(0);
     for (const h of heads) {

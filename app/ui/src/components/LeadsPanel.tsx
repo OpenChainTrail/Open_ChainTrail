@@ -379,7 +379,7 @@ function buckets(t: Trace): Bucket[] {
 
 /** The traced amount as one bar, a part for each bar of the answer in its colour: a picture of what the lines
  * under it say in words. */
-export function ShareBar({ trace }: { trace: Trace }) {
+function ShareBar({ trace }: { trace: Trace }) {
   const total = trace.shareBase;
   return (
     <div className="exposure-bar" aria-hidden="true">
@@ -487,7 +487,7 @@ function Exposure({
 }
 
 /** Labelled addresses the funds went through (the trace went on): indirect exposure, with
- * the traced amount that passed there. Names come from third-party labels. */
+ * the traced amount that passed there. Names are labels. */
 function PassedThrough({ trace }: { trace: Trace }) {
   const all = [...listedPersons(trace), ...trace.labelsSeen]
     .map((l) => {

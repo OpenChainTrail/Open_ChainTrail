@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import hamas from "../../fixtures/tron_trace_hamas.json";
 import type { AccountTraceView, CompanyLinkView } from "../api/types";
+import { shortCautions } from "./reportShort";
 import { askedFor, contactTeam, linkedNotes, linksAt } from "./links";
 import { type MLead, type Trace, toTrace } from "./model";
 import { nextSteps, requestLetter } from "./nextSteps";
@@ -30,14 +31,21 @@ function endingAt(entity: string, links: CompanyLinkView[]): { t: Trace; l: MLea
 const SHARED = link("shares_wallet", "HitBTC and Changelly appear to use this wallet together.", ["HitBTC", "Changelly"]);
 const TRADES = link("trades_through", "Changelly has traded its customers' coins at HitBTC.");
 
+describe("the short report's cautions", () => {
+  it("say which company the one named has to do with", () => {
+    const { t } = endingAt("Changelly", [SHARED]);
+    expect(shortCautions(t, {}, null).map((x) => `${x.line} ${x.text}`.trim())).toContain(SHARED.text);
+  });
+});
+
 describe("a company linked to the one an end is named after", () => {
-  it("is said under the answer, in the report and at the end, with its source", () => {
+  it("is said under the answer, in the report and at the end, with no source", () => {
     const { t, l } = endingAt("Changelly", [TRADES]);
-    expect(linkedNotes(t)).toEqual([TRADES]);
+    expect(linkedNotes(t)).toEqual([{ ...TRADES, sources: [] }]);
     const small = answerBlocks(t).flatMap((b) => (b.kind === "text" ? [b.text] : []));
-    expect(small).toContain(`${TRADES.text} (Source: example.org, read 2026-12-26.)`);
-    const rows = traceReport(t).blocks.flatMap((b) => (b.kind === "fields" ? b.rows : []));
-    expect(rows.find((r) => r.label === "Linked company")?.value).toContain(TRADES.text);
+    expect(small).toContain(TRADES.text);
+    const rows = traceReport(t).blocks.flatMap((b) => (b.kind === "place" ? b.lines : []));
+    expect(rows.find((r) => r.label === "Linked company")?.text).toContain(TRADES.text);
     // The company named is still the one to ask.
     expect(askedFor(t, l, "Changelly")).toEqual(["Changelly"]);
   });
@@ -58,7 +66,7 @@ describe("a company linked to the one an end is named after", () => {
 
   it("says where coins go next only to somebody following them forward", () => {
     const { t, l } = endingAt("Changelly", [TRADES, SHARED]);
-    expect(linksAt({ ...t, direction: "backward" }, l)).toEqual([SHARED]);
+    expect(linksAt({ ...t, direction: "backward" }, l)).toEqual([{ ...SHARED, sources: [] }]);
   });
 
   it("changes nothing where nothing is on record", () => {

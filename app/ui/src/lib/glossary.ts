@@ -73,13 +73,13 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "label",
     term: "Label",
     group: "basis",
-    short: "A name for an address taken from a list, with its source. A lead, not proof of who controls the address.",
+    short: "A name an address is known by, with how sure it is. A lead, not proof of who controls the address.",
     long: [
-      "Labels come from published lists (the OFAC sanctions list, open tag collections, protocols' own contract lists) and from labels you add yourself. Each has a source, a category and a confidence.",
-      "A label can be out of date or wrong, and an address can change hands. Check the source before relying on it.",
+      "Labels are built into OpenChainTrail, and you can add your own. Each has a category and a confidence.",
+      "A label can be out of date or wrong, and an address can change hands. Ask the company named before relying on it.",
     ],
     rules: ["label", "label.same_wallet", "label.change_address", "label.company_key"],
-    see: ["label-pack", "category", "stop-level", "passed-through"],
+    see: ["category", "stop-level", "passed-through"],
     words: ["label", "labels"],
   },
   {
@@ -743,15 +743,6 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
 
   // ---- labels -----------------------------------------------------------------------------
   {
-    id: "label-pack",
-    term: "Label pack",
-    group: "labels",
-    short: "A file of labels from one source. The packs in use and their sources are listed on the Labels page; you can add labels of your own.",
-    long: ["A trace records exactly which label data it was made with."],
-    see: ["label", "data-record"],
-    words: ["label pack", "packs"],
-  },
-  {
     id: "category",
     term: "Category",
     group: "labels",
@@ -790,7 +781,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "labels",
     short: "On a sanctions list (the OFAC SDN list). A sanctioned entity ends the trace; a sanctioned individual's wallet is followed through and shown as exposure.",
     long: ["Where that wallet is labelled as the person's deposit address at a service, the trace ends there too: the service moves the money from then on. " +
-      "The label says the address is on the list as of the list's date. It is a label, with its source, not an on-chain fact."],
+      "The label says the address is on the list as of the list's date. It is a label, not an on-chain fact."],
     see: ["label", "perpetrator"],
     words: ["sanctions list", "sanctioned"],
   },
@@ -854,7 +845,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "cases",
     short: "What a trace was made with: the app version, the data source, whether the local cache was used, the chain tip when it finished and the label data. Kept with every saved trace and written into every export.",
     long: ["Advanced view shows it on a trace as soon as it has run."],
-    see: ["chain-tip", "label-pack", "verification", "level"],
+    see: ["chain-tip", "verification", "level"],
     words: ["data record"],
   },
   {

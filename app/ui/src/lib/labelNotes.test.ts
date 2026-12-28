@@ -9,7 +9,7 @@ import { nameInTitle } from "./names";
 import { requestLetter } from "./nextSteps";
 import { savedTitle } from "./savedTitle";
 import { answerBlocks, listingBlocks, routeSteps } from "./reportParts";
-import { traceBlocks, usedPacks } from "./report";
+import { traceBlocks } from "./report";
 import { shortReport } from "./reportShort";
 import { summaryBlocks } from "./workbook";
 import { drawnStyle } from "./meaning";
@@ -76,7 +76,7 @@ describe("a listed person's deposit address at a service (ADR-0165)", () => {
     for (const all of [traceBlocks(view), shortReport(view).blocks, summaryBlocks(traceBlocks(view)), summaryBlocks(shortReport(view).blocks)]) {
       const at = all.findIndex((b) => b.kind === "text" && b.text === text);
       expect(at).toBeGreaterThanOrEqual(0);
-      expect(at).toBeLessThan(all.findIndex((b) => b.kind === "callout" && b.text.includes("An Exchange")));
+      expect(at).toBeLessThan(all.findIndex((b) => (b.kind === "callout" || b.kind === "answer") && b.text.includes("An Exchange")));
     }
   });
   it("is said first too where the trace starts at such an address and goes on", () => {
@@ -159,7 +159,7 @@ describe("a backward trace's start is named by its label", () => {
     expect([start.label, start.entity, start.category, start.confidence]).toEqual(["Example Mixer: 100 ETH", "Example Mixer: 100 ETH", "mixer", "high"]);
     // Said as a label, never as a finding.
     expect(startLabelText(t)).toBe(
-      `${RECIPIENT}: labelled “Example Mixer: 100 ETH” (Mixer, a label from the “test-mixers” pack, high confidence): a lead, not proof of who holds it`,
+      `${RECIPIENT}: labelled “Example Mixer: 100 ETH” (Mixer, a label of high confidence): a lead, not proof of who holds it`,
     );
     const lead = t.leads.findIndex((l) => l.address === SOURCE);
     const steps = routeSteps(t, lead)!.steps;
@@ -189,7 +189,7 @@ describe("a sanctions label's listing dates beside the transfers'", () => {
     expect(n!.dates).toBe("listed from 2024-12-10");
     expect(n!.against).toBe("The traced transfers at this address were made on 2024-11-30 (UTC, read from the chain): 10 days before the listing date.");
     expect(listingSentence(n!)).toBe(
-      `EXAMPLE GROUP (${SOURCE}): on a sanctions list, listed from 2024-12-10 as the “test-sdn” pack records it. ${n!.against}`,
+      `EXAMPLE GROUP (${SOURCE}): on a sanctions list, listed from 2024-12-10. ${n!.against}`,
     );
     const blocks = listingBlocks(t);
     expect(blocks[0]).toEqual({ kind: "heading", level: 2, text: "Sanctions lists: the dates" });
@@ -209,8 +209,8 @@ describe("a sanctions label's listing dates beside the transfers'", () => {
     expect(againstListing(["2022-04-14", "2022-04-20"], from)).toMatch(/: on or after the listing date\.$/);
     expect(againstListing(["2022-05-01", "2022-05-02"], from)).toMatch(/: after the listing date\.$/);
     const both = { listed_from: "2022-01-01", listed_to: "2022-06-30" };
-    expect(againstListing(["2022-07-02"], both)).toMatch(/after the date the source stopped listing the address\.$/);
-    expect(againstListing(["2022-06-01", "2022-07-02"], both)).toMatch(/some while the source listed the address, some after it stopped\.$/);
+    expect(againstListing(["2022-07-02"], both)).toMatch(/after the date the address was taken off the list\.$/);
+    expect(againstListing(["2022-06-01", "2022-07-02"], both)).toMatch(/some while the address was listed, some after it was taken off\.$/);
     expect(againstListing([], from)).toMatch(/no time for its transfers/);
   });
 });
@@ -228,15 +228,5 @@ describe("the sender's label", () => {
     expect(JSON.stringify(shortReport(v, {}).blocks) + JSON.stringify(traceBlocks(v))).toContain("Example ransom wallet");
     // Forward it is who sent the payment, said in its own sentence.
     expect(senderText(t)).toBeNull();
-  });
-
-  it("counts its pack among those that name an address the trace shows, as the report prints it", () => {
-    const v = structuredClone(payoutChain) as unknown as TraceView;
-    const sender = v.label_notes!.senders![0]!;
-    if (sender.claim.kind !== "attribution") throw new Error("the sender's label has a source");
-    expect(usedPacks(v).has(sender.claim.source)).toBe(true);
-    // Nothing else of this trace is from that pack: the sender's label alone carries it.
-    const without = { ...v, label_notes: { ...v.label_notes!, senders: [] } };
-    expect(usedPacks(without).has(sender.claim.source)).toBe(false);
   });
 });

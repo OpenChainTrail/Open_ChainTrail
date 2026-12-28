@@ -4,6 +4,7 @@
 
 import { type RefObject, useId, useRef, useState } from "react";
 import type { PictureCrop } from "../../api/types";
+import { DEMO_TITLE, isDemo } from "../../lib/demo";
 import type { BoardView } from "../../lib/boardView";
 import { leadOrigin } from "../../lib/join";
 import type { Trace } from "../../lib/model";
@@ -76,7 +77,7 @@ export function useSnip({
     } else lead = firstLead;
     const hidden = view === "graph" || view === "space" ? out.size : 0;
     const takenAt = Math.floor(Date.now() / 1000);
-    const shows = snipShows({ view, trace: of, lead, follow, hidden });
+    const shows = `${isDemo() ? DEMO_TITLE : ""}${snipShows({ view, trace: of, lead, follow, hidden })}`;
     setDraft({
       png: got.png,
       width: got.width,

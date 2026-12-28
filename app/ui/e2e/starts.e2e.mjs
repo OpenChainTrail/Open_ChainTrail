@@ -73,7 +73,7 @@ try {
   // ---- The Story: the starts first ----------------------------------------------------------------
   await page.goto(`${BASE}/?mock=1&debug=1#/trace?${TRACE}&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
-  const starts = await text(".story-starts");
+  const starts = await text(".story-starts-line");
   check(/3 payments, 65,000\.00 USDT in all\./.test(starts), "the Story says first how many payments and their sum");
   check(
     /25,000\.00 USDT of that passed from one start into another, so it is counted once: 40,000\.00 USDT is followed here\./.test(starts),
@@ -82,7 +82,7 @@ try {
   const story = await text(".story-headline");
   check(
     (await page.evaluate(() => {
-      const a = document.querySelector(".story-starts");
+      const a = document.querySelector(".story-starts-line");
       const b = document.querySelector(".story-headline");
       return !!a && !!b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
     })) && !/\byour\b/i.test(starts),

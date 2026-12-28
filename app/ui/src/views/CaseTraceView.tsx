@@ -48,7 +48,7 @@ export function recordText(view: TraceView | AccountTraceView): string {
     d.tip_height !== null
       ? `the ${CHAIN_NAMES[d.chain]} chain tip was block ${formatInt(d.tip_height)} when it finished, so nothing later is in it`
       : "the chain tip was not known when it finished",
-    `label data ${shortDigest(d.labels.digest)} (${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses${fetched ? `; ${fetchedPacksNote(fetched, true)}` : ""})`,
+    `label data ${shortDigest(d.labels.digest)} (${formatInt(d.labels.labelled_addresses)} labelled addresses${fetched ? `; ${fetchedPacksNote(fetched)}` : ""})`,
   ].join("; ");
 }
 

@@ -133,9 +133,6 @@ function AddressFacts({
                 <dt>Verified contract name</dt>
                 <dd>
                   <span className="mono">{facts.contract_name}</span>
-                  {facts.contract_name_source && (
-                    <span className="muted small"> (from {facts.contract_name_source})</span>
-                  )}
                 </dd>
               </div>
             )}

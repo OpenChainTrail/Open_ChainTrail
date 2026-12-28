@@ -23,7 +23,7 @@ export function StartLabelLine({ trace }: { trace: Trace }) {
 function ListingLine({ n }: { n: ListingNote }) {
   return (
     <>
-      <strong>{n.entity}</strong>: {n.dates} (the “{n.pack}” pack). {n.against}
+      <strong>{n.entity}</strong>: {n.dates}. {n.against}
     </>
   );
 }

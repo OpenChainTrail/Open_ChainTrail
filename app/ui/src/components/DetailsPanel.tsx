@@ -92,9 +92,9 @@ function ClaimExplained({ claim, record, from, links }: { claim: Claim; record?:
       <p className="small">
         <Basis claim={claim} term /> {t.headline}
       </p>
-      {/* Who stands behind the label, in the words of its own page (ADR-0083). */}
+      {/* What the label says of the address (ADR-0083). */}
       {record && <p className="small">{labelStatement(record)}</p>}
-      {/* An inferred name: the label it rests on is on another address, with its own namer and caution. */}
+      {/* An inferred name: the label it rests on is on another address, with its own caution. */}
       {from && <p className="small">{from.says}</p>}
       {from?.caution && <p className="small">Caution: {from.caution}</p>}
       <LinkedCompanies links={links} />
@@ -105,24 +105,11 @@ function ClaimExplained({ claim, record, from, links }: { claim: Claim; record?:
           ))}
         </ul>
       )}
-      {t.url && (
-        <p className="small" style={{ marginTop: 4 }}>
-          Source:{" "}
-          {/^https?:\/\//.test(t.url) ? (
-            <a href={t.url} target="_blank" rel="noreferrer noopener">
-              {t.url}
-            </a>
-          ) : (
-            t.url
-          )}
-          {t.asOf && <span className="muted"> (as of {t.asOf})</span>}
-        </p>
-      )}
     </div>
   );
 }
 
-/** Beside a label's badge: who stands behind it, where that says more than "Label", and its
+/** Beside a label's badge: what kind of label it is, where that says more than "Label", and its
  * caution, which opens in place (ADR-0083). */
 function RecordTags({ record }: { record: LabelView | null }) {
   if (!record) return null;
@@ -231,7 +218,7 @@ function pastCaution(lead: MLead, service: string): string {
       ? `${pooled} in carried these funds is an allocation, not a link: the result then shows the wallet's own sources. `
       : `${pooled} on carry these funds is an allocation, not a link. `;
   }
-  if (ownWallet(lead)) return `A label links this address to crime (${categoryName(lead.category).toLowerCase()}), as its source says. Where the traced funds met other money there, each payment on is a share, not the same coins. `;
+  if (ownWallet(lead)) return `A label links this address to crime (${categoryName(lead.category).toLowerCase()}). Where the traced funds met other money there, each payment on is a share, not the same coins. `;
   const listed = lead.category === "sanctioned" ? "This address is on a sanctions list: check legal and reporting obligations before acting on these funds. If a service runs it: " : "";
   if (lead.listed) return `This address is on a sanctions list (${lead.listed.person}): check legal and reporting obligations before acting on these funds. ${service}`;
   return listed + (listed ? service.charAt(0).toLowerCase() + service.slice(1) : service);

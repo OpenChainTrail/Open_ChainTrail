@@ -1264,7 +1264,7 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
     // Inferred identifications get a dashed outline; facts and labels a solid one.
     { selector: "node.lead", style: { "border-width": 3, "border-color": p.ink } },
     { selector: "node.inference", style: { "border-style": "dashed" } },
-    // Named from a third-party label: an outer ring, so a name on the graph is never read as
+    // Named by a label: an outer ring, so a name on the graph is never read as
     // an on-chain fact (the details give the source).
     {
       selector: "node.attribution",

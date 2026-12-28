@@ -141,7 +141,7 @@ try {
   check((await page.locator('.lead[aria-selected="true"]').count()) === 1, "Ride chooses a lead when none was chosen, the largest end");
   check(/^The start/.test((await card.locator(".fp-where").textContent()) ?? ""), "the ride begins at the start of the trace");
   check(/^Traced from here: [\d.]+ BTC/.test((await card.locator(".fp-amount").textContent()) ?? ""), "the start's card gives the traced amount");
-  check(/^Labelled .+, (low|medium|high) confidence, from the “.+” pack: a lead, not proof\.$/.test((await card.locator(".fp-label").textContent().catch(() => "")) ?? ""), "a label is said as a label, with its confidence and its source");
+  check(/^Labelled .+, (low|medium|high) confidence: a lead, not proof\.$/.test((await card.locator(".fp-label").textContent().catch(() => "")) ?? ""), "a label is said as a label, with its confidence, and nothing of where it is from");
   check((await card.getByRole("button", { name: "Back" }).isDisabled()) === true, "there is no stop before the start");
   check((await card.getAttribute("aria-live")) === "polite", "each stop's card is read out as it comes");
   await canvas.focus();

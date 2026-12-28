@@ -265,7 +265,7 @@ const sameAddress = (a: string, b: string) => a === b || (a.startsWith("0x") && 
 
 function labelLine(l: MLabelSeen): string {
   if (l.claim.kind === "attribution")
-    return `Labelled ${l.entity}, ${CONFIDENCE_NAMES[l.claim.confidence].toLowerCase()} confidence, from the “${l.claim.source}” pack: a lead, not proof.`;
+    return `Labelled ${l.entity}, ${CONFIDENCE_NAMES[l.claim.confidence].toLowerCase()} confidence: a lead, not proof.`;
   return `Labelled ${l.entity}: a lead, not proof.`;
 }
 

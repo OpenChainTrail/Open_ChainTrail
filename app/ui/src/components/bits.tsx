@@ -4,8 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Claim, CompanyLinkView, Confidence, EntityCategory, LabelView } from "../api/types";
 import { ApiError } from "../api/client";
 import { btcParts, shortId, tokenSymbol, unitsParts } from "../lib/format";
-import { externalHref, safeHref } from "../lib/route";
-import { sourceName } from "../lib/links";
+import { safeHref } from "../lib/route";
 import { shortMessage } from "../lib/errorText";
 import {
   CONFIDENCE_MEANING,
@@ -15,7 +14,7 @@ import {
   categoryStyle,
   describeClaim,
 } from "../lib/meaning";
-import { basisTag, isCrimeCategory, labelCaution, labelPer, labelTooltip } from "../lib/labelBasis";
+import { basisTag, labelCaution, labelTooltip } from "../lib/labelBasis";
 import { Term } from "./Term";
 import { KeySetup } from "./KeySetup";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
@@ -149,7 +148,7 @@ export function CautionTag({ label }: { label: Pick<LabelView, "caution"> }) {
   );
 }
 
-/** A third-party label next to an address: marked as a label (a lead, not proof). */
+/** A label next to an address: marked as a label (a lead, not proof). */
 export function LabelInline({ label }: { label: LabelView }) {
   return (
     <div className="lead-meta" title={labelTooltip(label)}>
@@ -158,45 +157,21 @@ export function LabelInline({ label }: { label: LabelView }) {
       <CategoryTag category={label.category} words={labelKind(label.category)} />
       <Meter confidence={label.confidence} />
       <CautionTag label={label} />
-      <LabelPer label={label} />
     </div>
   );
 }
 
-/** What is on record about companies linked to the one a label names, each with its sources (ADR-0151). */
+/** What is on record about companies linked to the one a label names, (ADR-0151). */
 export function LinkedCompanies({ links }: { links: readonly CompanyLinkView[] | undefined }) {
   return (
     <>
       {(links ?? []).map((x) => (
         <p className="small linked-company" key={x.text}>
-          {x.text} <LinkSources link={x} />
+          {x.text}
         </p>
       ))}
     </>
   );
-}
-
-export function LinkSources({ link }: { link: CompanyLinkView }) {
-  return (
-    <span className="muted small">
-      (
-      {link.sources.map((s, i) => (
-        <span key={s}>
-          {i > 0 && ", "}
-          <a href={externalHref(s)} target="_blank" rel="noreferrer noopener">
-            {sourceName(s)}
-          </a>
-        </span>
-      ))}
-      )
-    </span>
-  );
-}
-
-/** A crime label's source and date, beside its tag (never only in a tooltip). */
-export function LabelPer({ label }: { label: Pick<LabelView, "category" | "source" | "pack" | "as_of"> }) {
-  if (!isCrimeCategory(label.category)) return null;
-  return <span className="small muted">{labelPer(label)}</span>;
 }
 
 export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
