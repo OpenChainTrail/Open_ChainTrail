@@ -24,7 +24,7 @@ import { goesOn } from "./goesOn";
 import { byItsCode } from "./depositCode";
 import { isDocumentedCase } from "./documented";
 import { type ExplorerLink, explorerLink } from "./explorer";
-import { formatShare, formatUnits, formatUtc, shortId, whose } from "./format";
+import { formatInt, formatShare, formatUnits, formatUtc, shortId, whose } from "./format";
 import { suggestNameHref } from "./labelBasis";
 import { byItsKey, keyTie } from "./keyName";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
@@ -109,19 +109,61 @@ function happenedLines(forward: boolean, happened: string): string[] {
   return [happened.trim() ? `What happened, in my words: ${happened.trim()}` : "What happened: [say here in a sentence if the money was stolen or you were deceived into sending it, or delete this line]", ""];
 }
 
+/** The name a letter about this end calls its company by, or null. */
+function companyOf(l: MLead): string | null {
+  return l.restLabel ? shortLabel(l.restLabel.entity) : nameInTitle(l.title);
+}
+
+/** How a lead's name is known: a label on the address, or inferred from how the money moved. */
+const labelled = (l: MLead): boolean => l.claim.kind === "attribution" || !!l.restLabel;
+
+/** Every end of the trace the letter about `l` is for: those at the same company, by the same name the answer
+ * calls it by, or without a name those at the same address. By address, the largest first; `l` is one of them. */
+export function endsAtSame(t: Trace, l: MLead, past: PastService = null): MLead[][] {
+  const name = companyOf(l);
+  const same = (x: MLead) => x === l || (!isAtStart(x) && recordsFrom(x, past) !== null && companyOf(x) === name && (name !== null || (x.address !== null && x.address === l.address)));
+  const by = new Map<string, MLead[]>();
+  for (const [i, x] of t.leads.entries()) if (same(x)) by.set(x.address ?? `lead ${i}`, [...(by.get(x.address ?? `lead ${i}`) ?? []), x]);
+  const sum = (ls: MLead[]) => ls.reduce((n, x) => n + x.equiv, 0n);
+  return [...by.values()].sort((a, b) => (sum(b) > sum(a) ? 1 : sum(b) < sum(a) ? -1 : 0));
+}
+
+/** The end's details for a letter: where the money reached several addresses at one company, the total and then
+ * every address, since a company looks each one up and a letter that names one asks about a part of the money. */
+function letterDetails(t: Trace, groups: MLead[][], name: string | null): string[] {
+  const lines = (d: Detail[]) => d.map((x) => `${x.label}: ${x.value}`);
+  if (groups.length === 1) return lines(details(t, groups[0]!, true));
+  const all = groups.flat();
+  const both = all.some(labelled) && !all.every(labelled);
+  const total = groupByAsset(all).map((x) => `${formatUnits(x.amount, x.asset.decimals)} ${x.asset.symbol}`).join(" and ");
+  return [
+    `In all${name ? ` at ${name}` : ""}: ${total} (${formatShare(all.reduce((n, x) => n + x.equiv, 0n), t.shareBase)} of the amount traced), ${t.direction === "backward" ? "from" : "at"} ${formatInt(groups.length)} ${groups.every((g) => g[0]!.address) ? "addresses" : "places"}. Each one:`,
+    ...groups.flatMap((g, i) => ["", `${i + 1} of ${formatInt(groups.length)}${both ? ` (${g.every(labelled) ? "by a label" : "inferred, no label names it"})` : ""}`, ...lines(details(t, g, true))]),
+  ];
+}
+
 /** A message to whoever runs the address, to paste and send. The copied text was the steps
  * written to the person themselves ("Contact the exchange…"). At a wallet nobody can name there is no one to
- * send a letter to: the same facts are then written for whoever takes the person's report. */
-export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange" | "service", first: readonly string[] = [], happened = ""): string {
+ * send a letter to: the same facts are then written for whoever takes the person's report. `last`: lines after
+ * the details (what was read of a freeze, `freezeLines`). */
+export function requestLetter(t: Trace, l: MLead, asked: "exchange" | "service", first: readonly string[] = [], happened = "", last: readonly string[] = []): string {
   const forward = t.direction === "forward";
-  const name = l.restLabel ? shortLabel(l.restLabel.entity) : nameInTitle(l.title);
-  // The listing opens the letter, whatever the end's own name (ADR-0165).
-  const listing = l.listed ? [`Please note first: this address is on a sanctions list, as an address of ${l.listed.person}. A label calls it their deposit address at ${l.listed.service}.`, ""] : listedStarts(t).flatMap((s) => [`Please note first: the address paid, ${s.address}, is on a sanctions list, as an address of ${s.person}. A label calls it their deposit address at ${s.service}.`, ""]);
+  const name = companyOf(l);
+  const groups = endsAtSame(t, l);
+  const several = groups.length > 1;
+  const every = groups.flat();
+  // The listing opens the letter, whatever the end's own name (ADR-0165), and says which address where there are several.
+  const listed = groups.flatMap((g) => g.filter((x) => x.listed).slice(0, 1));
+  const listing =
+    listed.length > 0
+      ? listed.flatMap((x) => [`Please note first: ${several && x.address ? `the address ${x.address}` : "this address"} is on a sanctions list, as an address of ${x.listed!.person}. A label calls it their deposit address at ${x.listed!.service}.`, ""])
+      : listedStarts(t).flatMap((s) => [`Please note first: the address paid, ${s.address}, is on a sanctions list, as an address of ${s.person}. A label calls it their deposit address at ${s.service}.`, ""]);
   const facts = [
     ...happenedLines(forward, happened),
     ...(first.length > 0 ? [...first, ""] : []),
-    ...n.give.map((d) => `${d.label}: ${d.value}`),
+    ...letterDetails(t, groups, name),
     "",
+    ...(last.length > 0 ? [...last, ""] : []),
   ];
   const lead = "come from a trace made with OpenChainTrail, a free tool: a lead for you to check, not proof.";
   // A wallet only its activity tells of need not be a service's (ADR-0138): the letter does not call it one.
@@ -139,18 +181,25 @@ export function requestLetter(t: Trace, l: MLead, n: NextSteps, asked: "exchange
       `The address and the way there ${lead}`,
     ].join("\n");
   const to = name === null ? [] : askedFor(t, l, name);
-  const known = name === null ? `an address that behaves like a ${asked}'s` : l.claim.kind === "attribution" || l.restLabel ? `an address labelled ${name}` : `an address that is likely ${whose(name)}`;
+  const known = several
+    ? `${groups.every((g) => g[0]!.address) ? `${formatInt(groups.length)} ` : ""}addresses ${every.every(labelled) ? `labelled ${name}` : every.some(labelled) ? `labelled or detected as ${name}` : `that are likely ${whose(name!)}`}`
+    : name === null
+      ? `an address that behaves like a ${asked}'s`
+      : labelled(l)
+        ? `an address labelled ${name}`
+        : `an address that is likely ${whose(name)}`;
+  const [these, them, run] = several ? ["these addresses", "they are", "runs these addresses"] : ["this address", "it is", "runs this address"];
   return [
-    `${to.length === 0 ? `To the ${asked} that runs this address` : to.length === 1 ? `To ${to[0]!}` : `To ${to[0]!} (send the same letter to ${to.slice(1).join(" and ")})`}:`,
+    `${to.length === 0 ? `To the ${asked} that ${run}` : to.length === 1 ? `To ${to[0]!}` : `To ${to[0]!} (send the same letter to ${to.slice(1).join(" and ")})`}:`,
     "",
     ...listing,
     forward
       ? `I am reporting a payment. I followed it on the public blockchain to ${known}.`
       : `I am asking about funds that I traced back on the public blockchain to ${known}.`,
-    `Please check whether this address is yours. If it is, please keep the records of the account ${forward ? "it was credited to, hold the funds if you can" : "that sent the funds"}, and tell me how to make an official request for them.`,
+    `Please check whether ${these} ${several ? "are" : "is"} yours. If ${them}, please keep the records of the ${several ? "accounts" : "account"} ${forward ? "it was credited to, hold the funds if you can" : "that sent the funds"}, and tell me how to make an official request for them.`,
     "",
     ...facts,
-    `The name of the address and the way there ${lead}`,
+    `${several ? "The names of the addresses" : "The name of the address"} and the way there ${lead}`,
   ].join("\n");
 }
 
@@ -436,9 +485,9 @@ function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastServic
 }
 
 /** The amount in full, as an explorer shows it: whoever gets the text searches for it. */
-function amountText(t: Trace, l: MLead): string {
+function amountText(l: Pick<MLead, "amount" | "asset">, allocated: boolean): string {
   const amount = `${formatUnits(l.amount, l.asset.decimals)} ${l.asset.symbol}`;
-  return isAllocated(t, l) ? `${amount} (a share counted by the allocation rule, not an exact on-chain amount)` : amount;
+  return allocated ? `${amount} (a share counted by the allocation rule, not an exact on-chain amount)` : amount;
 }
 
 /** The transfers' own amounts as an explorer shows them, where only a part of one is traced: a
@@ -453,19 +502,26 @@ function wholeDetail(t: Trace, rows: RouteRow[]): Detail | null {
     : { label, value: `${text} in transaction ${first.txid}; the report gives each one's` };
 }
 
-function details(t: Trace, l: MLead, index: number): Detail[] {
+/** `ls`: the lead, or several at one address. `all`: every transaction, for a text that is sent (the page
+ * beside the short form shows the route). */
+function details(t: Trace, ls: readonly MLead[], all = false): Detail[] {
+  const l = ls[0]!;
+  const at = ls.map((x) => t.leads.indexOf(x)).filter((i) => i >= 0);
   const out: Detail[] = [];
+  const some = (ids: string[]) => (!all && ids.length > 3 ? `${ids.slice(0, 3).join(", ")} and ${ids.length - 3} more (in the route)` : ids.join(", "));
+  const once = (rows: RouteRow[]) => [...new Map(rows.map((r) => [r.edge, r])).values()];
   if (l.address) out.push({ label: "Address", value: l.address });
+  else if (all) out.push({ label: "Address", value: "not recorded in this trace; the transaction shows it" });
   // The transfers the service itself recorded: into its address going forward, out of it going
   // backward. The lead's own id is a fallback only (on Bitcoin it names the coin, which going
   // backward is when the service's wallet was funded, not when it paid out).
-  const rows = index >= 0 ? serviceTransfers(t, index) : [];
+  const rows = once(at.flatMap((i) => serviceTransfers(t, i)));
   const backward = t.direction === "backward";
   if (rows.length > 0) {
     const ids = [...new Set(rows.map((r) => r.txid))];
     out.push({
       label: backward ? (ids.length > 1 ? "Transactions out of this address" : "Transaction out of this address") : ids.length > 1 ? "Transactions into this address" : "Transaction into this address",
-      value: ids.length > 3 ? `${ids.slice(0, 3).join(", ")} and ${ids.length - 3} more (in the route)` : ids.join(", "),
+      value: some(ids),
     });
     const times = rows.flatMap((r) => (r.time !== null ? [r.time] : []));
     if (times.length > 0) {
@@ -477,19 +533,24 @@ function details(t: Trace, l: MLead, index: number): Detail[] {
     if (l.txid) out.push({ label: "Transaction", value: l.txid });
     if (l.first_time !== null) out.push({ label: "Time", value: formatUtc(l.first_time) });
   }
-  out.push({ label: "Amount", value: amountText(t, l) });
+  out.push({ label: "Amount", value: groupByAsset([...ls]).map((x) => amountText(x, ls.some((y) => assetKey(y.asset) === assetKey(x.asset) && isAllocated(t, y)))).join(" and ") });
   const whole = wholeDetail(t, rows);
   if (whole) out.push(whole);
   // A service finds the account by the address its customer paid. Where the end is a wallet
   // the service gathers deposits into, that address is the one before it on the route.
-  const before = index >= 0 && SERVICE_ENDS.has(endingKind(l)) ? paidFrom(t, index) : null;
-  if (before) {
-    const ids = [...new Set(before.into.map((r) => r.txid))];
-    out.push({ label: "Paid from (the deposit address, if the service gathered it into this wallet)", value: before.address });
-    out.push({ label: ids.length > 1 ? "Transactions into that address" : "Transaction into that address", value: ids.length > 3 ? `${ids.slice(0, 3).join(", ")} and ${ids.length - 3} more (in the route)` : ids.join(", ") });
+  const from = new Map<string, RouteRow[]>();
+  if (SERVICE_ENDS.has(endingKind(l)))
+    for (const i of at) {
+      const p = paidFrom(t, i);
+      if (p) from.set(p.address, once([...(from.get(p.address) ?? []), ...p.into]));
+    }
+  for (const [address, into] of from) {
+    const ids = [...new Set(into.map((r) => r.txid))];
+    out.push({ label: "Paid from (the deposit address, if the service gathered it into this wallet)", value: address });
+    out.push({ label: ids.length > 1 ? "Transactions into that address" : "Transaction into that address", value: some(ids) });
     // One line per coin or token: a sum across them is no amount at all.
-    for (const s of groupByAsset(before.into)) {
-      const exact = before.into.every((r) => assetKey(r.asset) !== assetKey(s.asset) || r.basis !== "allocation");
+    for (const s of groupByAsset(into)) {
+      const exact = into.every((r) => assetKey(r.asset) !== assetKey(s.asset) || r.basis !== "allocation");
       out.push({ label: "Amount into that address", value: `${formatUnits(s.amount, s.asset.decimals)} ${s.asset.symbol}${exact ? " (on-chain)" : " (a share counted by the allocation rule)"}` });
     }
   }
@@ -510,7 +571,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
   const reportIt = "If these funds were stolen or taken in a scam, report the theft and include a report of this trace (“Report to hand over (PDF)” on this page) with the details below.";
   const beyond = pastServiceSteps(t, l, kind, past ?? (l.pastChain ? "chain" : null), reportIt);
   if (beyond) {
-    const give = details(t, l, t.leads.indexOf(l));
+    const give = details(t, [l]);
     return { kind, steps: beyond, busyNote: null, give, lookPast: false, lookups: [], suggest: null };
   }
   switch (kind) {
@@ -694,7 +755,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     kind,
     steps,
     busyNote: busyWalletNote(l, forward),
-    give: kind === "origin" || kind === "limit" || kind === "at_start" ? [] : details(t, l, t.leads.indexOf(l)),
+    give: kind === "origin" || kind === "limit" || kind === "at_start" ? [] : details(t, [l]),
     lookPast: look,
     lookups: past ? [] : lookups(t, l, kind),
     suggest: suggestName(t, l, past),

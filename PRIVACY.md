@@ -117,7 +117,7 @@ planned.
 ## Forget my data
 
 Settings → *Forget my data* deletes the cache of chain data (with any copy of a damaged cache
-that OpenChainTrail moved aside, `cache.broken-…`), empties the log file (and its one older copy),
+that OpenChainTrail moved aside, `cache.broken-…`), a damaged settings file it set aside (`settings-damaged.json`, which may hold keys), empties the log file (and its one older copy),
 deletes the last finished traces kept to be shown again (the `recent` folder), and clears the list of recent lookups, text you typed and did not save, and what is held in memory of every trace. A trace or
 check still running is stopped, and nothing it read is kept. Your keys, the proxy, your case files and
 your own labels are kept, and so are the address labels fetched from this project, which say nothing about you: delete a case from its page, or delete its file from the `cases` folder the app names, and remove one of

@@ -3,7 +3,7 @@
 // the day it is made; a text box that takes addresses says so with `data-takes-ids`.
 
 import { useEffect, useState } from "react";
-import { SECRET_TEXT, SECRET_TITLE, isWalletSecret } from "../lib/secretWords";
+import { SECRET_TEXT, SECRET_TITLE, withoutSecret } from "../lib/secretWords";
 
 const guarded = (el: EventTarget | null): el is HTMLInputElement | HTMLTextAreaElement =>
   el instanceof HTMLInputElement || (el instanceof HTMLTextAreaElement && el.dataset.takesIds !== undefined);
@@ -19,17 +19,18 @@ export function SecretGuard() {
   useEffect(() => {
     // Before any page's own handler: neither the search nor the saved form ever holds it.
     const paste = (e: ClipboardEvent) => {
-      if (!guarded(e.target) || !isWalletSecret(e.clipboardData?.getData("text") ?? "")) return;
+      const text = e.clipboardData?.getData("text") ?? "";
+      // What holds an address too goes in, and is cleaned there.
+      if (!guarded(e.target) || withoutSecret(text) === text || withoutSecret(text).trim() !== "") return;
       e.preventDefault();
       setWarned(true);
     };
     const typed = (e: Event) => {
       if (!guarded(e.target)) return;
       // A box of several lines keeps the addresses on the others.
-      const lines = e.target.value.split("\n");
-      const kept = lines.filter((line) => !isWalletSecret(line));
-      if (kept.length === lines.length) return;
-      write(e.target, kept.join("\n"));
+      const kept = withoutSecret(e.target.value);
+      if (kept === e.target.value) return;
+      write(e.target, kept);
       setWarned(true);
     };
     document.addEventListener("paste", paste, true);

@@ -17,10 +17,11 @@ import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
 import { renderPdfCounted } from "./pdf";
 import { type Block, traceReport } from "./report";
-import { ASK_SHARE_PCT, SHORT_FITS, SHORT_PAGES, shortFactsBlock, shortReport, shortRequestBlocks, shortRouteLead } from "./reportShort";
+import { ASK_SHARE_PCT, SHORT_FITS, SHORT_PAGES, shortFactsBlock, shortReport, shortRequestBlocks } from "./reportShort";
+import { mainRouteLead, routeLeads } from "./reportSections";
 import { EMPTY_ABOUT } from "./reportAbout";
 import { answerLead, outcomeGroup } from "./story";
-import { routeTitle } from "./reportParts";
+import { routeSteps, routeTitle } from "./reportParts";
 
 const when = new Date(Date.UTC(2026, 0, 1));
 const traces: [string, AnyTrace][] = [
@@ -223,23 +224,51 @@ describe("the route a short report pictures", () => {
   it("is the answer's own where the only service got next to nothing", () => {
     // Before: a 0.21% unnamed service was "the main route" beside a 9.54% end in the answer.
     const t = toTrace(large as unknown as TraceView);
-    const i = shortRouteLead(t)!;
+    const i = mainRouteLead(t)!;
     expect(t.leads[i]!.equiv * 100n).toBeGreaterThan(t.shareBase);
     expect(i).toBe(answerLead(t));
     // A real share still leads to the service a request would go to.
     const h = toTrace(hamas as unknown as AccountTraceView);
-    expect(outcomeGroup(h.leads[shortRouteLead(h)!]!)).toBe("exchange");
+    expect(outcomeGroup(h.leads[mainRouteLead(h)!]!)).toBe("exchange");
   });
   it("is the answer's own where that is several times what the largest service did", async () => {
     // Before: the answer said 71.71% and the route under it was an 11.81% one.
     const { default: back } = await import("../../fixtures/synthetic-tron_trace_backward.json");
     const t = toTrace(back as unknown as AccountTraceView);
-    expect(shortRouteLead(t)).toBe(answerLead(t));
-    expect(outcomeGroup(t.leads[shortRouteLead(t)!]!)).not.toBe("exchange");
+    expect(mainRouteLead(t)).toBe(answerLead(t));
+    expect(outcomeGroup(t.leads[mainRouteLead(t)!]!)).not.toBe("exchange");
+  });
+  it("is the full report's main route too, and the one the screen opens on, for every trace", () => {
+    // Before: the 270-point trace's full report told a 10% route, the short one and the graph a 9.54% one.
+    for (const [name, v] of traces) {
+      const t = toTrace(v);
+      expect(routeLeads(t)[0], name).toBe(mainRouteLead(t));
+      if (routeSteps(t, answerLead(t)!)) expect(mainRouteLead(t), name).toBe(answerLead(t));
+    }
+  });
+  it("is the answer's own also where a service got a real share: its route is the full report's second", () => {
+    const h = toTrace(hamas as unknown as AccountTraceView);
+    // The answer's end no service, 60% of the money; 30% at the exchange.
+    const base = h.shareBase;
+    const [a, b] = [h.leads[0]!, h.leads[1]!];
+    const rest = { ...a, title: "Funds at rest (still held)", kind: { kind: "at_rest" } as never, category: null, equiv: (base * 60n) / 100n };
+    const t = { ...h, leads: [{ ...b, equiv: (base * 30n) / 100n }, rest] };
+    expect(answerLead(t)).toBe(1);
+    expect(mainRouteLead(t)).toBe(1);
+    expect(routeLeads(t)).toEqual([1, 0]);
+  });
+  it("goes to the largest service where the answer is money still at the address paid, which has no way to tell", () => {
+    // Before: the short report of such a payment, a real part of it at a bridge, had no route at all.
+    const v = traces.find(([name]) => name === "bridge")![1];
+    const t = toTrace(v);
+    expect(routeSteps(t, answerLead(t)!)).toBeNull();
+    expect(outcomeGroup(t.leads[mainRouteLead(t)!]!)).toBe("service");
+    expect(routeLeads(t)).toEqual([mainRouteLead(t)]);
+    expect(JSON.stringify(shortReport(v, {}).blocks)).toContain('"kind":"route"');
   });
   it("says what reached its end by every way, where one coin's share is a part of it", () => {
     const t = toTrace(silkroad as unknown as TraceView);
-    expect(routeTitle(t, shortRouteLead(t)!)).toMatch(/3\.60% of the traced amount by this way; 68\.31% .* in all\)$/);
+    expect(routeTitle(t, mainRouteLead(t)!)).toMatch(/3\.60% of the traced amount by this way; 68\.31% .* in all\)$/);
   });
   it("names the largest service in full even with no room for the wide table", () => {
     for (const [name, v] of traces) {

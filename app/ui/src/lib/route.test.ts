@@ -20,6 +20,8 @@ describe("how a trace went on is kept in its trail", () => {
     const look = markTrail(A, "sweep")!;
     expect(trailMark(look)).toBe("sweep");
     expect(trailMark(`${look} > ${A}`)).toBe("service");
+    // A Bitcoin sweep is found through a service: the look past it still opens as a look, and its page says so.
+    expect(markTrail(service, "sweep")).toBe(look);
     expect(bareSeed(chain)).toBe(A);
     expect(paramsForSeed(bareSeed(chain), "forward")).toMatchObject({ vout: 1 });
     expect(shortSeed(chain)).toBe(shortSeed(A));

@@ -256,6 +256,23 @@ describe("tags for a screen reader", () => {
     expect(made.pages * 2).toBeLessThanOrEqual(narrow.pages);
   });
 
+  it("cuts an id into even lines, and a number in two never", async () => {
+    const columns = [{ title: "Name", width: 0.7, mono: true }, { title: "Amount", width: 0.3 }];
+    const lines = async (rows: string[][], cols: { title: string; width: number; mono?: boolean }[]) => {
+      const text = pageText(await PDFDocument.load((await render([{ kind: "table", columns: cols, rows }])).bytes), 0);
+      // The characters of each piece of text drawn: four hexadecimal digits a glyph.
+      return [...text.matchAll(/<([0-9A-Fa-f]+)> Tj/g)].map((m) => m[1]!.length / 4);
+    };
+    // An id of 66 characters: its last two stood alone on a line.
+    const id = await lines([["first", `0x${"c8d1e4".repeat(10)}c8d1`]], [{ title: "Name", width: 0.72 }, { title: "Transaction", width: 0.28, mono: true }]);
+    // Every line of it is about as long as the longest.
+    const at = id.findIndex((_, i) => [2, 3].some((k) => id.slice(i, i + k).reduce((a, n) => a + n, 0) === 66 && Math.min(...id.slice(i, i + k)) * 10 >= Math.max(...id.slice(i, i + k)) * 9));
+    expect(at, id.join(" ")).toBeGreaterThanOrEqual(0);
+    // A number wider than its column gets the room from the ids beside it.
+    const number = await lines([["0".repeat(40), "30698.518754452626717 ETH"]], [{ ...columns[0]!, width: 0.88 }, { ...columns[1]!, width: 0.12 }]);
+    expect(number.some((n) => n >= 21 && n <= 25)).toBe(true);
+  });
+
   it("gives a picture its words", async () => {
     const made = await render([{ kind: "graph", title: "The flow", picture: smallGraph(), caption: ["From the start to the end."] }]);
     expect(outline(made.tags)).toBe("Document(H3 Figure P P)");

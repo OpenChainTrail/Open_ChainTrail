@@ -213,7 +213,9 @@ fn with_names(notes: Option<LabelNotesView>, names: Vec<NameFromView>) -> Option
 }
 
 /// [`notes`] for a Bitcoin trace: it starts at its seed outputs' addresses.
-/// `paid_by`: the addresses the seed transactions spent from (forward; none backward).
+/// `paid_by`: the addresses the seed transactions spent from. Traced back from a whole transaction
+/// they are the engine's start, whose labels it does not report: said here as the senders, or the
+/// first labelled address on the way back would stand there as a plain one.
 pub(crate) fn bitcoin<'a>(
     labels: &LabelIndex,
     r: &'a ct_trace::TraceReport,
@@ -230,12 +232,38 @@ pub(crate) fn bitcoin<'a>(
             .iter()
             .map(|l| (&l.address, Some(l.category), &l.claim)),
     );
+    let back = r.direction == ct_trace::Direction::Backward;
+    let (sent, passed): (Vec<_>, Vec<_>) = paid_by.into_iter().partition(|_| !back);
+    let mut unsaid: Vec<LabelSeen> = Vec::new();
+    for a in passed {
+        if shown.iter().any(|(s, _, _)| *s == a) || unsaid.iter().any(|l| &l.address == a) {
+            continue;
+        }
+        unsaid.extend(labels.lookup(a).map(|l| LabelSeen {
+            address: l.address,
+            entity: l.entity,
+            category: l.category,
+            claim: l.claim,
+        }));
+    }
+    shown.extend(
+        unsaid
+            .iter()
+            .map(|l| (&l.address, Some(l.category), &l.claim)),
+    );
     let found = notes(
         labels,
         r.seed_outputs.iter().filter_map(|o| o.address.as_ref()),
         &shown,
-        paid_by,
+        sent,
     );
+    let found = match unsaid.is_empty() {
+        true => found,
+        false => Some(LabelNotesView {
+            senders: unsaid,
+            ..found.unwrap_or_default()
+        }),
+    };
     let ends = r.leads.iter().map(|l| (l.address.as_ref(), &l.claim));
     with_names(found, names_from(labels, ends))
 }
@@ -401,6 +429,59 @@ ethereum = ["0x098b716b8aaf21512996dc57eb0615e2383e2f96"]
         let found = notes(&index, [&a], &[], [&a]).unwrap();
         assert_eq!(names(&found.start), ["A PERSON", "An Exchange"]);
         assert_eq!(names(&found.senders), ["A PERSON", "An Exchange"]);
+    }
+
+    /// Traced back from a whole transaction, the addresses that paid it are the engine's start and
+    /// not among the labels it reports: the ransom's own address stood without its name.
+    #[test]
+    fn a_trace_back_from_a_whole_transaction_names_who_paid_it() {
+        use ct_trace::testing::{MemoryBitcoin, addr, tx, txid, with_funding};
+        let (ransom, service) = (addr(1), addr(2));
+        let paid = tx(
+            &txid(9),
+            800_000,
+            &[(&txid(1), 0, &ransom, 60_000)],
+            &[(&service, 59_000)],
+        );
+        let mut labels = LabelIndex::new();
+        labels
+            .add_pack_text(
+                &format!(
+                    "[pack]\nid = \"t\"\ntitle = \"T\"\nsource = \"https://example.org\"\nlicence = \"CC0-1.0\"\ncategory = \"ransomware\"\nconfidence = \"high\"\n[[group]]\nentity = \"A RANSOM\"\nbitcoin = [\"{}\"]\n",
+                    ransom.as_str()
+                ),
+                "t",
+                "built-in",
+            )
+            .unwrap();
+        let provider = MemoryBitcoin::new(with_funding([paid.clone()]));
+        let config = ct_trace::TraceConfig {
+            direction: ct_trace::Direction::Backward,
+            ..Default::default()
+        };
+        let mut r = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(ct_trace::trace_bitcoin(
+                &provider,
+                &labels,
+                ct_trace::Seed::Tx {
+                    txid: paid.txid.clone(),
+                },
+                config,
+                &mut |_| {},
+            ))
+            .unwrap();
+        r.labels_seen.clear();
+        r.leads.clear();
+        let found = bitcoin(&labels, &r, [&ransom, &ransom]).unwrap();
+        assert_eq!(found.senders.len(), 1);
+        assert_eq!(found.senders[0].entity, "A RANSOM");
+        assert!(found.labels.iter().any(|l| l.label.entity == "A RANSOM"));
+        // One the report names itself is not said twice.
+        r.labels_seen = found.senders;
+        assert!(bitcoin(&labels, &r, [&ransom]).unwrap().senders.is_empty());
     }
 
     #[test]

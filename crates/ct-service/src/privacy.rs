@@ -91,6 +91,12 @@ impl AppService {
         if broken_copies > 0 {
             tracing::info!("{broken_copies} earlier copies of the lookup cache deleted");
         }
+        // A damaged settings file set aside at an earlier start holds what it held, keys included.
+        self.settings.remove_set_aside().map_err(|e| {
+            ServiceError::internal(format!(
+                "a damaged settings file set aside earlier could not be deleted: {e}"
+            ))
+        })?;
         let log_cleared = match &self.config.log_file {
             Some(path) => {
                 logfile::forget(path).map_err(|e| {
@@ -208,9 +214,9 @@ mod tests {
     }
 
     /// "Forget my data" also deletes the copies of a damaged cache moved aside earlier: they
-    /// hold lookups too.
+    /// hold lookups too. So does it a damaged settings file set aside, which holds keys.
     #[test]
-    fn forget_deletes_the_copies_of_a_damaged_cache() {
+    fn forget_deletes_the_copies_of_a_damaged_cache_and_settings() {
         let dir = tempfile::tempdir().unwrap();
         let cache = dir.path().join("cache.sqlite");
         let provider = ct_trace::testing::MemoryBitcoin::new([]);
@@ -225,6 +231,8 @@ mod tests {
             "cache.broken-1765900000",
             "cache.broken-1-wal",
             "cache.broken-1-shm",
+            "settings-damaged.json",
+            "settings-damaged-2.json",
         ];
         let kept = [
             "cache.sqlite",
@@ -232,6 +240,8 @@ mod tests {
             "cache.broken-x",
             "other.broken-1",
             "settings.json",
+            "settings-damaged-.json",
+            "settings-damaged-mine.json",
         ];
         for name in gone.iter().chain(&kept) {
             std::fs::write(dir.path().join(name), "{}").unwrap();

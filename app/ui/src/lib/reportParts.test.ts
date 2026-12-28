@@ -13,11 +13,10 @@ import synthetic from "../../fixtures/synthetic-eth_trace_forward.json";
 import { fromAccount, isAllocated, isCertain, toTrace } from "./model";
 import { type Block, traceBlocks, traceReport } from "./report";
 import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, mainRouteTxids, PAID_FROM_NOTE, requestBlocks, routeChanges, routeSteps, transferBlocks } from "./reportParts";
-import { routeLeads } from "./reportSections";
+import { mainRouteLead, routeLeads } from "./reportSections";
 import { routeTable } from "./routeTable";
 import { limitSaid, routeWays, storyAnswer } from "./story";
 import { moneyAnswer } from "./storyMoney";
-import { shortRouteLead } from "./reportShort";
 
 const btc = toTrace(forward as unknown as TraceView);
 const back = toTrace(backward as unknown as TraceView);
@@ -102,7 +101,7 @@ describe("the route picture", () => {
     ["a large trace", large as unknown as TraceView],
   ] as const)("draws one path from the start to the lead in order, on %s", (_, view) => {
     const t = toTrace(view);
-    for (const i of new Set([...routeLeads(t), shortRouteLead(t)!])) {
+    for (const i of new Set([...routeLeads(t), mainRouteLead(t)!])) {
       const rows = routeTable(t, i)!.rows;
       const [main = []] = routeWays(rows);
       const legs = new Set(main.filter((r) => r.from.node !== r.to.node).map((r) => `${r.from.node}|${r.to.node}`));
@@ -128,14 +127,14 @@ describe("the route picture", () => {
 
   it("orders the path as the funds moved, though a later step is dated earlier", () => {
     const t = toTrace(chain as unknown as TraceView);
-    const r = routeSteps(t, shortRouteLead(t)!, 100)!;
+    const r = routeSteps(t, mainRouteLead(t)!, 100)!;
     // Each arrow leaves the box the one before it reached: boxes = arrows + 1.
     expect(r.steps.length).toBe(r.steps.filter((s) => s.link).length + 1);
   });
 
   it("tells a way that leaves a point for a swap and comes back to it in the order it happened", () => {
     const t = toTrace(weth as unknown as AccountTraceView);
-    const r = routeSteps(t, shortRouteLead(t)!, 6, true)!;
+    const r = routeSteps(t, mainRouteLead(t)!, 6, true)!;
     expect(r.steps.map((s) => s.point.name.replace(/^Start: /, ""))).toEqual(["0x646214…fb30f9", "Swap via 0x_EtherToken-v4 (DEX)", "0x646214…fb30f9", "Sent to a contract that calls itself Seaport"]);
     expect(r.steps.map((s) => s.link?.amount ?? null)).toEqual(["0.05697 WETH", "0.05697 ETH", "0.040213081218156673 ETH", null]);
     expect(r.notes).toEqual(["This is the largest single path to this lead. The traced funds also took 3 other paths (7 more transfers): in the full report."]);

@@ -361,6 +361,15 @@ export interface Trace {
 
 // ---- labels the record does not carry ---------------------------------------------------------
 
+/** The labels on the addresses a trace back came through first, where the record leaves them out: traced back
+ * from a whole transaction, those that paid it are the engine's start, whose labels it does not report. */
+function payerLabels(direction: Direction, notes: LabelNotesView | null | undefined, seen: readonly MLabelSeen[]): MLabelSeen[] {
+  if (direction !== "backward") return [];
+  return (notes?.senders ?? [])
+    .map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim }))
+    .filter((l) => !seen.some((s) => s.address === l.address));
+}
+
 function startLabels(notes: LabelNotesView | null | undefined): MLabelSeen[] {
   return (notes?.start ?? []).map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim }));
 }
@@ -620,7 +629,9 @@ function asVault(l: MLead, v: SwapVaultView): MLead {
 
 export function fromBtc(view: TraceView): Trace {
   const r = view.report;
-  const labelsSeen: MLabelSeen[] = r.labels_seen.map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim }));
+  const recorded: MLabelSeen[] = r.labels_seen.map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim }));
+  const payers = payerLabels(r.direction, view.label_notes, recorded);
+  const labelsSeen = [...payers, ...recorded];
   const unnamed: MLead[] = r.leads.map((l) => ({
     kind: l.kind,
     title: leadTitle(l.title, l.kind),
@@ -741,7 +752,7 @@ export function fromBtc(view: TraceView): Trace {
       continuedFrom: r.config.continued_from ?? null,
     },
     graph: {
-      nodes: withListed(withStartLabels(view.graph.nodes.map(node), startLabels(view.label_notes)), view.label_notes),
+      nodes: withListed(withStartLabels(view.graph.nodes.map(node), [...startLabels(view.label_notes), ...payers]), view.label_notes),
       edges: view.graph.edges.map((e) => ({
         id: e.id,
         source: e.source,

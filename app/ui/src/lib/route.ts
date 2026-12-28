@@ -560,11 +560,12 @@ export const TRAIL_MARKS = {
 } as const;
 export type TrailMark = keyof typeof TRAIL_MARKS;
 
-/** A trail with its last seed marked; one marked already keeps the stronger word. */
+/** A trail with its last seed marked; one marked already keeps the stronger word. A look past a sweep says so in
+ * place of "through a service": it is that too, and the page of the look goes by its own word. */
 export function markTrail(trail: string | undefined, mark: TrailMark): string | undefined {
   if (!trail) return trail;
   const last = trailMark(trail.slice(trail.lastIndexOf(" > ") + 1));
-  if (last === "service" || last === mark) return trail;
+  if (last === mark || (last === "service" && mark !== "sweep")) return trail;
   return bareSeed(trail) + TRAIL_MARKS[mark];
 }
 

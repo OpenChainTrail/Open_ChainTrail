@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { holdsWalletSecret, isWalletSecret } from "./secretWords";
+import { holdsWalletSecret, isWalletSecret, withoutSecret } from "./secretWords";
 
 // The phrase every wallet's own documentation prints as its example.
 const TWELVE = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
@@ -52,6 +52,15 @@ describe("a recovery phrase or key inside a longer text", () => {
       `key=${KEY}.`,
     ])
       expect(holdsWalletSecret(s), s).toBe(true);
+  });
+
+  it("is taken out of a box with the words in front of it, and the addresses on other lines stay", () => {
+    const id = "THQKidZhdjyaemxCM4XEGmuAyiTEAmpaUE";
+    expect(withoutSecret(`my recovery phrase is ${PHRASE}`)).toBe("");
+    expect(withoutSecret(`key: ${KEY}`)).toBe("");
+    expect(withoutSecret(`${id}\nmy phrase: ${PHRASE}\n${id}`)).toBe(`${id}\n${id}`);
+    expect(withoutSecret(`${id}\nmy phrase:\n${PHRASE.replace(/ /g, "\n")}`)).toBe(id);
+    for (const s of ["", id, `${id}\n${id}`, "Payment to the trading site, second of three"]) expect(withoutSecret(s)).toBe(s);
   });
 
   it("is not seen in what people write about a loss", () => {

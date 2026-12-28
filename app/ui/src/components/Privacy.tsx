@@ -217,7 +217,7 @@ export function ForgetSection() {
       <h2 id="forget">Forget my data</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
         Deletes what OpenChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
-        last finished traces it keeps to show again, the list of recent lookups, text you typed and did not save, and which case you were working in. A trace or check still running is stopped and not kept. In a web browser, the pages you
+        last finished traces it keeps to show again, a damaged settings file it set aside, the list of recent lookups, text you typed and did not save, and which case you were working in. A trace or check still running is stopped and not kept. In a web browser, the pages you
         opened stay in the browser's own history: clear that there, or use a private window. Your API keys, the proxy, your case files and your own labels are kept,
         and so are the address labels fetched from this project, which say nothing about you.
       </p>

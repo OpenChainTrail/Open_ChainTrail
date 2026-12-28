@@ -298,6 +298,34 @@ try {
     "and the graph where it was zoomed and moved to",
   );
 
+  // A mark and a pin of the person's own, made on the saved trace: there again when the case is opened anew.
+  const point = await page.evaluate(() => {
+    const cy = window.__chaintrailCy;
+    const n = cy.nodes(".lead").filter((x) => !x.isParent())[0] ?? cy.nodes()[0];
+    cy.center(n);
+    const p = n.renderedPosition();
+    const box = cy.container().getBoundingClientRect();
+    return { id: n.id(), x: box.left + p.x, y: box.top + p.y };
+  });
+  for (const pick of [page.getByRole("menuitemradio", { name: "Mark red" }), page.getByRole("menuitem", { name: "Pin it here" })]) {
+    await page.mouse.click(point.x, point.y, { button: "right" });
+    await pick.click();
+    await page.waitForTimeout(200);
+  }
+  const own = (id) =>
+    page.evaluate((i) => {
+      const n = window.__chaintrailCy.getElementById(i);
+      return `${n.hasClass("mark-red")} ${n.hasClass("pinned")}`;
+    }, id);
+  check((await own(point.id)) === "true true", "a point of the saved trace is marked and pinned");
+  await page.waitForTimeout(1500);
+  const savedAt = page.url();
+  await page.goto(`${BASE}/?mock=1&away=1`);
+  await page.goto(savedAt);
+  await page.waitForSelector(".board .canvas", { timeout: 30000 });
+  await page.waitForTimeout(900);
+  check((await own(point.id)) === "true true", "the saved trace opens again with the mark and the pin");
+
   // Findings and bookmarks (ADR-0036 stage 2), from the details of the saved trace: the
   // selected address or transaction is bookmarked, then added to a new finding with its lead.
   // (Resumed as it was left, on the list or on the details: the selected lead's details open.)
@@ -485,6 +513,8 @@ try {
   // content (not back at the start of the document), and the window's title names the page.
   check(await page.evaluate(() => !!document.activeElement && document.activeElement !== document.body && !!document.getElementById("main")?.contains(document.activeElement)), "after a link to another page the focus is in the page's content");
   check((await page.title()) === "Saved trace · OpenChainTrail", "the window's title names the page");
+  // Opened as it was left: the details stand over the list the check's result is in.
+  if (await page.getByRole("button", { name: "Back to results" }).isVisible()) await page.getByRole("button", { name: "Back to results" }).click();
   await page.getByRole("button", { name: "Verify facts" }).click();
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
   await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Colonial Pipeline ransom/ }).first().click();
