@@ -1233,7 +1233,7 @@ ethereum = [
 entity = "Garantex"
 role = "hot wallet"
 caution = "Arkham Intelligence, a third party, gives this name on its public page for this address; it is not the company's statement. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
-note = "Arkham Intelligence's public page names this address so. On the ledger 859 addresses paid it about 170 million dollars from March to September 2023. The ledger does not say whose it is."
+note = "Arkham Intelligence's public page names this address so. On the ledger 1,016 addresses paid it from 27 March to 10 September 2023; 532 of them also paid wallets named Garantex here, and four of those emptied 20 of its one-use deposit addresses, one of them (0xd8500c63…) on the United States' sanctions list."
 ethereum = [
     "0xa26e9795af46d9d85762f016664b8d4fe4189a03",
 ]

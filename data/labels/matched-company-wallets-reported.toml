@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are Arkham Intelligence's, read from its public pages by a person)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it (facts, attributed to it; ADR-0135, ADR-0137)"
 as_of = "2026-12-27"
-description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 147 addresses of 29 services."
+description = "The same matches where the name of the wallets they follow from is a third party's (packs named-wallets-reported and ledger-wallets-reported). 148 addresses of 30 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -838,4 +838,13 @@ role = "busy deposit address at Gamdom"
 note = "20 or more addresses paid it in a day, and on every day read, two or more, 95 in 100 or more of its money went on to a wallet the built-in packs name Gamdom. That is how a busy deposit address works; it may be the account of another company that has customers of its own, and Gamdom knows whose it is. Read on 98 single days of the public ledger copy; seen between 5 December 2025 and 14 April 2026."
 ethereum = [
     "0x580450dff316ae00d0fbef9621a304020a046ce2",
+]
+
+[[group]]
+entity = "Swapster"
+category = "swap_service"
+role = "hot wallet"
+note = "The same operator's wallet before 0xd64ffec0465eddebfe008695b41d62ebcb02ed74, in use from 18 July to 19 December 2022, the day before that one started: 99 of its 303 one-use deposit addresses were later emptied by 0xd64ffec0…. Read on the public ledger copy."
+ethereum = [
+    "0xc99952b7590fd628b4f7be03ac3d73a4ea5790cc",
 ]
