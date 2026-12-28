@@ -1,6 +1,6 @@
 # 0166: One rule for the name an answer gives and the route a report prints
 
-Date: 2026-12-28. Status: proposed, for the owner's yes with its pull request. Amends ADR-0041, ADR-0061, ADR-0064.
+Date: 2026-12-28. Status: accepted (the owner's yes of the same day). Amends ADR-0041, ADR-0061, ADR-0064.
 
 ## Context
 
