@@ -138,9 +138,9 @@ export function mostStoppedAt(t: { leads: readonly { address: string | null; equ
 
 /** Where the label that names an end is read from the same court document as another label of the
  * trace (the address paid, in a documented case): said beside it, since the two agreeing is one source,
- * not two. Null otherwise. The document is known by its address, which every court label carries. */
+ * not two. Null otherwise. The document is known by its number, which every label read from one carries. */
 export function sameDocumentNote(t: Pick<Trace, "labelsSeen" | "startLabels">, l: Pick<MLead, "claim" | "address" | "stopLabel"> | undefined): string | null {
-  const document = (c: MLabelSeen["claim"]) => (c.kind === "attribution" && c.source.startsWith("court-") && c.url ? c.url : null);
+  const document = (c: MLabelSeen["claim"]) => (c.kind === "attribution" && c.url && (c.url.startsWith("document-") || c.source.startsWith("court-")) ? c.url : null);
   const claim = l?.stopLabel?.claim ?? l?.claim;
   const url = claim ? document(claim) : null;
   if (!url || !l) return null;
