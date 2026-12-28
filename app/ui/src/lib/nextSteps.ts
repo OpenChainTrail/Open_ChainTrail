@@ -152,8 +152,12 @@ export function requestLetter(t: Trace, l: MLead, asked: "exchange" | "service",
   const groups = endsAtSame(t, l);
   const several = groups.length > 1;
   const every = groups.flat();
-  // The listing opens the letter, whatever the end's own name (ADR-0165).
-  const listing = l.listed ? [`Please note first: this address is on a sanctions list, as an address of ${l.listed.person}. A label calls it their deposit address at ${l.listed.service}.`, ""] : listedStarts(t).flatMap((s) => [`Please note first: the address paid, ${s.address}, is on a sanctions list, as an address of ${s.person}. A label calls it their deposit address at ${s.service}.`, ""]);
+  // The listing opens the letter, whatever the end's own name (ADR-0165), and says which address where there are several.
+  const listed = groups.flatMap((g) => g.filter((x) => x.listed).slice(0, 1));
+  const listing =
+    listed.length > 0
+      ? listed.flatMap((x) => [`Please note first: ${several && x.address ? `the address ${x.address}` : "this address"} is on a sanctions list, as an address of ${x.listed!.person}. A label calls it their deposit address at ${x.listed!.service}.`, ""])
+      : listedStarts(t).flatMap((s) => [`Please note first: the address paid, ${s.address}, is on a sanctions list, as an address of ${s.person}. A label calls it their deposit address at ${s.service}.`, ""]);
   const facts = [
     ...happenedLines(forward, happened),
     ...(first.length > 0 ? [...first, ""] : []),
@@ -195,7 +199,7 @@ export function requestLetter(t: Trace, l: MLead, asked: "exchange" | "service",
     `Please check whether ${these} ${several ? "are" : "is"} yours. If ${them}, please keep the records of the account ${forward ? "it was credited to, hold the funds if you can" : "that sent the funds"}, and tell me how to make an official request for them.`,
     "",
     ...facts,
-    `The name of the address${several ? "es" : ""} and the way there ${lead}`,
+    `${several ? "The names of the addresses" : "The name of the address"} and the way there ${lead}`,
   ].join("\n");
 }
 

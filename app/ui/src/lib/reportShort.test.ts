@@ -21,7 +21,7 @@ import { ASK_SHARE_PCT, SHORT_FITS, SHORT_PAGES, shortFactsBlock, shortReport, s
 import { mainRouteLead, routeLeads } from "./reportSections";
 import { EMPTY_ABOUT } from "./reportAbout";
 import { answerLead, outcomeGroup } from "./story";
-import { routeTitle } from "./reportParts";
+import { routeSteps, routeTitle } from "./reportParts";
 
 const when = new Date(Date.UTC(2026, 0, 1));
 const traces: [string, AnyTrace][] = [
@@ -242,8 +242,8 @@ describe("the route a short report pictures", () => {
     // Before: the 270-point trace's full report told a 10% route, the short one and the graph a 9.54% one.
     for (const [name, v] of traces) {
       const t = toTrace(v);
-      expect(routeLeads(t)[0], name).toBe(answerLead(t));
-      expect(mainRouteLead(t), name).toBe(answerLead(t));
+      expect(routeLeads(t)[0], name).toBe(mainRouteLead(t));
+      if (routeSteps(t, answerLead(t)!)) expect(mainRouteLead(t), name).toBe(answerLead(t));
     }
   });
   it("is the answer's own also where a service got a real share: its route is the full report's second", () => {
@@ -256,6 +256,15 @@ describe("the route a short report pictures", () => {
     expect(answerLead(t)).toBe(1);
     expect(mainRouteLead(t)).toBe(1);
     expect(routeLeads(t)).toEqual([1, 0]);
+  });
+  it("goes to the largest service where the answer is money still at the address paid, which has no way to tell", () => {
+    // Before: the short report of such a payment, a real part of it at a bridge, had no route at all.
+    const v = traces.find(([name]) => name === "bridge")![1];
+    const t = toTrace(v);
+    expect(routeSteps(t, answerLead(t)!)).toBeNull();
+    expect(outcomeGroup(t.leads[mainRouteLead(t)!]!)).toBe("service");
+    expect(routeLeads(t)).toEqual([mainRouteLead(t)]);
+    expect(JSON.stringify(shortReport(v, {}).blocks)).toContain('"kind":"route"');
   });
   it("says what reached its end by every way, where one coin's share is a part of it", () => {
     const t = toTrace(silkroad as unknown as TraceView);

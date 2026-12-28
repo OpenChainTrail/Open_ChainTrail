@@ -2,6 +2,7 @@
 // it pictures. Apart from `report.ts`, which writes a report and is loaded only when one is saved.
 
 import { type MLead, type Trace, isAtStart } from "./model";
+import { routeTable } from "./routeTable";
 import { answerLead, leadCanBeAsked } from "./story";
 
 /** A part of a case report that the investigator can leave out. */
@@ -71,20 +72,23 @@ export function byEquivDesc(a: MLead, b: MLead): number {
   return b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0;
 }
 
+const largestFirst = (t: Trace) => t.leads.map((l, i) => ({ l, i })).filter((x) => !isAtStart(x.l)).sort((a, b) => byEquivDesc(a.l, b.l));
+
 /** The lead whose route is the main one, in every report as on the screen (`answerLead`): the two reports
- * once chose for themselves, and told of two different routes for one trace. */
+ * once chose for themselves, and told of two different routes for one trace. Where the answer is money still at
+ * the address paid there is no way to tell: then the largest service's, else the largest end's that has one. */
 export function mainRouteLead(t: Trace): number | null {
-  const largest = () => t.leads.map((l, i) => ({ l, i })).filter((x) => !isAtStart(x.l)).sort((a, b) => byEquivDesc(a.l, b.l))[0]?.i ?? null;
-  return answerLead(t) ?? largest();
+  const ends = largestFirst(t);
+  const main = answerLead(t) ?? ends[0]?.i ?? null;
+  const goes = (i: number) => (routeTable(t, i)?.rows.length ?? 0) > 0;
+  if (main === null || goes(main)) return main;
+  return (ends.find((x) => leadCanBeAsked(t, x.i) && goes(x.i)) ?? ends.find((x) => goes(x.i)))?.i ?? main;
 }
 
 /** The leads whose routes the full report pictures: the main one, and the largest exchange or service, which a
  * records request goes to. */
 export function routeLeads(t: Trace): number[] {
   const main = mainRouteLead(t);
-  const service = t.leads
-    .map((l, i) => ({ l, i }))
-    .filter((x) => !isAtStart(x.l) && leadCanBeAsked(t, x.i))
-    .sort((a, b) => byEquivDesc(a.l, b.l))[0];
+  const service = largestFirst(t).find((x) => leadCanBeAsked(t, x.i));
   return [...new Set([...(main === null ? [] : [main]), ...(service ? [service.i] : [])])].slice(0, ROUTES);
 }

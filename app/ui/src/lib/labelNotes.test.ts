@@ -126,6 +126,17 @@ describe("a listed person's deposit address at a service (ADR-0165)", () => {
     expect(finishedSummary(t, false, false)).toMatch(FIRST);
     expect(savedTitle(t)).toMatch(FIRST);
   });
+  it("opens the letter for several addresses at one service, naming the listed one, whichever end is pressed", () => {
+    const l = t.leads[lead]!;
+    const other = { ...l, address: "1BoatSLRHtKNngkdXEeobR76b53LETtpyT", listed: undefined as never, txid: null as never, equiv: l.equiv / 2n };
+    const two = { ...t, leads: [...t.leads, other] };
+    for (const pressed of [l, other]) {
+      const text = requestLetter(two, pressed, "exchange");
+      expect(text.split("\n\n")[1]).toMatch(new RegExp(`^Please note first: the address ${address} is on a sanctions list, as an address of A PERSON\\.`));
+      expect(text).toContain(other.address);
+      expect(text).toContain("The names of the addresses and the way there come from");
+    }
+  });
   it("is not said where nobody is listed, or where the label says something else of the address", () => {
     for (const { t: other } of [trace(false), trace(true, "hot wallet")]) {
       expect(listedCustomerText(other)).toBeNull();
