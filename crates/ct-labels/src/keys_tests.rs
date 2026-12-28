@@ -3,7 +3,7 @@
 
 use ct_core::LabelLookup;
 
-use crate::builtin::builtin_packs;
+use crate::builtin::pack_with;
 use crate::{LabelIndex, PackFile};
 
 const X: &str = "78143ae674b77ed33bdc93abdea3b13cf5e13e849f5a8bdf86fffdecb26f230a";
@@ -95,10 +95,7 @@ fn the_index_answers_for_a_key_with_what_was_counted() {
 #[test]
 fn the_built_in_keys_are_sound_and_named() {
     let index = LabelIndex::with_builtin().unwrap();
-    let (name, text) = builtin_packs()
-        .iter()
-        .find(|(name, _)| name.starts_with("company-keys"))
-        .expect("the list of keys is built in");
+    let (name, text) = pack_with("\n[[key]]");
     let list = PackFile::parse(text, name).unwrap();
     assert!(list.groups.is_empty() && list.sets.is_empty() && list.codes.is_empty());
     let mut names = Vec::new();

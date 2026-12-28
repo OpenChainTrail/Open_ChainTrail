@@ -3372,20 +3372,23 @@ ethereum = [
 ]
 
 [[group]]
-entity = "Mexc.com 3"
+entity = "MEXC"
+note = "In its source's words: Mexc.com 3"
 ethereum = [
     "0x3cc936b795a188f0e246cbb2d74c5bd190aecf18",
 ]
 
 [[group]]
-entity = "MEXC: Mexc.com"
+entity = "MEXC"
+note = "In its source's words: MEXC: Mexc.com"
 confidence = "low"
 ethereum = [
     "0x75e89d5979e4f6fba9f97c104c2f0afb3f1dcb88",
 ]
 
 [[group]]
-entity = "MEXC: Mexc.com 2"
+entity = "MEXC"
+note = "In its source's words: MEXC: Mexc.com 2"
 confidence = "low"
 ethereum = [
     "0x0211f3cedbef3143223d3acf0e589747933e8527",

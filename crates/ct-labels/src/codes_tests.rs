@@ -3,7 +3,7 @@
 
 use ct_core::{Address, Chain, EntityCategory as C, LabelLookup};
 
-use crate::builtin::builtin_packs;
+use crate::builtin::pack_with;
 use crate::{LabelIndex, PackFile};
 
 const CODE: &str = "0x7a3670f78c75958f13f8579474b348612a80af61fa9b61b2c81c415523f17059";
@@ -113,10 +113,7 @@ fn the_index_answers_for_a_code_with_what_was_counted() {
 #[test]
 fn the_built_in_codes_are_sound_and_named() {
     let index = LabelIndex::with_builtin().unwrap();
-    let (name, text) = builtin_packs()
-        .iter()
-        .find(|(name, _)| name.starts_with("deposit-contracts"))
-        .expect("the list of codes is built in");
+    let (name, text) = pack_with("\n[[code]]");
     let list = PackFile::parse(text, name).unwrap();
     assert!(list.groups.is_empty() && list.sets.is_empty());
     let mut named = 0;

@@ -125,6 +125,7 @@ fn same_sets(pack: &PackFile, file: &str, own: Option<&str>) -> Result<(), Label
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ofac::OFAC_PACK_ID;
     use ct_core::{Address, Chain, LabelLookup};
 
     fn built_in() -> Vec<UpdatePack> {
@@ -135,6 +136,20 @@ mod tests {
                 text: text.to_string(),
             })
             .collect()
+    }
+
+    /// A built-in pack that is a short list of addresses: `(file, text, id)`.
+    fn listed() -> (&'static str, &'static str, String) {
+        with_id(crate::builtin::small_pack())
+    }
+
+    /// A built-in pack that names an address set: `(file, text, id)`.
+    fn with_set() -> (&'static str, &'static str, String) {
+        with_id(crate::builtin::pack_with("\n[[set]]\n"))
+    }
+
+    fn with_id((file, text): (&'static str, &'static str)) -> (&'static str, &'static str, String) {
+        (file, text, PackFile::parse(text, file).unwrap().pack.id)
     }
 
     fn pack(id: &str, entity: &str) -> UpdatePack {
@@ -165,17 +180,14 @@ mod tests {
     #[test]
     fn packs_are_changed_added_and_taken_away() {
         let whole = LabelIndex::with_builtin().unwrap();
+        let (small, _, small_id) = listed();
+        let (_, _, set_id) = with_set();
         let mut packs = built_in();
-        let gone = packs
-            .iter()
-            .position(|p| p.file == "ofac-sdn.toml")
-            .unwrap();
+        let ofac = format!("id = \"{OFAC_PACK_ID}\"");
+        let gone = packs.iter().position(|p| p.text.contains(&ofac)).unwrap();
         packs.remove(gone);
-        let changed = packs
-            .iter_mut()
-            .find(|p| p.file == "circle-cctp.toml")
-            .unwrap();
-        changed.text = pack("circle-cctp", "Changed").text;
+        let changed = packs.iter_mut().find(|p| p.file == small).unwrap();
+        changed.text = pack(&small_id, "Changed").text;
         packs.push(pack("brand-new", "Example Exchange"));
         let (index, passed) = LabelIndex::with_label_file(&packs).unwrap();
         assert!(passed.is_empty(), "{passed:?}");
@@ -187,15 +199,15 @@ mod tests {
                 .find(|p| p.meta.id == id)
                 .map(|p| p.origin.as_str())
         };
-        assert_eq!(origin("ofac-sdn"), None);
-        assert_eq!(origin("circle-cctp"), Some(FROM_LABEL_FILE));
+        assert_eq!(origin(OFAC_PACK_ID), None);
+        assert_eq!(origin(&small_id), Some(FROM_LABEL_FILE));
         assert_eq!(origin("brand-new"), Some(FROM_LABEL_FILE));
-        assert_eq!(origin("okx-deposits"), Some(BUILT_IN));
+        assert_eq!(origin(&set_id), Some(BUILT_IN));
         assert!(index.lookup(&address()).is_some());
         let sanctioned = whole
             .packs()
             .iter()
-            .find(|p| p.meta.id == "ofac-sdn")
+            .find(|p| p.meta.id == OFAC_PACK_ID)
             .unwrap();
         assert!(sanctioned.labels > 0);
         assert_ne!(index.digest(), whole.digest());
@@ -210,34 +222,26 @@ mod tests {
     #[test]
     fn a_pack_this_version_cannot_read_stays_as_built_in() {
         let whole = LabelIndex::with_builtin().unwrap();
-        let text_of = |file: &str| {
-            crate::builtin_packs()
-                .iter()
-                .find(|(f, _)| *f == file)
-                .unwrap()
-                .1
-                .to_string()
-        };
-        let okx = text_of("okx-deposits.toml");
+        let (set_file, okx, _) = with_set();
         let count = okx
             .lines()
             .find(|l| l.starts_with("count = "))
             .unwrap()
             .to_string();
-        let circle = text_of("circle-cctp.toml");
+        let (small, circle, _) = listed();
         for (file, text) in [
             (
-                "circle-cctp.toml",
+                small,
                 circle.replacen("[pack]\n", "[pack]\nlater_field = true\n", 1),
             ),
             (
-                "circle-cctp.toml",
+                small,
                 circle.replacen("[[group]]\n", "[[group]]\ncategory = \"a later one\"\n", 1),
             ),
-            ("circle-cctp.toml", circle[..circle.len() / 2].to_string()),
-            ("okx-deposits.toml", okx.replacen(&count, "count = 12", 1)),
+            (small, circle[..circle.len() / 2].to_string()),
+            (set_file, okx.replacen(&count, "count = 12", 1)),
             (
-                "okx-deposits.toml",
+                set_file,
                 okx.replacen("sha3_256 = \"", "sha3_256 = \"00", 1),
             ),
         ] {
@@ -252,7 +256,7 @@ mod tests {
                 (file, true)
             );
             assert!(!passed[0].why.is_empty());
-            assert_eq!(passed[0].other_sets, file == "okx-deposits.toml");
+            assert_eq!(passed[0].other_sets, file == set_file);
             assert_eq!(index, whole, "{file}: {}", passed[0].why);
         }
         // One the program has no version of is left out.
@@ -268,22 +272,16 @@ mod tests {
     /// A pack that names an address set the program holds may say something else about it.
     #[test]
     fn a_set_keeps_its_addresses_and_takes_new_words() {
+        let (set_file, _, set_id) = with_set();
         let mut packs = built_in();
-        let okx = packs
-            .iter_mut()
-            .find(|p| p.file == "okx-deposits.toml")
-            .unwrap();
+        let okx = packs.iter_mut().find(|p| p.file == set_file).unwrap();
         okx.text = okx
             .text
             .replacen("[pack]\n", "[pack]\nnamed_by = \"Example\"\n", 1);
         let (index, passed) = LabelIndex::with_label_file(&packs).unwrap();
         assert!(passed.is_empty(), "{passed:?}");
         let summary = |i: &LabelIndex| {
-            let p = i
-                .packs()
-                .iter()
-                .find(|p| p.meta.id == "okx-deposits")
-                .unwrap();
+            let p = i.packs().iter().find(|p| p.meta.id == set_id).unwrap();
             (p.labels, p.origin.clone(), p.meta.named_by.clone())
         };
         let (labels, origin, _) = summary(&LabelIndex::with_builtin().unwrap());
@@ -302,21 +300,22 @@ mod tests {
     /// that moved to another file is not that: the file it left is simply not there.
     #[test]
     fn one_id_twice_refuses_the_file() {
+        let (small, _, small_id) = listed();
         let mut packs = built_in();
         packs.push(UpdatePack {
             file: "zz-second.toml".into(),
-            ..pack("circle-cctp", "Second")
+            ..pack(&small_id, "Second")
         });
         let e = LabelIndex::with_label_file(&packs).unwrap_err();
         assert!(e.to_string().contains("holds it twice"), "{e}");
-        packs.retain(|p| p.file != "circle-cctp.toml");
+        packs.retain(|p| p.file != small);
         let (index, passed) = LabelIndex::with_label_file(&packs).unwrap();
         assert!(passed.is_empty());
         assert_eq!(
             index
                 .packs()
                 .iter()
-                .find(|p| p.meta.id == "circle-cctp")
+                .find(|p| p.meta.id == small_id)
                 .unwrap()
                 .file
                 .as_deref(),
@@ -327,7 +326,7 @@ mod tests {
         packs.insert(
             0,
             UpdatePack {
-                file: "circle-cctp.toml".into(),
+                file: small.into(),
                 text: "not a pack".into(),
             },
         );
@@ -336,7 +335,7 @@ mod tests {
         let own: Vec<_> = index
             .packs()
             .iter()
-            .filter(|p| p.meta.id == "circle-cctp")
+            .filter(|p| p.meta.id == small_id)
             .collect();
         assert_eq!(own.len(), 1);
         assert_eq!(own[0].file.as_deref(), Some("zz-second.toml"));

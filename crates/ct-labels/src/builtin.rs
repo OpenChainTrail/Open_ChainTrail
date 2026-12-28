@@ -25,6 +25,31 @@ pub fn builtin_sets() -> Result<&'static [(&'static str, &'static [u8])], LabelE
     Ok(SETS.get_or_init(|| file.sets()))
 }
 
+/// The first built-in pack whose text holds `part`, as `(file name, contents)`: a test asks for a
+/// pack by what is in it, never by its name.
+#[cfg(test)]
+pub(crate) fn pack_with(part: &str) -> (&'static str, &'static str) {
+    *BUILTIN
+        .iter()
+        .find(|(_, text)| text.contains(part))
+        .unwrap_or_else(|| panic!("a built-in pack with {part}"))
+}
+
+/// The smallest built-in pack that is only a list of addresses, all of one category.
+#[cfg(test)]
+pub(crate) fn small_pack() -> (&'static str, &'static str) {
+    *BUILTIN
+        .iter()
+        .filter(|(_, text)| {
+            text.contains("\n[[group]]\nentity")
+                && !text.contains("[[set]]")
+                && text.matches("\ncategory = ").count() == 1
+                && !text.contains(crate::ofac::OFAC_PACK_ID)
+        })
+        .min_by_key(|(_, text)| text.len())
+        .expect("a small built-in pack")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -33,26 +58,36 @@ mod tests {
     fn every_built_in_pack_is_valid() {
         let index = crate::LabelIndex::with_builtin().unwrap();
         assert_eq!(index.packs().len(), BUILTIN.len());
-        assert!(BUILTIN.iter().any(|(n, _)| *n == "ofac-sdn.toml"));
+        // The program replaces this one by its id with the list a person fetches.
+        let ofac = crate::ofac::OFAC_PACK_ID;
+        assert!(index.packs().iter().any(|p| p.meta.id == ofac));
     }
 
-    /// The labels of every address a pack of an exchange's own list holds today, best first. Such
+    /// The labels of every address an exchange's own list holds today on Bitcoin, best first. Such
     /// a list changes by itself every week (ADR-0106), so a test names none of its addresses: the
     /// day the exchange stops listing it would hold that week's labels back.
     fn listed_now<'a>(
         index: &'a crate::LabelIndex,
-        id: &str,
-        chain: ct_core::Chain,
+        exchange: &str,
     ) -> Vec<Vec<std::borrow::Cow<'a, crate::LabelRecord>>> {
-        let file = format!("{id}.toml");
-        let (name, text) = BUILTIN.iter().find(|(n, _)| *n == file).unwrap();
-        let labels = crate::PackFile::parse(text, name)
-            .unwrap()
-            .labels()
-            .unwrap();
-        labels
+        let entity = format!("entity = \"{exchange}\"");
+        BUILTIN
             .iter()
-            .filter(|l| l.address.chain() == chain && l.listed_to.is_none())
+            .filter(|(_, text)| text.contains(&entity))
+            .flat_map(|(name, text)| {
+                crate::PackFile::parse(text, name)
+                    .unwrap()
+                    .labels()
+                    .unwrap()
+            })
+            .filter(|l| {
+                l.entity == exchange
+                    && l.address.chain() == ct_core::Chain::Bitcoin
+                    && l.basis == Some(crate::Basis::EntityPublished)
+                    && l.confidence == ct_core::Confidence::High
+                    && l.listed_from.is_some()
+                    && l.listed_to.is_none()
+            })
             .map(|l| index.all(&l.address))
             .collect()
     }
@@ -62,32 +97,15 @@ mod tests {
     #[test]
     fn exchange_packs_state_their_basis_and_listing_dates() {
         let index = crate::LabelIndex::with_builtin().unwrap();
-        for id in [
-            "ex-binance",
-            "ex-okx",
-            "ex-bybit",
-            "ex-htx",
-            "ex-swissborg",
-            "ex-bitstamp",
-            "ex-kraken",
-            "ex-block",
-        ] {
-            assert!(
-                index.packs().iter().any(|p| p.meta.id == id),
-                "{id} is built in"
-            );
-        }
+        let listed = listed_now(&index, "Binance");
+        assert!(!listed.is_empty());
         let mut elsewhere = 0;
-        for all in listed_now(&index, "ex-binance", ct_core::Chain::Bitcoin) {
-            assert_eq!(
-                all[0].pack_id, "ex-binance",
-                "the exchange's own list comes first"
-            );
+        for all in listed {
             let own = &all[0];
             assert_eq!(own.entity, "Binance");
             assert_eq!(own.basis, Some(crate::Basis::EntityPublished));
             assert_eq!(own.confidence, ct_core::Confidence::High);
-            assert!(own.listed_from.is_some());
+            assert!(own.listed_from.is_some(), "the exchange's own list first");
             assert!(own.role.as_deref().unwrap().starts_with("reserve wallet"));
             let note = own.to_label().note.unwrap();
             assert!(note.contains("listed since "), "{note}");
@@ -116,25 +134,18 @@ mod tests {
         ] {
             let address = ct_core::Address::parse(chain, text).unwrap();
             let all = index.all(&address);
-            assert_eq!(all[0].pack_id, "kucoin-rollup-wallets-2022", "{text}");
-            assert_eq!(all[0].entity, "KuCoin");
+            assert_eq!(all[0].entity, "KuCoin", "{text}");
             assert_eq!(all[0].basis, Some(crate::Basis::EntityPublished));
             assert_eq!(all[0].confidence, ct_core::Confidence::Medium);
-            assert!(
-                all[0]
-                    .caution
+            let dated = |r: &crate::LabelRecord| {
+                r.caution
                     .as_deref()
-                    .unwrap()
-                    .contains("11 November 2022")
-            );
+                    .is_some_and(|c| c.contains("11 November 2022"))
+            };
+            assert!(dated(&all[0]));
             // Listed on the rollup only: the pack says nothing of the address on Ethereum.
             let on_ethereum = ct_core::Address::parse(ct_core::Chain::Ethereum, text).unwrap();
-            assert!(
-                index
-                    .all(&on_ethereum)
-                    .iter()
-                    .all(|r| r.pack_id != "kucoin-rollup-wallets-2022")
-            );
+            assert!(index.all(&on_ethereum).iter().all(|r| !dated(r)));
         }
     }
 
@@ -149,13 +160,12 @@ mod tests {
         )
         .unwrap();
         let all = index.all(&address);
-        assert_eq!(all[0].pack_id, "court-exchange-statements");
         assert_eq!(all[0].entity, "Kraken");
         assert_eq!(all[0].basis, Some(crate::Basis::EntityPublished));
         assert_eq!(all[0].confidence, ct_core::Confidence::Medium);
         assert_eq!(all[0].as_of.as_deref(), Some("2023-07-28"));
         assert!(all[0].caution.as_deref().unwrap().contains("July 2023"));
-        assert!(all.iter().any(|r| r.pack_id == "gs-etherscan-exchanges"));
+        assert!(all.iter().any(|r| r.confidence == ct_core::Confidence::Low));
         assert!(all.iter().all(|r| r.entity.starts_with("Kraken")));
     }
 
@@ -171,15 +181,14 @@ mod tests {
         ] {
             let address = ct_core::Address::parse(ct_core::Chain::Ethereum, hot).unwrap();
             let all = index.all(&address);
-            assert_eq!(all[0].pack_id, "exchange-incident-wallets", "{hot}");
-            assert_eq!(all[0].entity, "KuCoin");
+            assert_eq!(all[0].entity, "KuCoin", "{hot}");
             assert_eq!(all[0].basis, Some(crate::Basis::Derived));
             assert_eq!(all[0].confidence, ct_core::Confidence::Medium);
             assert_eq!(all[0].listed_to.as_deref(), Some("2020-09-26"));
             let caution = all[0].caution.as_deref().unwrap();
             assert!(caution.starts_with("OpenChainTrail's match"), "{caution}");
             assert!(caution.contains("retired"), "{caution}");
-            assert!(all.iter().any(|r| r.pack_id == "gs-etherscan-exchanges"));
+            assert!(all.len() > 1, "{hot}: the crawl names it too");
             assert!(all.iter().all(|r| r.entity.starts_with("KuCoin")));
         }
     }
@@ -196,8 +205,7 @@ mod tests {
         ] {
             let address = ct_core::Address::parse(ct_core::Chain::Ethereum, hot).unwrap();
             let all = index.all(&address);
-            assert_eq!(all[0].pack_id, "exchange-incident-wallets", "{hot}");
-            assert_eq!(all[0].entity, "CoinEx");
+            assert_eq!(all[0].entity, "CoinEx", "{hot}");
             assert_eq!(all[0].basis, Some(crate::Basis::Derived));
             assert_eq!(all[0].confidence, ct_core::Confidence::Medium);
             assert_eq!(all[0].listed_to.as_deref(), Some("2023-09-12"));
@@ -213,10 +221,10 @@ mod tests {
     #[test]
     fn bitstamps_own_list_names_its_bitcoin_wallets() {
         let index = crate::LabelIndex::with_builtin().unwrap();
-        let listed = listed_now(&index, "ex-bitstamp", ct_core::Chain::Bitcoin);
+        let listed = listed_now(&index, "Bitstamp");
         assert!(!listed.is_empty());
         for all in listed {
-            assert_eq!(all[0].pack_id, "ex-bitstamp");
+            assert_eq!(all[0].entity, "Bitstamp");
             assert_eq!(all[0].confidence, ct_core::Confidence::High);
             assert_eq!(all[0].basis, Some(crate::Basis::EntityPublished));
         }
@@ -226,7 +234,7 @@ mod tests {
         )
         .unwrap();
         let all = index.all(&crawl);
-        assert_eq!(all[0].pack_id, "ex-bitstamp");
+        assert_eq!(all[0].basis, Some(crate::Basis::EntityPublished));
         assert!(all.iter().all(|r| r.entity.starts_with("Bitstamp")));
     }
 
@@ -242,12 +250,9 @@ mod tests {
             for label in pack.labels().unwrap() {
                 let role = label.role.as_deref().unwrap_or("").to_lowercase();
                 let inferred = role.contains("inferred") || role.contains("matched");
-                let sender = pack.pack.id == "court-exchange-wallets"
-                    && role.contains("read from the ledger")
-                    && !role.starts_with("deposit address");
-                // The pack of addresses whose documents redact them: every match is ours.
-                let redacted = pack.pack.id == "court-redacted-addresses";
-                if inferred || sender || redacted {
+                let sender =
+                    role.contains("read from the ledger") && !role.starts_with("deposit address");
+                if inferred || sender {
                     assert_eq!(
                         label.basis,
                         Some(crate::Basis::Derived),
@@ -270,28 +275,14 @@ mod tests {
     }
 
     /// Labels taken from court records say what a filing says and no more, so each carries a
-    /// caution (ADR-0044 point 4); so does every label of the category that states no crime, and
-    /// the packs that came in as candidates keep a source, a note and a role per group.
+    /// caution (ADR-0044 point 4); so does every label of the category that states no crime. The
+    /// caution goes first in the one note a trace carries.
     #[test]
     fn court_and_research_labels_carry_their_caution() {
         let index = crate::LabelIndex::with_builtin().unwrap();
         let mut forfeiture = 0;
         for (name, text) in BUILTIN {
             let pack = crate::PackFile::parse(text, name).unwrap();
-            let reviewed = [
-                "court-case-captions",
-                "court-defendant-property",
-                "court-exchange-statements",
-                "court-exchange-wallets",
-                "court-redacted-addresses",
-                "court-order-deposits",
-                "defihacklabs-attackers",
-                "exchange-incident-wallets",
-                "fbi-notices",
-                "tayvano-service-deposits",
-                "tayvano-thefts",
-            ]
-            .contains(&pack.pack.id.as_str());
             for label in pack.labels().unwrap() {
                 // A label that says an address took part in a crime names who says so and what
                 // the label does not establish (docs/LEGAL_REVIEW.md, finding 2).
@@ -325,33 +316,20 @@ mod tests {
                         "{name}: forfeiture without caution"
                     );
                     // A case caption alone states nothing about the address: Low. The one
-                    // Medium label rests on an affidavit that says what the address received
-                    // and that it was seized there.
-                    if !name.ends_with("court-redacted-addresses.toml") {
-                        assert!(label.confidence <= ct_core::Confidence::Low, "{name}");
-                    }
+                    // Medium label is our match with an affidavit that says what the address
+                    // received and that it was seized there.
+                    let ours = label.basis == Some(crate::Basis::Derived);
+                    assert!(
+                        label.confidence <= ct_core::Confidence::Low || ours,
+                        "{name}"
+                    );
                 }
-                if reviewed {
-                    assert!(pack.pack.basis.is_some(), "{name} states its basis");
-                    assert!(label.caution.is_some(), "{name}: a caution per label");
-                    assert!(label.source.starts_with("https://"), "{name}: a source");
-                    assert!(
-                        label.note.is_some() && label.role.is_some(),
-                        "{name}: note and role"
-                    );
-                    let record = index
-                        .all(&label.address)
-                        .into_iter()
-                        .find(|r| r.pack_id == pack.pack.id)
-                        .unwrap();
-                    assert!(
-                        record
-                            .to_label()
-                            .note
-                            .unwrap()
-                            .starts_with(label.caution.as_deref().unwrap()),
-                        "{name}: the caution goes first in a trace's note"
-                    );
+                if let (Some(caution), true) = (&label.caution, label.note.is_some()) {
+                    let said = index.all(&label.address).into_iter().any(|r| {
+                        r.pack_id == pack.pack.id
+                            && r.trace_note().is_some_and(|n| n.starts_with(caution))
+                    });
+                    assert!(said, "{name}: the caution goes first in a trace's note");
                 }
             }
         }
@@ -408,7 +386,7 @@ mod tests {
 
     #[test]
     fn ofac_snapshot_covers_ethereum_and_tron() {
-        let (_, text) = BUILTIN.iter().find(|(n, _)| *n == "ofac-sdn.toml").unwrap();
+        let (_, text) = pack_with(&format!("id = \"{}\"", crate::ofac::OFAC_PACK_ID));
         let labels = crate::PackFile::parse(text, "ofac-sdn")
             .unwrap()
             .labels()

@@ -213,6 +213,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
   possibly hold money from the same theft; neither ever ends a trace (ADR-0168).
 - On Bitcoin, Bitbank's wallets have names, with 5,887 of its deposit addresses, 2,399 more of Bittrex's, and wallets of Bitmain and B2C2 (ADR-0137).
 - On Bitcoin, 866 of the wallets Kraken pays customers from, each in use for hours, have its name, and five more of Luno (ADR-0137).
+- 6,472 Bitcoin wallets kept at Coinbase have its name, with the warning that the bitcoin may be a client's, and seven wallets of Newton, HTX and
+  Paxos on Ethereum have theirs (ADR-0137).
 - Luno, Gamba, BitGo, SoFi, 1win and 1xBet have named wallets on Ethereum, and Indodax five more on Tron (ADR-0135, ADR-0137).
 - Once a week the installed app fetches new address labels by itself, signed and checked before they are used. The start
   page says so before the first time, Settings switches it off, and all labels stay built in as before (ADR-0130).

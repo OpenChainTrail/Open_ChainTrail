@@ -994,33 +994,17 @@ mod tests {
             .map(|t| about(t).unwrap_or_else(|| panic!("a number in {t:?}")))
             .collect();
         let index = LabelIndex::with_builtin().unwrap();
-        let pack = |id: &str| {
-            index
-                .packs()
-                .iter()
-                .find(|p| p.meta.id == id)
-                .unwrap_or_else(|| panic!("{id} is built in"))
-                .labels as f64
-        };
-        let actual = [
-            ("all built-in packs", index.len() as f64),
-            ("walletexplorer-wallets", pack("walletexplorer-wallets")),
-            (
-                "walletexplorer-published-groups",
-                pack("walletexplorer-published-groups"),
-            ),
-            ("okx-deposits", pack("okx-deposits")),
-            ("bitmex-reserves", pack("bitmex-reserves")),
-        ];
-        assert_eq!(
-            figures.len(),
-            actual.len(),
-            "README.md's figures {figures:?} for {actual:?}, in that order"
-        );
-        for (stated, (what, n)) in figures.iter().zip(actual) {
-            assert!(
-                (stated - n).abs() <= n * 0.02,
-                "README.md says about {stated} for {what}; the built-in index has {n}"
+        let near = |stated: f64, n: f64| (stated - n).abs() <= n * 0.02;
+        let all = index.len() as f64;
+        assert!(near(figures[0], all), "{figures:?}: the index has {all}");
+        // The sets it names, by their sizes: each is one pack's.
+        assert_eq!(figures.len(), 5, "{figures:?}");
+        for stated in &figures[1..] {
+            let one = |p: &&PackSummary| near(*stated, p.labels as f64);
+            assert_eq!(
+                index.packs().iter().filter(one).count(),
+                1,
+                "README.md says about {stated} for a set: no one pack holds that many"
             );
         }
     }
@@ -1129,13 +1113,13 @@ mod tests {
                 let found = index.all(&address);
                 let own = found.iter().find(|r| r.pack_id == pack.pack.id).unwrap();
                 assert_eq!(own.caution.as_ref(), wanted, "{}: {address}", stated.file);
-                if wanted.is_none() && !without.contains(&pack.pack.id) {
-                    without.push(pack.pack.id.clone());
+                if wanted.is_none() && !without.contains(&stated.entity) {
+                    without.push(stated.entity.clone());
                 }
             }
         }
         without.sort();
-        assert_eq!(without, ["bitmex-reserves", "okx-deposits"]);
+        assert_eq!(without, ["BitMEX", "OKX"]);
     }
 
     /// Whether two labels may mean one holder, as `same_name` in `tools/refresh_labels.py` has it:
@@ -1232,7 +1216,11 @@ mod tests {
     /// and replacing a pack by id takes its sets with it.
     #[test]
     fn address_sets_are_for_built_in_packs() {
-        let text = r#"
+        let (held_file, held_text) = crate::builtin::pack_with("\nchain = \"tron\"\n");
+        let held_pack = PackFile::parse(held_text, held_file).unwrap();
+        let held_id = held_pack.pack.id.as_str();
+        let tron = held_pack.sets.iter().find(|s| s.chain == Chain::Tron);
+        let text = &r#"
 [pack]
 id = "mine"
 title = "t"
@@ -1244,16 +1232,17 @@ confidence = "high"
 [[set]]
 entity = "X"
 chain = "tron"
-file = "okx-deposits.tron.bin"
+file = "FILE"
 count = 1
 sha3_256 = ""
-"#;
+"#
+        .replace("FILE", &tron.unwrap().file);
         let mut index = LabelIndex::new();
         let e = index.add_pack_text(text, "mine.toml", "/somewhere/mine.toml");
         assert!(e.unwrap_err().to_string().contains("built-in packs only"));
         // Refused under a built-in pack's id, it leaves that pack as it was.
         let mut whole = LabelIndex::with_builtin().unwrap();
-        let same_id = text.replace("id = \"mine\"", "id = \"okx-deposits\"");
+        let same_id = text.replace("id = \"mine\"", &format!("id = \"{held_id}\""));
         assert!(
             whole
                 .add_pack_text(&same_id, "mine.toml", "/somewhere/mine.toml")
@@ -1291,14 +1280,14 @@ sha3_256 = ""
         let held: usize = index
             .sets
             .iter()
-            .filter(|s| s.label.pack_id == "okx-deposits")
+            .filter(|s| s.label.pack_id == held_id)
             .map(IndexedSet::count)
             .sum();
         let sets = index.set_addresses();
-        let replacement = text.replace("id = \"mine\"", "id = \"okx-deposits\"");
+        let replacement = text.replace("id = \"mine\"", &format!("id = \"{held_id}\""));
         let replacement = replacement.split("[[set]]").next().unwrap().to_string();
         index
-            .add_pack_text(&replacement, "okx-deposits.toml", "built-in")
+            .add_pack_text(&replacement, held_file, "built-in")
             .unwrap();
         assert!(held > 0);
         assert_eq!(index.set_addresses(), sets - held);

@@ -94,7 +94,10 @@ class TronDeposits(unittest.TestCase):
         out = self.folder()
         self.run_tool({"tron-deposit-addresses-reported": [("AlphaPo", T[:3])]}, out)
         p = self.read(out, "tron-deposit-addresses-reported")["pack"]
-        self.assertEqual((p["basis"], p["named_by"]), ("third_party", "Arkham Intelligence"))
+        self.assertEqual(p["basis"], "third_party")
+        self.assertIn("Arkham Intelligence", p["publisher"])
+        # `named_by` says that a name is a whole group's: these addresses are matched one by one.
+        self.assertNotIn("named_by", p)
         self.assertIn("has not confirmed", p["caution"])
 
     def test_an_address_labelled_elsewhere_is_left_there_and_counted(self):

@@ -1024,44 +1024,19 @@ async fn a_bridge_deposit_changed_missing_or_added_is_wrong() {
 
 // ---- pairing by amount on real deposits (ADR-0031, ADR-0032) ---------------------------
 
-/// The Ethereum labels of the built-in packs `names` (`data/labels/<name>.toml`), each
-/// address with its group's entity, as bridges.
-fn pack_labels(names: &[&str]) -> ct_trace::labels::MemoryLabels {
-    let mut labels = Vec::new();
-    for name in names {
-        let path = format!(
-            "{}/../../data/labels/{name}.toml",
-            env!("CARGO_MANIFEST_DIR")
-        );
-        let pack: toml::Value = toml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-        for g in pack["group"].as_array().unwrap() {
-            let addresses = g.get("ethereum").and_then(|v| v.as_array());
-            for a in addresses.into_iter().flatten() {
-                labels.push(ct_core::Label {
-                    address: Address::parse(Chain::Ethereum, a.as_str().unwrap()).unwrap(),
-                    entity: g["entity"].as_str().unwrap().into(),
-                    category: ct_core::EntityCategory::Bridge,
-                    claim: ct_core::Claim::Attribution {
-                        source: (*name).into(),
-                        confidence: ct_core::Confidence::High,
-                        as_of: None,
-                        url: None,
-                    },
-                    note: None,
-                });
-            }
-        }
-    }
-    ct_trace::labels::MemoryLabels::new(labels)
+/// The labels the app ships.
+fn built_in() -> &'static ct_labels::LabelIndex {
+    static INDEX: std::sync::OnceLock<ct_labels::LabelIndex> = std::sync::OnceLock::new();
+    INDEX.get_or_init(|| ct_labels::LabelIndex::with_builtin().unwrap())
 }
 
 /// Each record of the real deposits `hashes` is the trace's match for every transfer of its
 /// amount into its bridge from outside it, in its asset (or in ether, for a record of WETH),
 /// with the labels the app ships; and there is at least one such transfer.
-fn assert_paired(rec: &AccountRecording, packs: &[&str], hashes: &[&str]) {
+fn assert_paired(rec: &AccountRecording, hashes: &[&str]) {
     use ct_trace::account::BridgeOutcome;
     use ct_trace::labels::LabelLookup;
-    let labels = pack_labels(packs);
+    let labels = built_in();
     let weth = Address::parse(Chain::Ethereum, WETH).unwrap();
     for h in hashes {
         let tx = &rec.txs[*h];
@@ -1088,7 +1063,7 @@ fn assert_paired(rec: &AccountRecording, packs: &[&str], hashes: &[&str]) {
                     &t.to,
                     &t.asset,
                     k,
-                    &labels,
+                    labels,
                     ct_core::Confidence::Medium,
                 );
                 let BridgeOutcome::Recorded { deposit, wrap, .. } = &o else {
@@ -1227,8 +1202,8 @@ async fn synapse_deposits_read_by_the_trace_agree_with_infura() {
 async fn real_synapse_deposits_are_paired_with_the_transfers_that_paid_them() {
     use ct_trace::account::BridgeOutcome;
     let rec = read_by_alchemy("al_read_bridges_synapse", &SYNAPSE_TXS, &[]).await;
-    assert_paired(&rec, &["synapse-bridge"], &SYNAPSE_TXS);
-    let labels = pack_labels(&["synapse-bridge"]);
+    assert_paired(&rec, &SYNAPSE_TXS);
+    let labels = built_in();
     let router = Address::parse(
         Chain::Ethereum,
         "0x7e7a0e201fd38d3adaa9523da6c109a07118c96a",
@@ -1243,7 +1218,7 @@ async fn real_synapse_deposits_are_paired_with_the_transfers_that_paid_them() {
             &t.to,
             &t.asset,
             t.amount.raw,
-            &labels,
+            labels,
             ct_core::Confidence::Medium,
         );
         let BridgeOutcome::NotRecorded { reason } = &o else {
@@ -1260,7 +1235,7 @@ async fn real_synapse_deposits_are_paired_with_the_transfers_that_paid_them() {
         &t.to,
         &t.asset,
         t.amount.raw,
-        &labels,
+        labels,
         ct_core::Confidence::Medium,
     );
     let BridgeOutcome::NotRecorded { reason } = &o else {
@@ -1272,9 +1247,9 @@ async fn real_synapse_deposits_are_paired_with_the_transfers_that_paid_them() {
 #[tokio::test]
 async fn real_hop_deposits_are_paired_with_the_transfers_that_paid_them() {
     let rec = read_by_alchemy("al_read_bridges_hop", &HOP_DEPOSITS, &[]).await;
-    assert_paired(&rec, &["hop-bridge"], &HOP_DEPOSITS);
+    assert_paired(&rec, &HOP_DEPOSITS);
     let rec = read_by_alchemy("al_read_bridges_hop_cctp", &HOP_CCTP_DEPOSITS, &[]).await;
-    assert_paired(&rec, &["hop-bridge"], &HOP_CCTP_DEPOSITS);
+    assert_paired(&rec, &HOP_CCTP_DEPOSITS);
 }
 
 /// Real deposits into Wormhole's token bridge (as `ct-providers`' reader tests, ADR-0033):
@@ -1388,7 +1363,7 @@ async fn wormhole_deposits_read_by_the_trace_agree_with_infura() {
 async fn real_wormhole_deposits_are_paired_with_the_transfers_that_paid_them() {
     use ct_trace::account::BridgeOutcome;
     let rec = read_by_alchemy("al_read_bridges_wormhole", &WORMHOLE_TXS, &[]).await;
-    let labels = pack_labels(&["wormhole"]);
+    let labels = built_in();
     let bridge = Address::parse(
         Chain::Ethereum,
         "0x3ee18b2214aff97000d974cf647e7c347e8fa585",
@@ -1421,7 +1396,7 @@ async fn real_wormhole_deposits_are_paired_with_the_transfers_that_paid_them() {
                 &t.to,
                 &t.asset,
                 t.amount.raw,
-                &labels,
+                labels,
                 ct_core::Confidence::Medium,
             );
             let BridgeOutcome::Recorded { deposit, wrap, .. } = &o else {

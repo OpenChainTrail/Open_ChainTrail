@@ -145,7 +145,7 @@ function quietFields(o: Obj): Obj {
     const { url, ...rest } = o;
     const source = reference(o.source);
     // Two labels read from one court document are one voice, not two: the reference keeps that.
-    const document = source.startsWith("court-") && typeof url === "string" ? { url: REFERENCE.test(url) ? url : `document-${hash(url)}` } : {};
+    const document = typeof url !== "string" ? {} : REFERENCE.test(url) ? { url } : source.startsWith("court-") ? { url: `document-${hash(url)}` } : {};
     return { ...rest, source, ...document };
   }
   if (typeof o.text === "string" && Array.isArray(o.sources) && "ask" in o) return o.sources.length === 0 ? o : { ...o, sources: [] };

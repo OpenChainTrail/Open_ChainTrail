@@ -98,11 +98,8 @@ fn changed_packs(entity: &str) -> Vec<UpdatePack> {
             text: text.to_string(),
         })
         .collect();
-    let circle = packs
-        .iter_mut()
-        .find(|p| p.file == "circle-cctp.toml")
-        .unwrap();
-    circle.text = circle.text.replacen("title = \"", "title = \"Changed: ", 1);
+    let first = &mut packs[0];
+    first.text = first.text.replacen("title = \"", "title = \"Changed: ", 1);
     packs.push(UpdatePack {
         file: "brand-new.toml".into(),
         text: format!(
@@ -210,8 +207,9 @@ async fn a_newer_label_file_is_fetched_checked_and_used_from_then_on() {
             .map(|p| p.origin.as_str())
     };
     assert_eq!(origin("brand-new"), Some(FROM_LABEL_FILE));
-    assert_eq!(origin("circle-cctp"), Some(FROM_LABEL_FILE));
-    assert_eq!(origin("ofac-sdn"), Some(BUILT_IN));
+    let changed = data.packs.iter().find(|p| p.title.starts_with("Changed: "));
+    assert_eq!(changed.unwrap().origin, FROM_LABEL_FILE);
+    assert_eq!(origin(ct_labels::ofac::OFAC_PACK_ID), Some(BUILT_IN));
 
     // Nothing newer: only the description is read again.
     let v = s.label_update_now().await.unwrap();

@@ -328,9 +328,9 @@ pub struct PackMeta {
     /// `caution` replaces it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caution: Option<String>,
-    /// The third party that named the wallets by grouping addresses ("WalletExplorer.com"), where
-    /// neither the service nor a document says so: every answer that gives such a name says whose
-    /// it is.
+    /// Set where the names are of whole groups of addresses, given by neither the service nor a
+    /// document: every answer that gives such a name says that a group can take in another
+    /// owner's address. Never on a pack whose addresses were named one by one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub named_by: Option<String>,
 }

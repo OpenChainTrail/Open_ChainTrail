@@ -406,3 +406,11 @@ spent alone or with the same company only in 80 of 100 spends.
 40. **Luno's Bitcoin wallets of 2019 and 2020.** Two wallets that gather deposits from hundreds of addresses named Luno, and the three
    payout wallets they fill in equal halves; when two of those stopped in November 2020, what they held went to wallets already named
    Luno. All Medium.
+41. **Bitcoin wallets kept at Coinbase (custody).** One address lends these wallets a little bitcoin for a payment's fee and they pay
+   it back. The sign passed a test fixed beforehand; every day from 10 March 2025 to 23 December 2026 was read, and only wallets tied
+   both ways are taken: 6,472, Medium, "wallet kept at Coinbase (custody)", with the warning that the bitcoin may be a client's, such as
+   a fund or another exchange. 88 more had a name and keep it; all of them fit. The helper and the wallets that refill one payout wallet
+   stand as groups of their own. Eleven read again on another source agreed.
+42. **The same people pay in and get paid.** On Ethereum, the people who pay in to a company's collecting wallet are paid by its payout
+   wallet: right for 29 of 30 pairs in a test fixed beforehand; the miss was a payment processor. With a second sign from the money's own
+   way it names seven wallets of Newton, HTX and Paxos, Medium; alone it names one of Bit2Me and one of Metawin, Low.

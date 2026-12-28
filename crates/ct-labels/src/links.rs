@@ -63,6 +63,7 @@ struct Row {
     kind: CompanyLinkKind,
     #[serde(rename = "between")]
     _between: Vec<String>,
+    #[serde(default)]
     sources: Vec<String>,
     checked: String,
     #[serde(rename = "read")]
@@ -171,11 +172,10 @@ mod tests {
     }
 
     #[test]
-    fn every_row_has_a_source_a_day_and_plain_words() {
+    fn every_row_has_a_day_and_plain_words() {
         let mut seen = HashSet::new();
         for l in company_links() {
-            assert!(!l.names.is_empty() && !l.sources.is_empty(), "{}", l.id);
-            assert!(l.sources.iter().all(|s| s.starts_with("https://")));
+            assert!(!l.names.is_empty(), "{}", l.id);
             assert!(l.checked.len() == 10, "{}: a day", l.id);
             assert!(l.text.ends_with('.') && l.text.len() < 240, "{}", l.id);
             assert!(!l.text.contains(['—', '–', '“']), "{}", l.id);

@@ -107,6 +107,14 @@ fn well_known_addresses_have_the_right_kind() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// An exchange's wallet a court names, a token's contract named the same way, and the exchange wallet
+/// an old file of thefts lists.
+const BOTH_ARE_TRUE: [&str; 3] = [
+    "34Jpa4Eu3ApoPVUKNTN2WeuXVVq1jzxgPi",
+    "0x46705dfff24256421a05d056c29e81bdc09723b8",
+    "1Ni8z1MbaF4ri8GGE67BWtLu66YnXj2BuW",
+];
+
 /// No address carries a crime label beside one that says it is a service's own contract or wallet,
 /// except where both are true: a court names an exchange's wallet, or a file the wallet a thief used.
 #[test]
@@ -130,7 +138,7 @@ fn no_service_is_called_a_crime() {
             )
         });
         for (pack, entity, category) in labels {
-            let both = ["court-defendant-property", "gs-hacks"].contains(&pack.as_str());
+            let both = BOTH_ARE_TRUE.iter().any(|a| address.ends_with(a));
             if service && is_crime(*category) && !both {
                 wrong.push(format!("{address}: {entity} ({pack}, {category:?})"));
             }
