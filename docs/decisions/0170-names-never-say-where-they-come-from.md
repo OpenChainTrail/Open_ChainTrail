@@ -34,3 +34,15 @@ is not needed and confuses, and that it stays with us: "just say what we think i
 
 Confidence, names, amounts and shares do not change. Someone who doubts a name is told how sure it is and can report it as wrong;
 the form no longer asks for the pack. How often names are right is still measured and published, without naming the lists compared.
+
+## Addendum of 2026-12-28: lists known by a number
+
+The lists that ship are to be known by a number alone, their records being kept privately. Two things the app says must
+survive that, so they do not hang on a list's name:
+
+- which sanctions list an address is on: the listing is the finding itself, so the three official lists keep their ids;
+- that two names rest on one document (`sameDocumentNote`): each document has a number of its own, `document-…`, in the
+  place of its page.
+
+No test asks for a built-in list by its name any more, only for one that holds what it needs, and one test saves, opens and
+makes again a trace whose end a numbered list names, with that list gone.
