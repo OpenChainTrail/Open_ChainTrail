@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 13,592 addresses of 148 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 13,597 addresses of 149 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -18822,4 +18822,23 @@ role = "collecting wallet"
 note = "Its dollars go through 0xb1ba17c5… to SoFi's hot wallet, and nobody else really pays that address. Of 347 people who paid in on 20 days of December 2026, 70 were also paid by SoFi's payout wallet; the next best of 379 other collecting wallets reaches 2 in 100."
 ethereum = [
     "0xb0b5dffd34a2886a722cb81295ab46454c817ab7",
+]
+
+[[group]]
+entity = "Luno"
+role = "hot wallet that pays customers"
+note = "Filled only by two wallets that gather deposits from hundreds of addresses named Luno, in equal halves; its other income is dust. The payout wallets paid up to 6,000 addresses a day and stopped in November 2020. Read on 24 days between January 2019 and December 2021."
+bitcoin = [
+    "3JXRVxhrk2o9f4w3cQchBLwUeegJBj6BEp",
+    "3E5NsFYg9H64TSB9MroJCCZJG7dJ179Yge",
+    "3422VtS7UtCvXYxoXMVp6eZupR252z85oC",
+]
+
+[[group]]
+entity = "Luno"
+role = "collecting wallet"
+note = "Hundreds of addresses named Luno are emptied into it, and nothing else on the days read, and it hands all of it to Luno's payout wallets of 2019 and 2020 in equal halves."
+bitcoin = [
+    "392LK4ZQD3gixWg5xJRTv1a24N3YDgCbwP",
+    "3JF8UKBhhfGQ5w1CpnSQhpzi4f8F3dg3H9",
 ]

@@ -403,3 +403,6 @@ spent alone or with the same company only in 80 of 100 spends.
    20, read again on another source, agreed.
 39. **SoFi's collecting wallet on Ethereum**, by where its money goes and by who pays in and is paid out: 20 in 100 of its payers are
    also paid by SoFi's payout wallet, where the next best of 379 other wallets reaches 2 in 100. Medium.
+40. **Luno's Bitcoin wallets of 2019 and 2020.** Two wallets that gather deposits from hundreds of addresses named Luno, and the three
+   payout wallets they fill in equal halves; when two of those stopped in November 2020, what they held went to wallets already named
+   Luno. All Medium.
