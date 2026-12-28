@@ -2,10 +2,10 @@
 [pack]
 id = "tayvano-service-deposits"
 title = "Deposit addresses at services, as a public research notebook names them"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 publisher = "tayvano (lazarus-bluenoroff-research)"
 licence = "CC0-1.0"
-as_of = "2026-11-04"
+as_of = "2026-12-23"
 description = "Addresses one researcher's notes on thefts call a deposit address at a named exchange or swap service: where the funds followed were paid in. The researcher's reading of the ledger, not the service's statement; a deposit address belongs to the service, whoever its customer was."
 category = "exchange"
 confidence = "low"
@@ -16,7 +16,7 @@ basis = "research"
 entity = "Binance"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a Binance deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0x20604b432ab2952b31b9435638070fe3539d8fb6",
@@ -31,7 +31,7 @@ ethereum = [
 entity = "Bixin"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a Bixin deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0x8e7f5d85c3587725b1188d3cc04ca814ab60cdce",
@@ -41,7 +41,7 @@ ethereum = [
 entity = "Crypto.com"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a Crypto.com deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0x82906886796d110b7ec4c54f6611fb29128699dd",
@@ -51,7 +51,7 @@ ethereum = [
 entity = "FTX"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a FTX deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0x036587e77eabe6a7e181886a5a6ed10dc25654f9",
@@ -61,7 +61,7 @@ ethereum = [
 entity = "FixedFloat"
 category = "swap_service"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a FixedFloat deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0xd5e44a1408531be963e0700bf19d66fa7bc8adfd",
@@ -71,7 +71,7 @@ ethereum = [
 entity = "Gate.io"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a Gate.io deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 bitcoin = [
     "1NkSAagRgtr7BVoNX64p8uHZLTSi69qme6",
@@ -81,7 +81,7 @@ bitcoin = [
 entity = "Huobi (HTX)"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a Huobi (HTX) deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 bitcoin = [
     "15K6ZmcnkqEXJpVpfqnk18fYGxRbDXAZr4",
@@ -108,7 +108,7 @@ ethereum = [
 entity = "Kraken"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a Kraken deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0xcd6b4fff84cb5cd1fbb6936cc3e03333754df5d6",
@@ -119,7 +119,7 @@ ethereum = [
 entity = "KuCoin"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a KuCoin deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0x6e8287f8a394e32be1851ee6e36b38619698439c",
@@ -130,7 +130,7 @@ ethereum = [
 entity = "MEXC"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a MEXC deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 bitcoin = [
     "36pYGr24oCtBmAzbSXQDeKDBhHKDBQd17N",
@@ -140,7 +140,7 @@ bitcoin = [
 entity = "Noones"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a Noones deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0x2e1155cf5374cba058a04fd03ebd0ba19afe580d",
@@ -151,7 +151,7 @@ ethereum = [
 entity = "OKX"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a OKX deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0x824dd00781cf6b006009b55d78d85cefbf7475a4",
@@ -165,7 +165,7 @@ tron = [
 entity = "Paxful"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a Paxful deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0x0258c2af4fe694df026cca55d17feebd5b361acc",
@@ -178,7 +178,7 @@ ethereum = [
 entity = "Poloniex"
 category = "exchange"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a Poloniex deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0x2f4b440eaeec483261f573a47d3af7a54d82b74e",
@@ -189,7 +189,7 @@ ethereum = [
 entity = "SimpleSwap"
 category = "swap_service"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a SimpleSwap deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0x826e01827459ebf71734018e98415dda69bfe13f",
@@ -199,7 +199,7 @@ ethereum = [
 entity = "eXch"
 category = "swap_service"
 role = "deposit address"
-source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265"
+source = "https://github.com/tayvano/lazarus-bluenoroff-research/tree/c1f6059acd58498bc3792ddf2d790a9054c6a36a"
 note = "Called a eXch deposit address in public research notes on thefts; one researcher's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there."
 ethereum = [
     "0x01848605f019c81ab7f4ecda7654575cf5bf4be5",

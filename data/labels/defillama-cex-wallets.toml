@@ -5,8 +5,8 @@ title = "DefiLlama: the wallets it lists for each exchange"
 source = "https://github.com/DefiLlama/DefiLlama-Adapters"
 publisher = "DefiLlama (lists sent in by exchanges and readers)"
 licence = "The repository states no licence; only addresses and the exchange each is listed under are taken (facts). Built in under ADR-0110; kept by the owner's decision of 2026-12-23"
-as_of = "2026-12-23"
-description = "The wallets DefiLlama lists for the exchanges it tracks, read from its adapters repository as text: 2,577 addresses of 73 exchanges (1,023 on Bitcoin, 1,056 on Ethereum, 249 on Tron, 109 on Arbitrum One, 81 on OP Mainnet, 59 on Base). Left out are 933 addresses another built-in pack labels at Medium or High, 333 in a built-in address set, 0 listed under two exchanges and 0 not well formed. Of the addresses another pack also gives to an exchange, 929 of 933 name the same exchange and 4 another: that agreement, on addresses the exchanges publish themselves or an explorer tags, is what Medium rests on. The addresses in this pack are the ones nothing else names, so none of them is checked singly."
+as_of = "2026-12-27"
+description = "The wallets DefiLlama lists for the exchanges it tracks, read from its adapters repository as text: 2,581 addresses of 73 exchanges (1,029 on Bitcoin, 1,054 on Ethereum, 249 on Tron, 109 on Arbitrum One, 81 on OP Mainnet, 59 on Base). Left out are 935 addresses another built-in pack labels at Medium or High, 333 in a built-in address set, 0 listed under two exchanges and 0 not well formed. Of the addresses another pack also gives to an exchange, 931 of 935 name the same exchange and 4 another: that agreement, on addresses the exchanges publish themselves or an explorer tags, is what Medium rests on. The addresses in this pack are the ones nothing else names, so none of them is checked singly."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -130,10 +130,13 @@ optimism = [
 entity = "Bitget"
 role = "listed among Bitget's wallets in DefiLlama's adapter for the exchange"
 bitcoin = [
+    "12US8Zpaz4kDccmsQMhxTCEBkjQdjysDDk",
     "19E7ErLwXbACKhfNoBAngYK6DBPukmx9V1",
     "1EDu33g4TfWtQHktDK9uNS6GvhqhrmqP2q",
     "1FWQiwK27EnGXb6BiBMRLJvunJQZZPMcGd",
+    "1FzbGDDHXbHuQeeVQDTmDuhS8XttdXaLhA",
     "1GDn5X4R5vjdSvFPrq1MJubXFkMHVcFJZv",
+    "1N9fW4j4MhyFap4CoRuo1t13QMQXruu1ff",
     "1NZc5p5YQ21tGjVrurzczq56SVq2tiH6dt",
     "1PPyiSbdQeo83ezje6Yv8L3UWpDcx4NtSB",
     "1PX5L73e5325fdrSwDHNTuq8RMM9JKR34q",
@@ -154,7 +157,10 @@ bitcoin = [
     "bc1p3dfge99g2ulp8ry7almgr64fmwqzfxqclgh5mca39rzl2lw3zvasavfyzu",
     "bc1pk0ynqw5zt36sep3eq5qe3c70w7vcwremwv092e02e0htm9wlm7zsf4dvt6",
     "bc1ps398h24s2zwm763k0n6c7hq9y4r6jm94pf6mxntrwprtj47nyt8q8qacet",
+    "bc1q53mpynyadu8tg2jynhyv74tkk96whpgkeff084",
     "bc1q6mejasmfzd7hlasnlsnxuptwjk5y7dl3h0g3zj",
+    "bc1qullphdh963gnqk7ke38ccua9d73htw7acgg2jm",
+    "bc1qzq59tf7jxah3zdgc8y5p2uzdgsqnmma39wzltm",
 ]
 tron = [
     "TBf14pAU2aZ2kYjnfwDgcVDF2nH6kVHhkZ",
@@ -1569,7 +1575,6 @@ bitcoin = [
 ethereum = [
     "0x26b137b3b7a308ed812f3120e453521c3ce91d82",
     "0x442689f3f26cbccc2e288daea986b9d67346149a",
-    "0x67f88fd04336a6c9f51e30e829689916b0b687f6",
     "0x7b8ffa4fe43d1b476cff9d0787fc0019ca54e421",
     "0xa89ac9db17d4ea6da9f5c4bdfae5454bf5b14a3f",
     "0xc07582a7d47aa748de45b526839a4ed505c6c370",
@@ -1835,7 +1840,6 @@ ethereum = [
     "0xaa99fc695eb1bbfb359fbad718c7c6dafc03a839",
     "0xb514c67824443868d3a70352398f524ef6af6207",
     "0xbee64116bd2b1b6373273d01664fbc5532dad06d",
-    "0xd91efec7e42f80156d1d9f660a69847188950747",
     "0xdd276dc5223d0120f9bf1776f38957cc8da23cb0",
     "0xe4507d13b059eaf66f7b509b6929f7295690d7cc",
     "0xe8c15aad9d4cd3f59c9dfa18828b91a8b2c49596",
