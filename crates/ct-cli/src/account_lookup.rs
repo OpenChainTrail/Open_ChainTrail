@@ -91,7 +91,7 @@ pub async fn account_address(
             d.confidence,
         )?;
         for e in &d.evidence {
-            writeln!(out, "          - {e}")?;
+            writeln!(out, "          - {}", ct_service::quiet::line(e))?;
         }
     }
     if !summary.is_contract

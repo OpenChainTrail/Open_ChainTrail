@@ -36,7 +36,6 @@ export function paysIntoNotes(t: Trace): PaysIntoNote[] {
   if (t.direction !== "forward") return [];
   return (t.source.view.pays_into ?? []).flatMap((found): PaysIntoNote[] => {
     const which = found.newest ? "latest" : "first";
-    const lists = found.newest ? "publishes" : "lists";
     const leads = found.leads.filter((i) => i < t.leads.length && t.leads[i]!.address === found.address);
     if (leads.length === 0) return [];
     const e = found.entity;
@@ -46,15 +45,15 @@ export function paysIntoNotes(t: Trace): PaysIntoNote[] {
     const counted = all
       ? `all ${formatInt(found.payments)} of its ${which} payments`
       : `${formatInt(found.payments_to)} of its ${which} ${formatInt(found.payments)} payments`;
-    const short = `The busy wallet ${shortId(found.address)} (${share} of this) is ${paysIntoReading(e)} (inferred): ${counted} of ${found.asset.symbol} went to ${wallets(found.wallets)} ${e} ${lists} as its own. Ask ${e} first.`;
+    const short = `The busy wallet ${shortId(found.address)} (${share} of this) is ${paysIntoReading(e)} (inferred): ${counted} of ${found.asset.symbol} went to ${wallets(found.wallets)} known to be ${whose(e)}. Ask ${e} first.`;
     const cell = `${paysIntoReading(e)} (inferred, low confidence): ask ${e} first`;
     const paid = `${formatUnitsShort(found.amount_to, found.asset.decimals)} of ${formatUnitsShort(found.amount, found.asset.decimals)} ${found.asset.symbol}`;
     const when =
       found.first_time !== null && found.last_time !== null ? ` between ${formatUtcDate(found.first_time)} and ${formatUtcDate(found.last_time)}` : "";
     const means = [
-      `What was read: the ${found.newest ? "newest" : "first"} page of this wallet's ${found.asset.symbol} history${found.more ? " (its history goes on after it)" : ""}. Of the ${formatInt(found.payments)} payments it made there${when}, ${formatInt(found.payments_to)} went to ${wallets(found.wallets)} that ${e} ${lists} as its own: ${paid}. These are facts read from the ledger and the label data.`,
+      `What was read: the ${found.newest ? "newest" : "first"} page of this wallet's ${found.asset.symbol} history${found.more ? " (its history goes on after it)" : ""}. Of the ${formatInt(found.payments)} payments it made there${when}, ${formatInt(found.payments_to)} went to ${wallets(found.wallets)} known to be ${whose(e)}: ${paid}. These are facts read from the ledger and the label data.`,
       ...(found.newest
-        ? ["A payment here is an output of a transaction that spends from this address, to an address that transaction does not spend from. Wallets only a third party names were not counted."]
+        ? ["A payment here is an output of a transaction that spends from this address, to an address that transaction does not spend from. Only wallets we are very sure of were counted."]
         : []),
       `What that usually is: a deposit address ${e} gave one of its customers, which forwards what it receives to ${whose(e)} wallets, or a wallet of ${whose(e)} own.`,
       `The other reading: a person's own wallet that forwards everything to their account at ${e} looks the same. The ledger does not say whose account it is, and no label names this address.`,

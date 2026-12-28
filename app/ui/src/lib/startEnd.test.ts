@@ -10,7 +10,7 @@ import { type MLabelSeen, type Trace, ownLabel, toTrace } from "./model";
 import { nodeForLead } from "./graph";
 import { nameInTitle } from "./names";
 import { lookups, nameOffer, nextSteps } from "./nextSteps";
-import { traceReport, usedPacks } from "./report";
+import { traceReport } from "./report";
 import { href, parseRoute, sameTrace } from "./route";
 
 const t = toTrace(all as unknown as TraceView);
@@ -80,17 +80,5 @@ describe("going on through the service from there", () => {
   it("nothing else asks for it", () => {
     const req = toRequest(fromParams({ txid: l.txid!, to: l.address!, direction: "forward", through: true }));
     expect(req).not.toHaveProperty("past_start");
-  });
-});
-
-describe("the list behind a borrowed name", () => {
-  it("counts as used, though the end itself has no label", () => {
-    const view = structuredClone(all) as unknown as TraceView;
-    expect(usedPacks(view)).not.toContain("only-behind-the-name");
-    view.label_notes = {
-      ...view.label_notes,
-      names: [{ of: l.address!, address: "bc1qother", label: { pack: "only-behind-the-name", entity: who } }],
-    } as never;
-    expect(usedPacks(view)).toContain("only-behind-the-name");
   });
 });

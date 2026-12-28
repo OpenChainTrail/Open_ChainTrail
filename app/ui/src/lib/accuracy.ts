@@ -54,7 +54,10 @@ export interface FactCheckSet {
 }
 
 export const MEASURED: readonly MeasuredRow[] = rates.rows as MeasuredRow[];
-export const NOT_MEASURED: readonly NotMeasured[] = rates.not_measured as NotMeasured[];
+/** How far labels agree, without naming the lists compared (ADR-0168): the counts are in docs/tracing/LABEL_AGREEMENT.md. */
+const LABELS_NOT_MEASURED =
+  "Only the owner knows who controls an address, so there is no error rate for labels as a whole. Where two independent labels name the same address they nearly always agree. That is an upper limit: such addresses are well-known wallets, and one label may copy another.";
+export const NOT_MEASURED: readonly NotMeasured[] = (rates.not_measured as NotMeasured[]).map((m) => (m.decision.startsWith("Label accuracy") ? { ...m, why: LABELS_NOT_MEASURED } : m));
 export const MIN_CASES: number = rates.min_cases;
 export const MIN_ENTITIES: number = rates.min_entities;
 export const FACT_CHECKS: readonly FactCheckSet[] = checks.sets as FactCheckSet[];
@@ -65,9 +68,9 @@ export interface PlainRow {
   ask: string;
   /** The rules (rules.json ids) whose verdicts the row measures. */
   rules: string[];
-  /** The cases and where the truth came from. */
+  /** The cases. */
   cases: string;
-  /** What came out: `right` cases decided as the source says, of `n`. */
+  /** What came out: `right` cases decided as is known, of `n`. */
   outcome: (right: number, n: number) => string;
   /** What a wrong answer would mean for a trace. */
   ifWrong: string;
@@ -81,7 +84,7 @@ export const PLAIN: Record<string, PlainRow> = {
   "coinjoin-wasabi-1x": {
     ask: "Does it recognise a CoinJoin mix?",
     rules: ["coinjoin"],
-    cases: "Mixing rounds of the Wasabi wallet (its first version), found through the fee address that Wasabi's own source code names.",
+    cases: "Mixing rounds of the Wasabi wallet (its first version), found through the mixer's own fee address.",
     outcome: (right, n) => `${right} of ${n} rounds were recognised as mixes.`,
     ifWrong: "A missed mix would be followed as if one person had paid everyone in it.",
     caveat:
@@ -118,7 +121,7 @@ export const PLAIN: Record<string, PlainRow> = {
   "busy-bitfinex-hot": {
     ask: "Does it recognise an exchange's everyday (hot) Bitcoin wallet?",
     rules: ["service.busy_address"],
-    cases: "The hot wallets in the list of wallets that the exchange Bitfinex publishes.",
+    cases: "Hot wallets known to be the exchange Bitfinex's.",
     outcome: (right, n) => `${right} of ${n} were recognised as a service.`,
     ifWrong: "An exchange wallet that is not recognised is followed as if it were the sender's.",
     caveat: "One exchange and only a handful of wallets.",
@@ -126,7 +129,7 @@ export const PLAIN: Record<string, PlainRow> = {
   "busy-bitfinex-cold": {
     ask: "Does it recognise an exchange's storage (cold) Bitcoin wallet?",
     rules: ["service.busy_address"],
-    cases: "The cold wallets in the list of wallets that the exchange Bitfinex publishes.",
+    cases: "Cold wallets known to be the exchange Bitfinex's.",
     outcome: (right, n) => `${right} of ${n} were recognised as a service.`,
     ifWrong: "An exchange wallet that is not recognised is followed as if it were the sender's.",
     caveat: "Cold wallets move rarely by design, so a rule that looks at how busy a wallet is cannot be expected to catch most of them.",
@@ -134,7 +137,7 @@ export const PLAIN: Record<string, PlainRow> = {
   "busy-bitfinex-accounts-hot": {
     ask: "Does it recognise an exchange's everyday (hot) wallet on Ethereum and Tron?",
     rules: ["service.busy_wallet"],
-    cases: "The Ethereum and Tron hot wallets in the list of wallets that the exchange Bitfinex publishes.",
+    cases: "Ethereum and Tron hot wallets known to be the exchange Bitfinex's.",
     outcome: (right, n) => `${right} of ${n} were recognised as a service.`,
     ifWrong: "An exchange wallet that is not recognised is followed as if it were the sender's.",
     caveat:
@@ -143,7 +146,7 @@ export const PLAIN: Record<string, PlainRow> = {
   "busy-bitfinex-accounts-cold": {
     ask: "Does it recognise an exchange's storage (cold) wallet on Ethereum and Tron?",
     rules: ["service.busy_wallet"],
-    cases: "The Ethereum and Tron cold wallets in the list of wallets that the exchange Bitfinex publishes.",
+    cases: "Ethereum and Tron cold wallets known to be the exchange Bitfinex's.",
     outcome: (right, n) => `${right} of ${n} were recognised as a service.`,
     ifWrong: "An exchange wallet that is not recognised is followed as if it were the sender's.",
     caveat:
@@ -172,7 +175,7 @@ export const PLAIN: Record<string, PlainRow> = {
   "deposit-okx-tron": {
     ask: "Does it recognise an exchange deposit address on Tron?",
     rules: ["account.deposit_address"],
-    cases: "Tron addresses that the exchange OKX lists as its own in its published reserve files, which are customers' deposit addresses as a rule.",
+    cases: "Tron addresses known to be the exchange OKX's, customers' deposit addresses as a rule.",
     outcome: (right, n) => `${right} of ${n} were recognised as a deposit address. The other ${n - right} were not.`,
     ifWrong: "The trace keeps going into the exchange's collecting wallets as if the customer still had the funds.",
     caveat:
@@ -304,13 +307,13 @@ export const KINDS = [
   {
     kind: "attribution" as const,
     badge: "Label",
-    text: "A name from a public list (sanctions lists, open label sets). The source is always named. A label is a lead, not proof of who owns the address.",
+    text: "A name an address is known by, always with how sure it is. A label is a lead, not proof of who owns the address.",
   },
 ];
 
 /** What every number on the page is not. */
 export const NOT_A_PROMISE =
-  "These numbers say how one decision of the app came out on cases where an independent source says who owns the addresses. They are not the chance that a lead in your trace is right: the wallets tested (exchanges, wallets in court cases, a mixer's rounds) do not behave like most wallets, and confidence levels (Low, Medium, High) are an order, not probabilities.";
+  "These numbers say how one decision of the app came out on cases where who owns the addresses is known. They are not the chance that a lead in your trace is right: the wallets tested (exchanges, wallets in court cases, a mixer's rounds) do not behave like most wallets, and confidence levels (Low, Medium, High) are an order, not probabilities.";
 
 /** Rules the measured rows name that the engine does not have (a test asserts none). */
 export function unknownRules(): string[] {

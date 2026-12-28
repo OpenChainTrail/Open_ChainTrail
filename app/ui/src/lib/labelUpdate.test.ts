@@ -18,16 +18,14 @@ import {
   newerVersionText,
   nextLookText,
   notReadText,
-  packFrom,
   versionLookText,
 } from "./labelUpdate";
-import { packAppendix, traceReport, usedPacks } from "./report";
-import { labelsTable } from "./workbook";
+import { traceReport } from "./report";
 
 const day = 86_400;
 const now = Date.UTC(2026, 11, 24, 12) / 1000;
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
-const LATER = "fedcba9876543210fedcba9876543210fedcba98";
+
 
 const usual: LabelUpdateView = {
   available: true,
@@ -78,8 +76,8 @@ describe("Settings' panel", () => {
     expect(notReadText(usual)).toBeNull();
     expect(notReadText(first)).toBeNull();
     const kept = (n: number) => notReadText({ ...usual, in_use: { ...usual.in_use!, kept_built_in: n } });
-    expect(kept(1)).toBe("One of the fetched label packs can be read only by a newer version of OpenChainTrail. The one built into this version stays in use for it.");
-    expect(kept(2)).toBe("2 of the fetched label packs can be read only by a newer version of OpenChainTrail. The ones built into this version stay in use for them.");
+    expect(kept(1)).toBe("One of the fetched label lists can be read only by a newer version of OpenChainTrail. The one built into this version stays in use for it.");
+    expect(kept(2)).toBe("2 of the fetched label lists can be read only by a newer version of OpenChainTrail. The ones built into this version stay in use for them.");
   });
 
   it("says what the last look came to, and when", () => {
@@ -136,77 +134,37 @@ describe("the version", () => {
 
 describe("a trace made with a fetched label file", () => {
   const plain = exchange10 as unknown as AccountTraceView;
-  const used = [...usedPacks(plain)].filter((id) => plain.data!.labels.packs.some((p) => p.id === id));
-  const with_ = (fetched: string[], corrected: string[] = []): AccountTraceView => ({
+  const pack = plain.data!.labels.packs[0]!.id;
+  const view: AccountTraceView = {
     ...plain,
     data: {
       ...plain.data!,
       labels: {
         ...plain.data!.labels,
-        packs: plain.data!.labels.packs.map((p) => (fetched.includes(p.id) ? { ...p, origin: "label file" as const } : p)),
-        label_file: { labels_of: now - 5 * day, commit: COMMIT, corrected: corrected.length > 0 ? { commit: LATER, packs: corrected } : null },
+        packs: plain.data!.labels.packs.map((p) => (p.id === pack ? { ...p, origin: "label file" as const } : p)),
+        label_file: { labels_of: now - 5 * day, commit: COMMIT, corrected: null },
       },
     },
-  });
+  };
   const labels = (v: AccountTraceView): LabelData => v.data!.labels;
-  const pack = used[0]!;
-  const view = with_([pack, "court-seizures", "0x-protocol"], ["0x-protocol", "velora"]);
-  const says = `2 of the ${plain.data!.labels.packs.length} packs came with the label file of 2026-12-19, fetched after this version of OpenChainTrail was built. The text of each is in data/labels of github.com/OpenChainTrail/Open_ChainTrail at commit ${COMMIT}; corrected since, at commit ${LATER}: 0x-protocol.`;
+  const says = "Labels of 2026-12-19, fetched after this version of OpenChainTrail was built.";
 
-  it("names how many packs, the day and the commits, a corrected pack only where it was used", () => {
-    expect(used.length).toBeGreaterThan(0);
+  it("says the day the labels are of, and only where fetched ones were used", () => {
     expect(fetchedPacksText(labels(view))).toBe(says);
     expect(fetchedPacksText(labels(plain))).toBeNull();
     // A label file whose packs are all as built in changes nothing.
-    expect(fetchedPacks(labels(with_([])))).toBeNull();
-    // Every fetched pack corrected: the one commit that holds them.
-    expect(fetchedPacks(labels(with_([pack], [pack])))).toMatchObject({ packs: 1, commit: LATER, corrected: null });
+    expect(fetchedPacks({ ...labels(plain), label_file: labels(view).label_file })).toBeNull();
   });
 
-  it("says of one pack where it came from, never a folder", () => {
-    const from = (id: string) => packFrom(labels(view).packs.find((p) => p.id === id)!, labels(view));
-    expect(from(pack)).toBe("label file of 2026-12-19, commit 0123456789ab");
-    expect(from("0x-protocol")).toBe("label file of 2026-12-19, commit fedcba987654");
-    expect(from("velora")).toBe("built in");
-  });
-
-  it("is said in the report's record and appendix", () => {
-    const doc = JSON.stringify(traceReport(view).blocks);
-    expect(doc).toContain(says);
-    expect(JSON.stringify(traceReport(plain).blocks)).not.toContain("label file");
-    const table = packAppendix([{ id: "t1", view }], true).find((b) => b.kind === "table")!;
-    expect(table.columns.map((c) => c.title)).toEqual(["Label pack", "SHA3-256 (start)", "From"]);
-    expect(table.columns.reduce((s, c) => s + c.width, 0)).toBeCloseTo(1);
-    expect(table.rows.find((r) => r[0] === pack)![2]).toBe("label file of 2026-12-19, commit 0123456789ab");
-  });
-
-  it("keeps the same pack's two origins apart in a case report", () => {
-    const table = packAppendix([{ id: "t1", view }, { id: "t2", view: plain }], false).find((b) => b.kind === "table")!;
-    expect(table.columns.map((c) => c.title)).toEqual(["Label pack", "SHA3-256 (start)", "From", "Traces"]);
-    expect(table.columns.reduce((s, c) => s + c.width, 0)).toBeCloseTo(1);
-    expect(table.rows.filter((r) => r[0] === pack).map((r) => r.slice(2))).toEqual([
-      ["built in", "t2"],
-      ["label file of 2026-12-19, commit 0123456789ab", "t1"],
-    ]);
-  });
-
-  it("is said in the data record, the saved trace's line, the exports and the workbook", () => {
+  it("is said in the report's record, the data record, the saved trace's line and the exports", () => {
+    expect(JSON.stringify(traceReport(view).blocks)).toContain(says);
+    expect(JSON.stringify(traceReport(plain).blocks)).not.toContain(says);
     expect(dataRecordRows(view).find((r) => r.label === "Label file")!.value).toBe(says);
     expect(dataRecordRows(plain).some((r) => r.label === "Label file")).toBe(false);
-    expect(recordText(view)).toContain("; 2 of the packs from the label file of 2026-12-19, commit 0123456789ab; 0x-protocol of commit fedcba987654)");
+    expect(recordText(view)).toContain("labels of 2026-12-19");
     const meta = provenance(view, null);
-    expect(meta.label_data!.label_file).toEqual({ labels_of: "2026-12-19", packs: 2, commit: COMMIT, corrected: { commit: LATER, packs: ["0x-protocol"] } });
-    expect(leadsCsvWithProvenance(view, meta)).toContain(`2 of the packs from the label file of 2026-12-19, commit ${COMMIT}`);
+    expect(leadsCsvWithProvenance(view, meta)).toContain("labels of 2026-12-19");
     expect(provenance(plain, null).label_data).not.toHaveProperty("label_file");
-    const table = labelsTable(view);
-    expect(table.header.at(-1)).toBe("pack_from");
-    const source = table.header.indexOf("source");
-    for (const r of table.rows) {
-      expect(r).toHaveLength(table.header.length);
-      if (r[source] === pack) expect(r.at(-1)).toBe("label file of 2026-12-19, commit 0123456789ab");
-    }
-    expect(table.rows.some((r) => r[source] === pack)).toBe(true);
-    expect(labelsTable(plain).header).not.toContain("pack_from");
   });
 
   it("is said in the evidence bundle's README, under the file it is about", () => {

@@ -164,7 +164,7 @@ export interface Provenance {
   data_source: string | null;
   /** `digest`: SHA3-256 of the label data the trace used (from its record); `label_file`: the fetched
    * file some of its packs came with (ADR-0130). */
-  label_data: { packs: number; labelled_addresses: number; digest?: string; label_file?: FetchedPacks } | null;
+  label_data: { labelled_addresses: number; digest?: string; label_file?: FetchedPacks } | null;
   /** When the trace itself ran (an export can be made later, from a saved trace). */
   traced_at: string | null;
   /** The chain tip when the trace finished: nothing it read is in a later block. */
@@ -248,9 +248,9 @@ export function provenance(view: AnyTrace, s: StatusView | null, generated = new
       (t.chain === "bitcoin" ? s?.provider : s?.account_sources?.find((x) => x.chain === t.chain)?.name) ??
       null,
     label_data: d
-      ? { packs: d.labels.packs.length, labelled_addresses: d.labels.labelled_addresses, digest: d.labels.digest, ...(fetched ? { label_file: fetched } : {}) }
+      ? { labelled_addresses: d.labels.labelled_addresses, digest: d.labels.digest, ...(fetched ? { label_file: fetched } : {}) }
       : s
-        ? { packs: s.packs, labelled_addresses: s.labelled_addresses }
+        ? { labelled_addresses: s.labelled_addresses }
         : null,
     traced_at: at ? formatUtc(at) : null,
     chain_tip: d?.tip_height ?? null,
@@ -318,7 +318,7 @@ function bridgeCell(exits: MBridgeExit[] | undefined): string {
 function recordCells(record: ReturnType<typeof nameRecord>): string[] {
   if (!record) return ["", ""];
   const { label, from } = record;
-  const says = `${from ? `On another address, ${from}: ` : ""}${labelStatement(label)}${label.named_by ? ` The name is ${label.named_by}'s.` : ""}`;
+  const says = `${from ? `On another address, ${from}: ` : ""}${labelStatement(label)}${label.named_by ? " The name is of a group of addresses." : ""}`;
   return [says, labelCaution(label) ?? ""];
 }
 
@@ -345,9 +345,9 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
     "path",
     "largest_transfer",
     "all_transactions",
-    "evidence_or_source",
+    "evidence",
     "address_labels",
-    "label_stated_by",
+    "label_says",
     "label_caution",
     ...(account ? ["bridge_deposits"] : []),
     ...(meta ? META_COLUMNS : []),
@@ -359,7 +359,7 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
     l.address
       ? t.labelsSeen
           .filter((s) => s.address === l.address)
-          .map((s) => `${s.entity} (${categoryName(s.category)}${s.claim.kind === "attribution" ? `, ${s.claim.confidence} confidence, ${s.claim.source}` : ""})`)
+          .map((s) => `${s.entity} (${categoryName(s.category)}${s.claim.kind === "attribution" ? `, ${s.claim.confidence} confidence` : ""})`)
           .join(" | ")
       : "";
   const status = [...partialNotes(t), ...limitNotes(t)].join(" ") || "complete within its limits";
@@ -409,7 +409,7 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
       l.path.join(" > "),
       largest(l),
       transfers(l),
-      [...c.evidence, c.url ?? ""].filter(Boolean).join(" | "),
+      c.evidence.join(" | "),
       labelsOf(l),
       // The lead's label as its own page states it, and what it does not establish (ADR-0083).
       ...recordCells(nameRecord(t, l)),
@@ -431,7 +431,7 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
       row[col("allocation_rule")] = RULE_NAMES[t.rule];
     } else row[col("amount_btc")] = plainUnits(amount, 8);
     row[col("share_of_traced")] = plainShare(amount, t.shareBase);
-    row[col("evidence_or_source")] = why;
+    row[col("evidence")] = why;
     if (meta) row.splice(header.length - META_COLUMNS.length, META_COLUMNS.length, ...metaCells(meta, status));
     return row;
   };
@@ -480,7 +480,7 @@ function metaCells(meta: Provenance, status: string): string[] {
     meta.generated_at,
     meta.traced_at ?? "",
     meta.app_version ?? "",
-    `${meta.data_source ?? "unknown source"}${meta.label_data ? `; labels: ${meta.label_data.packs} packs, ${meta.label_data.labelled_addresses} addresses${fetched ? `, ${fetchedPacksNote(fetched)}` : ""}` : ""}`,
+    `${meta.data_source ?? "unknown source"}${meta.label_data ? `; labels: ${meta.label_data.labelled_addresses} addresses${fetched ? `, ${fetchedPacksNote(fetched)}` : ""}` : ""}`,
     meta.chain_tip !== null ? String(meta.chain_tip) : "",
     meta.label_data?.digest ?? "",
     meta.settings,
@@ -531,14 +531,14 @@ export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string, ma
     const account = t.chain !== "bitcoin";
     const lines = [
       `OpenChainTrail trace${account ? ` (${t.chain})` : ""}: ${t.direction} from ${t.seed}`,
-      `Traced amount ${exact(t, t.seedAmount)}. ${meta.traced_at ? `Traced ${meta.traced_at}` : `Generated ${meta.generated_at}`}${meta.app_version ? ` with OpenChainTrail ${meta.app_version}` : ""}${meta.data_source ? ` from ${meta.data_source}` : ""}${meta.chain_tip !== null ? `, chain tip block ${meta.chain_tip}` : ""}${meta.label_data?.digest ? `, label data SHA3 ${meta.label_data.digest.slice(0, 16)}…${meta.label_data.label_file ? ` (${fetchedPacksNote(meta.label_data.label_file, true)})` : ""}` : ""}. Settings: ${meta.settings}.`,
+      `Traced amount ${exact(t, t.seedAmount)}. ${meta.traced_at ? `Traced ${meta.traced_at}` : `Generated ${meta.generated_at}`}${meta.app_version ? ` with OpenChainTrail ${meta.app_version}` : ""}${meta.data_source ? ` from ${meta.data_source}` : ""}${meta.chain_tip !== null ? `, chain tip block ${meta.chain_tip}` : ""}${meta.label_data?.digest ? `, label data SHA3 ${meta.label_data.digest.slice(0, 16)}…${meta.label_data.label_file ? ` (${fetchedPacksNote(meta.label_data.label_file)})` : ""}` : ""}. Settings: ${meta.settings}.`,
       meta.imported ?? "",
       ...partialNotes(t),
       ...limitNotes(t),
       drawnNote,
       account
-        ? `Leads are leads, not proof. Amounts after mixing or a swap are allocations under the ${RULE_NAMES[t.rule]} rule${t.rule === "poison" ? " (upper bounds)" : ""}. Dashed outline: identified by inference. Outer ring: named from a third-party label.`
-        : "Leads are leads, not proof. Amounts after mixing are pro-rata shares. Dashed outline: identified by inference. Outer ring: named from a third-party label.",
+        ? `Leads are leads, not proof. Amounts after mixing or a swap are allocations under the ${RULE_NAMES[t.rule]} rule${t.rule === "poison" ? " (upper bounds)" : ""}. Dashed outline: identified by inference. Outer ring: named by a label.`
+        : "Leads are leads, not proof. Amounts after mixing are pro-rata shares. Dashed outline: identified by inference. Outer ring: named by a label.",
       ...(t.graph.edges.some((e) => e.role.role === "bridge")
         ? [
             "Dash-dot lines are cross-chain links from a bridge to who its record names on the other chain; the words on each say how far that is known (arrived, recorded, not delivered, not known).",

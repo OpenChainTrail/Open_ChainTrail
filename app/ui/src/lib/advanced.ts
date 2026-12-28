@@ -57,7 +57,7 @@ export function dataRecordRows(view: TraceView | AccountTraceView): RecordRow[] 
     rows.push({ label: "Traced as of", value: `block ${formatInt(d.as_of_height)} (later transactions ignored)` });
   rows.push(
     { label: "Label data digest", value: d.labels.digest, mono: true },
-    { label: "Label data", value: `${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses` },
+    { label: "Label data", value: `${formatInt(d.labels.labelled_addresses)} labelled addresses` },
   );
   const fetched = fetchedPacksText(d.labels);
   if (fetched) rows.push({ label: "Label file", value: fetched });

@@ -17,7 +17,7 @@ import { freezeLines } from "../lib/freezeRoute";
 import { goesOn } from "../lib/goesOn";
 import { goOn, readOn, readsOnFirst } from "../lib/goOn";
 import { nodeForLead } from "../lib/graph";
-import { listedCustomerText, listingNotes, senderPacks, senderText } from "../lib/labelNotes";
+import { listedCustomerText, listingNotes, senderText } from "../lib/labelNotes";
 import { useAdvanced } from "../lib/level";
 import { linkedNotes } from "../lib/links";
 import { lookalikeReading } from "../lib/lookalike";
@@ -36,7 +36,7 @@ import { swapPayeeNotes, swapPayeesLine } from "../lib/swapPayees";
 import { swapAt, swapNotes } from "../lib/swaps";
 import { NO_WORTH, WORTH_IS, useWorth, worthLine, worthSource } from "../lib/worth";
 import { AutoLookLine, AutoLookRead, useLookRead, useLookShown } from "./AutoLook";
-import { Basis, Id, LinkSources, Meter } from "./bits";
+import { Basis, Id, Meter } from "./bits";
 import { BusyStartNotice } from "./BusyStart";
 import { CarryOnLines, useWayOnFirst } from "./CarryOn";
 import { SavedTraceContext } from "./CaseMemory";
@@ -168,7 +168,7 @@ export function StoryView({
     const document = answerDocumentNote(t, answer);
     const name = known && !atStart && !answer.way ? nameCaution(t, answer.outcomes[0]?.leads[0]) : null;
     if (name) items.push({ key: "name", line: name.line, body: <>{p(name.text)}{document && p(document)}</> });
-    else if (document) items.push({ key: "document-name", line: "The name comes from this case's own court document.", body: p(document) });
+    else if (document) items.push({ key: "document-name", line: "This name and the payment rest on one record, not two.", body: p(document) });
     if (known && !atStart)
       for (const x of linkedNotes(t))
         items.push({
@@ -176,7 +176,7 @@ export function StoryView({
           line: /^.+?\.(?= |$)/.exec(x.text)?.[0] ?? x.text,
           body: (
             <p>
-              {x.text} <LinkSources link={x} />
+              {x.text}
             </p>
           ),
         });
@@ -186,7 +186,7 @@ export function StoryView({
     const mixed = quiet ? null : sharesCaution(shares);
     if (mixed) items.push({ key: "shares", line: mixed.line, body: p(mixed.text) });
     const sender = senderText(t);
-    if (sender) items.push({ key: "sender", line: senderCaution(sender), body: <>{p(sender)}{senderPacks(t) && p(senderPacks(t)!)}</> });
+    if (sender) items.push({ key: "sender", line: senderCaution(sender), body: <>{p(sender)}</> });
     if (says)
       items.push({
         key: "document",

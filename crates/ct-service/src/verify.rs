@@ -310,10 +310,17 @@ impl AppService {
     /// record, ADR-0060): of a trace of this app run, or of a trace saved in a case.
     pub fn trace_evidence(&self, req: VerifyRequest) -> Result<crate::views::EvidenceTextView> {
         let bytes = match (&req.case, &req.trace, &req.evidence) {
-            (Some(case), Some(trace), _) => self.case_store()?.read_evidence(case, trace)?,
-            (_, _, Some(id)) => self.evidence.get(id).map(|e| e.to_file()),
+            (Some(case), Some(trace), _) => self
+                .case_store()?
+                .read_evidence(case, trace)?
+                .map(|b| Evidence::from_file(&b).map_err(|e| unreadable_record(&e)))
+                .transpose()?
+                .map(std::sync::Arc::new),
+            (_, _, Some(id)) => self.evidence.get(id),
             _ => return Err(ServiceError::invalid("say which trace's facts to read")),
         };
+        // It is handed to others: its names without where they come from (ADR-0168).
+        let bytes = bytes.map(|e| crate::quiet::evidence(&e).to_file());
         // No record (an older saved trace, or the app was restarted): the bundle says so.
         let text = bytes
             .map(String::from_utf8)

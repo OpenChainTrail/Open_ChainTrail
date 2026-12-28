@@ -103,13 +103,12 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
     ...(unknownOwner && !contract ? [suggested ?? "Owner: unknown (service detected by behaviour, not named): identify it before sending a request"] : []),
     ...(sanctioned
       ? [
-          `SANCTIONS: ${sanctions.map((l) => `${l.entity} (${l.pack}${l.source ? `, ${l.source}` : ""})`).join("; ") || "listed"}. Check legal and reporting obligations (e.g. OFAC blocking and reporting rules) with your legal or compliance team before acting.`,
+          `SANCTIONS: ${sanctions.map((l) => l.entity).join("; ") || "listed"}. Check legal and reporting obligations (e.g. OFAC blocking and reporting rules) with your legal or compliance team before acting.`,
         ]
       : []),
-    ...(labels.length > 0 ? [`Labels on this address: ${labels.map((l) => `${l.entity} (${l.category_name}, ${l.pack})`).join("; ")}`] : []),
+    ...(labels.length > 0 ? [`Labels on this address: ${labels.map((l) => `${l.entity} (${l.category_name}, ${l.confidence} confidence)`).join("; ")}`] : []),
     `Basis: ${claim.kind}. ${claim.headline}`,
     ...claim.evidence.map((e) => `  - ${e}`),
-    ...(claim.url ? [`Source: ${claim.url}${claim.asOf ? ` (as of ${claim.asOf})` : ""}`] : []),
     ...(address ? [`${forward ? (deposit ? "Deposit address" : "Receiving address") : "Sending address"}: ${address}`] : []),
     ...(sweptTo.length > 0 ? [`Forwards to (service wallet${sweptTo.length > 1 ? "s" : ""}): ${sweptTo.join(", ")}`] : []),
     `Asset: ${assetLine(t, a)}`,
@@ -136,7 +135,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
       {unknownOwner && !contract && !suggested && (
         <p className="callout small">
           Owner unknown: this wallet was found by its behaviour, not named. Identify who runs it (labels, its other
-          activity, a commercial source) before sending a request.
+          activity) before sending a request.
         </p>
       )}
       {sanctioned && (
@@ -153,7 +152,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
           {labels.map((l, i) => (
             <Fragment key={`${l.pack}-${l.entity}`}>
               {i > 0 && "; "}
-              {l.entity} <span className="muted">({l.category_name}, {l.pack})</span>
+              {l.entity} <span className="muted">({l.category_name}, {l.confidence} confidence)</span>
             </Fragment>
           ))}
         </p>

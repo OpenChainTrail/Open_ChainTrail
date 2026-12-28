@@ -30,8 +30,6 @@ import { FACT_CHECKS, NOT_A_PROMISE, TRIED, factCheckLine, itemsForRules, rateTe
 import type { Annotation, CaseAbout, CaseFile, CasePicture, CaseTraceView, PictureFormat, Verification } from "../api/types";
 import { OWN_GUIDE, OWN_HEADING, SUPPLIED_GUIDE, SUPPLIED_HEADING, inOrder, pictureCaption, pictureTitle, placeInTrace } from "./snips";
 import { DEMO_TEXT, DEMO_TITLE, isDemo } from "./demo";
-import { depositCodeList } from "./depositCode";
-import { keyPacks } from "./keyName";
 import { aboutBlocks, traceAboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
 import { ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection, routeLeads } from "./reportSections";
@@ -61,7 +59,6 @@ import {
   itemsOf,
   labelPlace,
   labelRecord,
-  nameRecord,
   toTrace,
   traceLabels,
   countedTwice,
@@ -73,7 +70,7 @@ import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
 import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";
 import { type Rule, claimRule, edgeReasons, leadReasons, ruleById, rulesVersionNote, sectionText } from "./rules";
 import { SEVERITY_NAMES, VERIFICATION_GUIDE, notRemadeText, tallies, verdict, whenAndWhere } from "./verification";
-import { PACK_FILES, fetchedPacksText, packFrom } from "./labelUpdate";
+import { fetchedPacksText } from "./labelUpdate";
 
 export type TextStyle = "normal" | "bold" | "small" | "warn";
 
@@ -178,30 +175,30 @@ export interface ReportDoc {
   tight?: boolean;
 }
 
-/** A label's basis in one cell of a table: its pack, confidence and date, who stands behind it
- * where that says more than "a label", and its caution (ADR-0083). */
+/** A label's basis in one cell of a table: its confidence, what kind of label it is where that says more than "a
+ * label", and its caution (ADR-0083). */
 export function labelBasisText(t: Trace, s: { address: string; claim: MLead["claim"] }, said?: Set<string>): string {
   if (s.claim.kind !== "attribution") return describeClaim(s.claim).kind;
   const record = labelRecord(t, s.address, s.claim);
   const tag = record ? basisTag(record) : "Label";
   const words = record ? labelCaution(record) : null;
-  // A list's caution is the same for each of its labels: once in a table.
-  const key = `${s.claim.source}|${words}`;
-  const caution = words && said?.has(key) ? "the same as at the first label from this list, above" : words;
+  // The same caution stands on many labels: once in a table.
+  const key = words ?? "";
+  const caution = words && said?.has(key) ? "the same as at the first such label, above" : words;
   if (words) said?.add(key);
   return (
-    `Label from ${s.claim.source}, ${CONFIDENCE_NAMES[s.claim.confidence].toLowerCase()} confidence${s.claim.as_of ? `, as of ${s.claim.as_of}` : ""}` +
+    `Label, ${CONFIDENCE_NAMES[s.claim.confidence].toLowerCase()} confidence` +
     (tag !== "Label" ? ` (${tag.toLowerCase()})` : "") +
     (caution ? `. Caution: ${caution}` : "")
   );
 }
 
 /** The label on every note in the investigator's own words. */
-export const INVESTIGATOR_NOTE = "Note: the words of the person who made this report, not from the blockchain or a label source";
+export const INVESTIGATOR_NOTE = "Note: the words of the person who made this report, not from the blockchain or a label";
 
 /** Shown at the start of every report. */
 export const READING_GUIDE = [
-  "Leads are leads, not proof. Each states how it is known: an on-chain fact (read from the blockchain), inferred (by a named heuristic, with its confidence and evidence) or a label (from a named third-party source). An inference or a label is never presented as a fact.",
+  "Leads are leads, not proof. Each states how it is known: an on-chain fact (read from the blockchain), inferred (by a named heuristic, with its confidence and evidence) or a label (a name an address is known by, with how sure it is). An inference or a label is never presented as a fact.",
   "Each amount states its basis too: on-chain where the traced funds were never mixed with other funds, otherwise an allocation under the trace's rule (a share, not an on-chain fact).",
   "Notes are the words of the person who made this report; they are not data and never changed the trace.",
 ];
@@ -714,7 +711,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           : []),
         {
           label: "Label data",
-          value: `${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses${d.labels.packs.length > 0 && has("packs") ? ` (each is named in the appendix at the end)` : ""}`,
+          value: `${formatInt(d.labels.labelled_addresses)} labelled addresses`,
         },
         { label: "Label data SHA3-256", value: d.labels.digest, mono: true },
         ...(fetched ? [{ label: "Label file", value: fetched }] : []),
@@ -833,7 +830,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push({
       kind: "text",
       style: "small",
-      text: "Statements by third-party sources about who an address belongs to. A label is a lead, not proof of ownership.",
+      text: "Who each address is thought to belong to, and how sure that is. A label is a lead, not proof of ownership.",
     });
     out.push({
       kind: "table",
@@ -865,131 +862,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   if (has("request") && past !== "service") out.push(...requestBlocks(t, past, "past_chain", has("transfers") && has("leads") ? pastChainPlaces(t) : []));
   out.push(...noteBlocks(t, ctx, has("item_notes")));
 
-  // The label packs. A one-trace report says them in one line here (before: half a page of
-  // digests meant nothing to its reader); each pack's id and the start of its digest are a
-  // table in the report's appendix (`packAppendix`), the one place a case report
-  // lists them. The record above has their combined digest, and only the labels that matched
-  // (above) bear on the trace.
-  if (has("packs") && d && d.labels.packs.length > 0 && !ctx.inCase) {
-    const used = d.labels.packs.filter((p) => usedPacks(t).has(p.id)).length;
-    out.push({ kind: "heading", level: 2, text: "Label packs" });
-    out.push({
-      kind: "text",
-      style: "small",
-      text: `Made with ${formatInt(d.labels.packs.length)} label pack${d.labels.packs.length === 1 ? "" : "s"}; ${used === 0 ? "none names an address this trace shows" : `the appendix lists the ${used === 1 ? "one" : formatInt(used)} that name${used === 1 ? "s" : ""} an address this trace shows, with the start of ${used === 1 ? "its" : "each one's"} SHA3-256 digest`}. Every pack's full digest is in the trace's JSON export and its evidence bundle; the label data digest in the record above is over every pack's id and digest.`,
-    });
-  }
   return out;
-}
-
-/** Characters of a pack's digest printed in the appendix. */
-export const PACK_DIGEST_CHARS = 16;
-
-/** The label packs that name an address a trace shows: of the packs it was made with, the only
- * ones that bear on what it says (ADR-0089). The list a contract was known by (its code,
- * ADR-0127), or an address (a key in its script, ADR-0132), labels no address itself, but the
- * end's name rests on it. */
-export function usedPacks(view: AnyTrace): Set<string> {
-  const t = toTrace(view);
-  const out = new Set<string>();
-  for (const l of traceLabels(t)) if (l.claim.kind === "attribution") out.add(l.claim.source);
-  for (const l of t.leads) {
-    const list = depositCodeList(l.claim);
-    if (list) out.add(list);
-    for (const p of keyPacks(l.claim)) out.add(p);
-    // A name worked out from the label on another address rests on that label's list.
-    const from = nameRecord(t, l);
-    if (from) out.add(from.label.pack);
-  }
-  for (const r of t.labelRecords ?? []) out.add(r.label.pack);
-  // Who sent the payment is said by its label too (`senderText`).
-  for (const l of t.source.view.label_notes?.senders ?? []) if (l.claim.kind === "attribution") out.add(l.claim.source);
-  return out;
-}
-
-/** The label packs the traces were made with, as a table at the report's end (before: it
- * was a paragraph of ids and digests after each trace). One row a pack and digest; in a case
- * report, the traces made with it. Only the packs whose labels a trace shows have a row
- * (ADR-0089: over a hundred rows printed pages that bore on nothing); the others are counted,
- * and every one is in the trace's export and under the label data digest. Where a pack came with a
- * fetched label file (ADR-0130), a column says which file each is from. */
-export function packAppendix(traces: { id: string; view: AnyTrace }[], single: boolean): Block[] {
-  const rows = new Map<string, { id: string; digest: string; from: string; traces: string[] }>();
-  let fetched = false;
-  const others = new Set<string>();
-  for (const x of traces) {
-    const d = toTrace(x.view).source.view.data;
-    const used = usedPacks(x.view);
-    for (const p of d?.labels.packs ?? []) {
-      const key = `${p.id} ${p.digest}`;
-      if (!used.has(p.id)) {
-        others.add(key);
-        continue;
-      }
-      // The same text can be one trace's built-in pack and come with another's label file: a row each.
-      // Without one there is no column to tell two rows apart by.
-      const from = d ? packFrom(p, d.labels) : "";
-      if (p.origin === "label file") fetched = true;
-      const rowKey = p.origin === "label file" ? `${key} ${from}` : key;
-      const row = rows.get(rowKey) ?? { id: p.id, digest: p.digest, from, traces: [] };
-      if (!row.traces.includes(x.id)) row.traces.push(x.id);
-      rows.set(rowKey, row);
-    }
-  }
-  for (const r of rows.values()) others.delete(`${r.id} ${r.digest}`);
-  if (rows.size === 0 && others.size === 0) return [];
-  const sorted = [...rows.values()].sort((a, b) => a.id.localeCompare(b.id) || a.digest.localeCompare(b.digest) || a.from.localeCompare(b.from));
-  const all = traces.length;
-  const made = single ? "the trace was" : "the traces were";
-  const shows = single ? "the trace shows" : "a trace shows";
-  const rest =
-    others.size === 0
-      ? ""
-      : ` The other ${formatInt(others.size)} pack${others.size === 1 ? "" : "s"} ${made} made with name${others.size === 1 ? "s" : ""} no address ${single ? "it" : "they"} show${single ? "s" : ""}.`;
-  const lead =
-    sorted.length === 0
-      ? others.size === 1
-        ? `The one label pack ${made} made with names no address ${shows}.`
-        : `None of the ${formatInt(others.size)} label packs ${made} made with names an address ${shows}.`
-      : `${sorted.length === 1 ? "The label pack that names" : `The ${formatInt(sorted.length)} label packs that name`} an address ${shows}: each pack's id and the first ${PACK_DIGEST_CHARS} characters of its file's SHA3-256.${rest}`;
-  return [
-    { kind: "heading", level: 1, text: "Appendix: label pack digests" },
-    {
-      kind: "text",
-      style: "small",
-      text: `${lead} ${single ? "Every pack's full digest is in the trace's JSON export and its evidence bundle" : "Every pack's full digest is in the case file and each trace's export"}; the label data digest in each trace's record is over every pack's id and digest. Only the labels that matched, listed with each trace, bear on it.${fetched ? ` A pack from a label file was fetched after OpenChainTrail was built: its text is the file of its name in ${PACK_FILES} at the commit given.` : ""}`,
-    },
-    ...(sorted.length === 0 ? [] : [{
-      kind: "table",
-      columns: fetched
-        ? [
-            { title: "Label pack", width: single ? 0.32 : 0.28, mono: true },
-            { title: "SHA3-256 (start)", width: single ? 0.26 : 0.24, mono: true },
-            { title: "From", width: single ? 0.42 : 0.32 },
-            ...(single ? [] : [{ title: "Traces", width: 0.16 }]),
-          ]
-        : single
-        ? [
-            { title: "Label pack", width: 0.55, mono: true },
-            { title: "SHA3-256 (start)", width: 0.45, mono: true },
-          ]
-        : [
-            { title: "Label pack", width: 0.42, mono: true },
-            { title: "SHA3-256 (start)", width: 0.33, mono: true },
-            { title: "Traces", width: 0.25 },
-          ],
-      rows: sorted.map((r) => [
-        r.id,
-        r.digest.slice(0, PACK_DIGEST_CHARS),
-        ...(fetched ? [r.from] : []),
-        ...(single ? [] : [r.traces.length === all ? "all" : r.traces.join(", ")]),
-      ]),
-    } satisfies Block]),
-  ];
-}
-
-function withBreak(blocks: Block[]): Block[] {
-  return blocks.length > 0 ? [{ kind: "pagebreak" }, ...blocks] : [];
 }
 
 /** The cover's line on the ChainTrail that made the report, where it is known. */
@@ -1060,7 +933,6 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
         }),
       ]),
       ...accuracyBlocks(all),
-      ...(!ctx.sections || ctx.sections.has("packs") ? packAppendix(all, followed.length === 0) : []),
     ],
   );
 }
@@ -1254,7 +1126,7 @@ function accuracyBlocks(traces: { id: string; view: AnyTrace }[]): Block[] {
   out.push({
     kind: "text",
     style: "small",
-    text: 'Every measurement, with its cases and sources, is in docs/tracing/ERROR_RATES.md of the OpenChainTrail source and on the app\'s Accuracy page.',
+    text: 'Every measurement, with its cases, is in docs/tracing/ERROR_RATES.md of the OpenChainTrail source and on the app\'s Accuracy page.',
   });
   return out;
 }
@@ -1452,8 +1324,6 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     const accuracy = accuracyBlocks(traces.filter((x) => file.traces.some((e) => e.id === x.entry.id)).map((x) => ({ id: x.entry.id, view: x.view })));
     if (accuracy.length > 0) blocks.push({ kind: "pagebreak" }, ...accuracy);
   }
-  if (has("packs"))
-    blocks.push(...withBreak(packAppendix(traces.filter((x) => file.traces.some((e) => e.id === x.entry.id)).map((x) => ({ id: x.entry.id, view: x.view })), false)));
   return finishReport(title, generatedAt, options.app ?? options.appVersion ?? null, withContents(blocks));
 }
 

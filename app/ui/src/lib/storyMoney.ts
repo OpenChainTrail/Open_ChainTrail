@@ -150,7 +150,7 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
       return [
         {
           equiv: o.equiv,
-          phrase: one ? `reached ${one}` : "reached addresses on sanctions lists or that a named source links to crime",
+          phrase: one ? `reached ${one}` : "reached addresses on sanctions lists or that a label links to crime",
           brief: one ? `reached ${one.replace("; a label, not a finding", "")}` : "reached sanctioned or crime-linked addresses",
         },
       ];

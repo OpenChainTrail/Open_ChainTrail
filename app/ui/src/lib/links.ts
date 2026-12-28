@@ -1,5 +1,5 @@
 // Companies that have to do with the one an end is named after (ADR-0151): the words are the built-in list's
-// (`data/linked-services.toml`), each with its source. Said beside a name; no name, share or confidence changes by it.
+// (`data/linked-services.toml`), whose sources stay there. Said beside a name; no name, share or confidence changes by it.
 
 import type { CompanyLinkView } from "../api/types";
 import { whose } from "./format";
@@ -37,16 +37,7 @@ export function contactTeam(who: readonly string[], team = "compliance team"): s
   return who.length === 1 ? `Contact ${whose(who[0]!)} ${team}` : `Contact the ${team}s of both ${who.join(" and ")}`;
 }
 
-/** The host of a source, as the link's words. */
-export function sourceName(url: string): string {
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-}
-
 /** A label's links as plain text, for a report. */
 export function linksText(links: readonly CompanyLinkView[]): string {
-  return links.map((x) => `${x.text} (Source: ${x.sources.map(sourceName).join(", ")}, read ${x.checked}.)`).join(" ");
+  return links.map((x) => x.text).join(" ");
 }

@@ -38,7 +38,7 @@ const found: PaysIntoView = {
     kind: "inference",
     heuristic: "service.pays_into",
     confidence: "low",
-    evidence: ["of the first 51 payments of USDT this address made, 50 went to 2 wallets Binance lists as its own"],
+    evidence: ["of the first 51 payments of USDT this address made, 50 went to 2 wallets known to be Binance's"],
   },
 };
 const noted = { ...view, pays_into: [found] } as AccountTraceView;
@@ -56,7 +56,7 @@ describe("possibly an address at a named exchange (ADR-0100)", () => {
     const t = fromAccount(noted);
     const [n] = paysIntoNotes(t);
     expect(n!.short).toContain("is possibly an address at Binance (inferred)");
-    expect(n!.short).toContain("50 of its first 51 payments of USDT went to 2 wallets Binance lists as its own");
+    expect(n!.short).toContain("50 of its first 51 payments of USDT went to 2 wallets known to be Binance's");
     expect(n!.short).toContain("Ask Binance first.");
     expect(n!.cell).toBe("possibly an address at Binance (inferred, low confidence): ask Binance first");
     const all = n!.means.join(" ");
@@ -75,7 +75,7 @@ describe("possibly an address at a named exchange (ADR-0100)", () => {
   it("all payments are said as all, and one wallet as one", () => {
     const t = fromAccount({ ...view, pays_into: [{ ...found, payments_to: 51, wallets: 1, more: false, first_time: null }] });
     const [n] = paysIntoNotes(t);
-    expect(n!.short).toContain("all 51 of its first payments of USDT went to 1 wallet Binance lists as its own");
+    expect(n!.short).toContain("all 51 of its first payments of USDT went to 1 wallet known to be Binance's");
     expect(n!.means[0]).not.toContain("goes on after");
     expect(n!.means[0]).not.toContain("between");
   });
@@ -140,7 +140,7 @@ describe("the note on a Bitcoin trace", () => {
     const t = fromBtc({ ...b, pays_into: [note] });
     const [n] = paysIntoNotes(t);
     expect(n!.short).toContain("possibly an address at Binance (inferred)");
-    expect(n!.short).toContain("all 11 of its latest payments of BTC went to 1 wallet Binance publishes as its own");
+    expect(n!.short).toContain("all 11 of its latest payments of BTC went to 1 wallet known to be Binance's");
     expect(n!.means[0]).toContain("the newest page");
     expect(n!.means.some((m) => m.includes("does not spend from"))).toBe(true);
     expect(t.leads[at]!.title).not.toContain("Binance");

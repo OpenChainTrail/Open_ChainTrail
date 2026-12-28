@@ -60,7 +60,7 @@ describe("a label read from the case's own document", () => {
     const t = fromAccount(tronHamas as unknown as AccountTraceView);
     const labelled = t.leads.find((l) => l.claim.kind === "attribution")!;
     expect(sameDocumentNote(t, labelled)).toBe(
-      "The label “Binance” comes from the same court document as this case: it is what that document says, not a second source that confirms it.",
+      "The label “Binance” rests on the same record as this case: the two are one statement, so neither confirms the other.",
     );
     // An end named by how it moved the money, or a trace with no such label, has no such line.
     expect(sameDocumentNote(t, t.leads.find((l) => l.claim.kind === "inference"))).toBeNull();

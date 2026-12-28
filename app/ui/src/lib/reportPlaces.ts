@@ -144,11 +144,10 @@ function placeLines(t: Trace, p: Place, n: number, name: NameTx, said: Said): Li
     ...(saysConfidence(l)
       ? [once("How it is known", `${c.headline}${record ? ` ${labelStatement(record)}` : ""}`)]
       : [once("What is known", heldMeaning(t, index) ?? knownAtStop(l.kind, t.direction))]),
-    ...(from ? [once("Where the name is from", from.says)] : []),
+    ...(from ? [once("The name", from.says)] : []),
     ...(linksAt(t, l).length > 0 ? [once("Linked company", linksText(linksAt(t, l)))] : []),
     ...(caution ? [once("Caution", caution)] : []),
     ...(c.evidence.length > 0 ? [{ label: "Evidence", text: said.list(c.evidence.map((e) => withNumbers(e, name)), n) }] : []),
-    ...(c.url ? [once("Source", `${c.url}${c.asOf ? ` (as of ${c.asOf})` : ""}`)] : []),
     ...(spend
       ? [{ label: "Found by", text: `transaction ${name(spend.txid) ?? spend.txid}${spend.time !== null ? ` (${formatUtc(spend.time)})` : ""}, the last step, which moved the funds on from the address and shows it is a service` }]
       : []),

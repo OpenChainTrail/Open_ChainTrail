@@ -103,7 +103,7 @@ describe("the graph as a report picture (ADR-0058)", () => {
     expect(caption).toContain(`${p.shown} of its ${p.total} points`);
     const c = graphPicture(colonial as unknown as TraceView)!;
     expect(c.points.some((x) => x.ring)).toBe(true);
-    expect(graphCaption(c, true, true).join(" ")).toContain("named by a third-party label, a lead and not proof of ownership");
+    expect(graphCaption(c, true, true).join(" ")).toContain("named by a label, a lead and not proof of ownership");
     // A crowded trace shows its main route and groups the rest, and says so; nothing is left out.
     const big = graphPicture(fanin as unknown as TraceView)!;
     expect(big.hidden).toBe(0);

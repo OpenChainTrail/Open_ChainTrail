@@ -46,11 +46,11 @@ describe("one name for one end (lib/leadNames.ts)", () => {
     expect(stopWords({ reason: "error", detail: "the address has more than 2000 movements of USDT; raise the history limit" })).toBe("too busy to follow");
   });
 
-  it("says a label on an end found by behaviour with how sure its source is and who that is", () => {
-    expect(possiblyWords(label("Coinbase"), null)).toBe("one low-confidence source (a third-party label) calls it Coinbase");
-    expect(possiblyWords(label("Coinbase"), { basis: "research" })).toBe("one low-confidence source (published research) calls it Coinbase");
+  it("says a label on an end found by behaviour with how sure it is", () => {
+    expect(possiblyWords(label("Coinbase"), null)).toBe("a low-confidence label calls it Coinbase");
+    expect(possiblyWords(label("Coinbase"), { basis: "research" })).toBe("a low-confidence label calls it Coinbase");
     expect(possiblyTitle("Likely service (busy wallet)", label("Upbit"), { basis: "derived" })).toBe(
-      "Likely service (busy wallet); one low-confidence source (OpenChainTrail's own match) calls it Upbit",
+      "Likely service (busy wallet); a low-confidence label (OpenChainTrail's own match) calls it Upbit",
     );
   });
 
@@ -140,7 +140,7 @@ describe("a low-confidence name on a busy wallet the trace found by behaviour", 
   const lead = t.leads[0]!;
 
   it("says the name in the lead's title with its caveat, and the end stays inferred", () => {
-    expect(lead.title).toBe("Busy wallet; one low-confidence source (a third-party label) calls it Coinbase");
+    expect(lead.title).toBe("Busy wallet; a low-confidence label calls it Coinbase");
     expect(lead.claim).toEqual(fromAccount(v).leads[0]!.claim);
     expect(lead.claim).toMatchObject({ kind: "inference", heuristic: "service.busy_wallet" });
     expect(lead.confidence).toBe(fromAccount(v).leads[0]!.confidence);
@@ -149,15 +149,15 @@ describe("a low-confidence name on a busy wallet the trace found by behaviour", 
 
   it("says it in the headline, the money answer and the report's lead table", () => {
     const a = storyAnswer(t);
-    expect(a.short).toContain("reached a busy wallet; one low-confidence source (a third-party label) calls it Coinbase (possibly, not confirmed).");
+    expect(a.short).toContain("reached a busy wallet; a low-confidence label calls it Coinbase (possibly, not confirmed).");
     expect(a.headline).toContain("a low-confidence label calls its address “Coinbase”");
     const m = moneyAnswer(t, a, { past: null, own: true });
     expect(m?.headline).toBe(
-      "Almost all of your 194,591.33 USDT reached a busy wallet; one low-confidence source (a third-party label) calls it Coinbase (possibly, not confirmed).",
+      "Almost all of your 194,591.33 USDT reached a busy wallet; a low-confidence label calls it Coinbase (possibly, not confirmed).",
     );
     // Never as a fact, never as an exchange reached.
     for (const said of [a.short, m?.headline ?? ""]) expect(said).not.toMatch(/reached (an address labelled|Coinbase|an exchange)/);
-    expect(JSON.stringify(traceBlocks(t, {}))).toContain("one low-confidence source (a third-party label) calls it Coinbase");
+    expect(JSON.stringify(traceBlocks(t, {}))).toContain("a low-confidence label calls it Coinbase");
   });
 });
 

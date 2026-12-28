@@ -339,7 +339,7 @@ export function namedEnds(t: Trace, leads: readonly number[]): string | null {
   }
   const names = [...by].sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0)).map(([n]) => labelName(n));
   const kinds = [...new Set(leads.map((i) => flaggedKind(t.leads[i]!)))];
-  const what = kinds.length === 1 ? (kinds[0] === "a mixer" ? "mixers" : kinds[0]!) : "on sanctions lists or linked to crime by a named source; labels, not findings";
+  const what = kinds.length === 1 ? (kinds[0] === "a mixer" ? "mixers" : kinds[0]!) : "on sanctions lists or linked to crime by a label; labels, not findings";
   if (names.length === 1) return `addresses labelled ${names[0]} (${what})`;
   const more = names.length - 2;
   return `addresses labelled ${names[0]}${more > 0 ? "," : " and"} ${names[1]}${more > 0 ? ` and ${formatInt(more)} other name${more === 1 ? "" : "s"}` : ""} (${what})`;
@@ -404,8 +404,8 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean, one: string
     case "flagged":
       if (one) return `${share} ${forward ? "reached" : "came from"} ${one}.`;
       return forward
-        ? `${share} reached addresses on sanctions lists or that a named source links to crime.`
-        : `${share} came from addresses on sanctions lists or that a named source links to crime.`;
+        ? `${share} reached addresses on sanctions lists or that a label links to crime.`
+        : `${share} came from addresses on sanctions lists or that a label links to crime.`;
     case "held":
       return `${share} is still held where it arrived.`;
     case "swapped":
@@ -1771,7 +1771,7 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
       `Whether these are the same coins. After the funds were mixed with others, amounts are the share the ${RULE_NAMES[t.rule].toLowerCase()} rule counts as traced.`,
     );
   if (lead.claim.kind === "attribution")
-    notKnown.push(`Who controls the end for certain. “${lead.title}” is a label from the ${lead.claim.source} pack: a lead, not proof.`);
+    notKnown.push(`Who controls the end for certain. “${lead.title}” is a label: a lead, not proof.`);
   if (lead.claim.kind === "inference" && lead.kind.kind === "endpoint")
     notKnown.push(`That the end is what it seems. “${lead.title}” is inferred from how the address behaves (${CONFIDENCE_NAMES[lead.confidence].toLowerCase()} confidence).`);
   if (lead.kind.kind === "endpoint" && !SERVICE_ORIGIN.has(lead.kind.kind) && lead.category !== "mixer" && forward)
@@ -1809,7 +1809,7 @@ export function suggestedOwner(labels: LabelView[]): string | null {
   if (ls.length === 0) return null;
   const names = [...new Set(ls.map((l) => l.entity))];
   const each = ls
-    .map((l) => `${l.entity} (${l.category_name}, ${CONFIDENCE_NAMES[l.confidence].toLowerCase()} confidence, ${l.pack})`)
+    .map((l) => `${l.entity} (${l.category_name}, ${CONFIDENCE_NAMES[l.confidence].toLowerCase()} confidence)`)
     .join("; ");
   return `Owner not established: the trace found this service by its behaviour, but ${ls.length === 1 ? "a label on its address says" : "labels on its address say"} ${each}. Possibly ${names.join(" or ")}: confirm who runs it before sending a request.`;
 }

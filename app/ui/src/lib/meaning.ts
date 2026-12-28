@@ -236,13 +236,13 @@ export function leadKindExplanation(
           : "The funds reached an address on a sanctions list. The trace stops here.";
       if (category === "terrorist_financing")
         return back
-          ? "The funds came from an address that a label connects with terrorist financing. The label names its source (an official act or a court filing, not necessarily a sanctions list); read its caution. The trace stops here."
-          : "The funds reached an address that a label connects with terrorist financing. The label names its source (an official act or a court filing, not necessarily a sanctions list); read its caution. The trace stops here.";
+          ? "The funds came from an address that a label connects with terrorist financing. That is not necessarily a sanctions listing; read its caution. The trace stops here."
+          : "The funds reached an address that a label connects with terrorist financing. That is not necessarily a sanctions listing; read its caution. The trace stops here.";
       if (category === "scam" || category === "ransomware" || category === "hack" || category === "darknet") {
         const what = CRIME_WORDS[category];
         return back
-          ? `The funds came from an address that a label attributes to ${what}. The label names its source and how much to trust it; it is an attribution, not proof of who controls the address. The trace stops here.`
-          : `The funds reached an address that a label attributes to ${what}. The label names its source and how much to trust it; it is an attribution, not proof of who controls the address. The trace stops here.`;
+          ? `The funds came from an address that a label attributes to ${what}. The label says how sure it is; it is an attribution, not proof of who controls the address. The trace stops here.`
+          : `The funds reached an address that a label attributes to ${what}. The label says how sure it is; it is an attribution, not proof of who controls the address. The trace stops here.`;
       }
       if (claim?.kind === "inference" && claim.heuristic === "label.company_key")
         return `The funds ${back ? "came from" : "reached"} an address whose script holds a key that a service puts into all its shared-signature addresses. The service can be asked whose account it belongs to.`;
@@ -331,8 +331,6 @@ export interface ClaimText {
   /** One sentence in plain words. */
   headline: string;
   evidence: string[];
-  url: string | null;
-  asOf: string | null;
 }
 
 export function describeClaim(claim: Claim): ClaimText {
@@ -342,24 +340,18 @@ export function describeClaim(claim: Claim): ClaimText {
         kind: "On-chain fact",
         headline: "Read directly from the blockchain.",
         evidence: [],
-        url: null,
-        asOf: null,
       };
     case "inference":
       return {
         kind: "Inferred",
         headline: `Inferred by ${heuristicName(claim.heuristic)}, ${CONFIDENCE_NAMES[claim.confidence].toLowerCase()} confidence. Not proof.`,
         evidence: claim.evidence,
-        url: null,
-        asOf: null,
       };
     case "attribution":
       return {
         kind: "Label",
-        headline: `Label from the “${claim.source}” pack, ${CONFIDENCE_NAMES[claim.confidence].toLowerCase()} confidence. A label is a lead, not proof of ownership.`,
+        headline: `Label, ${CONFIDENCE_NAMES[claim.confidence].toLowerCase()} confidence. A label is a lead, not proof of ownership.`,
         evidence: [],
-        url: claim.url ?? null,
-        asOf: claim.as_of,
       };
   }
 }

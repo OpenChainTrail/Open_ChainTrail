@@ -1,4 +1,4 @@
-// A label's own record travels with the trace (ADR-0083): who stands behind it and its caution
+// A label's own record travels with the trace (ADR-0083): what it says and its caution
 // reach the lead's details, the Story's lines, the reports and the exports.
 import { describe, expect, it } from "vitest";
 import type { LabelView, TraceView } from "../api/types";
@@ -12,7 +12,7 @@ import { labelsTable } from "./workbook";
 
 const DARKSIDE = "bc1q7eqww9dmm9p48hx5yz5gcvmncu65w43wfytpsf";
 const BITFINEX = "1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g";
-const CAUTION = "Reported by a victim or a researcher to a public tracker: not checked by anyone else.";
+const CAUTION = "Reported by a victim: not checked by anyone else.";
 
 function label(over: Partial<LabelView>): LabelView {
   return {
@@ -111,27 +111,27 @@ describe("a label's record with the trace (ADR-0083)", () => {
     expect(step!.line).toContain("DarkSide (Low)");
   });
 
-  it("puts who stands behind a lead's label in the report, and its caution", () => {
+  it("says in the report what a lead's label says, how sure it is and its caution", () => {
     const doc = text(traceReport(backwardWith).blocks);
-    expect(doc).toContain("Bitfinex lists this address as its own");
+    expect(doc).toContain("This address is labelled as Bitfinex");
     expect(doc).toMatch(/Labelled addresses the trace met/);
-    expect(doc).toMatch(new RegExp(`${BITFINEX} \\| stopped here \\| Label from gs-bitfinex-reserves, high confidence.* \\(own list\\)`));
+    expect(doc).toMatch(new RegExp(`${BITFINEX} \\| stopped here \\| Label, high confidence`));
     const withCaution = text(traceReport(colonialWith).blocks);
     expect(withCaution).toContain(`Caution: ${CAUTION}`);
   });
 
   it("gives the Excel labels sheet its ends, and a caution column in it and the leads' table", () => {
     const sheet = labelsTable(backwardWith);
-    expect(sheet.header.slice(-2)).toEqual(["stated_by", "caution"]);
+    expect(sheet.header.slice(-2)).toEqual(["label_says", "caution"]);
     const row = sheet.rows.find((r) => r[0] === BITFINEX);
     expect(row?.[3]).toBe("stopped here");
-    expect(String(row?.[9])).toContain("Bitfinex lists this address as its own");
+    expect(String(row?.[6])).toContain("This address is labelled as Bitfinex");
     const dark = labelsTable(colonialWith).rows.find((r) => r[0] === DARKSIDE);
-    expect(dark?.[10]).toBe(CAUTION);
+    expect(dark?.[7]).toBe(CAUTION);
     const leads = leadsTable(backwardWith);
-    const at = leads.header.indexOf("label_stated_by");
+    const at = leads.header.indexOf("label_says");
     expect(leads.header[at + 1]).toBe("label_caution");
     const lead = leads.rows.find((r) => r[leads.header.indexOf("address")] === BITFINEX);
-    expect(String(lead?.[at])).toContain("Bitfinex lists this address as its own");
+    expect(String(lead?.[at])).toContain("This address is labelled as Bitfinex");
   });
 });

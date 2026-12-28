@@ -580,7 +580,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         steps.push(
           `${contactTeam(asked)}${CONTACT_HINT} and ask them to look at this deposit and, if they can, hold the funds.`,
           reportIt + " The exchange knows who holds the account and usually says so only on an official request.",
-          `The name is a label (${l.claim.kind === "attribution" ? l.claim.source : "a label pack"}), a lead and not proof: the exchange can confirm whether the address is theirs.`,
+          `The name is a label, a lead and not proof: the exchange can confirm whether the address is theirs.`,
         );
       } else {
         steps.push(
@@ -636,8 +636,8 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
           : `The funds came from ${what}`,
         reportIt,
         isBatchPayer(l)
-          ? "It may still be possible to find out whose it is: commercial analytics firms hold names that free sources do not. If a company runs it, its own records say whose account was credited."
-          : "It may still be possible to find out which service this is: commercial analytics firms hold names that free sources do not, and the service's own records say whose account was credited.",
+          ? "It may still be possible to find out whose it is: commercial analytics firms hold names we do not have. If a company runs it, its own records say whose account was credited."
+          : "It may still be possible to find out which service this is: commercial analytics firms hold names we do not have, and the service's own records say whose account was credited.",
       );
       if (!past && offersLookPast(t, l))
         steps.push(LOOK_STEP);
@@ -669,7 +669,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         ),
         reportIt + " Give the bridge's name too.",
       );
-      if (l.claim.kind === "attribution") steps.push(`“${name}” is a label (${l.claim.source}): a lead, not proof.`);
+      if (l.claim.kind === "attribution") steps.push(`“${name}” is a label: a lead, not proof.`);
       if (heuristic(l) === "service.swap_vault" && l.claim.kind === "inference")
         steps.push(`That it is a vault is inferred from the notes in its own payments (${l.claim.confidence} confidence): a lead, not proof. Search the payment's transaction id in the network's own explorer: it shows what was paid out, and to whom.`);
       if (l.claim.kind === "inference" && byItsCode(l.claim)) steps.push(`The name is inferred from its contract code (${l.claim.confidence} confidence): a lead, not proof.`);
@@ -678,9 +678,9 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "flagged":
       steps.push(
         forward
-          ? `The funds reached an address that a named source lists (${l.category ? categoryName(l.category).toLowerCase() : "flagged"}): ${name}.`
-          : `The funds came from an address that a named source lists (${l.category ? categoryName(l.category).toLowerCase() : "flagged"}): ${name}.`,
-        reportIt + " Say which list or source names it (shown with the label).",
+          ? `The funds reached an address that is listed (${l.category ? categoryName(l.category).toLowerCase() : "flagged"}): ${name}.`
+          : `The funds came from an address that is listed (${l.category ? categoryName(l.category).toLowerCase() : "flagged"}): ${name}.`,
+        reportIt + "",
         "A listing is a lead, not proof of who controls the address.",
       );
       break;
@@ -702,7 +702,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         steps.push(
           `The funds are still at this address, which a label gives to ${who}. ${contactTeam([who])}${exchange ? CONTACT_HINT : ""} and ask them to look at this ${forward ? "deposit" : "payment"} and, if they can, hold the funds. Act quickly: they can move at any time.`,
           reportIt + ` Only ${whose(who)} own records say whose account was credited.`,
-          `The name is a label (${l.restLabel.claim.kind === "attribution" ? l.restLabel.claim.source : "a label pack"}), a lead and not proof: ${who} can confirm whether the address is theirs.`,
+          `The name is a label, a lead and not proof: ${who} can confirm whether the address is theirs.`,
         );
         break;
       }
@@ -719,7 +719,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       // A stop at a labelled address: what the label says first, as a label (one name for one end).
       if (l.stopLabel)
         steps.push(
-          `${forward ? "The funds reached" : "The funds came from"} an address labelled ${quoted(l.stopLabel.entity)} (${categoryName(l.stopLabel.category).toLowerCase()}): a label, a lead and not proof of who controls it. Its source and caution are in the details.`,
+          `${forward ? "The funds reached" : "The funds came from"} an address labelled ${quoted(l.stopLabel.entity)} (${categoryName(l.stopLabel.category).toLowerCase()}): a label, a lead and not proof of who controls it. Its caution is in the details.`,
         );
       steps.push(
         forward

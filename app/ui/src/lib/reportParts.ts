@@ -63,7 +63,7 @@ export function stepInferred(r: RouteRow): boolean {
 
 /** Said under the answer's bars. */
 export const ANSWER_GUIDE =
-  "Shares of the traced amount. A label is a third party's lead, not proof of ownership; each lead's basis is in the tables below.";
+  "Shares of the traced amount. A label is a lead, not proof of ownership; each lead's basis is in the tables below.";
 
 /** Under this share (in thousandths) an outcome is a trifle beside the others. */
 const TRIFLE = 10;
@@ -574,7 +574,7 @@ export function requestBlocks(t: Trace, past: PastService = null, part: RequestP
   out.push({
     kind: "text",
     style: "small",
-    text: `What to ask each service for: the account behind the address, and the deposit listed (transaction, time, amount). An address that got several is on one line with the largest; the Excel file lists every transfer. How the service is known is stated for each: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before sending a request.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
+    text: `What to ask each service for: the account behind the address, and the deposit listed (transaction, time, amount). An address that got several is on one line with the largest; the Excel file lists every transfer. How the service is known is stated for each: a label is a lead and an inferred service is a guess from behaviour, so confirm who runs it before sending a request.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
   });
   out.push(...requestTable(t, leads, past, paid, chains));
   if (later.length > 0)

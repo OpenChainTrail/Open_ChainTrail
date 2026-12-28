@@ -17,8 +17,7 @@ export type ReportSection =
   | "labels"
   | "item_notes"
   | "method"
-  | "accuracy"
-  | "packs";
+  | "accuracy";
 
 /** The parts, in the order the report has them, with what each holds. */
 export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[] = [
@@ -41,7 +40,7 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
     what: "Printed under each place: how it is known, its evidence and caution, and the numbered transactions of the way to it",
   },
   { id: "transfers", name: "Transfers", what: "Every transfer each trace followed, by step, each transaction with its number (the first 150 rows of a long trace)" },
-  { id: "labels", name: "Labelled addresses the trace met", what: "The labelled addresses each trace met, with the source, basis and caution of each label" },
+  { id: "labels", name: "Labelled addresses the trace met", what: "The labelled addresses each trace met, how sure each label is and its caution" },
   { id: "item_notes", name: "Notes on traces, addresses and transactions", what: "Your notes on each saved trace and on addresses and transactions, word for word (left out unless ticked)" },
   {
     id: "method",
@@ -53,7 +52,6 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
     name: "How accurate the method is",
     what: "How the facts are checked, and how the rules this report used did where they were tested (counts from OpenChainTrail's own measurements)",
   },
-  { id: "packs", name: "Label pack digests", what: "An appendix table of every label pack the traces were made with and the start of each pack's digest" },
 ];
 
 export const ALL_SECTIONS: ReadonlySet<ReportSection> = new Set(REPORT_SECTIONS.map((s) => s.id));

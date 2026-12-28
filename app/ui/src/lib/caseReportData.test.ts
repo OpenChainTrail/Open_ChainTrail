@@ -21,8 +21,7 @@ describe("a saved case report's name and log entry (ADR-0036 stage 5)", () => {
     expect(reportLogText("HTML", ALL_SECTIONS)).toBe("Case report saved (HTML)");
     const picked = new Set(ALL_SECTIONS);
     picked.delete("method");
-    picked.delete("packs");
-    expect(reportLogText("HTML", picked)).toBe("Case report saved (HTML; left out: Method, Label pack digests)");
+    expect(reportLogText("HTML", picked)).toBe("Case report saved (HTML; left out: Method)");
   });
 
   it("fits the log's limit whatever is left out, and still says how many parts were", () => {
@@ -37,7 +36,7 @@ describe("a saved case report's name and log entry (ADR-0036 stage 5)", () => {
         else expect(text).toBe(`Case report saved (${format})`);
       }
     }
-    expect(reportLogText("PDF", new Set())).toBe("Case report saved (PDF; 12 of the 12 parts that can be left out were left out)");
+    expect(reportLogText("PDF", new Set())).toBe("Case report saved (PDF; 11 of the 11 parts that can be left out were left out)");
   });
 });
 

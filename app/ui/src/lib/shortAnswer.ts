@@ -7,8 +7,8 @@ import type { Claim, Confidence } from "../api/types";
 import { formatInt, formatShare, plural, shortId, whose } from "./format";
 import { isBatchPayer, isBusyOnly } from "./leadNames";
 import { CONFIDENCE_RANK, categoryName } from "./meaning";
-import { type MLead, type Trace, nameRecord, saysConfidence } from "./model";
-import { nameFromText, nameQualityNote, namedBy } from "./namedBy";
+import { type MLead, type Trace, saysConfidence } from "./model";
+import { nameFromText, groupName, nameQualityNote } from "./namedBy";
 import { nameInTitle, quoted, shortLabel, unlistedTitle } from "./names";
 import { type NextSteps, type PastService, endsAtSame, recordsFrom, whoToTell } from "./nextSteps";
 import { askedFor } from "./links";
@@ -145,27 +145,27 @@ export interface Caution {
   text: string;
 }
 
-/** Whose word the name of the answer's largest end is. Null where nothing is named. */
+const SURE = { high: "quite", medium: "fairly", low: "not very", certain: "quite" } as const;
+
+/** How good the name of the answer's largest end is. Null where nothing is named. */
 export function nameCaution(t: Trace, lead: number | undefined): Caution | null {
   const l = lead === undefined ? undefined : t.leads[lead];
   // Only where the end itself is named: "Funds at rest" and "Not followed further" are no names.
   const stop = l ? /^(?:Stopped at|Came from) a labelled address[^:]*: (.+?)(?: \((?:this trace's limit|not followed)[^()]*\))?$/.exec(l.title) : null;
-  if (stop) return { line: `${quoted(shortLabel(stop[1]!.replace(/ \([^()]*$/, "")))} is a label: a lead, not proof.`, text: nameFromText(t, l!)?.says ?? "It says what the address was named by whoever published the label. Its source is on the address's own page." };
+  if (stop) return { line: `${quoted(shortLabel(stop[1]!.replace(/ \([^()]*$/, "")))} is a label: a lead, not proof.`, text: nameFromText(t, l!)?.says ?? "The name is not confirmed by whoever holds the address." };
   if (!l || !(l.claim.kind === "attribution" || (l.kind.kind === "endpoint" && nameInTitle(l.title)))) return null;
   const quality = nameQualityNote(t);
   const from = nameFromText(t, l);
   const name = nameInTitle(l.title);
-  const who = namedBy(t, l);
   const rest = [quality, from ? `${from.says}${from.caution ? ` ${from.caution}` : ""}` : null].filter((x) => x !== null).join(" ");
-  if (who && name) return { line: `The name is ${whose(who)}, not ${whose(shortLabel(name))} own word.`, text: rest };
+  if (name && (groupName(t, l) || /not confirmed/.test(rest))) return { line: `${shortLabel(name)} has not confirmed this address is its own.`, text: rest };
   if (l.claim.kind !== "attribution") {
     const sure = l.claim.kind === "inference" ? `, ${l.claim.confidence} confidence` : "";
     return { line: `The name ${name ? shortLabel(name) : ""} is inferred: a lead, not proof.`, text: rest || `No label names this address itself: what ties it to the name was read from the blockchain (inferred${sure}).` };
   }
-  const label = nameRecord(t, l)?.label;
   return {
     line: `The name ${shortLabel(name ?? l.title)} is a label: a lead, not proof.`,
-    text: rest || `It is from the label pack “${label?.pack ?? l.claim.source}”, ${l.claim.confidence} confidence. Only whoever runs the address can confirm it is theirs.`,
+    text: rest || `We are ${SURE[l.claim.confidence]} sure of it (${l.claim.confidence} confidence). Only whoever runs the address can confirm it is theirs.`,
   };
 }
 
@@ -186,7 +186,7 @@ export function shortSteps(t: Trace, l: MLead, n: NextSteps, past: PastService):
   const forward = t.direction === "forward";
   const long = n.steps.map((s) => s.replace(/^If these funds were stolen or taken in a scam, report the theft and include a report of this trace \(.+?\) with the details below\./, REPORT));
   // A note on the name is one of the cautions, not a thing to do.
-  const acts = long.filter((s) => !/^(?:The name is|This is a lead|The funds (?:reached|came from) an address (?:labelled|that a named source lists)|“.+” is a label|That it is a vault|A listing is a lead)/.test(s));
+  const acts = long.filter((s) => !/^(?:The name is|This is a lead|The funds (?:reached|came from) an address (?:labelled|that is listed)|“.+” is a label|That it is a vault|A listing is a lead)/.test(s));
   if (past !== null || l.pastChain) return long;
   const name = l.restLabel ? shortLabel(l.restLabel.entity) : nameInTitle(l.title);
   const who = name ? askedFor(t, l, name) : [];

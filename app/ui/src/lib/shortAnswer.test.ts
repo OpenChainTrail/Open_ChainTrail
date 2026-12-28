@@ -75,7 +75,7 @@ describe("the answer at a glance (ADR-0167)", () => {
   it("says each caution in a line, its whole words behind it", () => {
     const t = demo("btc_trace_payout_chain");
     const n = nameCaution(t, storyAnswer(t).outcomes[0]!.leads[0])!;
-    expect(n.line).toBe("The name is Arkham Intelligence's, not Changelly's own word.");
+    expect(n.line).toBe("Changelly has not confirmed this address is its own.");
     expect(n.text).toContain("Ask the service to confirm the address is its own.");
     expect(sharesCaution(sharesNote(t))!.line).toBe("The money was mixed, so amounts are estimates.");
     expect(sharesCaution(sharesNote(demo("btc_trace_colonial")))!.line).toBe("More than 99.99% of the amounts is certain, the small rest is an estimate.");

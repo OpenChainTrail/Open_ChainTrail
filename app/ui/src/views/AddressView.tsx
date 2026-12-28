@@ -9,21 +9,19 @@ import { findOlderPayments, listNote, mergeRows, shownRows } from "../lib/addres
 import { TickBar } from "../components/TickBar";
 import { bitcoinPlan, bitcoinTickable } from "../lib/tickStarts";
 import { formatInt, formatUtc, shortId } from "../lib/format";
-import { basisTag, groupLabels, labelStatement, reportLabelHref, sourcesCount } from "../lib/labelBasis";
-import { externalHref, href } from "../lib/route";
+import { basisTag, groupLabels, labelStatement, reportLabelHref } from "../lib/labelBasis";
+import { href } from "../lib/route";
 import { reasons, ruleById } from "../lib/rules";
 
 export function LabelList({ labels, address }: { labels: LabelView[]; address?: string }) {
   if (labels.length === 0) {
     return <p className="muted">No labels for this address. That means unknown, not innocent.</p>;
   }
-  // Labels that read the same are one line with their sources counted; every source
-  // is listed under "Who says so".
+  // Labels that read the same are one line.
   return (
     <ul className="leads">
       {groupLabels(labels).map((g) => {
         const l = g.head;
-        const many = g.sources.length > 1;
         return (
           <li key={`${l.pack}|${l.entity}|${l.category}|${l.confidence}`} style={{ display: "grid", gap: 4, padding: "8px 0" }}>
             <div className="lead-meta" style={{ color: "var(--ink)", fontSize: "var(--text-m)" }}>
@@ -31,27 +29,25 @@ export function LabelList({ labels, address }: { labels: LabelView[]; address?: 
               <CategoryTag category={l.category} words={labelKind(l.category)} />
               <Meter confidence={l.confidence} />
               <span className="basis attribution">{basisTag(l)}</span>
-              {many && <span className="small muted label-sources">{sourcesCount(g)}</span>}
             </div>
             {g.cautions.map((c) => (
               <p key={c} className="small label-caution" role="note">
                 <span className="basis caution">Caution</span> {c}
               </p>
             ))}
-            {/* Name, category, confidence, basis and the caution stay on the screen; who says so and
-                where to check it opens in place (ADR-0055). */}
+            {/* Name, category, confidence and the caution stay on the screen; the rest opens in place (ADR-0055). */}
             <details className="fold">
-              <summary>{many ? `Who says so (${sourcesCount(g)})` : "Who says so"}</summary>
-              {many ? (
+              <summary>More about this label</summary>
+              {g.labels.length > 1 ? (
                 <ul className="label-source-list">
-                  {g.sources.map((x, i) => (
-                    <li key={`${x.pack}|${i}`}>
-                      <LabelSource l={x} address={address} />
+                  {g.labels.map((x, i) => (
+                    <li key={i}>
+                      <LabelMore l={x} address={i === 0 ? address : undefined} />
                     </li>
                   ))}
                 </ul>
               ) : (
-                <LabelSource l={l} address={address} />
+                <LabelMore l={l} address={address} />
               )}
             </details>
           </li>
@@ -61,22 +57,12 @@ export function LabelList({ labels, address }: { labels: LabelView[]; address?: 
   );
 }
 
-/** One source of a label: who says so, its pack and date, where to check it, its note. */
-function LabelSource({ l, address }: { l: LabelView; address?: string }) {
+/** What one label says of the address, and where to say that it is wrong. */
+function LabelMore({ l, address }: { l: LabelView; address?: string }) {
   return (
     <>
       <p className="small">{labelStatement(l)}</p>
       <LinkedCompanies links={l.links} />
-      <p className="small muted">
-        From the “{l.pack}” pack{l.as_of ? `, as of ${l.as_of}` : ""}.{" "}
-        {externalHref(l.source) ? (
-          <a href={externalHref(l.source)} target="_blank" rel="noreferrer noopener">
-            Check the source
-          </a>
-        ) : (
-          <span>Source: {l.source}</span>
-        )}
-      </p>
       {l.note && <p className="small">{l.note}</p>}
       {address && l.basis !== "user" && (
         <p className="small muted">

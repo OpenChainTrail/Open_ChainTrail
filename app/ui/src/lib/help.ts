@@ -20,7 +20,7 @@ export const HELP_STEPS: HelpStep[] = [
   },
   {
     title: "Read the Story first",
-    text: "The Story tab says in plain words where the money went. Words such as “labelled”, “possibly”, “likely” and “share” tell you how sure OpenChainTrail is: a label is what a source says about an address, not proof of who owns it.",
+    text: "The Story tab says in plain words where the money went. Words such as “labelled”, “possibly”, “likely” and “share” tell you how sure OpenChainTrail is: a label is a name an address is known by, not proof of who owns it.",
   },
   {
     title: "Shape the picture",

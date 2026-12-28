@@ -230,7 +230,7 @@ export function Legend({ display, chain, lit, chosen }: {
               <circle cx="8" cy="8" r="6.5" fill="none" stroke="var(--ink)" strokeWidth="1.2" opacity="0.7" />
             </svg>
             <span>
-              Outer ring: named from a third-party <Term id="label">label</Term> (source in the details)
+              Outer ring: named by a <Term id="label">label</Term> (how sure it is, in the details)
             </span>
           </li>
         )}

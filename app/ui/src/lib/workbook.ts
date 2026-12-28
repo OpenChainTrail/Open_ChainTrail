@@ -26,7 +26,6 @@ import { isPaymentHeading } from "./reportPayment";
 import { type Block, type ReportDoc, type TraceContext, traceReport } from "./report";
 import { type ReportSection } from "./reportSections";
 import type { Cell, CellStyle, Sheet } from "./xlsx";
-import { fetchedPacks, packFrom } from "./labelUpdate";
 
 /** Said under the title of every workbook. */
 export const WORKBOOK_GUIDE = [
@@ -450,31 +449,21 @@ export function smallBranchesTable(view: AnyTrace): Table {
 }
 
 /** The labelled addresses the trace met (on the way, at its ends and at its start), each with
- * the basis of its label, who stands behind it and its caution (ADR-0083). */
+ * the basis of its label, what it says and its caution (ADR-0083). */
 export function labelsTable(view: AnyTrace): Table {
   const t = toTrace(view);
-  const header = ["address", "entity", "category", "where", "basis", "source", "confidence", "as_of", "source_url", "stated_by", "caution"];
-  // Only where the trace took packs from a fetched label file (ADR-0130): which file each is from.
-  const data = t.source.view.data?.labels;
-  const fetched = data && fetchedPacks(data) ? data : null;
-  if (fetched) header.push("pack_from");
-  const from = (id: string) => fetched?.packs.find((p) => p.id === id);
+  const header = ["address", "entity", "category", "where", "basis", "confidence", "label_says", "caution"];
   const rows: Cell[][] = traceLabels(t).map((s) => {
     const record = labelRecord(t, s.address, s.claim);
-    const pack = s.claim.kind === "attribution" ? from(s.claim.source) : undefined;
     return [
       s.address,
       s.entity || "(not named)",
       categoryName(s.category),
       LABEL_PLACE_WORDS[labelPlace(t, s.address)],
       describeClaim(s.claim).kind,
-      s.claim.kind === "attribution" ? s.claim.source : "",
       s.claim.kind === "fact" ? "" : CONFIDENCE_NAMES[s.claim.confidence],
-      s.claim.kind === "attribution" ? (s.claim.as_of ?? "") : "",
-      s.claim.kind === "attribution" ? (s.claim.url ?? "") : "",
       record ? labelStatement(record) : "",
       record ? (labelCaution(record) ?? "") : "",
-      ...(fetched ? [pack ? packFrom(pack, fetched) : ""] : []),
     ];
   });
   return { header, rows };

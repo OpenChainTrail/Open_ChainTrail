@@ -266,7 +266,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     out.push({
       kind: "text",
       style: "small",
-      text: `Ask for the account behind each address, and to confirm the address is theirs: a label is a third party's statement and an inferred service is a guess from behaviour. A company usually says who holds an account only on an official request or a court order.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
+      text: `Ask for the account behind each address, and to confirm the address is theirs: a label is not proof and an inferred service is a guess from behaviour. A company usually says who holds an account only on an official request or a court order.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
     });
   let n = 0;
   const row = ([who, address, txid, time, amount]: string[]): Block => {
@@ -320,7 +320,7 @@ export function shortCautions(t: Trace, ctx: TraceContext, past: PastService, a:
   const mixed = atStart ? null : sharesCaution(sharesNote(t));
   return [
     ...(name ? [{ line: name.line, text: [opening(quality && name.text.startsWith(quality) ? quality : name.text), document].filter(Boolean).join(" ") }] : []),
-    ...(!name && document ? [{ line: "The name comes from this case's own court document.", text: document }] : []),
+    ...(!name && document ? [{ line: "The name rests on the same record as this case.", text: document }] : []),
     ...(quality && !name?.text.startsWith(quality) ? [cut(quality)] : []),
     ...(known ? linkedNotes(t).map((x) => cut(linksText([x]))) : []),
     ...payoutChainNotes(t).map((n) => ({
@@ -335,7 +335,7 @@ export function shortCautions(t: Trace, ctx: TraceContext, past: PastService, a:
 
 /** How to read it: what each word stands for, on two lines. */
 export const SHORT_GUIDE =
-  "On-chain: a fact anyone can look up. Inferred: worked out by a rule, with how sure it is. Label: a named third party's statement. A name on an address is a lead, not proof. A share (allocated) is an estimate, used where the traced money was mixed with other money.";
+  "On-chain: a fact anyone can look up. Inferred: worked out by a rule, with how sure it is. Label: a name the address is known by, with how sure it is. A name on an address is a lead, not proof. A share (allocated) is an estimate, used where the traced money was mixed with other money.";
 
 export const SHORT_FULL =
   "This is the short version. The full report from the same trace (Export, “Save full report (PDF)”) has every place and transfer, the rules behind each inference, the check of the facts and what the trace could not follow. Hand both over where you can.";

@@ -19,13 +19,6 @@ export function keyTie(claim: Claim): string {
   return claim.kind === "inference" && claim.heuristic === SAME_KEY_RULE ? "the private key that runs it" : "a key in its script";
 }
 
-/** The packs an end's name rests on: the list its key is in, and the one that names the service. */
-export function keyPacks(claim: Claim): string[] {
-  if (claim.kind !== "inference" || !byItsKey(claim)) return [];
-  const said = claim.evidence.map((e) => (/ \(list ([a-z0-9._-]+)[,)]/.exec(e) ?? /\blabelled .+ by ([a-z0-9._-]+)(?: \(as of |: |$)/.exec(e))?.[1]);
-  return said.filter((p) => p !== undefined);
-}
-
 export interface KeyNameWords {
   /** "Likely an address of Example Exchange". */
   title: string;

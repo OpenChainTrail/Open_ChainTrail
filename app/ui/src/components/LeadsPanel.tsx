@@ -487,7 +487,7 @@ function Exposure({
 }
 
 /** Labelled addresses the funds went through (the trace went on): indirect exposure, with
- * the traced amount that passed there. Names come from third-party labels. */
+ * the traced amount that passed there. Names are labels. */
 function PassedThrough({ trace }: { trace: Trace }) {
   const all = [...listedPersons(trace), ...trace.labelsSeen]
     .map((l) => {
