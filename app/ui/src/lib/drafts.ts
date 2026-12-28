@@ -3,7 +3,7 @@
 // crash loses nothing, and it is back in its box the next time that box opens. It goes when it is
 // saved, when the person discards it, with its case, and with "Forget my data".
 
-import { isWalletSecret } from "./secretWords";
+import { holdsWalletSecret } from "./secretWords";
 
 const PREFIX = "chaintrail-draft:";
 
@@ -41,10 +41,12 @@ function texts(v: unknown): string[] {
   return v && typeof v === "object" ? Object.values(v).flatMap(texts) : [];
 }
 
-/** Keeps `draft` under `key`; null drops it. A wallet's recovery phrase or key is never kept. */
+const secretIn = (draft: unknown) => texts(draft).some(holdsWalletSecret);
+
+/** Keeps `draft` under `key`; null drops it. A text with what looks like a wallet's recovery phrase or key in it
+ * is not kept, and what was kept of it before goes. */
 export function keepDraft(key: string, draft: unknown): void {
-  const secret = texts(draft).some((t) => isWalletSecret(t) || t.split("\n").some(isWalletSecret));
-  const text = draft === null || secret ? null : JSON.stringify(draft);
+  const text = draft === null || secretIn(draft) ? null : JSON.stringify(draft);
   memory.delete(key);
   try {
     const s = storage();
@@ -73,5 +75,9 @@ export function dropDrafts(start = ""): void {
 export const caseDrafts = (id: string) => `case:${id}:`;
 export const findingDraft = (caseId: string, finding?: string) => `${caseDrafts(caseId)}finding:${finding ?? "new"}`;
 
-export const DRAFT_KEPT = "Kept on this computer as you type.";
+const DRAFT_KEPT = "Kept on this computer as you type.";
+const DRAFT_SECRET =
+  "Not kept as you type: this text has what looks like a wallet's recovery phrase or private key in it. Take it out before you save, and move what is left in that wallet to a new one.";
+/** Whether what is typed is being kept, in words. */
+export const draftSays = (draft: unknown) => (secretIn(draft) ? DRAFT_SECRET : DRAFT_KEPT);
 export const DRAFT_BACK = "This is what you typed before and had not saved.";

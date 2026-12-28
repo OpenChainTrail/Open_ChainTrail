@@ -162,7 +162,7 @@ in your own browser, and the browser keeps its own record: each lookup is part o
 address (a transaction hash, an address), so it goes into the browser's history, and into synced
 history where browser sync is on. The list of recent lookups and the title of the case you are in
 are kept in the browser's storage for that local address, and so is text you have typed into a finding, a note
-or a report's details until you save or discard it (the desktop app keeps it the same way, in its own storage; a recovery phrase or private key is never kept). *Forget my data* clears both, but
+or a report's details until you save or discard it (the desktop app keeps it the same way, in its own storage; a text in which the app recognises a wallet's recovery phrase in English or a private key is not kept). *Forget my data* clears both, but
 it cannot clear the browser's history: clear it in the browser, or use a private window. For
 sensitive work, use the desktop app.
 

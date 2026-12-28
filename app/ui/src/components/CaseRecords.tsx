@@ -45,7 +45,7 @@ import {
   toggleTrace,
   writtenSimply,
 } from "../lib/findingForm";
-import { DRAFT_BACK, DRAFT_KEPT, findingDraft, keepDraft, readDraft } from "../lib/drafts";
+import { DRAFT_BACK, draftSays, findingDraft, keepDraft, readDraft } from "../lib/drafts";
 import { useAdvanced } from "../lib/level";
 import { ErrorBox } from "./bits";
 import { Announce } from "./Announce";
@@ -304,7 +304,7 @@ export function FindingEditor({
             {SIMPLE_MORE}
           </button>
         )}
-        {changed && <span className="small muted">{DRAFT_KEPT}</span>}
+        {changed && <span className="small muted">{draftSays(f)}</span>}
       </div>
       {missing && !findingTitle(f) && (
         <p className="small error-text" role="alert">

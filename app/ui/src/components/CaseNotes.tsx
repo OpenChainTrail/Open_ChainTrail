@@ -6,7 +6,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useR
 import { ApiError, call } from "../api/client";
 import type { AnnotationTarget, CaseFile, Chain } from "../api/types";
 import { annotationOf, currentCase, setCurrentCase } from "../lib/cases";
-import { DRAFT_BACK, DRAFT_KEPT, caseDrafts, keepDraft, readDraft } from "../lib/drafts";
+import { DRAFT_BACK, caseDrafts, draftSays, keepDraft, readDraft } from "../lib/drafts";
 import { href } from "../lib/route";
 import { ErrorBox } from "./bits";
 
@@ -261,7 +261,7 @@ export function NoteEditor({
           </button>
         )}
         <span className="small muted" role="status">
-          {status || (dirty ? `Not saved yet (Ctrl+Enter saves). ${DRAFT_KEPT}` : "")}
+          {status || (dirty ? `Not saved yet (Ctrl+Enter saves). ${draftSays(text)}` : "")}
         </span>
       </div>
       <ErrorBox error={error} />
