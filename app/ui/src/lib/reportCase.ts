@@ -98,14 +98,14 @@ interface Company {
 function companies(ps: readonly CasePayment[]): { named: Company[]; unnamed: number } {
   const by = new Map<string, Company>();
   const apart = mayOverlap(ps);
-  let unnamed = 0;
+  const unnamed = new Set<string>();
   ps.forEach(({ t }, k) => {
     for (const a of askedPlaces(t, (l) => !l.pastChain)) {
       const first = a.leads[0]!;
       const { l, i } = first;
       const asked = askedService(t, i).title;
       if (asked === l.title && !nameInTitle(asked)) {
-        unnamed += 1;
+        unnamed.add(`${t.chain}|${l.address ?? `${k}:${i}`}`);
         continue;
       }
       const name = shortTitle(t, first);
@@ -113,7 +113,7 @@ function companies(ps: readonly CasePayment[]): { named: Company[]; unnamed: num
       const forward = t.direction === "forward";
       const id = `${name}|${known}|${forward}`;
       const c = by.get(id) ?? by.set(id, { name, known, forward, addresses: new Set(), payments: [], sums: new Map() }).get(id)!;
-      c.addresses.add(`${t.chain}|${l.address ?? i}`);
+      c.addresses.add(`${t.chain}|${l.address ?? `${k}:${i}`}`);
       if (!c.payments.includes(k + 1)) c.payments.push(k + 1);
       const key = `${t.chain}|${l.asset.contract ?? l.asset.symbol}|${apart ? k : ""}`;
       const had = c.sums.get(key) ?? c.sums.set(key, { asset: l.asset, amount: 0n, t, share: false, payment: apart ? k + 1 : null }).get(key)!;
@@ -121,7 +121,7 @@ function companies(ps: readonly CasePayment[]): { named: Company[]; unnamed: num
       had.share ||= a.leads.some((x) => isAllocated(t, x.l));
     }
   });
-  return { named: [...by.values()], unnamed };
+  return { named: [...by.values()], unnamed: unnamed.size };
 }
 
 /** Each company the payments reached, with how it is known and what to ask it. */
@@ -157,12 +157,15 @@ export function caseGlance(ps: readonly CasePayment[], unread = 0, request = tru
   if (ps.length < 2) return [];
   const total = caseTotal(ps);
   const cautions = new Map<string, string>();
-  const facts: number[] = [];
+  // By what a check came to: a payment nobody checked is never said as one checked in part.
+  const unchecked: number[] = [];
+  const partly: number[] = [];
   const wrong = ps.flatMap((p, k) => (shortFacts(p.t, p.ctx).bad ? [k + 1] : []));
   ps.forEach((p, k) => {
     for (const c of shortCautions(p.t, p.ctx, pastByTrail(p.t))) {
       if (c.line.startsWith("Were the facts checked?")) {
-        if (!/\? Checked\.$/.test(c.line)) facts.push(k + 1);
+        if (/\? Not checked\.$/.test(c.line)) unchecked.push(k + 1);
+        else if (!/\? Checked\.$/.test(c.line)) partly.push(k + 1);
         continue;
       }
       cautions.set(c.line, [cautions.get(c.line), formatInt(k + 1)].filter(Boolean).join(", "));
@@ -191,7 +194,9 @@ export function caseGlance(ps: readonly CasePayment[], unread = 0, request = tru
       items: [
         ...(priced ? [{ line: "The dollar amounts are estimates, at the price when each payment was made.", text: "" }] : []),
         ...[...cautions].map(([line, of]) => ({ line: `Payment ${of}: ${line}`, text: "" })),
-        ...(facts.length > 0 ? [{ line: `The facts of payment ${facts.join(", ")} were not all checked: ${facts.length > 1 ? "their pages say" : "its page says"} what was.`, text: "" }] : wrong.length > 0 ? [] : [{ line: "The facts of every payment were checked.", text: "Each payment's page says when." }]),
+        ...(unchecked.length > 0 ? [{ line: unchecked.length === ps.length ? "The facts of these payments were not checked." : `The facts of payment ${unchecked.join(", ")} were not checked.`, text: `“Verify facts” in OpenChainTrail checks them against other sources.` }] : []),
+        ...(partly.length > 0 ? [{ line: `The facts of payment ${partly.join(", ")} were not all checked: ${partly.length > 1 ? "their pages say" : "its page says"} what was.`, text: "" }] : []),
+        ...(unchecked.length + partly.length + wrong.length > 0 ? [] : [{ line: "The facts of every payment were checked.", text: "Each payment's page says when." }]),
       ],
     },
   ];

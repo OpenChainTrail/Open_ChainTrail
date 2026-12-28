@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { call } from "../api/client";
 import type { GraphNode, Lead, TraceView } from "../api/types";
+import { copyable } from "../lib/demo";
 import { formatBtc, formatShare, formatUtc } from "../lib/format";
 import { categoryName } from "../lib/meaning";
 import { Btc, Id } from "./bits";
@@ -87,7 +88,7 @@ export function FreezeBlock({ view, node, leads }: { view: TraceView; node: Grap
           type="button"
           className="btn"
           onClick={() =>
-            navigator.clipboard?.writeText(text).then(
+            navigator.clipboard?.writeText(copyable(text)).then(
               () => setCopied(true),
               () => setCopied(false),
             )

@@ -467,8 +467,8 @@ class Layout {
         if (b.style === "warn") return Math.min(h, PANEL_TOGETHER) + 16;
         const next = blocks[at + 1]?.kind;
         const more = blocks[at + 1];
-        const with_ = next === "table" || next === "bars" || next === "fields" || next === "list" || (more?.kind === "text" && more.style === "small");
-        return h <= HEADING_WORDS ? h + 5 + (with_ ? this.startHeight(blocks, at + 1) : 0) : lineHeight(style) * LINES_TOGETHER;
+        const with_ = next === "table" || next === "bars" || next === "fields" || next === "list" || next === "place" || (more?.kind === "text" && more.style === "small");
+        return h <= HEADING_WORDS || next === "place" ? h + 5 + (with_ ? this.startHeight(blocks, at + 1) : 0) : lineHeight(style) * LINES_TOGETHER;
       }
       case "table":
         return this.tableStart(b.columns, b.rows);
@@ -484,7 +484,7 @@ class Layout {
         return !b.flow && all <= BARS_TOGETHER ? all + this.underBars(blocks, at + 1) : strip + (rows[0] ?? 0);
       }
       case "place":
-        return PLACE_TOGETHER * 0.6;
+        return this.placeLaid(b).start;
       default:
         return 44;
     }
@@ -1275,9 +1275,8 @@ class Layout {
     this.y -= 3;
   }
 
-  /** One place of a trace: its number and name with the amount at the right, its address and facts, then what is
-   * known of it, line by line. One that fits on a page is never split. */
-  private place(b: Extract<Block, { kind: "place" }>) {
+  /** A place's words laid out, and the room its start needs: all of it where that fits on a page's foot. */
+  private placeLaid(b: Extract<Block, { kind: "place" }>) {
     const { bold, cellMono, small, cell } = this.look;
     const numW = 20;
     const inner = this.width - numW;
@@ -1298,7 +1297,15 @@ class Layout {
     });
     const [bh, ah, mh, sh] = [lineHeight(bold), lineHeight(id), lineHeight(small), lineHeight(said)];
     const height = (title.length + (beside ? 0 : figure.length)) * bh + address.length * ah + meta.length * mh + lines.reduce((a, l) => a + l.all.length * sh + 1, 0) + 12;
-    this.ensure(height <= PLACE_TOGETHER ? height : (title.length + 1) * bh + ah + mh + sh * 2);
+    const start = height <= PLACE_TOGETHER ? height : (title.length + 1) * bh + ah + mh + sh * 2;
+    return { bold, small, inner, numW, x, said, id, figure, figureW, beside, title, address, meta, lines, bh, ah, mh, sh, start };
+  }
+
+  /** One place of a trace: its number and name with the amount at the right, its address and facts, then what is
+   * known of it, line by line. One that fits on a page is never split. */
+  private place(b: Extract<Block, { kind: "place" }>) {
+    const { bold, small, inner, numW, x, said, id, figure, figureW, beside, title, address, meta, lines, bh, ah, mh, sh, start } = this.placeLaid(b);
+    this.ensure(start);
     this.tags.block("Div", () => {
       const head = this.tags.add("P");
       this.tags.as(head, () => {

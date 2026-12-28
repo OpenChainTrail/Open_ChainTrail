@@ -6,7 +6,7 @@ import colonial from "../../fixtures/btc_trace_colonial.json";
 import stopped from "../../fixtures/earlier/btc_trace_colonial.json";
 import { verificationRecord } from "./caseChecks";
 import { reportFileName } from "./caseReportData";
-import { DEMO_TEXT, DEMO_TITLE, opensPublicForm } from "./demo";
+import { DEMO_TEXT, DEMO_TITLE, copyable, opensPublicForm } from "./demo";
 import { renderHtml } from "./html";
 import { graphInline } from "./pdf";
 import { shortPdf } from "./pdfExport";
@@ -46,6 +46,10 @@ describe("the demo's first example (ADR-0141)", () => {
 });
 
 describe("the other files saved in the demo", () => {
+  it("says it first in a text copied there, and in no other", () => {
+    expect(copyable("Hello", true)).toMatch(/^DEMO, not a real trace: .+Do not send it\.\n\nHello$/);
+    expect(copyable("Hello", false)).toBe("Hello");
+  });
   it("carry the mark in their names (CSV, JSON, PNG, ZIP) and the bundle's README says it first", async () => {
     const { baseName } = await import("./export");
     const { bundleReadme } = await import("./bundle");
@@ -216,7 +220,8 @@ describe("the short report's two pages", () => {
       // The answer is on page one uncut, so what stands before it is too.
       expect(freezeAt).toBeLessThan(at((b) => b.kind === "answer"));
       expect(blocks.some((b) => b.kind === "place" && b.title.startsWith("Example Exchange"))).toBe(true);
-      expect(at((b) => b.kind === "points" && b.items.some((x) => x.line.startsWith("Were the facts checked?")))).toBeGreaterThan(0);
+      // With the answer, on page one: never the last of the cautions.
+      expect(at((b) => b.kind === "text" && b.text.startsWith("Were the facts checked?"))).toBe(at((b) => b.kind === "answer") + 1);
     }
     // With no room for the wide table, the services are still rows, the address paid above them.
     const words = JSON.stringify(shortReport(busy as never, { freeze }, when, { steps: 0, services: 0 }).blocks);

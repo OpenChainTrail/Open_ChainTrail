@@ -95,6 +95,9 @@ describe("the freeze route (ADR-0084)", () => {
   it("says plainly when the report did not get the reading, and states neither", () => {
     const [b] = freezeRouteBlocks(tron, "not_read");
     expect(b?.kind === "callout" && b.text).toMatch(new RegExp(`^The balance and Tether's freeze list at ${PAID} were not read for this report \\(the read did not finish\\): it states neither\\. Tether can freeze USDT`));
+    // A read that brought neither the balance nor the list is worded the same, never as a reading.
+    const empty = { address: PAID, symbol: "USDT", decimals: 6, issuer: "Tether", amount: null, state: "unread", readAt: 1_797_256_800, source: null } as const;
+    expect(freezeRouteBlocks(tron, empty)).toEqual(freezeRouteBlocks(tron, "not_read"));
     // A report that reads nothing keeps what can be done; a backward or Bitcoin trace has no freeze route.
     expect(freezeRouteBlocks(tron)[0]).toMatchObject({ kind: "callout" });
     expect(freezeRouteBlocks(toTrace(tronBackward as unknown as AccountTraceView), "not_read")).toEqual([]);

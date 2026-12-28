@@ -15,7 +15,7 @@ import type { Display } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import type { PictureSource } from "../../lib/pictureSource";
 import { lookFound } from "../../lib/autoLook";
-import { aboutPayment, aboutStart, aboutTrimmed, carriedOver, carryAbout, savedAbout, savedAboutStart, rememberPerson, savedCopies, sessionAbout, setSessionAbout, watchSavedCopies } from "../../lib/reportAbout";
+import { aboutGiven, aboutPayment, aboutStart, aboutTrimmed, carriedOver, carryAbout, handoverAbout, savedAbout, savedAboutStart, rememberPerson, savedCopies, sessionAbout, setSessionAbout, watchSavedCopies } from "../../lib/reportAbout";
 import type { FollowedPart, TraceContext } from "../../lib/report";
 import { boardPictures } from "../../lib/reportPictures";
 import { traceKey } from "../../lib/snips";
@@ -83,6 +83,7 @@ export function useExports(o: {
     : { caseNotes: undefined, annotations: [], traceNote: undefined };
   const notesCount = (caseTitle && notesFile?.notes.trim() ? 1 : 0) + (traceNote?.trim() ? 1 : 0) + (notesFile?.annotations.filter((a) => a.chain === trace.chain).length ?? 0);
   const keepAbout = async (a: CaseAbout) => {
+    aboutGiven(aboutKey);
     if (aboutCase) {
       caseChanged(await call("case_update_trace", { id: aboutCase.file.id, trace: aboutCase.trace, about: a }));
       aboutNow.current = aboutTrimmed(a);
@@ -188,7 +189,8 @@ export function useExports(o: {
      * itself. Built from what the board holds when it is asked. */
     shortPdfWith: async (checked: Verification | null): Promise<string> => {
       const { exportShortPdf } = await import("../../lib/pdfExport");
-      return exportShortPdf(trace, await reportContextWith(checked), logIn());
+      const ctx = await reportContextWith(checked);
+      return exportShortPdf(trace, { ...ctx, about: handoverAbout(aboutKey, ctx.about ?? null) }, logIn());
     },
     saveHtml: () =>
       exporting(

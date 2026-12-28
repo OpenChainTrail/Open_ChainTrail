@@ -240,7 +240,7 @@ function askedBlock(t: Trace, x: Asked, n: string, said: boolean): Block {
 }
 
 /** Who to ask for records: an entry for each address at a service, with the payment into it. */
-export function shortRequestBlocks(t: Trace, services: number): Block[] {
+export function shortRequestBlocks(t: Trace, services: number, brief = false): Block[] {
   const main = askedPlaces(t, (l) => !l.pastChain);
   const beyond = askedPlaces(t, (l) => l.pastChain === true);
   // Past a possible payout chain it may be another person's payment: here only where there is nothing else.
@@ -266,7 +266,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     out.push({
       kind: "text",
       style: "small",
-      text: `Ask for the account behind each address, and to confirm the address is theirs: a label is not proof and an inferred service is a guess from behaviour. A company usually says who holds an account only on an official request or a court order.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
+      text: brief ? "Ask for the account behind each address, and to confirm the address is theirs. It usually takes an official request or a court order." : `Ask for the account behind each address, and to confirm the address is theirs: a label is not proof and an inferred service is a guess from behaviour. A company usually says who holds an account only on an official request or a court order.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
     });
   let n = 0;
   const row = ([who, address, txid, time, amount]: string[]): Block => {
@@ -328,7 +328,7 @@ export function shortCautions(t: Trace, ctx: TraceContext, past: PastService, a:
       text: `From ${n.found.address} on it went through what is possibly a service's payout chain (inferred). If it is one, the ${plural(n.leads.length, "end")} after it ${n.leads.length === 1 ? "is that service's payment" : "are that service's payments"} to other people. Find out who runs that address first.`,
     })),
     ...(mixed ? [mixed] : []),
-    ...(t.source.kind === "account" && t.source.view.lookalike ? [{ line: "An address here looks almost like another one.", text: "It is possibly there to deceive (inferred, low confidence): both are on the next page." }] : []),
+    ...(t.source.kind === "account" && t.source.view.lookalike ? [{ line: "An address here looks almost like another one.", text: `${t.source.view.lookalike.address} is possibly there to deceive (inferred, low confidence): compare it with ${t.source.view.lookalike.like} whole, not only the start and the end.` }] : []),
     ...(facts.bad ? [] : [{ line: facts.line, text: facts.text }]),
   ];
 }
@@ -339,6 +339,9 @@ export const SHORT_GUIDE =
 
 export const SHORT_FULL =
   "This is the short version. The full report from the same trace (Export, “Save full report (PDF)”) has every place and transfer, the rules behind each inference, the check of the facts and what the trace could not follow. Hand both over where you can.";
+
+/** The same where two pages are full. */
+export const SHORT_FULL_BRIEF = "This is the short version: the full report (Export, “Save full report (PDF)”) has the rest. Hand both over where you can.";
 
 /** Under the graph: this report has no table of the transfers to send the reader to. */
 export function shortGraphCaption(forward: boolean): string {
@@ -413,6 +416,9 @@ export function shortReport(
   const listed = listedCustomerText(t);
   if (listed) blocks.push({ kind: "text", text: listed, style: "warn" });
   blocks.push(answer);
+  // Whether the facts were checked stands with the answer it is about, on page one: never last in a list.
+  const facts = shortFacts(t, ctx);
+  if (!facts.bad) blocks.push({ kind: "text", style: "small", text: `${facts.line} ${facts.text}`.trim() });
   // Who got the other coin of a swap, all in one small line: the full report names each address.
   const swapped = past === null ? swapPayeeNotes(t) : [];
   const swapLine = swapPayeesLine(t, swapped, true);
@@ -425,10 +431,10 @@ export function shortReport(
   blocks.push(...swaps, ...payouts, ...possibly);
   // The look one step past a sweep is a lead beside the answer: after it, never in its place on page one.
   blocks.push(...lookBlocks(ctx.look));
-  if (past !== "service" && past !== "chain") blocks.push(...shortRequestBlocks(t, fit.services));
+  if (past !== "service" && past !== "chain") blocks.push(...shortRequestBlocks(t, fit.services, fit.brief));
   blocks.push({ kind: "heading", level: 2, text: "What to know before relying on this" });
-  const cautions = shortCautions(t, ctx, past);
-  blocks.push({ kind: "points", items: fit.brief ? cautions.map((x) => ({ line: x.line, text: x.text.includes("payout chain") || x.line.startsWith("Were the facts") ? x.text : "" })) : cautions });
+  const cautions = shortCautions(t, ctx, past).filter((x) => x.line !== facts.line);
+  blocks.push({ kind: "points", items: fit.brief ? cautions.map((x) => ({ line: x.line, text: x.text.includes("payout chain") ? x.text : "" })) : cautions });
   if (fit.split) blocks.push({ kind: "pagebreak" });
 
   // ---- page two ---------------------------------------------------------------------------------
@@ -463,8 +469,8 @@ export function shortReport(
     { kind: "heading", level: 2, text: "How to read this" },
     { kind: "text", text: SHORT_GUIDE },
     ...(warnsOfRecovery(t, past) ? [{ kind: "text", text: RECOVERY_SCAM } as Block] : []),
-    { kind: "text", style: "small", text: `Traced ${t.source.view.generated_at ? formatUtc(t.source.view.generated_at) : "at a time not recorded"}${app ? ` with ${app.value.startsWith("OpenChainTrail") ? app.value : `OpenChainTrail ${app.value}`}` : ""}. ${steps}` },
-    { kind: "text", style: "small", text: SHORT_FULL },
+    { kind: "text", style: "small", text: `Traced ${t.source.view.generated_at ? formatUtc(t.source.view.generated_at) : "at a time not recorded"}${app ? ` with ${app.value.startsWith("OpenChainTrail") ? app.value : `OpenChainTrail ${app.value}`}` : ""}. ${steps}${fit.brief ? ` ${SHORT_FULL_BRIEF}` : ""}` },
+    ...(fit.brief ? [] : [{ kind: "text", style: "small", text: SHORT_FULL } as Block]),
   );
   return finishReport(title, generatedAt, ctx.app ?? t.source.view.data?.app_version ?? null, blocks);
 }

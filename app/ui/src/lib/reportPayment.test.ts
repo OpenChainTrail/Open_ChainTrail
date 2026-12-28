@@ -166,8 +166,9 @@ describe("the short report's pages", () => {
     // The whole way is drawn, all six of its steps; the graph where a smaller trace leaves it room.
     expect(made.steps).toBeGreaterThanOrEqual(6);
     expect((await shortPdf(tron, {}, when)).picture).toBe("last");
-    const points = shortReport(btc, { verification: answer }, when).blocks.find((b) => b.kind === "points");
-    expect(points?.kind === "points" && points.items.at(-1)).toMatchObject({ line: "Were the facts checked? Answer's facts checked.", text: expect.not.stringContaining("…") });
+    const facts = said(shortReport(btc, { verification: answer }, when).blocks.filter((b) => b.kind === "text" && b.text.startsWith("Were the facts checked?")));
+    expect(facts).toContain("Were the facts checked? Answer's facts checked. ");
+    expect(facts).not.toContain("…");
   }, 60_000);
   it("point to no table the two pages do not have", () => {
     for (const v of [btc, tron, stoppedAtStart]) expect(said(shortReport(v, {}, when).blocks)).not.toMatch(/tables? below/);

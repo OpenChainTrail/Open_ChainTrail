@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, CaseTraceView, TraceView } from "../api/types";
 import chain from "../../fixtures/btc_trace_payout_chain.json";
+import forward from "../../fixtures/synthetic-eth_trace_forward.json";
 import payout from "../../fixtures/synthetic-eth_trace_payout_match.json";
 import hamas from "../../fixtures/tron_trace_hamas.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
@@ -57,7 +58,12 @@ describe("the first page of a case with several payments (ADR-0167)", () => {
     const points = blocks.flatMap((b) => (b.kind === "points" ? b.items.map((x) => x.line) : []));
     expect(points).toContain("Payment 3: 20.05% may be other people's money (inferred, low confidence).");
     expect(points).toContain("The dollar amounts are estimates, at the price when each payment was made.");
-    expect(points).toContain("The facts of payment 1, 2, 3 were not all checked: their pages say what was.");
+    // Nobody checked any: never said as "not all checked".
+    expect(points).toContain("The facts of these payments were not checked.");
+    const lines = (ps: CasePayment[]) => caseGlance(ps).flatMap((b) => (b.kind === "points" ? b.items.map((x) => x.line) : []));
+    const with_ = (p: CasePayment, outcome: string) => ({ ...p, ctx: { recorded: { outcome, at: 1 } } }) as unknown as CasePayment;
+    expect(lines([with_(three[0]!, "passed"), three[1]!, with_(three[2]!, "incomplete")])).toEqual(expect.arrayContaining(["The facts of payment 2 were not checked.", "The facts of payment 3 were not all checked: its page says what was."]));
+    expect(lines(three.map((p) => with_(p, "passed")))).toContain("The facts of every payment were checked.");
     expect(said(blocks)).toContain("1 saved trace of this case could not be read and is not counted here.");
   });
   it.each([["wrong", "Wrong facts"], ["differs", "Result differs"]])("says in red, first, that a check came out %s, on both pages", (outcome, value) => {
@@ -68,6 +74,10 @@ describe("the first page of a case with several payments (ADR-0167)", () => {
     expect(said(blocks)).not.toContain("The facts of every payment were checked.");
     expect(factsWarning(bad.t, bad.ctx)).toEqual([{ kind: "callout", tone: "bad", text: expect.stringContaining(`Were the facts checked? ${value}.`) }]);
     expect(said(caseGlance(checked))).toContain("The facts of every payment were checked.");
+  });
+  it("counts an unnamed address two payments reached once", () => {
+    const at = (ps: CasePayment[]) => /"(\d+) address(?:es)? more, likely of services/.exec(said(caseGlance(ps)))?.[1];
+    expect(at([pay("t1", forward, null), pay("t2", forward, null)])).toBe("2");
   });
   it("is left out for one payment, whose own page says it all", () => {
     expect(caseGlance([three[2]!])).toEqual([]);

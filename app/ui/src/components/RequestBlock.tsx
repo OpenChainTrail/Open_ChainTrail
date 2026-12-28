@@ -5,6 +5,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { call } from "../api/client";
 import type { GraphNode, LabelView, Lead, TraceView } from "../api/types";
+import { copyable } from "../lib/demo";
 import { formatBtc, formatShare, formatUtc } from "../lib/format";
 import { describeClaim } from "../lib/meaning";
 import { leadCategory } from "../lib/leadNames";
@@ -233,7 +234,7 @@ export function RequestBlock({ view, node, lead }: { view: TraceView; node: Grap
           type="button"
           className="btn"
           onClick={() =>
-            navigator.clipboard?.writeText(text).then(
+            navigator.clipboard?.writeText(copyable(text)).then(
               () => setCopied(true),
               () => setCopied(false),
             )

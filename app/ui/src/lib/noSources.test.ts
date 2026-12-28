@@ -36,7 +36,7 @@ function clean(name: string, raw: string, sources: ReadonlySet<string>) {
   // The hosts the movements were read from, and SideShift's list of swaps, are no source of a name.
   const text = raw.replaceAll("apilist.tronscanapi.com", "").replace(/SideShift(?:'|&#39;)s own list/g, "");
   // A one-word id ("relay") may be a word of its own: it counts only where it stands as a value.
-  const said = [...sources].filter((s) => text.includes(/^[a-z]+$/.test(s) ? `"${s}"` : s));
+  const said = [...sources].filter((s) => (/^[a-z]+$/.test(s) ? new RegExp(`"${s}"(?!:)`).test(text) : text.includes(s)));
   expect(said, name).toEqual([]);
   const at = GIVERS.exec(text);
   expect(at ? text.slice(Math.max(0, at.index - 80), at.index + 80) : null, name).toBeNull();

@@ -164,7 +164,9 @@ export function freezeRouteBlocks(t: Trace, reading?: FreezeReading | "not_read"
   const token = knownToken(t.chain, t.seedAsset.contract);
   if (!token?.issuer) return [];
   // What was read and what to do in the box, near the top of page one; what a reading is worth, under it.
-  if (reading && reading !== "not_read") {
+  // A read that brought neither says nothing about the address: said as not read, as in the copied text.
+  const empty = reading && reading !== "not_read" && reading.amount === null && reading.state === "unread";
+  if (reading && reading !== "not_read" && !empty) {
     const { read, basis, act, whose } = freezeReadingParts(reading, "the address paid");
     return [
       { kind: "callout", tone: "caution", text: `${act} ${read}` },
@@ -174,12 +176,12 @@ export function freezeRouteBlocks(t: Trace, reading?: FreezeReading | "not_read"
   // Several starts (ADR-0095): several addresses were paid; the report's table of the starts names each.
   const paid = severalStarts(t) ? null : t.graph.nodes.find((n) => n.seed)?.address;
   const went = severalStarts(t) ? "The addresses the traced payments went to" : "The address the traced payment went to";
-  const unread = reading === "not_read" ? `The balance and ${token.issuer}'s freeze list at ${paid ?? "these addresses"} were not read for this report (the read did not finish): it states neither. ` : "";
+  const unread = reading === "not_read" || empty ? `The balance and ${token.issuer}'s freeze list at ${paid ?? "these addresses"} were not read for this report (the read did not finish): it states neither. ` : "";
   return [
     {
       kind: "callout",
       tone: "caution",
-      text: `${unread}${token.issuer} can freeze ${token.symbol} at an address on an official request. ${paid ? `${went} (${paid})` : went} and any address still holding traced funds may hold ${token.symbol} now: OpenChainTrail's address page reads the balance and ${token.issuer}'s freeze list when it is opened. Ask quickly: funds can move at any time.`,
+      text: `${unread}${token.issuer} can freeze ${token.symbol} at an address on an official request. ${paid ? `${went} (${paid})` : went} and any address still holding traced funds may hold ${token.symbol} now. OpenChainTrail reads an address's balance and ${token.issuer}'s freeze list when the address is looked up there. Ask quickly: funds can move at any time.`,
     },
   ];
 }

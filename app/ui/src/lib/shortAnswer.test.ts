@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AnyTrace } from "./graph";
 import { type Trace, toTrace } from "./model";
-import { nextSteps } from "./nextSteps";
+import { nextSteps, whoToTell } from "./nextSteps";
 import { cellLine, headRow, nameCaution, placeRows, senderCaution, sharesCaution, shortSteps, stepShort } from "./shortAnswer";
 import { sharesNote, storyAnswer } from "./story";
 import { moneyAnswer, shortWords } from "./storyMoney";
@@ -109,5 +109,65 @@ describe("the answer at a glance (ADR-0167)", () => {
   it("keeps “possibly” in a note's line; how it is known stands beside it", () => {
     expect(cellLine("possibly an address at Binance (inferred, low confidence): ask Binance first")).toBe("Possibly an address at Binance");
     expect(cellLine("possibly paid out as 260 USDT on Ethereum, 84 seconds later, to 0x0194be…6cb494 (inferred from SideShift's own list)")).toBe("Possibly paid out as 260 USDT on Ethereum, 84 seconds later, to 0x0194be…6cb494");
+  });
+
+  // Each of these guards a word a reader relies on: how sure a name is, whether an amount is a bound, whom to tell.
+  const changed = (name: string, change: (t: Trace) => void): Trace => {
+    const t = structuredClone({ ...demo(name) });
+    change(t);
+    return t;
+  };
+  const inferred = (l: Trace["leads"][number], confidence: "low" | "medium") => ({ ...l, confidence, claim: { ...l.claim, confidence } }) as Trace["leads"][number];
+
+  it("wears the least sure claim of the places a row stands for", () => {
+    const at = storyAnswer(demo("btc_trace_payout_chain")).outcomes[0]!.leads;
+    expect(rows(demo("btc_trace_payout_chain"))[0]!.claim).toMatchObject({ confidence: "medium" });
+    for (const weak of at.slice(0, 3)) {
+      const t = changed("btc_trace_payout_chain", (x) => { x.leads[weak] = inferred(x.leads[weak]!, "low"); });
+      expect(rows(t)[0]!.claim, String(weak)).toMatchObject({ kind: "inference", confidence: "low" });
+    }
+  });
+
+  it("says “up to” before every amount that is an upper bound, and before no other", () => {
+    for (const [name, t] of all) {
+      const bound = t.chain !== "bitcoin" && t.rule === "poison" && t.direction === "forward";
+      for (const r of rows(t)) expect(r.amount.startsWith("up to "), `${name}: ${r.name}`).toBe(bound);
+    }
+    expect(rows(demo("synthetic-eth_trace_forward_poison")).length).toBeGreaterThan(1);
+  });
+
+  it("puts the services past the fourth in one row, that wears their least sure claim", () => {
+    const t = changed("btc_trace_payout_chain", (x) => {
+      const first = x.leads[storyAnswer(x).outcomes[0]!.leads[0]!]!;
+      x.leads = [9n, 8n, 7n, 6n, 5n, 4n].map((n, k) => inferred({ ...first, equiv: n * 1000n, address: `1Made${k}`, title: `Likely Name${k} (swap service)`, pastChain: false }, k === 4 ? "low" : "medium"));
+    });
+    const r = rows(t);
+    expect(r.map((x) => x.name)).toEqual(["Likely Name0", "Likely Name1", "Likely Name2", "Other services"]);
+    expect(r[3]).toMatchObject({ sub: "3 coins", leads: [3, 4, 5], claim: { kind: "inference", confidence: "low" } });
+  });
+
+  it("never says a possible name without “(possibly)”", () => {
+    const [name, t, i] = all.flatMap(([n, x]) => rows(x).flatMap((r) => (r.key.endsWith(":unnamed") && r.leads.length === 1 ? [[n, x, r.leads[0]!] as const] : [])))[0]!;
+    const said = changed(name, (x) => { x.leads[i] = { ...t.leads[i]!, possiblySays: "an address at Binance" }; });
+    expect(rows(said).find((r) => r.leads[0] === i)!.sub).toBe("an address at Binance (possibly)");
+  });
+
+  it("says of a labelled address a trace stopped at that its name is a label", () => {
+    const t = demo("btc_trace_silkroad");
+    expect(nameCaution(t, storyAnswer(t).outcomes[0]!.leads[0])!.line).toBe("“Silk Road 2012 (per a complaint)” is a label: a lead, not proof.");
+  });
+
+  it("says to tell the company the payment was sent from, where no exchange is named", () => {
+    const told = all.filter(([, t]) => whoToTell(t, null) !== null && ["service_likely", "at_rest", "contract"].includes(nextSteps(t, t.leads[storyAnswer(t).outcomes[0]!.leads[0]!]!, null).kind) && !t.leads[storyAnswer(t).outcomes[0]!.leads[0]!]!.swapped);
+    expect(told.length).toBeGreaterThan(0);
+    for (const [name, t] of told) expect(steps(t).join(" "), name).toContain("Tell the company you sent the payment from too.");
+  });
+
+  it("never says a swapped coin may still be frozen where it is", () => {
+    const [, t] = all.find(([, x]) => nextSteps(x, x.leads[storyAnswer(x).outcomes[0]!.leads[0]!]!, null).kind === "at_rest")!;
+    const l = t.leads[storyAnswer(t).outcomes[0]!.leads[0]!]!;
+    expect(shortSteps(t, { ...l, swapped: undefined } as never, nextSteps(t, l, null), null)[0]).toMatch(/^The money is still there/);
+    const swapped = { ...l, swapped: { to: "x" } } as never;
+    expect(shortSteps(t, swapped, nextSteps(t, l, null), null).join(" ")).not.toContain("The money is still there");
   });
 });

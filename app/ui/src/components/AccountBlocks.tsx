@@ -7,6 +7,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { call } from "../api/client";
 import type { FreezeView, LabelView } from "../api/types";
+import { copyable } from "../lib/demo";
 import { isEvm, knownToken } from "../lib/assets";
 import { formatShare, formatUnits, formatUtc, tokenSymbol } from "../lib/format";
 import { freezeSummaryLines } from "../lib/freezes";
@@ -167,7 +168,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
           type="button"
           className="btn"
           onClick={() =>
-            navigator.clipboard?.writeText(text).then(
+            navigator.clipboard?.writeText(copyable(text)).then(
               () => setCopied(true),
               () => setCopied(false),
             )
@@ -329,7 +330,7 @@ export function AccountFreezeBlock({ trace: t, node, leads }: { trace: Trace; no
           type="button"
           className="btn"
           onClick={() =>
-            navigator.clipboard?.writeText(text).then(
+            navigator.clipboard?.writeText(copyable(text)).then(
               () => setCopied(true),
               () => setCopied(false),
             )

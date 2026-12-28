@@ -205,8 +205,10 @@ describe("the short report (ADR-0061)", () => {
     expect(f).toMatchObject({ line: "Were the facts checked? Not checked.", bad: false });
     expect(f.text).toContain("Verify facts");
     const doc = shortReport(sdny as unknown as AccountTraceView, {}, when);
-    const points = doc.blocks.find((b) => b.kind === "points");
-    expect(points?.kind === "points" && points.items).toContainEqual({ line: f.line, text: f.text });
+    // Right under the answer it is about, before anything else on page one, and once.
+    const answered = doc.blocks.findIndex((b) => b.kind === "answer");
+    expect(doc.blocks[answered + 1]).toEqual({ kind: "text", style: "small", text: `${f.line} ${f.text}` });
+    expect(JSON.stringify(doc.blocks).split("Were the facts checked?")).toHaveLength(2);
     expect(doc.blocks.flatMap(words).join(" ")).toContain("is a lead, not proof");
     // A check that found a wrong fact is no line among others: it stands over the answer.
     const wrong = shortReport(sdny as unknown as AccountTraceView, { recorded: { outcome: "wrong", at: 1 } } as never, when).blocks;

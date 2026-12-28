@@ -13,9 +13,7 @@ export interface KnowItem {
 export function StoryKnow({ items, story, more, moreRef }: { items: readonly KnowItem[]; story: StoryRoute | null; more: ReactNode | null; moreRef: RefObject<HTMLDetailsElement | null> }) {
   return (
     <section className="story-know" aria-label="Good to know">
-      <h2 className="story-part">
-        Good to know{items.length > 0 && <span className="muted"> {items.length}</span>}
-      </h2>
+      <h2 className="story-part">Good to know</h2>
       {items.map((k) => (
         <details key={k.key} data-know={k.key}>
           <summary>{k.line}</summary>

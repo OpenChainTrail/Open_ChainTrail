@@ -237,7 +237,9 @@ export function StoryRoute({ trace: t, story, lead, largest, among, onChooseLead
   };
   const long = told.length > STEPS_SHOWN;
   const other = story.others.reduce((n, w) => n + w.transfers, 0);
-  const share = end.share;
+  // What the row says of this address, all its coins together; the steps under it may follow one of them.
+  const whole = end.place ?? { share: end.share, amount: end.amount };
+  const share = whole.share;
   return (
     <section className="story-route" aria-labelledby={head}>
       <h2 id={head} className="story-part">
@@ -259,9 +261,15 @@ export function StoryRoute({ trace: t, story, lead, largest, among, onChooseLead
           </select>
         </label>
       )}
+      {end.place && (
+        <p className="small muted story-one-of">
+          In {end.place.count} {t.chain === "bitcoin" ? "coins" : "payments"} at this address; the steps follow one of them
+          {end.share !== null && ` (${end.share})`}.
+        </p>
+      )}
       <ol className="story-steps">
         {!forward && (
-          <Line className=" story-end story-origin" mark="⚑" text={name} at={lead.address} amount={`${formatUnitsShort(end.amount, end.asset.decimals)} ${end.asset.symbol}`} dates="" word={word}>
+          <Line className=" story-end story-origin" mark="⚑" text={name} at={lead.address} amount={`${formatUnitsShort(whole.amount, end.asset.decimals)} ${end.asset.symbol}`} dates="" word={word}>
             <EndMore trace={t} story={story} lead={lead} />
           </Line>
         )}

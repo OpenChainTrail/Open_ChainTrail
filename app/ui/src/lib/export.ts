@@ -8,7 +8,7 @@ import { bridgeExitText } from "./bridge";
 import { busyStartNote } from "./busyStart";
 import { call, isDesktop } from "../api/client";
 import type { StatusView, Verification } from "../api/types";
-import { DEMO_TEXT, isDemo } from "./demo";
+import { DEMO_COPY, DEMO_TEXT, isDemo } from "./demo";
 import { type ImportedMark, importedFileText } from "./imported";
 import { csvCell, formatShare, formatUnits, formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
@@ -530,6 +530,7 @@ export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string, ma
       .slice(0, PNG_LEADS);
     const account = t.chain !== "bitcoin";
     const lines = [
+      isDemo() ? DEMO_COPY : "",
       `OpenChainTrail trace${account ? ` (${t.chain})` : ""}: ${t.direction} from ${t.seed}`,
       `Traced amount ${exact(t, t.seedAmount)}. ${meta.traced_at ? `Traced ${meta.traced_at}` : `Generated ${meta.generated_at}`}${meta.app_version ? ` with OpenChainTrail ${meta.app_version}` : ""}${meta.data_source ? ` from ${meta.data_source}` : ""}${meta.chain_tip !== null ? `, chain tip block ${meta.chain_tip}` : ""}${meta.label_data?.digest ? `, label data SHA3 ${meta.label_data.digest.slice(0, 16)}…${meta.label_data.label_file ? ` (${fetchedPacksNote(meta.label_data.label_file)})` : ""}` : ""}. Settings: ${meta.settings}.`,
       meta.imported ?? "",
@@ -555,7 +556,7 @@ export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string, ma
     const measure = document.createElement("canvas").getContext("2d");
     if (!measure) return "The image could not be made in this window.";
     const wrapped: { text: string; bold: boolean }[] = [];
-    const partial = new Set([...partialNotes(t), ...(meta.imported ? [meta.imported] : [])]);
+    const partial = new Set([DEMO_COPY, ...partialNotes(t), ...(meta.imported ? [meta.imported] : [])]);
     lines.forEach((t, k) => {
       const bold = k === 0 || partial.has(t);
       measure.font = font(bold);

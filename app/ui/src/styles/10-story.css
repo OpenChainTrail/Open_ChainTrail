@@ -144,6 +144,7 @@ details.fold > :not(summary) {
 }
 
 .story-outcomes {
+  container: places / inline-size;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -574,18 +575,31 @@ details[open] > .story-line .story-line-text::after {
   }
 }
 
-/* A narrow board: how a name is known and the amount go under it; a step's date under its line. */
+/* A narrow list of places, whatever the board's width: how a name is known and the amount go under it, side by
+   side, so a long name has the whole line. */
+@container places (max-width: 640px) {
+  .story-outcome {
+    grid-template-columns: 12px 4.75rem auto minmax(0, 1fr);
+  }
+  .story-outcome-text {
+    grid-column: 3 / -1;
+  }
+  .story-outcome > .story-row-basis {
+    grid-column: 3;
+  }
+  .story-outcome > .story-row-amount {
+    grid-column: 4;
+    text-align: left;
+  }
+  .story-outcome > .story-outcome-text + .story-row-amount {
+    grid-column: 3 / -1;
+  }
+}
+
+/* A narrow board: a step's date under its line. */
 @container (max-width: 640px) {
   .story-view {
     padding: 16px 14px 24px;
-  }
-  .story-outcome {
-    grid-template-columns: 12px 4.5rem minmax(0, 1fr);
-  }
-  .story-outcome > .story-row-basis,
-  .story-outcome > .story-row-amount {
-    grid-column: 3;
-    text-align: left;
   }
   .story-line {
     grid-template-columns: minmax(0, 1fr) auto;

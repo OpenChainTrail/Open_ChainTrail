@@ -3,6 +3,7 @@
 // trace found; what a trace past a service is (ADR-0077); and the backward summary of main
 // sources and pass-throughs.
 
+import { copyable } from "../lib/demo";
 import { feePayerAt, feePayerNotes } from "../lib/feePayer";
 import { paysIntoAt, paysIntoNotes } from "../lib/paysInto";
 import { swapAt, swapNotes } from "../lib/swaps";
@@ -47,7 +48,7 @@ export const LOOK_PAST_SHORT = "A short check of the wallet this deposit address
 export function CopyText({ text, className, label, title }: { text: () => string; className: string; label: string; title: string }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
-    navigator.clipboard?.writeText(text()).then(
+    navigator.clipboard?.writeText(copyable(text())).then(
       () => setCopied(true),
       () => setCopied(false),
     );
