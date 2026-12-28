@@ -141,7 +141,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "AlphaPo"
+entity = "AlphaPo or CoinsPaid"
 category = "payment_processor"
 confidence = "low"
 role = "hot wallet of the group of AlphaPo and CoinsPaid"
@@ -152,7 +152,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "AlphaPo"
+entity = "AlphaPo or CoinsPaid"
 category = "payment_processor"
 role = "hot wallet of the group of AlphaPo and CoinsPaid"
 note = "Money: two quiet stores, 0x9f7aabf6377af0ad9d47505d7d0c28cacdf82ff9 and 0x0e0da2535f5c6fe052c470369d83fb53eaaa3d9f, move money both ways between this wallet and CoinsPaid's labelled wallets. Its paying side uses a setting seen at five wallets only (a gas limit of 24,150 for plain ether, tip 2, cap twice the base fee): AlphaPo 8,049 times, 0xd37ac934.. 2,499, 0x1d6d074c.. 431, 0xa2050435.. 213, one other 5."
@@ -161,7 +161,7 @@ ethereum = [
 ]
 
 [[group]]
-entity = "AlphaPo"
+entity = "AlphaPo or CoinsPaid"
 category = "payment_processor"
 role = "hot wallet of the group of AlphaPo and CoinsPaid"
 note = "Uses the setting that only this group uses (ether with a gas limit of 24,150: 213 times). Its largest store 0xfb4f94f6857d93df8694024cd8d5efde8f4e8002 is also filled by 0x8b4ec26384bf34b9a81d412a40913dcb107038b8, which pays CoinsPaid's store 0x0e0da2535f5c6fe052c470369d83fb53eaaa3d9f."
@@ -8028,7 +8028,7 @@ ethereum = [
 entity = "AlphaPo or CoinsPaid"
 category = "payment_processor"
 role = "wallet that collected customers' deposits"
-note = "50 of the one-use deposit addresses it emptied were also emptied by 0xa2050435e59f41300b7787808e976255faa198e5, a wallet the built-in packs name AlphaPo. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 13 March 2026 to 21 July 2026. Read on the public ledger copy."
+note = "50 of the one-use deposit addresses it emptied were also emptied by 0xa2050435e59f41300b7787808e976255faa198e5, a wallet the built-in packs name AlphaPo or CoinsPaid. Of the wallets that already had a name, 43 pairs at 19 companies share such addresses and none joins two companies, swap and bridge services left out (every day from 30 October 2020 to the end of 2025); a frozen test on 1,386 other days then named 27 wallets right and none wrong. In use from 13 March 2026 to 21 July 2026. Read on the public ledger copy."
 ethereum = [
     "0x5abf6be60740391438e7de128cebcef64c382336",
 ]
