@@ -196,7 +196,7 @@ export function requestLetter(t: Trace, l: MLead, asked: "exchange" | "service",
     forward
       ? `I am reporting a payment. I followed it on the public blockchain to ${known}.`
       : `I am asking about funds that I traced back on the public blockchain to ${known}.`,
-    `Please check whether ${these} ${several ? "are" : "is"} yours. If ${them}, please keep the records of the account ${forward ? "it was credited to, hold the funds if you can" : "that sent the funds"}, and tell me how to make an official request for them.`,
+    `Please check whether ${these} ${several ? "are" : "is"} yours. If ${them}, please keep the records of the ${several ? "accounts" : "account"} ${forward ? "it was credited to, hold the funds if you can" : "that sent the funds"}, and tell me how to make an official request for them.`,
     "",
     ...facts,
     `${several ? "The names of the addresses" : "The name of the address"} and the way there ${lead}`,

@@ -149,7 +149,8 @@ export function freezeLines(t: Trace, reading: FreezeReading | null): string[] {
   const token = t.chain === "bitcoin" || t.direction !== "forward" ? undefined : knownToken(t.chain, t.seedAsset.contract);
   if (!token?.issuer) return [];
   const can = `${token.issuer}, which issues ${token.symbol}, can freeze it at an address on an official request.`;
-  if (!reading) return [`${can} The balance and ${token.issuer}'s freeze list at ${severalStarts(t) ? "the addresses" : "the address"} paid were not read for this text.`];
+  // A read that brought neither says nothing about the address: said as none.
+  if (!reading || (reading.amount === null && reading.state === "unread")) return [`${can} The balance and ${token.issuer}'s freeze list at ${severalStarts(t) ? "the addresses" : "the address"} paid were not read for this text.`];
   const { read, basis } = freezeReadingParts(reading);
   return [`${can} ${read}`, basis];
 }
