@@ -90,7 +90,7 @@ fn lookup_text(out: &mut String, index: &LabelIndex, address: &Address) -> Resul
         )?;
     }
     // Labels that read the same (name, category, confidence) are one line; each one's own caution
-    // and dates are under it, said once. Never where a name comes from (ADR-0168).
+    // and dates are under it, said once. Never where a name comes from (ADR-0170).
     let mut groups: Vec<Vec<&ct_labels::LabelRecord>> = Vec::new();
     for r in &labels {
         let same = |g: &&mut Vec<&ct_labels::LabelRecord>| {

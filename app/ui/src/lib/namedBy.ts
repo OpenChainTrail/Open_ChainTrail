@@ -1,5 +1,5 @@
 // How good a name is, said wherever the answer uses it: a name of a whole group of addresses, and a name the company has
-// not confirmed. Where a name comes from is never said (ADR-0168).
+// not confirmed. Where a name comes from is never said (ADR-0170).
 
 import type { MLead, Trace } from "./model";
 import { labelCaution, labelStatement } from "./labelBasis";

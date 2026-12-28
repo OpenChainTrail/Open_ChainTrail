@@ -85,7 +85,8 @@ provider and transaction builders; `tests/golden` holds recorded public cases.
 
 **`ct-labels`** reads label packs (TOML, embedded from `data/labels` at build time), builds the lookup
 index, and imports OFAC's list. Every label carries its source and basis; a pack or group can carry a
-caution saying what the label does not establish (ADR-0044). A list too long for a pack file is an
+caution saying what the label does not establish (ADR-0044). The source is kept here and never shown: the UI takes it
+out of every answer (`app/ui/src/lib/quiet.ts`), `ct-service/src/quiet.rs` out of the facts file and the command line (ADR-0170). A list too long for a pack file is an
 address set: sorted fixed-width records (one address form per Bitcoin set) in `data/labels/sets`, stated in
 its pack with a count and a digest (ADR-0062), written by `build.rs` in a compact form (Elias-Fano over each
 record's first 8 bytes, `src/compact/encode.rs`, ADR-0087) into one data file, `chaintrail-address-sets.bin`,

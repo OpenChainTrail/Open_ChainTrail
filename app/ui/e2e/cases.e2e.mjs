@@ -278,7 +278,7 @@ try {
     "the check says the report can still be made, with nothing left out",
   );
   // The parts only: the 3D picture is a choice of its own, off unless chosen (ADR-0068).
-  check((await report.locator(".report-part").getByRole("checkbox").count()) === 12 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 10, "every part of the report is in to begin with but the person's own notes");
+  check((await report.locator(".report-part").getByRole("checkbox").count()) === 11 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 9, "every part of the report is in to begin with but the person's own notes");
   check(!(await report.getByRole("checkbox", { name: /^Case notes/ }).isChecked()) && !(await report.getByRole("checkbox", { name: /^Notes on traces/ }).isChecked()), "notes written for oneself go into a report only when ticked");
   check(!(await report.locator(".report-scene").getByRole("checkbox").isChecked()), "the 3D picture is not in a report unless chosen");
   const casePdf = await pdfOf("Save as PDF");

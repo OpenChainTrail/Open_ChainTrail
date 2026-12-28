@@ -4,7 +4,7 @@ OpenChainTrail is licensed under the Apache License 2.0 (see LICENSE). It includ
 
 ## Address label data
 
-The app includes the address label packs of data/labels. Each label names its source; a label is that source's attribution, not proof. The data is used under the licences below; packs were filtered to the supported chains and converted to OpenChainTrail's format. Details per source: data/labels/SOURCES.md.
+The app includes the address label packs of data/labels. Each pack is listed below with its source; a label is that source's attribution, not proof. The data is used under the licences below; packs were filtered to the supported chains and converted to OpenChainTrail's format. Details per source: data/labels/SOURCES.md.
 
 - Contains public sector information licensed under the Open Government Licence v3.0 (UK sanctions list, https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
 - Consolidated list of persons, groups and entities subject to EU financial sanctions: © European Union, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).

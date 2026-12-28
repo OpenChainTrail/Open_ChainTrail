@@ -1,4 +1,4 @@
-// Where a name comes from is kept in the project's own records and never shown (ADR-0168): a screen, a report or a
+// Where a name comes from is kept in the project's own records and never shown (ADR-0170): a screen, a report or a
 // saved file says what a wallet is thought to be, whether that is a label or an inference, and how sure it is.
 //
 // This is the one place that takes it out: every answer passes here on its way in (`api/client.ts`) and every trace
@@ -34,7 +34,7 @@ export function reference(pack: string): string {
   return SANCTIONS[pack] ?? `${pack.startsWith("court-") ? "court" : "label"}-${hash(pack)}`;
 }
 
-/** Words that say who gave a name, in a caution or a role written before ADR-0168. */
+/** Words that say who gave a name, in a caution or a role written before ADR-0170. */
 const NAMES_A_SOURCE =
   /Arkham|Etherscan|sister explorer|block explorer|Tronscan|WalletExplorer|GraphSense|DefiLlama|Codatta|Ransomwhere|CryptoScamDB|OSS Directory|CourtListener|third party|public pages?|\bresearch|\bthesis\b|\bdata ?set\b|news report|blog post|open repository|published|publishes|Press and|Forum posts|the explorer's|\bIts file\b|\bthe tag\b|\bA tag\b|\bthe site\b|in the note\b|with the label\b/i;
 

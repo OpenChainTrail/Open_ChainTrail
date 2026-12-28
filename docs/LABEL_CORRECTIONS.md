@@ -1,7 +1,7 @@
 # Label corrections
 
-Every built-in label names its source and is an attribution by that source, never a finding by
-OpenChainTrail. Still, a source can be wrong, out of date or withdrawn, and a wrong label can harm
+Every built-in label is an attribution by a source, never a finding by OpenChainTrail. The project keeps that source with
+the label; the app says how sure the name is, not where it comes from (ADR-0170). Still, a source can be wrong, out of date or withdrawn, and a wrong label can harm
 someone. This is how a wrong label is reported and handled, and how a missing name is
 [suggested](#suggesting-a-name).
 

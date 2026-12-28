@@ -319,7 +319,7 @@ impl AppService {
             (_, _, Some(id)) => self.evidence.get(id),
             _ => return Err(ServiceError::invalid("say which trace's facts to read")),
         };
-        // It is handed to others: its names without where they come from (ADR-0168).
+        // It is handed to others: its names without where they come from (ADR-0170).
         let bytes = bytes.map(|e| crate::quiet::evidence(&e).to_file());
         // No record (an older saved trace, or the app was restarted): the bundle says so.
         let text = bytes

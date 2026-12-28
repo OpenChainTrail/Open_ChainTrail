@@ -337,7 +337,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `lib/keyName.ts`, `components/KeyName.tsx`; the demo's `fixtures/synthetic-tron_{facts,trace}_same_key.json` are written like the company key's
 - Reading ahead on Bitcoin (ADR-0113): `ct-providers/src/ahead.rs` (`ReadAhead`, wrapped round the provider under any recorder), hints from
   `ct-trace/src/btc/ahead.rs`; no result may depend on it (every `btc_trace` test runs both ways); the second source is asked after `PATIENCE` (`bitcoin.rs`). An address paid that is
-  past the history limit stops the trace; reading on is a button that says its wait (`readOn` in `lib/goOn.ts`, ADR-0114). `lib/namedBy.ts` says what a grouping's name rests on
+  past the history limit stops the trace; reading on is a button that says its wait (`readOn` in `lib/goOn.ts`, ADR-0114). `lib/namedBy.ts` says whether a name is confirmed
 - The labelled address most of the money went through opens the answer (ADR-0141): `lib/onTheWay.ts`, used by `lib/story.ts` and
   `lib/storyMoney.ts`; `lib/goesOn.ts` the way on to another chain at a swapped or bridged end; `lib/savedTitle.ts` a saved trace's suggested
   title; a Low name says so where a view draws it (`weakLabelled` in `lib/model.ts`, `drawnName` in `lib/names.ts`); `RouteRow.step` counts 1, 2, 3
@@ -482,7 +482,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - A round share instead of change (ADR-0144, TRACING.md §3.2): the sign `ct-heuristics/src/btc/split.rs`, said beside a forward Bitcoin trace
   by `ct-service/src/splits.rs` (`TraceView::splits`) only where a label names a crime; UI `SplitRole` in `lib/model.ts`, `splitWords` in
   `lib/meaning.ts`. How far labels can be checked: `docs/tracing/LABEL_AGREEMENT.md`, counted by `ct-labels/examples/label_agreement.rs`.
-  A name's source: `lib/namedBy.ts`, `NameFromView`; a single end before a sum of scraps: `endBeforeScraps` in `lib/story.ts` (ADR-0145)
+  How a name is confirmed: `lib/namedBy.ts`, `NameFromView`; a single end before a sum of scraps: `endBeforeScraps` in `lib/story.ts` (ADR-0145)
 - Where a trace stops and what comes next (2026-12-23): `lib/goOn.ts` "Follow it further" and "Read all of its
   movements" (the same trace, higher limits; the demo says it cannot), `stoppedAtStart` and `BusyStartNote.large` in
   `lib/busyStart.ts`, `oneExchange` in `lib/story.ts`, `sameDocumentNote` in `lib/documented.ts`; `&busy=stopped` in
@@ -521,6 +521,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   (`placeRows`, `nameCaution`, `shortSteps`), `components/story/` its parts (`Rows`, `Know`, `Steps`, `Todo`, `UnderRow`); a caution is a line in sight, its whole words behind it;
   `lib/reportPlaces.ts` the full report's numbered transactions (T1…) and its one list of places; `lib/reportShort.ts` page one complete by itself (`shortCautions`, `askedPlaces`),
   fitted by `shortPdf`; `lib/reportCase.ts` the first page of a case with several payments (`caseTotal` adds nothing that could count money twice); block kinds `answer` and `points`
+- A name never says where it comes from (ADR-0170; over older words here on sources beside labels): `lib/quiet.ts` takes packs, sources and links out of every answer in
+  `api/client.ts` (`quietCaution` rewords a caution, `reference` is a record's handle), `ct-service/src/quiet.rs` out of the facts file and the command line; `lib/noSources.test.ts`
+  reads every demo trace through every report and export. Saved cases, `--record` and `--json` keep the engine's record whole; credits are in the notices only. A new view gets no source to show
 - What the payment was worth in dollars (ADR-0164): `ct-providers/src/coin_price.rs` (bitcoin, mempool.space) and `prices.rs`, `ct-service/src/worth.rs` (command
   `coin_worth`; asks only a host the trace was read from), UI `lib/worth.ts` (kept as `view_state.worth`), the demo's prices `api/mockWorth.ts`; beside the amounts, never in them
 - `docs/ARCHITECTURE.md` names every rule file; `tools/check_architecture.py` fails CI when one is missing there or a named file is gone

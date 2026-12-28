@@ -1,5 +1,5 @@
 // What a label says: what the address is thought to be, whether that is a label or this program's own match, and what the
-// label does not establish. Never where the name comes from (ADR-0168): that is kept in the project's own records. A
+// label does not establish. Never where the name comes from (ADR-0170): that is kept in the project's own records. A
 // label is never a fact of the ledger, and it is worded so.
 
 import type { Chain, LabelView } from "../api/types";

@@ -13,6 +13,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- Names no longer say where they come from, in the app, reports, saved files and the command line: they say what we think the address is, how sure
+  we are and what is not confirmed. Licence credits stay in the notices installed with the app (ADR-0170).
+- Texts you copy and pictures you save in the demo say that they are made from example data (ADR-0170).
 - The answer page says the answer, then what to do now with one main button; cautions are one line each and open their full words (ADR-0167).
 - The two-page report's first page is complete by itself: the payment, the answer, every address to ask about, and what to know before relying on
   it. The route and the graph are on page two (ADR-0167).

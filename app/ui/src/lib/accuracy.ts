@@ -54,7 +54,7 @@ export interface FactCheckSet {
 }
 
 export const MEASURED: readonly MeasuredRow[] = rates.rows as MeasuredRow[];
-/** How far labels agree, without naming the lists compared (ADR-0168): the counts are in docs/tracing/LABEL_AGREEMENT.md. */
+/** How far labels agree, without naming the lists compared (ADR-0170): the counts are in docs/tracing/LABEL_AGREEMENT.md. */
 const LABELS_NOT_MEASURED =
   "Only the owner knows who controls an address, so there is no error rate for labels as a whole. Where two independent labels name the same address they nearly always agree. That is an upper limit: such addresses are well-known wallets, and one label may copy another.";
 export const NOT_MEASURED: readonly NotMeasured[] = (rates.not_measured as NotMeasured[]).map((m) => (m.decision.startsWith("Label accuracy") ? { ...m, why: LABELS_NOT_MEASURED } : m));

@@ -90,7 +90,7 @@ function plain<T>(req: T): T {
   return Object.fromEntries(Object.entries(own).map(([k, v]) => [k, plain(v as unknown)])) as T;
 }
 
-/** Every answer comes in without where its names are from (ADR-0168). */
+/** Every answer comes in without where its names are from (ADR-0170). */
 async function send<K extends keyof Commands>(name: K, req: Req<K>): Promise<Res<K>> {
   return quiet(await ask(name, req));
 }

@@ -78,7 +78,7 @@ export function plainStopTitle(direction: Direction, kind: LeadKind, maxHops: nu
 }
 
 /** Whether a label is the person's own or a match of ours; null for any other: where a name comes from is not said
- * (ADR-0168). */
+ * (ADR-0170). */
 function whoseLabel(record: Pick<LabelView, "basis"> | null): string | null {
   switch (record?.basis ?? null) {
     case "derived":

@@ -1,4 +1,4 @@
-// Names never say where they come from (ADR-0168): every recorded trace of the demo, through every report and every file
+// Names never say where they come from (ADR-0170): every recorded trace of the demo, through every report and every file
 // that leaves the app, and no list, no source and no address of one in any of it.
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, LabelView, TraceView } from "../api/types";
@@ -42,7 +42,7 @@ function clean(name: string, raw: string, sources: ReadonlySet<string>) {
   expect(at ? text.slice(Math.max(0, at.index - 80), at.index + 80) : null, name).toBeNull();
 }
 
-describe("a name never says where it comes from (ADR-0168)", () => {
+describe("a name never says where it comes from (ADR-0170)", () => {
   it("reads the demo's traces, and their raw labels do say it", () => {
     expect(views.length).toBeGreaterThan(30);
     expect(views.filter(([, v]) => sourcesOf(v).size > 0).length).toBeGreaterThan(20);

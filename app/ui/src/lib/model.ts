@@ -1351,7 +1351,7 @@ export function toTrace(v: Trace | TraceView | AccountTraceView): Trace {
   if (isTrace(v)) return v;
   let t = cache.get(v);
   if (!t) {
-    // Without where its names come from (ADR-0168), however the result got here.
+    // Without where its names come from (ADR-0170), however the result got here.
     const q = quiet(v);
     t = "chain" in q.report ? fromAccount(q as AccountTraceView) : fromBtc(q as TraceView);
     cache.set(v, t);

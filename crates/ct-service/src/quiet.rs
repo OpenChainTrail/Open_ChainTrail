@@ -1,4 +1,4 @@
-//! Names without where they come from (ADR-0168): what leaves the program to be read by people
+//! Names without where they come from (ADR-0170): what leaves the program to be read by people
 //! says what an address is thought to be and how sure that is; the list a name is in, its date
 //! and its page stay in the project's own records. The app's pages and reports do the same in
 //! `app/ui/src/lib/quiet.ts`; the two give one list the same reference.

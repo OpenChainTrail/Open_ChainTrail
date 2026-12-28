@@ -117,7 +117,7 @@ describe("a trace report", () => {
     expect(s).toContain("block 926,101 when the trace finished");
     expect(s).toContain("block 926,000: transactions in later blocks were ignored");
     expect(s).toContain("a".repeat(64));
-    // The record keeps the combined digest of the label data, and names none of its lists (ADR-0168).
+    // The record keeps the combined digest of the label data, and names none of its lists (ADR-0170).
     expect(s).not.toMatch(/ofac-sdn|label pack/i);
     expect(s.indexOf("a".repeat(64))).toBeLessThan(s.indexOf("Accounting"));
     // A trace from before the record says it has none, instead of inventing one.
