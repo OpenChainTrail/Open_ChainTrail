@@ -3928,6 +3928,24 @@ async fn a_small_sweep_of_a_listed_persons_deposit_address_ends_at_the_service()
     assert!(ends(n, listed).await);
     assert!(!ends(n, "listed since 2026-01-01").await);
     assert!(!ends(n - 1, listed).await);
+    // Followed from the start, the small sweep is not marked as one of a service's.
+    let deposit = Label {
+        note: Some(format!("deposit address of one customer; {listed}")),
+        ..label(
+            9,
+            "Example Exchange",
+            EntityCategory::Exchange,
+            Confidence::Medium,
+        )
+    };
+    let r = run_with_labels(
+        &p,
+        &MemoryLabels::new([deposit]),
+        from_the_swept_address(),
+        forward(),
+    )
+    .await;
+    assert!(!format!("{r:?}").contains("the start address was swept with others"));
 }
 
 #[tokio::test]
