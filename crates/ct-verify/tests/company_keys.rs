@@ -215,14 +215,39 @@ async fn a_trace_ends_at_the_company_whose_key_signed() {
         r.seed_amount
     );
 
-    // A trace that starts at the customer's address does not stop there by its own name, but the
-    // report says whose address it is.
+    // A trace that starts at the customer's address does not stop there by its own name: it ends
+    // there because the addresses swept with it are the company's (ADR-0162), and names one of
+    // those. The report also says whose address it is.
     let sweep = saved("tx_shared_roobet_d1d27402.json");
     let i = &sweep.inputs[0];
     let r = trace(&p, &labels, i.prev_txid.clone().unwrap(), i.prev_vout).await;
     let seen = r.labels_seen.iter().find(|l| l.address == customer);
     assert_eq!(seen.map(|l| l.entity.as_str()), Some("Roobet"));
-    assert_ne!(end(&r).address, Some(customer));
+    let l = end(&r);
+    assert_eq!(
+        l.title,
+        "Likely Roobet (gambling): spent from the same wallet"
+    );
+    assert_eq!((l.address, l.hops), (Some(customer.clone()), 1));
+    assert_eq!((l.amount, l.certain, l.mixed_in), (value, value, None));
+    let Claim::Inference {
+        heuristic,
+        confidence,
+        evidence,
+    } = l.claim
+    else {
+        panic!("a name worked out is no source's");
+    };
+    assert_eq!(
+        (heuristic.as_str(), confidence),
+        ("label.same_wallet", Confidence::Medium)
+    );
+    assert!(
+        !evidence[0].starts_with(&customer.to_string()),
+        "{}",
+        evidence[0]
+    );
+    assert!(evidence[0].contains("was spent together with the traced funds"));
 }
 
 /// Every company of the list has its wallet's label built in, so each of its rows names it.

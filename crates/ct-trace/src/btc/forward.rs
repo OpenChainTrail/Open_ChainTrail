@@ -241,8 +241,7 @@ impl Tracer<'_> {
             self.service_endpoint(&step, &shape, conf);
             return;
         }
-        if !self.exempt(&coin)
-            && let Some(addr) = &coin.address
+        if let Some(addr) = &coin.address
             && let Some(l) = self.wallet_named(&step.tx, &shape, addr)
         {
             self.wallet_endpoint(&step, &l);
@@ -776,12 +775,7 @@ impl Tracer<'_> {
         if self.exempt(coin)
             && let Claim::Inference { evidence, .. } = &mut claim
         {
-            evidence.push(format!(
-                "the trace starts at this address; it ends here because at least {} other \
-                 addresses spent with it carry that service's label, so the address is in \
-                 the service's wallet, not a wallet of its own",
-                super::START_WALLET_LABELLED_MIN
-            ));
+            evidence.push(at_the_start());
         }
         self.add_lead(
             LeadKind::Endpoint,
@@ -802,17 +796,21 @@ impl Tracer<'_> {
     /// payment of no service's shape: the address is in that service's wallet (ADR-0140).
     fn wallet_endpoint(&mut self, step: &Step, label: &Label) {
         let coin = step.coin;
+        let mut evidence = vec![
+            format!(
+                "{} was spent together with the traced funds in this transaction",
+                label.address
+            ),
+            label_evidence(label),
+            "inputs spent together (outside CoinJoins) belong to one wallet".into(),
+        ];
+        if self.exempt(coin) {
+            evidence.push(at_the_start());
+        }
         let claim = Claim::Inference {
             heuristic: "label.same_wallet".into(),
             confidence: label.claim.confidence().min(Confidence::Medium),
-            evidence: vec![
-                format!(
-                    "{} was spent together with the traced funds in this transaction",
-                    label.address
-                ),
-                label_evidence(label),
-                "inputs spent together (outside CoinJoins) belong to one wallet".into(),
-            ],
+            evidence,
         };
         self.add_lead(
             LeadKind::Endpoint,
@@ -1071,4 +1069,14 @@ impl Tracer<'_> {
         }
         again
     }
+}
+
+/// Why a trace ends at the very address it starts from (ADR-0105).
+fn at_the_start() -> String {
+    format!(
+        "the trace starts at this address; it ends here because at least {} other addresses \
+         spent with it carry that service's label, so the address is in the service's wallet, \
+         not a wallet of its own",
+        super::START_WALLET_LABELLED_MIN
+    )
 }

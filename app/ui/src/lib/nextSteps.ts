@@ -27,7 +27,7 @@ import { formatShare, formatUnits, formatUtc, shortId, whose } from "./format";
 import { suggestNameHref } from "./labelBasis";
 import { byItsKey, keyTie } from "./keyName";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
-import { type MLead, type Trace, assetKey, groupByAsset, isAllocated, isAtStart } from "./model";
+import { type MLead, type Trace, assetKey, groupByAsset, isAllocated, isAtStart, ownLabel } from "./model";
 import { type RouteRow, duration, paidFrom, serviceTransfers } from "./routeTable";
 import { wholeAmount } from "./reportPayment";
 import { askedFor, contactTeam } from "./links";
@@ -165,7 +165,8 @@ function unnamedService(kind: EndingKind, l: MLead): boolean {
 /** The ways to look further at an unnamed service end (ADR-0086). The explorer's tag is its own and
  * the withdrawal label is the person's statement: each line says so. Never past a service. */
 export function lookups(t: Trace, l: MLead, kind: EndingKind): Lookup[] {
-  if (!unnamedService(kind, l) || !l.address) return [];
+  // A label on the address itself says the same name: there is nothing left to look up.
+  if (!unnamedService(kind, l) || !l.address || ownLabel(t, l)?.same) return [];
   const out: Lookup[] = [];
   const link = explorerLink(t.chain, l.address);
   if (link)
@@ -505,10 +506,16 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       const who = nameInTitle(name) ?? (l.category === "exchange" ? "the exchange" : "the service");
       const conf = l.claim.kind === "inference" ? ` (inferred, ${l.claim.confidence} confidence)` : "";
       const tie = tieOf(l, "how it moved the funds");
+      const own = ownLabel(t, l);
+      const first = own?.same
+        ? `A label names this address ${who} itself, and ${tie} says the same${conf}`
+        : own
+          ? `This address has another label, ${quoted(shortLabel(own.entity))}, but ${tie} ties it to an address labelled ${who}${conf}`
+          : `The address is not labelled itself, but ${tie} ties it to an address labelled ${who}${conf}`;
       const itIs = byItsKey(l.claim) ? `likely one of ${whose(who)} addresses` : `likely ${whose(who)} deposit address`;
       steps.push(
         forward
-          ? `The address is not labelled itself, but ${tie} ties it to an address labelled ${who}${conf}: it is ${itIs}. ${contactTeam(askedFor(t, l, who))}${l.category === "exchange" ? CONTACT_HINT : ""} and ask them to look at this deposit${l.category === "exchange" ? " and, if they can, hold the funds" : ""}.`
+          ? `${first}: it is ${itIs}. ${contactTeam(askedFor(t, l, who))}${l.category === "exchange" ? CONTACT_HINT : ""} and ask them to look at this deposit${l.category === "exchange" ? " and, if they can, hold the funds" : ""}.`
           : `The funds likely came from ${who}${conf}: the address is tied to one labelled ${who} by ${tieOf(l, "how it moved funds")}. Its records may show who sent them.`,
         reportIt,
         `This is a lead, not proof: ${l.category === "exchange" ? "the exchange" : who} can confirm whether the address is theirs.`,

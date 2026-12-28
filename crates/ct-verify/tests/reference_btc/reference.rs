@@ -348,6 +348,7 @@ struct St<'a> {
     own_verdicts: HashMap<String, OwnWallet>,
     /// Whether §3.4b is asked, and what it said of each payment asked about.
     runs_on: bool,
+    past: bool,
     runs: HashMap<String, Option<Option<Label>>>,
     /// Transactions §3.3b leaves alone as a perpetrator's own: that verdict is the edges' note.
     own_noted: HashSet<String>,
@@ -421,6 +422,7 @@ pub fn trace(
         verdicts: HashMap::new(),
         own_verdicts: HashMap::new(),
         runs_on: cfg.batch_runs,
+        past: cfg.past_start,
         runs: HashMap::new(),
         own_noted: HashSet::new(),
         clean_through: HashSet::new(),
@@ -1165,7 +1167,7 @@ impl St<'_> {
 
     /// §3.3a deposit forwarding, places 2 and 3 of the service that sweeps the address.
     fn deposit_named_elsewhere(&mut self, a: &Address, swept: &[UtxoTx]) -> Option<Label> {
-        let (labels, stop, m) = (self.labels, self.stop, self.m);
+        let (labels, stop, past, m) = (self.labels, self.stop, self.past, self.m);
         if let Some(l) = label_rules::deposit_wallets(swept, labels, stop, m) {
             self.hit("deposit named by several wallets of one service");
             return Some(l);
@@ -1177,7 +1179,7 @@ impl St<'_> {
                 || rules::built_by_several(t, m).is_some()
                 || rules::gets_back_more(t);
             (!several)
-                .then(|| label_rules::spent_with(t, a, starts, labels, stop, m))
+                .then(|| label_rules::spent_with(t, a, starts, labels, stop, past, m))
                 .flatten()
         };
         let l = label_rules::deposit_beside(a, swept, beside, labels, stop, m)?;
@@ -2575,7 +2577,7 @@ impl St<'_> {
             Kind::Shape(sh) => {
                 if self.fwd_service(&c, &at, &tx, sh, exempt)
                     || self.fwd_own_wallet(&c, &at, &tx, exempt)
-                    || self.fwd_spent_with(&c, &at, &tx, exempt)
+                    || self.fwd_spent_with(&c, &at, &tx)
                     || self.fwd_batches(&c, &at, &tx, exempt)
                 {
                     return;
@@ -2591,7 +2593,7 @@ impl St<'_> {
             }
             Kind::Mined | Kind::Ordinary => {
                 if !self.fwd_own_wallet(&c, &at, &tx, exempt)
-                    && !self.fwd_spent_with(&c, &at, &tx, exempt)
+                    && !self.fwd_spent_with(&c, &at, &tx)
                     && !self.fwd_batches(&c, &at, &tx, exempt)
                 {
                     self.fwd_ordinary(c, &at, &tx, kind);
@@ -2601,13 +2603,15 @@ impl St<'_> {
     }
 
     /// §3.3b, no payment back: the coin was spent with a labelled address. `true`: it ended here.
-    fn fwd_spent_with(&mut self, c: &Coin, at: &At, tx: &UtxoTx, exempt: bool) -> bool {
-        let Some(own) = at.address.as_ref().filter(|_| !exempt) else {
+    fn fwd_spent_with(&mut self, c: &Coin, at: &At, tx: &UtxoTx) -> bool {
+        let Some(own) = at.address.as_ref() else {
             return false;
         };
         let (labels, stop, m) = (self.labels, self.stop, self.m);
         let starts = |a: &Address| self.start_addrs.contains(a);
-        let Some((label, level)) = label_rules::spent_with(tx, own, starts, labels, stop, m) else {
+        let Some((label, level)) =
+            label_rules::spent_with(tx, own, starts, labels, stop, self.past, m)
+        else {
             return false;
         };
         if (rules::built_by_several(tx, m).is_some() && !m.spent_several)
@@ -3215,6 +3219,7 @@ impl St<'_> {
         exempt: bool,
     ) -> Result<Option<Service>, Fail> {
         let (labels, stop, start_addrs) = (self.labels, self.stop, self.start_addrs.clone());
+        let past = self.past;
         let starts = |a: &Address| start_addrs.contains(a);
         let has_start = tx
             .inputs
@@ -3223,7 +3228,7 @@ impl St<'_> {
         let mut at_start = exempt || has_start;
         // The one exception at the start (ADR-0105): "judged like any other".
         if at_start && !self.labels.is_empty() {
-            let named = |m: &Muts| label_rules::start_named(tx, starts, labels, stop, m);
+            let named = |m: &Muts| label_rules::start_named(tx, starts, labels, stop, past, m);
             let real = named(self.m);
             let mut two = *self.m;
             two.label_start_two ^= true;

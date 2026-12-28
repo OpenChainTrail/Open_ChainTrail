@@ -1074,6 +1074,7 @@ mod tests {
                 mixed_in: None,
                 continued_from: None,
                 as_of_height: None,
+                past_start: false,
             },
             &mut |_| {},
         )

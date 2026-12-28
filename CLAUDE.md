@@ -307,6 +307,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `START_WALLET_LABELLED_MIN` other addresses spent with it carry one service's label (`start_wallet_named` in
   `ct-trace/src/btc.rs`, tests in `tests/btc_trace.rs`); measured by `ct-verify/examples/same_wallet_eval.rs`
   (leave one out, no pack on both sides); `named_ends` counts `label.same_wallet` ends as named
+  Ordinary payments out of a start address the same way (ADR-0162); only "Trace onward through this service" goes past it (`past_start`,
+  route `pastStart`); an end's address with a label of its own: `ownLabel` in `lib/model.ts`, `lib/startEnd.test.ts`
 - "Are these wallets connected?" (ADR-0115, TRACING.md §3.5): the rules `ct-heuristics/src/btc/connect.rs` (`joint` says which
   shared spends are a CoinJoin or a purchase and count for nothing; `links`, `waves`, `groups`), the reading and the answer
   `ct-service/src/connect.rs` (Ethereum, rollups and Tron: dealings, and on Tron one key that signed for two accounts joins them, said as control and

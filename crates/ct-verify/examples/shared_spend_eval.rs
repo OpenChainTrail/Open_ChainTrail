@@ -9,7 +9,7 @@
 //! "outs": [[address, sats]]}]}` (read from mempool.space for ADR-0139, kept outside the
 //! repository). It does not say how an input was signed, so that sign of a trade is not seen.
 //!
-//! `cargo run --release -p ct-verify --example shared_spend_eval -- FILE`
+//! `cargo run --release -p ct-verify --example shared_spend_eval -- FILE [--shapeless]`
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use ct_core::{
     Address, BlockRef, Chain, Confidence, EntityCategory, ScriptType, TxInput, TxOutput, UtxoTx,
 };
+use ct_heuristics::btc::classify;
 use ct_heuristics::btc::connect::joint;
 use ct_labels::{Basis, LabelIndex, LabelRecord};
 use ct_trace::btc::SAME_WALLET_EQUAL_OUTPUTS;
@@ -126,6 +127,8 @@ type Tally = (u32, Vec<String>, BTreeMap<String, u32>, BTreeSet<Address>);
 
 fn main() {
     let path = std::env::args().nth(1).expect("the file of transactions");
+    // `--shapeless`: only payments of no service's shape (ADR-0162, a start address among them).
+    let shapeless = std::env::args().any(|a| a == "--shapeless");
     let labels = LabelIndex::with_builtin().expect("the built-in labels");
     let file = std::fs::File::open(path).expect("the file");
     let mut txs: BTreeMap<String, UtxoTx> = BTreeMap::new();
@@ -133,7 +136,9 @@ fn main() {
     for line in std::io::BufRead::lines(std::io::BufReader::new(file)) {
         let v: serde_json::Value = serde_json::from_str(&line.expect("a line")).expect("JSON");
         for t in v["txs"].as_array().into_iter().flatten().filter_map(parsed) {
-            if t.input_addresses().len() < 2 {
+            if t.input_addresses().len() < 2
+                || shapeless && classify(&t).service_confidence().is_some()
+            {
                 continue;
             }
             if several(&t) {

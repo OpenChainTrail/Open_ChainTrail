@@ -1202,6 +1202,7 @@ fn settings(w: &mut World, direction: Direction) -> TraceConfig {
         },
         change_card: false,
         batch_runs: false,
+        past_start: false,
     }
 }
 
@@ -2543,6 +2544,7 @@ pub fn d1_case(key_hex: usize) -> Case {
         max_chain_steps: None,
         change_card: false,
         batch_runs: false,
+        past_start: false,
     };
     Case {
         name: format!("d1-key-{key_hex}-hex"),
@@ -2585,6 +2587,7 @@ pub fn d5_case() -> Case {
         max_chain_steps: None,
         change_card: false,
         batch_runs: false,
+        past_start: false,
     };
     Case {
         name: "d5-start-paid-on-into-a-start".into(),
