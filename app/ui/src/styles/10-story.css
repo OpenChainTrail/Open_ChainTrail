@@ -308,7 +308,7 @@ li.story-outcome-rest {
 .story-step {
   position: relative;
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-columns: minmax(32px, max-content) minmax(0, 1fr);
   gap: 12px;
   padding-bottom: 18px;
 }
@@ -328,7 +328,6 @@ li.story-outcome-rest {
   display: grid;
   place-items: center;
   /* A round mark for one number; "10–11" makes it a longer one instead of falling out of it. */
-  justify-self: center;
   min-width: 32px;
   height: 32px;
   padding: 0 5px;
