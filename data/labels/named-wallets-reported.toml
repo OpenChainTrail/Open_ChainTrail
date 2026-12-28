@@ -7,7 +7,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (the names are Arkham Intelligence's, read from its public pages by a person; the tests are read from the ledgers)"
 licence = "Ledger facts and the name of a service, as a third party's public page states it for an address (facts, attributed to it; opened one at a time by a person, nothing fetched by a program; ADR-0135)"
 as_of = "2026-12-27"
-description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 170 addresses of 76 services."
+description = "Wallets named here as Arkham Intelligence's public pages name them or the deposit addresses that are emptied into them, each with what OpenChainTrail read on the ledger beside the name. Where OpenChainTrail had a name of its own to compare, the pages agreed for 242 of 242 Tron deposit addresses and 14 of 16 Bitcoin wallets. 183 addresses of 83 services."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1123,4 +1123,99 @@ role = "wallet that collects customers' deposits"
 note = "Arkham Intelligence's public page names this address so. It gets nearly all the money of Lemon Cash's other wallet named here."
 tron = [
     "TJwH7ToejXwPP4ro9BwdXzHReza95bDLTh",
+]
+
+[[group]]
+entity = "Paxos"
+category = "wallet_service"
+role = "payout wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger all its bitcoin comes from Paxos's wallets and it pays up to 4,912 addresses a day, since October 2023. It may pay for a company Paxos serves."
+bitcoin = [
+    "bc1qr35hws365juz5rtlsjtvmulu97957kqvr3zpw3",
+]
+
+[[group]]
+entity = "BIT.com"
+role = "wallet of the exchange"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is paid by up to 191 addresses a day and by Binance's wallets, and pays on to BIT.com's other wallet named here. BIT.com is Matrixport's exchange."
+bitcoin = [
+    "1NBYWqtQvWmT7hzEB11XyGjHp4G177AVgz",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "cold wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger all of the 865 bitcoin it got on six days read came from Coinbase's wallets."
+bitcoin = [
+    "bc1q0d3k8zue8z5ztqt0r35rsd7gua5z4ser6gt46c",
+]
+
+[[group]]
+entity = "F2Pool"
+category = "mining_pool"
+role = "wallet that pays the pool's miners"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is filled by F2Pool and pays up to 3,492 addresses a day, since April 2024 or before."
+bitcoin = [
+    "1P8hzUnQn1VYbDwsGkNmbiHXLJWS6v9JEs",
+]
+
+[[group]]
+entity = "AntPool"
+category = "mining_pool"
+role = "wallet that pays the pool's miners"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is filled by AntPool and pays up to 1,825 addresses a day, since October 2023 or before."
+bitcoin = [
+    "3HemupHqq87JWkhNhVd1FP76UFhpDcQxh5",
+]
+
+[[group]]
+entity = "Robinhood"
+role = "payout wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it pays up to 4,808 addresses a day, since July 2025 or before. The ledger does not say whose it is."
+bitcoin = [
+    "bc1q4vxcxw7mpg9dcryqu0kav8awrn7qk5e6wgs3hg",
+]
+
+[[group]]
+entity = "Robinhood"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is filled by Robinhood's wallets and pays up to 2,568 addresses a day, since September 2025 or before."
+bitcoin = [
+    "bc1qwelntg7tpxwgmh7gea0kycclx87mksnvhaadgf",
+]
+
+[[group]]
+entity = "CoinSpot"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it is filled by CoinSpot's wallets, is paid by up to 265 addresses a day and pays up to 1,087, since October 2023 or before."
+bitcoin = [
+    "bc1qryhgpmfv03qjhhp2dj8nw8g4ewg08jzmgy3cyx",
+]
+
+[[group]]
+entity = "Bullish"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names this address so. On the ledger it got 3,714 bitcoin on six days read and pays Wintermute, Coinbase and Binance, since August 2024 or before. The ledger does not say whose it is."
+bitcoin = [
+    "324H9uyTV9bPgAVgmdJNxPKKKZmowk5CYq",
+]
+
+[[group]]
+entity = "Flow Traders"
+category = "unknown_service"
+role = "wallet of the trading firm"
+note = "Arkham Intelligence's public page names the first address so; the other is spent in one transaction together with it. On the ledger the first is paid by up to 139 addresses a day, among them Binance's and Coinbase's, and pays Coinbase, as a trading firm does. It trades with other companies and has no private customers, so money that reaches it was not paid in by a customer."
+bitcoin = [
+    "1QHDy8M5HADdb7RGhPzTgUsM4HxabCD9LY",
+    "bc1qlaw9lygwc342d8nvrrllculgrxwyalpr5k47y3",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "hot wallet"
+note = "Arkham Intelligence's public page names the first address so; the other is spent in one transaction together with it. On the ledger the first is paid by up to 660 addresses a day, since May 2021 or before. The ledger does not say whose it is."
+bitcoin = [
+    "bc1qn878vf8699p32y3ehq2wwaq876uu7yye5m5ahc",
+    "1F3Cpgben5uRAMptnPRL9coAbKp9YmWqfb",
 ]
