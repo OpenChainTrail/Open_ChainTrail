@@ -175,7 +175,7 @@ pub fn parse_proxy(text: &str) -> std::result::Result<String, String> {
     let Some(host) = url.host_str().filter(|h| !h.is_empty()) else {
         return Err("the proxy address has no host".into());
     };
-    let Some(port) = url.port() else {
+    let Some(port) = url.port().or_else(|| usual_port_written(text, &url)) else {
         return Err(format!("the proxy address needs a port, like {host}:9150"));
     };
     if url.path() != "/" && !url.path().is_empty() || url.query().is_some() {
@@ -193,6 +193,16 @@ pub fn parse_proxy(text: &str) -> std::result::Result<String, String> {
     Ok(format!("{scheme}://{auth}{host}:{port}"))
 }
 
+/// The port of `text` where it is written out and is the usual one of its scheme (80 for http,
+/// 443 for https): the parsed address then says it has none.
+fn usual_port_written(text: &str, url: &reqwest::Url) -> Option<u16> {
+    let rest = text.split_once("://")?.1;
+    let authority = rest.split(['/', '?', '#']).next()?;
+    let host = authority.rsplit_once('@').map_or(authority, |(_, h)| h);
+    let written = host.rsplit_once(':')?.1.parse().ok()?;
+    (url.port_or_known_default() == Some(written)).then_some(written)
+}
+
 /// The proxy address with any password replaced, for showing in Settings.
 pub fn proxy_for_display(proxy: &str) -> String {
     match reqwest::Url::parse(proxy) {
@@ -201,7 +211,9 @@ pub fn proxy_for_display(proxy: &str) -> String {
             url.scheme(),
             url.username(),
             url.host_str().unwrap_or_default(),
-            url.port().map(|p| p.to_string()).unwrap_or_default()
+            url.port_or_known_default()
+                .map(|p| p.to_string())
+                .unwrap_or_default()
         ),
         _ => proxy.to_string(),
     }
@@ -1289,6 +1301,33 @@ mod tests {
                 .contains("port")
         );
         assert!(parse_proxy("http://proxy.example:8080/path").is_err());
+        // The usual port of a scheme is a port as well, where it is written; it is never assumed.
+        for usual in [
+            "http://proxy.example:80",
+            "https://proxy.example:443",
+            "http://u:p@proxy.example:80",
+            "http://[::1]:80",
+        ] {
+            assert_eq!(parse_proxy(usual).unwrap(), usual);
+            assert_eq!(parse_proxy(&format!("{usual}/")).unwrap(), usual);
+        }
+        assert_eq!(
+            parse_proxy("http://proxy.example:443").unwrap(),
+            "http://proxy.example:443"
+        );
+        for none in [
+            "http://proxy.example",
+            "https://proxy.example/",
+            "http://proxy.example:",
+            "http://u:80@proxy.example",
+            "http://[::80]",
+        ] {
+            assert!(parse_proxy(none).unwrap_err().contains("port"), "{none}");
+        }
+        assert_eq!(
+            proxy_for_display("http://u:secret@proxy.example:80"),
+            "http://u:(password hidden)@proxy.example:80"
+        );
         assert_eq!(
             proxy_for_display("http://u:secret@proxy.example:8080"),
             "http://u:(password hidden)@proxy.example:8080"

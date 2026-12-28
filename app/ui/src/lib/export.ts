@@ -504,6 +504,15 @@ export async function exportCsv(view: AnyTrace, mark?: ImportedMark): Promise<st
 /** Leads listed under the graph in the PNG; the rest are in the CSV and JSON. */
 const PNG_LEADS = 15;
 
+/** A lead's line under a saved picture of the graph. Its time is that of the payment into the end, as every
+ * report and the CSV give it: a deposit address is known by its sweep, and the sweep's hour stood here once. */
+export function pngLeadLine(t: Trace, lead: number, place: number): string {
+  const l = t.leads[lead]!;
+  const account = t.chain !== "bitcoin";
+  const { time } = leadPayment(t, lead);
+  return `${place}. ${exact(t, l.amount, l.asset)}${account && assetKey(l.asset) !== assetKey(t.seedAsset) ? ` (= ${exact(t, l.equiv)} of the traced amount)` : ""} (${leadShare(t, l) ?? "counted at another start"}): ${l.title}${saysConfidence(l) ? `; ${l.confidence} confidence, ${describeClaim(l.claim).kind.toLowerCase()}` : ""}${isAllocated(t, l) && (account || l.mixed_in) ? `, ${allocationTag(t)}` : ""}${l.address ? `; ${l.address}` : ""}${time !== null ? `; ${formatUtc(time)}` : ""}`;
+}
+
 /** Saves the graph image with a header (what was traced, when, what is hidden, whether it
  * is complete) and the largest leads; `null` if there is nothing to save. */
 export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string, mark?: ImportedMark): Promise<string> | null {
@@ -536,10 +545,7 @@ export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string, ma
           ]
         : []),
       `Largest leads (${leads.length} of ${t.leads.length}; all are in the CSV and JSON exports):`,
-      ...leads.map(
-        ({ l }, k) =>
-          `${k + 1}. ${exact(t, l.amount, l.asset)}${account && assetKey(l.asset) !== assetKey(t.seedAsset) ? ` (= ${exact(t, l.equiv)} of the traced amount)` : ""} (${leadShare(t, l) ?? "counted at another start"}): ${l.title}${saysConfidence(l) ? `; ${l.confidence} confidence, ${describeClaim(l.claim).kind.toLowerCase()}` : ""}${isAllocated(t, l) && (account || l.mixed_in) ? `, ${allocationTag(t)}` : ""}${l.address ? `; ${l.address}` : ""}${l.first_time !== null ? `; ${formatUtc(l.first_time)}` : ""}`,
-      ),
+      ...leads.map(({ i }, k) => pngLeadLine(t, i, k + 1)),
     ].filter(Boolean);
     const scale = Math.max(1, Math.min(2, img.width / 1200));
     const lineH = 22 * scale;

@@ -517,6 +517,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - An answer that names nobody, a swapped coin and grouped rows (ADR-0163): `namesNobody` in `lib/story.ts` (the short Story), `asSwapped` in `lib/swaps.ts` (`MLead.swapped`),
   `lib/leadGroups.ts` one row for leads at one place, `transferGroups` in `lib/reportParts.ts`, `lib/nameOutsideCheck.ts` what a check leaves out, `TRIED` in `lib/accuracy.ts`,
   `stepNumbers` in `lib/story.ts`
+- One rule for an answer's name and route (ADR-0166): `answerName` in `lib/story.ts` (title and headline), `mainRouteLead` in `lib/reportSections.ts`, `endsAtSame` in
+  `lib/nextSteps.ts` (every address at a company in the words to copy), `leadPayment` for an end's time, `parseViewState` in `components/board/viewState.ts`; `lib/oneAnswer.test.ts`
 - What the payment was worth in dollars (ADR-0164): `ct-providers/src/coin_price.rs` (bitcoin, mempool.space) and `prices.rs`, `ct-service/src/worth.rs` (command
   `coin_worth`; asks only a host the trace was read from), UI `lib/worth.ts` (kept as `view_state.worth`), the demo's prices `api/mockWorth.ts`; beside the amounts, never in them
 - `docs/ARCHITECTURE.md` names every rule file; `tools/check_architecture.py` fails CI when one is missing there or a named file is gone

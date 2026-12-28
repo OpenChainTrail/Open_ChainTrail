@@ -153,6 +153,36 @@ impl SettingsStore {
         Ok(name)
     }
 
+    /// Delete the files a damaged settings file was set aside as (`set_aside`): they may hold keys and
+    /// a proxy, and no page shows them. Only names of that form, beside the settings. How many.
+    pub fn remove_set_aside(&self) -> std::io::Result<usize> {
+        let Some(folder) = self.path.as_ref().and_then(|p| p.parent()) else {
+            return Ok(0);
+        };
+        let entries = match std::fs::read_dir(folder) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+            entries => entries?,
+        };
+        let mut removed = 0;
+        for entry in entries {
+            let entry = entry?;
+            let name = entry.file_name();
+            let ours = name
+                .to_str()
+                .and_then(|n| n.strip_prefix("settings-damaged")?.strip_suffix(".json"))
+                .is_some_and(|n| {
+                    n.is_empty()
+                        || n.strip_prefix('-')
+                            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+                });
+            if ours && entry.file_type()?.is_file() {
+                std::fs::remove_file(entry.path())?;
+                removed += 1;
+            }
+        }
+        Ok(removed)
+    }
+
     /// Change the settings: read again under a lock, changed by `change`, saved. So two
     /// changes at once never lose each other's (each reads what the other wrote), and a file
     /// that cannot be read is refused instead of being replaced by one setting.

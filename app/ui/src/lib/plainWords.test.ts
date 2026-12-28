@@ -61,7 +61,7 @@ describe("whom to ask for records", () => {
   it("is a message to the service, not the steps written to the person", () => {
     const l = ten.leads[0]!;
     const n = nextSteps(ten, l);
-    const text = requestLetter(ten, l, n, recordsFrom(l)!, ["Transaction: x"]);
+    const text = requestLetter(ten, l, recordsFrom(l)!, ["Transaction: x"]);
     expect(text).toMatch(/^To ProBit:\n\nI am reporting a payment\./);
     expect(text).toContain("likely ProBit's");
     expect(text).toContain("Transaction: x");
@@ -98,7 +98,7 @@ describe("an answer that names nobody", () => {
   it("writes no letter without a recipient at its ends", () => {
     const l = nobody.leads.find((x) => isBusyOnly(x) && recordsFrom(x) !== null)!;
     const n = nextSteps(nobody, l);
-    const text = requestLetter(nobody, l, n, recordsFrom(l)!, ["Transaction: x"]);
+    const text = requestLetter(nobody, l, recordsFrom(l)!, ["Transaction: x"]);
     expect(text).toMatch(/^A payment I am reporting:/);
     expect(text).not.toMatch(/^To |whoever runs|this address is yours/m);
     expect(text).toContain("Please find out who runs that address.");

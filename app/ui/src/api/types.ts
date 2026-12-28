@@ -677,7 +677,7 @@ export interface LabelNotesView {
    * it and its caution. Absent in traces saved before it. */
   labels?: TraceLabelView[];
   /** The labels of the addresses that sent a forward trace's payment, where the label data
-   * names them (the engine never looks the payer up). Absent: none, or a trace made before. */
+   * names them (the engine never looks the payer up); traced back, those of them the report itself does not name. Absent: none, or a trace made before. */
   senders?: LabelSeen[];
   /** For each end a name was worked out for, the label (at another address) that name rests on. Absent:
    * none, or a trace made before. */

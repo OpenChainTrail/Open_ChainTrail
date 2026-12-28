@@ -2,10 +2,12 @@ import { leadCategory } from "../lib/leadNames";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
+import { formatUtc } from "../lib/format";
 import { CONFIDENCE_NAMES } from "../lib/meaning";
 import { isAllocated, leadName, saysConfidence, toTrace } from "../lib/model";
 import { barCount, kindWords, shareTag } from "../lib/panelWords";
 import { basisWord } from "../lib/spoken";
+import { leadPayment } from "../lib/routeTable";
 import { storyAnswer } from "../lib/story";
 import { LeadsPanel } from "./LeadsPanel";
 
@@ -49,6 +51,9 @@ describe("a lead's row is named by its own words", () => {
       if (lead.category) expect(said).toContain(leadCategory(lead));
       if (isAllocated(t, lead)) expect(said).toContain(shareTag(t, false));
       expect(said).toMatch(/%/);
+      // The time of the payment into it, as the reports say, never of a later sweep.
+      const { time } = leadPayment(t, index);
+      if (time !== null) expect(said).toContain(formatUtc(time).slice(0, 10));
     }
   });
 });

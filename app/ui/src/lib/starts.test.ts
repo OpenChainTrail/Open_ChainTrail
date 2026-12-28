@@ -18,9 +18,9 @@ import { recentEntry } from "./recent";
 import { continuationTrail, href, moreUnreadable, paramsForAccountSeed, paramsForSeed, parseRoute, sameAccountTrace, sameTrace, trailSeed } from "./route";
 import { startRows, startsAnswer, startsTableBlocks } from "./starts";
 import { type Block, traceBlocks } from "./report";
-import { routeLeads } from "./reportSections";
+import { mainRouteLead, routeLeads } from "./reportSections";
 import { paymentBlocks } from "./reportPayment";
-import { shortReport, shortRouteLead } from "./reportShort";
+import { shortReport } from "./reportShort";
 import { startsTable, summaryBlocks, traceWorkbook } from "./workbook";
 import { leadsTable, provenance } from "./export";
 import { storyAnswer, storyRoute } from "./story";
@@ -423,7 +423,7 @@ describe("a trace from several starts (ADR-0095): the reports", () => {
     expect(doc.blocks[1]).toMatchObject({ kind: "heading", text: "The payments traced" });
     expect(table.kind === "table" && table.rows.length).toBe(3);
     const t = fwd();
-    expect(isAtStart(t.leads[shortRouteLead(t)!]!)).toBe(false);
+    expect(isAtStart(t.leads[mainRouteLead(t)!]!)).toBe(false);
     for (const i of routeLeads(t)) expect(isAtStart(t.leads[i]!)).toBe(false);
   });
 

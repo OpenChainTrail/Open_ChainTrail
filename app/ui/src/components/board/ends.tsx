@@ -9,6 +9,7 @@ import { formatInt, formatShare, formatUtcDate, plural, shortId } from "../../li
 import { useAdvanced } from "../../lib/level";
 import { type Trace, leadName, saysConfidence } from "../../lib/model";
 import { shortLabel } from "../../lib/names";
+import { leadPayment } from "../../lib/routeTable";
 import { Amount, Basis, Meter } from "../bits";
 import { outcomeColour } from "../LeadsPanel";
 import type { EndsBoard, Several } from "./several";
@@ -148,6 +149,7 @@ export function EndsPanel({
       <ul className="ends-list" ref={list} onKeyDown={keys} aria-label={t.direction === "forward" ? "Places the money ended" : "Places the money came from"}>
         {drawn.map((e) => {
           const lead = t.leads[e.leads[0]!]!;
+          const { time } = leadPayment(t, e.leads[0]!);
           const name = nameOf(e);
           const here = selectedLead !== null && e.leads.includes(selectedLead);
           const id = lead.address ?? lead.txid;
@@ -180,7 +182,7 @@ export function EndsPanel({
               <span className="ends-where" title={id ?? ""}>
                 {id && <span>{shortId(id, 8, 6)}</span>}
                 {e.leads.length > 1 && <span>{plural(e.leads.length, t.chain === "bitcoin" ? "coin" : "payment")}</span>}
-                {lead.first_time !== null && <span>{formatUtcDate(lead.first_time)}</span>}
+                {time !== null && <span>{formatUtcDate(time)}</span>}
                 {saysConfidence(lead) && <Basis claim={lead.claim} />}
                 {saysConfidence(lead) && <Meter confidence={lead.confidence} />}
               </span>

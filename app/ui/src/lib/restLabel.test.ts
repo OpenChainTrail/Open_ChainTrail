@@ -36,7 +36,7 @@ describe("money still held at an address a label names", () => {
     const n = nextSteps(t, l);
     expect(n.steps[0]).toContain("Contact Example Exchange's compliance team");
     expect(n.steps.join(" ")).toContain("a lead and not proof");
-    expect(requestLetter(t, l, n, "exchange")).toContain("to an address labelled Example Exchange");
+    expect(requestLetter(t, l, "exchange")).toContain("to an address labelled Example Exchange");
     expect(whoToTell(t)).toBeNull();
     for (const blocks of [requestBlocks(t), shortRequestBlocks(t, 3), shortRequestBlocks(t, 0)]) expect(JSON.stringify(blocks)).toContain("Example Exchange");
   });

@@ -17,7 +17,7 @@ describe("who got the other coin of a swap that did not pay the sender back", ()
   it("names each address with what it was paid, and says whose it is nowhere", () => {
     expect(notes).toHaveLength(view.swap_payees!.length);
     expect(notes.reduce((n, x) => n + x.found.paid.length, 0)).toBe(24);
-    for (const n of notes) expect(n.text).toMatch(/^SunSwap \(DEX\) paid the other coin to T\S+: [\d.,]+[kM]? TRX in \d+ payments?\.$/);
+    for (const n of notes) expect(n.text).toMatch(/^SunSwap \(DEX\) paid the other coin to T\S+: [\d.,]+[kM]? TRX for the traced money, out of [\d.,]+[kM]? TRX in \d+ payments?\.$/);
   });
 
   it("goes on as a trace of exactly those payments, by their traced shares", () => {

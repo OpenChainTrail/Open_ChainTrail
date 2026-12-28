@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
 import { routeInferred, routeSteps } from "./reportParts";
-import { SHORT_FITS, shortReport, shortRouteLead } from "./reportShort";
+import { mainRouteLead } from "./reportSections";
+import { SHORT_FITS, shortReport } from "./reportShort";
 
 const traces = Object.entries(import.meta.glob("../../fixtures/*_trace_*.json", { import: "default", eager: true }) as Record<string, AnyTrace>);
 const WORDS = /inferred, not an on-chain fact/;
@@ -12,7 +13,7 @@ describe("a guess on the way in the short report", () => {
     let said = 0;
     for (const [name, view] of traces) {
       const t = toTrace(view);
-      const lead = shortRouteLead(t);
+      const lead = mainRouteLead(t);
       if (lead === null || !routeInferred(t, lead)) continue;
       const whole = routeSteps(t, lead, Number.MAX_SAFE_INTEGER, true)!;
       const all = whole.steps.filter((s) => s.link && /change/i.test(s.link.what)).length;

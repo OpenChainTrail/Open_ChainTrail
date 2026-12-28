@@ -46,14 +46,14 @@ describe("a company linked to the one an end is named after", () => {
     const { t, l } = endingAt("HitBTC or Changelly", [SHARED]);
     const n = nextSteps(t, l);
     expect(n.steps.join(" ")).toContain("Contact the compliance teams of both HitBTC and Changelly (exchanges list a contact for this on their website) and ask");
-    expect(requestLetter(t, l, n, "exchange")).toMatch(/^To HitBTC \(send the same letter to Changelly\):/);
+    expect(requestLetter(t, l, "exchange")).toMatch(/^To HitBTC \(send the same letter to Changelly\):/);
   });
 
   it("asks a renamed company under its name of today", () => {
     const { t, l } = endingAt("Huobi", [link("renamed", "Huobi is called HTX since September 2023: ask HTX.", ["HTX"])]);
     const n = nextSteps(t, l);
     expect(n.steps.join(" ")).toContain("Contact HTX's compliance team");
-    expect(requestLetter(t, l, n, "exchange")).toMatch(/^To HTX:/);
+    expect(requestLetter(t, l, "exchange")).toMatch(/^To HTX:/);
   });
 
   it("says where coins go next only to somebody following them forward", () => {

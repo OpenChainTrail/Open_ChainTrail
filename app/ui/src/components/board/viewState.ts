@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "react";
 import { type BoardView, loadBoardView, openingView, parseBoardView } from "../../lib/boardView";
 import { type Camera, parseCamera } from "../../lib/camera";
-import type { FollowKept } from "../Follows";
+import { type FollowKept, parseFollows } from "../Follows";
 import { defaultMinShareBp, opensOnMainRoute } from "../../lib/graph";
 import { SMALL_GRAPH_NODES } from "../../lib/graphFit";
 import { originOf } from "../../lib/join";
@@ -34,6 +34,40 @@ export interface ViewState {
   pins?: Pins;
   /** The traces followed on from its points (ADR-0074), in order; absent when none. */
   follows?: FollowKept[];
+}
+
+/** How each part of a kept state is read back; undefined: absent or damaged, and left out. One line for every
+ * part of `ViewState` (the compiler asks for it): the marks, the pins and the picture chosen were once kept with
+ * a saved trace and dropped when it was opened again. */
+const READ: { [K in keyof Required<ViewState>]: (v: unknown) => ViewState[K] | undefined } = {
+  lead: (v) => (typeof v === "number" ? v : null),
+  hideBp: (v) => (typeof v === "number" ? v : undefined),
+  simplify: (v) => (typeof v === "boolean" ? v : undefined),
+  mainOnly: (v) => (v === true ? true : undefined),
+  expanded: (v) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : undefined),
+  // Only when it says one: a state kept before the views existed opens on the graph, as it did.
+  view: (v) => parseBoardView(v) ?? undefined,
+  // Where the graph was looked at; a state kept before it was (or a damaged one) opens as usual.
+  camera: (v) => parseCamera(v) ?? undefined,
+  details: (v) => (v === true ? true : undefined),
+  ws: (v) => {
+    const ws = parseWorkspace(v);
+    return ws && !isEmptyWorkspace(ws) ? ws : undefined;
+  },
+  pins: (v) => parsePins(v) ?? undefined,
+  follows: (v) => {
+    const kept = parseFollows(v);
+    return kept.length > 0 ? kept : undefined;
+  },
+};
+
+/** A state kept with a saved trace or in a history entry, if it has the shape the board keeps: whatever was
+ * written there is checked part by part. */
+export function parseViewState(v: unknown): ViewState | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const s = v as Record<string, unknown>;
+  const read = Object.fromEntries(Object.entries(READ).flatMap(([k, of]) => (of(s[k]) === undefined ? [] : [[k, of(s[k])]]))) as Partial<ViewState>;
+  return read.hideBp === undefined || read.simplify === undefined || read.expanded === undefined ? null : (read as ViewState);
 }
 
 export function savedViewState(): ViewState | null {
