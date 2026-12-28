@@ -13,7 +13,6 @@ confidence = "medium"
 basis = "third_party"
 # In its source's words: Arkham Intelligence, a third party, gives this name on its public pages for this address or for deposit addresses that are emptied into it; the service has not confirmed it. What OpenChainTrail read on the ledger beside the name is in the note.
 caution = "The service has not confirmed it."
-named_by = "Arkham Intelligence"
 
 [[group]]
 entity = "001k.bot"

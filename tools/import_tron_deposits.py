@@ -21,7 +21,7 @@ The two packs differ in whose the service's name is:
   tron-deposit-addresses           the wallets that lend or pay carry a name the built-in packs
                                    hold from a source of their own. The project's match (`derived`).
   tron-deposit-addresses-reported  the wallets' name is a third party's (`third_party`,
-                                   `named_by`); that the address belongs to them is our match.
+                                   in `publisher`); that the address belongs to them is our match.
 
 What the tool checks and does:
 
@@ -75,7 +75,6 @@ PACKS = {
         "publisher": "OpenChainTrail (read from the Tron ledger; the services' names are the built-in packs')",
         "licence": "Ledger facts; the names are those the built-in packs hold for the wallets that pay the fees",
         "basis": "derived",
-        "named_by": None,
         "caution": "OpenChainTrail's own match, not the service's statement. " + SHARED,
     },
     "tron-deposit-addresses-reported": {
@@ -85,7 +84,6 @@ PACKS = {
         "licence": "Ledger facts and the name of a service, as a third party's public page states it for the "
                    "wallets that pay the fees (facts, attributed to it; opened one at a time by a person)",
         "basis": "third_party",
-        "named_by": "Arkham Intelligence",
         "caution": "The service's name is Arkham Intelligence's, a third party's, for the wallets that pay this "
                    "address's fees; the service has not confirmed it. " + SHARED,
     },
@@ -236,8 +234,6 @@ def write_pack(out_dir, pack_id, results, as_of, window):
              f"publisher = {toml_str(meta['publisher'])}", f"licence = {toml_str(meta['licence'])}",
              f'as_of = "{as_of}"', f"description = {toml_str(description)}", 'category = "exchange"',
              'confidence = "medium"', f'basis = "{meta["basis"]}"', f"caution = {toml_str(meta['caution'])}"]
-    if meta["named_by"]:
-        lines.append(f"named_by = {toml_str(meta['named_by'])}")
     la.write_text(os.path.join(out_dir, pack_id + ".toml"), "\n".join(lines + blocks) + "\n")
     return {"pack": pack_id, "addresses": total, "services": len(services), "same": same, "other": other,
             "refused": refused}
