@@ -389,3 +389,6 @@ spent alone or with the same company only in 80 of 100 spends.
    wallet for coins of the Omni layer gave Tether 69.2 million USDT on the day of Bittrex's announced move to Ethereum; 2,399
    addresses spent together with it are its deposit addresses. B2C2: a wallet that got 1,788 of its 2,530 BTC from B2C2's named
    wallets, and 62 addresses spent together with it. All Medium.
+35. **1xBet on Ethereum.** Fourteen wallets took over from each other, 2021 to 2025, and empty the same 3,838 one-use deposit
+   addresses (point 25's sign). Six of them are tagged 1xBet in public and none otherwise. Ten are named here, Medium; the other
+   four come with the weekly refresh.

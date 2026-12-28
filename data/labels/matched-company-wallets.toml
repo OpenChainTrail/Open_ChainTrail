@@ -6,7 +6,7 @@ source = "https://github.com/OpenChainTrail/Open_ChainTrail/blob/main/docs/decis
 publisher = "OpenChainTrail (read from the ledgers; the services' names are those the built-in packs give the wallets named in each note's test)"
 licence = "Ledger facts; each name follows from labels the built-in packs hold, or from what its note says (ADR-0137)"
 as_of = "2026-12-27"
-description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 12,706 addresses of 147 services."
+description = "Collecting wallets, hot wallets, fee payers and deposit addresses of services on Ethereum and Tron, and some on Bitcoin, matched to a service by how they work: who lends their deposit addresses energy, whose payment program's settings they carry, whose treasury fills them, whose customers they pay with its program's settings. Each rule was tested on days not used to make it: 45 of 45 names by settings on Tron, 113 of 114 by treasury, 141 of 141 by shared customers and settings, 184 of 184 on Ethereum and 24 of 24 on Tron by the corrected rules that ask for a second sign, 299,472 of 299,510 by who pays the fees. 12,716 addresses of 147 services."
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -17844,4 +17844,22 @@ bitcoin = [
     "1PbC1fBLbwEq3KHeQ54aHcGSwBHpDnqf3P",
     "1PevfREsavyWuKmaSdDATfJsxGUpW2mYdW",
     "bc1q4rxt4jj27tldt0jvjx4ndvvcqd6lr9whduhgx3",
+]
+
+[[group]]
+entity = "1xBet"
+category = "gambling"
+role = "wallet"
+note = "One of 14 wallets that took over from each other between December 2021 and November 2025: they empty the same one-use deposit addresses, 3,838 of them. Six of the 14 are tagged 1xBet in public (0x9e0bbc0d…, 0x74bff57f…, 0x9bf46d98… and 0x1f4eed7e… on Etherscan's label pages, 0x5c897249… and 0x9c29aae4… on Blockscout), none otherwise. Read on 2026-12-28."
+ethereum = [
+    "0x24f939f50181e9b98cc3343b6ea966de5b6293a7",
+    "0x4ad8d9cf9424b477e77a0d7c339c4de792b92fc6",
+    "0x577f8ed329f52689d3cf4b8fdb5db991771bdf34",
+    "0x5c89724967d76a4f966b013140355789093f6c7d",
+    "0x63cf7abfdbccd6192458925538420414da3c55fe",
+    "0x869b31831bd0ff5fbe31c7bb0de56d55b72c51be",
+    "0x9c29aae416a4231e3cd3d081710ede69d9aa0de3",
+    "0xa7d1ad552dfd892961c4c12d0238dcc8b0fd7026",
+    "0xc207bef3a934feb3392d903ac4d4e68a2bf58eb3",
+    "0xda152deb10bed8915bb5e795afcb77e22c1e033a",
 ]
