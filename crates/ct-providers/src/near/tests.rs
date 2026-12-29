@@ -267,11 +267,97 @@ async fn a_credit_counts_only_as_the_bridge_itself_wrote_it() {
     assert_eq!(twice.await.unwrap(), IntentsFound::Unclear(TWO_CREDITS));
 }
 
+/// [`ONE_ETHER`] with the ledger's page of credits filled up by others, and a second credit that
+/// names it on the page after, as many seconds before the first as said.
+struct NextPage {
+    inner: Fixtures,
+    apart: u64,
+    pages: AtomicUsize,
+}
+
+#[async_trait]
+impl Transport for NextPage {
+    async fn get_text(&self, _: &str, _: &str) -> Result<String> {
+        unreachable!("only posts")
+    }
+    async fn post_json_text(&self, name: &str, url: &str, body: &str) -> Result<String> {
+        let mut asked: Value = serde_json::from_str(body).unwrap();
+        let credits = asked["account_id"] == json!(INTENTS);
+        let next = asked["resume_token"].as_str() == Some("next");
+        let second = asked["tx_hashes"] == json!(["SECOND"]);
+        if next {
+            asked.as_object_mut().unwrap().remove("resume_token");
+        }
+        if second {
+            asked["tx_hashes"] = json!([self.first().await]);
+        }
+        let asked = asked.to_string();
+        let answer = self.inner.post_json_text(name, url, &asked).await?;
+        let mut v: Value = serde_json::from_str(&answer).unwrap();
+        if second {
+            v["transactions"][0]["transaction"]["hash"] = json!("SECOND");
+        }
+        if credits {
+            self.pages.fetch_add(1, Ordering::SeqCst);
+            let row = v["transfers"][0].clone();
+            let at: u64 = row["block_timestamp"].as_str().unwrap().parse().unwrap();
+            let at = json!((at - self.apart * 1_000_000_000).to_string());
+            let mut other = row.clone();
+            other["block_timestamp"] = at.clone();
+            if next {
+                other["transaction_id"] = json!("SECOND");
+                v["transfers"] = json!([other]);
+            } else {
+                other["amount"] = json!("2000000000000000000");
+                let mut rows = vec![other; PAGE_ROWS];
+                rows[0] = row;
+                v = json!({"transfers": rows, "resume_token": "next"});
+            }
+        }
+        Ok(v.to_string())
+    }
+}
+
+impl NextPage {
+    /// The name of the ledger's transaction that credits the payment.
+    async fn first(&self) -> String {
+        match found("february_2025", &one_ether(ONE_ETHER)).await {
+            IntentsFound::Recorded(r) => r.credit.tx,
+            other => panic!("{other:?}"),
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_second_equal_credit_on_the_next_page_is_seen() {
+    let read = |apart| async move {
+        let inner = Fixtures::new("near", "february_2025");
+        let pages = AtomicUsize::new(0);
+        let answers = Arc::new(NextPage {
+            inner,
+            apart,
+            pages,
+        });
+        let ledger = NearLedger::with_transport(answers.clone());
+        let said = ledger.record(&one_ether(ONE_ETHER)).await.unwrap();
+        (said, answers.pages.load(Ordering::SeqCst))
+    };
+    let (said, pages) = read(5).await;
+    assert_eq!((said, pages), (IntentsFound::Unclear(TWO_CREDITS), 2));
+    // A page that ends long before the credit leaves no room for its twin: nothing more is asked.
+    let (said, pages) = read(TWIN_WITHIN_SECS + 1).await;
+    assert!(matches!(said, IntentsFound::Recorded(_)), "{said:?}");
+    assert_eq!(pages, 1);
+}
+
 #[tokio::test]
 async fn answers_that_were_not_asked_for_are_refused() {
-    let refused: [(&str, &str, Change); 4] = [
+    let refused: [(&str, &str, Change); 5] = [
         ("another account's rows", NEAR_TRANSFERS_HOST, |v| {
             v["transfers"][0]["account_id"] = json!("someone.near");
+        }),
+        ("a transaction left out", NEAR_TX_HOST, |v| {
+            v["transactions"] = json!([]);
         }),
         ("another transaction", NEAR_TX_HOST, |v| {
             v["transactions"][0]["transaction"]["hash"] = json!("another");
