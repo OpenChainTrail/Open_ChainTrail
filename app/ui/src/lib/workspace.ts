@@ -319,7 +319,11 @@ export function stepWords(before: Snapshot, after: Snapshot): string {
   const b = after.ws;
   if (a.cut.length !== b.cut.length) return b.cut.length > a.cut.length ? "hide what follows a point" : "show what follows a point";
   if (a.gone.length !== b.gone.length) return b.gone.length > a.gone.length ? "hide the points you chose" : "show the points you hid";
-  if (JSON.stringify(a.gather) !== JSON.stringify(b.gather)) return b.gather.flat().length > a.gather.flat().length ? "gather points into one" : "draw gathered points apart";
+  if (JSON.stringify(a.gather) !== JSON.stringify(b.gather)) {
+    const old = a.gather.map((g) => [...g].sort().join("\u0000"));
+    const newGroup = b.gather.some((g) => !old.includes([...g].sort().join("\u0000")));
+    return newGroup ? "gather points into one" : "draw gathered points apart";
+  }
   if (JSON.stringify(a.these) !== JSON.stringify(b.these)) return b.these.length > 0 ? "show only the routes you chose" : "show everything";
   if (a.only !== b.only) return b.only ? "show only a point's routes" : "show everything";
   if (a.lit !== b.lit) return b.lit ? "highlight a route" : "stop highlighting a route";
