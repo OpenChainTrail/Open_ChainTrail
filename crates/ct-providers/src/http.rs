@@ -777,14 +777,14 @@ impl HttpClient {
             }
             // Our own tools count what they use of a free key; in the app this does nothing.
             crate::allowance::spend(url, body);
-            let sent = crate::requests::OnTheWire::new(&host, body.is_some());
+            let mut wire = crate::requests::OnTheWire::new(&host, body.is_some());
             let outcome = request.send().await;
-            sent.answered();
             let retry_after = match outcome {
                 Ok(resp) => {
                     answered = true;
                     let status = resp.status();
                     if status.is_success() {
+                        wire.status(status.as_u16());
                         self.pace(&host, |p, _| p.succeeded()).await;
                         // An answer holding a key this request sent is never kept as received
                         // (ADR-0072); its hash is still listed.
@@ -794,7 +794,7 @@ impl HttpClient {
                             .into_iter()
                             .chain(bearer)
                             .collect();
-                        return read_body(
+                        let read = read_body(
                             resp,
                             self.config.max_body,
                             source_name,
@@ -803,7 +803,11 @@ impl HttpClient {
                             Some(&sent),
                         )
                         .await;
+                        // Noted there, read whole or not.
+                        wire.answered();
+                        return read;
                     }
+                    wire.answered();
                     // An answer that is not used: noted with its status, without a hash.
                     crate::requests::note(&host, body.is_some(), status.as_u16(), None);
                     let retry_after = parse_retry_after(&resp);
@@ -868,6 +872,7 @@ impl HttpClient {
                     retry_after
                 }
                 Err(e) => {
+                    wire.answered();
                     crate::requests::note(&host, body.is_some(), 0, None);
                     if other_tries >= self.config.max_retries {
                         if let Some(rest) = self.config.unreachable_rest.filter(|_| !answered) {
@@ -1990,6 +1995,49 @@ mod tests {
         let other = http.get_text("t", &url).await.unwrap_err();
         assert!(!matches!(other, ProviderError::Cancelled));
         h.abort();
+    }
+
+    /// A request stopped while its answer was still coming in is listed too: the host was asked.
+    #[tokio::test]
+    async fn a_request_stopped_halfway_through_its_answer_is_listed() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/x", l.local_addr().unwrap());
+        let log = crate::RequestLog::new();
+        let stop = log.clone();
+        let h = tokio::spawn(async move {
+            let (mut s, _) = l.accept().await.unwrap();
+            let mut buf = vec![0u8; 8192];
+            let _ = s.read(&mut buf).await.unwrap();
+            let head = b"HTTP/1.1 200 OK\r\ncontent-length: 100\r\n\r\nhalf";
+            s.write_all(head).await.unwrap();
+            // The client waits for the rest by now.
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            stop.stop();
+            std::future::pending::<()>().await;
+        });
+        let http = HttpClient::new(HttpConfig {
+            direct: true,
+            ..HttpConfig::default()
+        })
+        .unwrap();
+        let r = crate::with_request_log(&log, http.get_text("t", &url)).await;
+        assert!(matches!(r, Err(ProviderError::Cancelled)), "{r:?}");
+        let list = log.list().requests;
+        assert_eq!(list.len(), 1);
+        assert_eq!((list[0].status, &list[0].sha256), (200, &None));
+        h.abort();
+        // One that could not be sent is listed once a try.
+        let log = crate::RequestLog::new();
+        let http = HttpClient::new(HttpConfig {
+            max_retries: 0,
+            direct: true,
+            ..HttpConfig::default()
+        })
+        .unwrap();
+        let closed = http.get_text("t", "http://127.0.0.1:1/x");
+        crate::with_request_log(&log, closed).await.unwrap_err();
+        assert_eq!(log.list().requests.len(), 1);
     }
 
     /// A host that answered one try (here 503, then silence) has not stopped answering: it

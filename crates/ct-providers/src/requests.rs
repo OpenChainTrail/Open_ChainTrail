@@ -237,6 +237,8 @@ pub(crate) async fn unless_stopped<T>(request: impl Future<Output = Result<T>>) 
 pub(crate) struct OnTheWire<'a> {
     host: &'a str,
     post: bool,
+    /// The answer's status once its head arrived, else 0.
+    status: u16,
     answered: bool,
 }
 
@@ -245,8 +247,14 @@ impl<'a> OnTheWire<'a> {
         OnTheWire {
             host,
             post,
+            status: 0,
             answered: false,
         }
+    }
+
+    /// The head of the answer arrived, its body did not yet.
+    pub fn status(&mut self, status: u16) {
+        self.status = status;
     }
 
     pub fn answered(mut self) {
@@ -257,7 +265,7 @@ impl<'a> OnTheWire<'a> {
 impl Drop for OnTheWire<'_> {
     fn drop(&mut self) {
         if !self.answered {
-            note(self.host, self.post, 0, None);
+            note(self.host, self.post, self.status, None);
         }
     }
 }
