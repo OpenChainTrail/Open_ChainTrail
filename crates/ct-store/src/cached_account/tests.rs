@@ -20,6 +20,8 @@ struct Fake {
     recent: HashMap<String, HistoryPage>,
     summary: Option<AccountSummary>,
     tip_fails: bool,
+    /// The tip's answer takes a while: whoever asked must be polled again to get it.
+    tip_waits: bool,
     calls: Calls,
     /// Where histories start now ("" = its name).
     starts: std::sync::Mutex<String>,
@@ -62,6 +64,9 @@ impl AccountProvider for Fake {
     }
     async fn tip_height(&self) -> Result<u64> {
         bump(&self.calls.tip);
+        if self.tip_waits {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
         if self.tip_fails {
             Err(ProviderError::Unavailable {
                 source_name: "fake".into(),
@@ -449,6 +454,37 @@ async fn several_answers_take_one_tip_request() {
     assert!(a.is_ok() && b.is_ok() && d.is_ok() && e.is_ok());
     assert_eq!(count(&c.inner.calls.tx), 4);
     assert_eq!(count(&c.inner.calls.tip), 1);
+}
+
+/// A lookup read ahead that nobody waits for any more (its future is kept, not polled) holds up no other.
+#[tokio::test]
+async fn a_lookup_left_waiting_for_the_tip_holds_up_no_other() {
+    let mut fake = Fake {
+        tip_waits: true,
+        ..Fake::default()
+    };
+    for n in 1..=3 {
+        fake.txs.insert(hash(n), tx(n, Some(DEEP)));
+    }
+    let c = cached(fake, LONG);
+    let (one, two) = (hash(1), hash(2));
+    let mut left = [Box::pin(c.tx(&one)), Box::pin(c.tx(&two))];
+    // Until both have their transaction and wait for the tip, then never again.
+    std::future::poll_fn(|cx| {
+        for f in &mut left {
+            assert!(f.as_mut().poll(cx).is_pending());
+        }
+        match count(&c.inner.calls.tip) {
+            0 => std::task::Poll::Pending,
+            _ => std::task::Poll::Ready(()),
+        }
+    })
+    .await;
+    let third = hash(3);
+    let answer = tokio::time::timeout(Duration::from_secs(5), c.tx(&third)).await;
+    assert_eq!(answer.expect("answered").unwrap(), tx(3, Some(DEEP)));
+    assert_eq!(count(&c.inner.calls.tip), 1);
+    drop(left);
 }
 
 #[tokio::test]

@@ -637,6 +637,7 @@ dependencies = [
  "async-trait",
  "ct-core",
  "ct-providers",
+ "futures-util",
  "rusqlite",
  "serde",
  "serde_json",
