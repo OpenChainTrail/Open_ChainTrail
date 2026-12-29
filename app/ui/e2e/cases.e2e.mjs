@@ -697,7 +697,8 @@ try {
     check(asked, "while the form for page one is open, the place of the check's progress says it waits for the answer");
     await skipAbout(slow);
     check((await slow.locator("[data-handover-waiting]").count()) === 0, "and no longer once it is answered");
-    const waiting = await slow.locator(".handover-status").filter({ hasText: "Checking the facts first" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+    // Skipped before the check's plan has come (a tenth of a second), it says "that matter most": as right.
+    const waiting = await slow.locator(".handover-status").filter({ hasText: /Checking the facts (first|that matter most)/ }).waitFor({ timeout: 5000 }).then(() => true, () => false);
     check(waiting, "the handover report on a trace not checked yet waits for the check, and says so");
     // One line with a bar, in one place on the page; the reasons are behind a fold.
     const line = slow.locator("aside.side .verify-progress");
