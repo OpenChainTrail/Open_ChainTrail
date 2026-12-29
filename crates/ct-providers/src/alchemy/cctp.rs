@@ -262,13 +262,15 @@ impl Alchemy {
         let mut next = Some(start);
         let mut left = RECEIPTS;
         let mut same = 0usize;
+        // A transaction with many burns has a row for each: its receipt is read once.
+        let mut read = BTreeSet::new();
         for _ in 0..PAGES {
             let Some(from) = next else {
                 break;
             };
             let (mut rows, then, last) = self.moves(&query, from, tip).await?;
             next = then.filter(|_| last <= until);
-            rows.retain(|r| r.time <= until);
+            rows.retain(|r| r.time <= until && read.insert(r.hash.clone()));
             for some in rows.chunks(RECEIPTS_AT_ONCE) {
                 if some.len() > left {
                     return Ok(None);

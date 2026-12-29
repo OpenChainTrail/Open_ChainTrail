@@ -16,6 +16,8 @@ use crate::window::{Dir, Reach};
 const PAGES: usize = 10;
 /// How far before a time the block found for it may be, in seconds.
 const WITHIN: u64 = 120;
+/// More blocks than any of the chains makes in a second.
+const SECOND_BLOCKS: u64 = 8;
 /// Blocks asked at most to find one: it takes four or five.
 const BLOCKS_ASKED: usize = 60;
 
@@ -81,7 +83,12 @@ impl Alchemy {
             known: BTreeMap::new(),
         };
         clock.ask(tip).await?;
-        let start = clock.before(asked.from).await?;
+        let mut start = clock.before(asked.from).await?;
+        // Blocks of one second share its time: those before this one are of `from` too.
+        if clock.known.get(&start) == Some(&asked.from) {
+            clock.ask(start.saturating_sub(SECOND_BLOCKS)).await?;
+            start = clock.before(asked.from.saturating_sub(1)).await?;
+        }
         // Found at most [`WITHIN`] before this, so after the last second, or the newest block.
         let end = clock.before(asked.to.saturating_add(WITHIN + 1)).await?;
         let filter = self.filter_of(asked);

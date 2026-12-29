@@ -3277,6 +3277,69 @@ async fn a_repeated_cctp_burn_is_noticed() {
     }
 }
 
+/// The saved answers of a sender's burns, with only one transaction's row in the list, eleven
+/// times; its receipt is answered whatever else is asked with it.
+struct ManyRows(Fixtures, &'static str);
+
+#[async_trait]
+impl Transport for ManyRows {
+    async fn get_text(&self, _: &str, _: &str) -> Result<String> {
+        unreachable!("only posts")
+    }
+    async fn post_json_text_bearer(
+        &self,
+        name: &str,
+        url: &str,
+        body: &str,
+        key: &str,
+    ) -> Result<String> {
+        let asked: Value = serde_json::from_str(body).unwrap();
+        if asked[0]["method"] == "eth_getTransactionReceipt" {
+            assert_eq!(asked.as_array().unwrap().len(), 1);
+            assert_eq!(asked[0]["params"][0], self.1);
+            // Saved with the transaction itself.
+            let both = json!([
+                {"id": 0, "jsonrpc": "2.0", "method": "eth_getTransactionByHash", "params": [self.1]},
+                {"id": 1, "jsonrpc": "2.0", "method": "eth_getTransactionReceipt", "params": [self.1]},
+            ]);
+            let both = both.to_string();
+            let answer = self.0.post_json_text_bearer(name, url, &both, key).await?;
+            let mut v: Value = serde_json::from_str(&answer).unwrap();
+            let rows = v.as_array_mut().unwrap();
+            rows.retain(|r| r["id"] == 1);
+            rows[0]["id"] = json!(0);
+            return Ok(v.to_string());
+        }
+        let answer = self.0.post_json_text_bearer(name, url, body, key).await?;
+        let mut v: Value = serde_json::from_str(&answer).unwrap();
+        let rows = v.pointer_mut("/result/transfers");
+        if let Some(rows) = rows.and_then(Value::as_array_mut) {
+            let own = rows.iter().find(|r| r["hash"] == self.1).cloned();
+            *rows = own.map_or(Vec::new(), |own| vec![own; 11]);
+        }
+        Ok(v.to_string())
+    }
+}
+
+/// A transaction that burned many times is read once, however many rows it has: its burn is not
+/// taken for several.
+#[tokio::test]
+async fn a_burn_among_many_rows_of_its_transaction_is_one_burn() {
+    let answers = ManyRows(Fixtures::new("alchemy", "cctp-repeated"), CCTP_REPEATED);
+    let here = Alchemy::with_transport(
+        network::BASE.alchemy_host,
+        network::BASE.alchemy_url(),
+        key_source(Some(test_key())),
+        Arc::new(answers),
+    )
+    .network(network::BASE)
+    .unpaced();
+    let d = cctp_burn(&here, CCTP_REPEATED).await;
+    let until = d.cctp.as_ref().unwrap().time + 1_200;
+    let repeated = here.cctp_burn_repeated(&d, until).await.unwrap();
+    assert_eq!(repeated, Some(false));
+}
+
 /// Version 1 numbers its messages on the burn's chain: the mint names the number, and the
 /// burn's own chain is not asked.
 #[tokio::test]
@@ -3644,7 +3707,7 @@ fn timed(time_of: fn(u64) -> u64, paid: std::ops::Range<u64>, tip: u64) -> (Alch
 
 #[tokio::test]
 async fn the_blocks_of_a_time_are_found_whatever_the_pace_of_the_chain() {
-    let tip = 9_000_000;
+    let tip = 9_000_003;
     let last = uneven(tip);
     for from in [
         uneven(0) - 500,       // before the first block
@@ -3655,15 +3718,16 @@ async fn the_blocks_of_a_time_are_found_whatever_the_pace_of_the_chain() {
         uneven(7_654_321),     // the fast part
         last - 5,              // up to now
         last + 60,             // a time still to come
+        last,                  // the newest second, which began some blocks ago
     ] {
         let to = from + 600;
         let (al, t) = timed(uneven, 0..0, tip);
         let asked = paid_by(A1, vec![Some(eth(USDT))], from, to);
         assert!(al.payments_between(&asked).await.unwrap().complete);
         let (start, end) = t.lists.lock().unwrap()[0];
-        // Nothing of the time asked for lies outside the list …
+        // Nothing of the time asked for, its first second's other blocks included, lies outside the list …
         assert!(
-            start <= 1 || uneven(start) <= from,
+            start <= 1 || uneven(start - 1) < from,
             "{from}: starts at {start}"
         );
         assert!(end == tip || uneven(end + 1) > to, "{from}: ends at {end}");
@@ -3671,7 +3735,7 @@ async fn the_blocks_of_a_time_are_found_whatever_the_pace_of_the_chain() {
         let gap = start == 1_000_000 || uneven(start) + 120 >= from.min(last);
         assert!(gap || start <= 1, "{from}: starts at {start}");
         let blocks = *t.blocks.lock().unwrap();
-        assert!(blocks <= 40, "{from}: {blocks} blocks read");
+        assert!(blocks <= 48, "{from}: {blocks} blocks read");
     }
 }
 
