@@ -35,7 +35,7 @@ import {
 } from "../lib/format";
 import { useAdvanced } from "../lib/level";
 import { type HistorySeen, historyLeft, historySeen, readingNow } from "../lib/progress";
-import { type AccountField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, toAccountRequest } from "../lib/accountForm";
+import { type AccountField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, otherSeed, toAccountRequest } from "../lib/accountForm";
 import { MoreAccountPayments } from "../components/MorePayments";
 import { useTraceRun } from "../components/traceRun";
 import { addressPage } from "../lib/addressTyped";
@@ -216,7 +216,6 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
     e.preventDefault();
     void run(form, true);
   };
-  // Changing what is traced ends a continuation: its share belongs to that seed only.
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => {
     setFormError("");
     setForm((f) => {
@@ -224,12 +223,9 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       const limit = k === "maxHops" || k === "maxAddresses" || k === "maxHistory" || k === "min" || k === "checkAddresses";
       const reset = k === "hash" && f.linkLimits && extractId(String(v)) !== extractId(f.hash);
       return {
-        ...f,
+        ...(seedChanged ? otherSeed(f, {}) : f),
         ...(reset ? { ...DEFAULT_LIMITS, linkLimits: false } : {}),
         [k]: v,
-        // The other payments of a continuation lose their shares with it: every start is whole again.
-        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, chained: undefined, matched: undefined } : {}),
-        ...(seedChanged && f.more ? { more: f.more.map((m) => ({ hash: m.hash, to: m.to })) } : {}),
         ...(limit ? { linkLimits: false } : {}),
       };
     });
@@ -318,7 +314,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                 const t = picks.find((x) => pickKey(x.to, x.asset.contract) === e.target.value);
                 if (!t) return;
                 setFormError("");
-                setForm((f) => ({ ...f, to: t.to, token: t.asset.contract ?? "", share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, chained: undefined, matched: undefined }));
+                setForm((f) => otherSeed(f, { to: t.to, token: t.asset.contract ?? "" }));
               }}
             >
               <option value="" disabled>

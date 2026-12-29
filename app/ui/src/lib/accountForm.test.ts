@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customLimits, fromParams, toAccountRequest } from "./accountForm";
+import { customLimits, fromParams, otherSeed, toAccountRequest } from "./accountForm";
 
 const H = `0x${"ab".repeat(32)}`;
 const TO = "0x57efff6c3ef1891662c04adfd0fb92aeda736456";
@@ -21,6 +21,13 @@ describe("account trace form", () => {
       max_history: 2000,
       min_units: "500000",
     });
+  });
+
+  it("drops every payment's share once another transfer is chosen", () => {
+    const f = form({ share: "5", mixed: H, chained: true, more: [{ hash: H, to: TO, share: "7", mixed: H }] });
+    const r = toAccountRequest("ethereum", otherSeed(f, { to: USDT, token: "" }), 18);
+    expect(r).toMatchObject({ to: USDT, share_units: null, more: [{ hash: H, to: TO }] });
+    expect(JSON.stringify(r)).not.toContain('"7"');
   });
 
   it("keeps a continuation's share and mixing as given (base units, any size)", () => {
