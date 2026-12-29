@@ -207,7 +207,7 @@ fn later_note(h: &History, after: &Missing<'_>, source: &str, asset: &str) -> (S
         after
             .moves
             .iter()
-            .map(|(k, block)| {
+            .map(|(k, block, _)| {
                 let kind = match k.1 {
                     "native" => TransferKind::Native,
                     "internal" => TransferKind::Internal,
@@ -436,6 +436,21 @@ mod tests {
         let span = history_span(&h[0], 30, &HashMap::new());
         let listed = list_history(&h[0], sources, span).await;
         judge_history(&h[0], sources, listed, span).await
+    }
+
+    /// A row a source lists twice, of a payment its transaction holds once, does not make the
+    /// history wrong; where the transaction holds it twice, it does.
+    #[tokio::test]
+    async fn a_row_listed_twice_is_wrong_only_where_the_transaction_holds_it_twice() {
+        let row = transfer(1, NATIVE, A, B, 30, 15);
+        for (held, severity) in [(1, Severity::Unverified), (2, Severity::Mismatch)] {
+            let mut s = lists(&[row.clone(), row.clone()], &[(1, 15, 2)]);
+            let mut f = facts(vec![moved(&row); held], 2);
+            f.from = Some(A.into());
+            s.txs.insert(hash(1), f);
+            let said = judge(&native(true), &[&s]).await.outcome.unwrap();
+            assert_eq!(said.0, severity, "{held}: {}", said.1);
+        }
     }
 
     /// Whether a history that lacks a fee its source lists is found wrong: the replay of an

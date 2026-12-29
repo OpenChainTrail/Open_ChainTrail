@@ -90,7 +90,9 @@ impl Listing {
 
 /// What one source lists in a history's span that the history lacks.
 pub(super) struct Missing<'f> {
-    pub(super) moves: Vec<(MoveKey, u64)>,
+    /// With its block, and how many of it the history holds: a source confirms it only where
+    /// the transaction holds more.
+    pub(super) moves: Vec<(MoveKey, u64, usize)>,
     pub(super) fees: Vec<&'f ListedFee>,
     pub(super) unaddressed: Vec<&'f (String, u64, UnaddressedFact)>,
 }
@@ -99,7 +101,7 @@ impl<'f> Missing<'f> {
     /// What lies up to `reach` (the history must hold it) and what lies after it (arrived
     /// after the trace read the history, ADR-0088).
     pub(super) fn split_at(self, reach: u64) -> (Missing<'f>, Missing<'f>) {
-        let (moves, moves_after) = self.moves.into_iter().partition(|(_, b)| *b <= reach);
+        let (moves, moves_after) = self.moves.into_iter().partition(|(_, b, _)| *b <= reach);
         let (fees, fees_after) = self.fees.into_iter().partition(|f| f.block <= reach);
         let (unaddressed, unaddressed_after) = self
             .unaddressed
@@ -149,10 +151,12 @@ pub(super) fn missing_from<'f>(h: &History, facts: &'f HistoryFacts) -> Missing<
         let e = need.entry(key).or_insert((0, l.block));
         e.0 += 1;
     }
-    let moves: Vec<(MoveKey, u64)> = need
+    let moves = need
         .into_iter()
-        .filter(|(k, (n, _))| h.items.get(k).copied().unwrap_or(0) < *n)
-        .map(|(k, (_, b))| (k, b))
+        .filter_map(|(k, (n, b))| {
+            let held = h.items.get(&k).copied().unwrap_or(0);
+            (held < n).then_some((k, b, held))
+        })
         .collect();
     let fees: Vec<_> = if facts.sees_fees && h.token.is_none() {
         facts
@@ -192,7 +196,7 @@ pub(super) async fn confirm_missing(
         Some(by) => confirmed.push(format!("{text}, confirmed in the transaction by {by}")),
         None => unconfirmed.push(text),
     };
-    for (k, block) in missing.moves.iter().take(CONFIRM_AT_MOST) {
+    for (k, block, held) in missing.moves.iter().take(CONFIRM_AT_MOST) {
         let kind = match k.1 {
             "native" => TransferKind::Native,
             "internal" => TransferKind::Internal,
@@ -208,7 +212,9 @@ pub(super) async fn confirm_missing(
             if let Ok(Some(f)) = t.tx(&k.0, Some(*block)).await
                 && f.moves
                     .iter()
-                    .any(|m| move_matches(m, &kind, &k.2, &k.3, k.4.as_deref(), k.5))
+                    .filter(|m| move_matches(m, &kind, &k.2, &k.3, k.4.as_deref(), k.5))
+                    .count()
+                    > *held
             {
                 seen_by = Some(t.name().to_string());
                 break;
