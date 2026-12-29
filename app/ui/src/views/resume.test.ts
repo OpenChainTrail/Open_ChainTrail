@@ -3,7 +3,8 @@ import type { CaseFinding, CaseTraceEntry } from "../api/types";
 import type { ViewState } from "../components/board/viewState";
 import { href } from "../lib/route";
 import { openingView } from "./CaseTraceView";
-import { resumeItems } from "./CaseView";
+import { quiet } from "../lib/quiet";
+import { exportText, resumeItems } from "./CaseView";
 
 const view = (lead: number) => ({ lead, hideBp: 0, simplify: true, expanded: [] });
 
@@ -62,4 +63,11 @@ it("lists the findings that have open questions", () => {
   const f = (id: string, questions: string) => ({ id, questions }) as CaseFinding;
   const r = resumeItems({ traces: [], findings: [f("f1", ""), f("f2", "Ask the exchange"), f("f3", "  \n")] }, null);
   expect(r.questions.map((x) => x.id)).toEqual(["f2"]);
+});
+
+it("exports a case as the program sent it, with nothing taken out", () => {
+  const sent = { case: { id: "c" }, traces: [{ claim: { kind: "attribution", source: "list-039", url: "https://example.org/x", confidence: "medium", as_of: null } }] };
+  const shown = quiet(structuredClone(sent));
+  expect(JSON.stringify(shown)).not.toContain("example.org");
+  expect(exportText(shown)).toBe(JSON.stringify(sent));
 });

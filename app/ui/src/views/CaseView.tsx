@@ -23,6 +23,7 @@ import { noteSubject } from "../lib/memory";
 import { aboutEmpty } from "../lib/reportAbout";
 import { forgetRecentCase } from "../lib/recent";
 import { type Route, go, href } from "../lib/route";
+import { asReceived } from "../lib/quiet";
 import { neighbourControl, useFocusLater } from "../lib/focus";
 
 function itemRoute(chain: Chain, target: Annotation["target"], item: string): Route {
@@ -40,6 +41,9 @@ function exportName(c: CaseFile): string {
     .slice(0, 40);
   return `OpenChainTrail-case-${slug || c.id}.json`;
 }
+
+/** The exported file: the case as the program sent it, byte for byte what the desktop app writes (ADR-0170). */
+export const exportText = (bundle: object): string => JSON.stringify(asReceived(bundle));
 
 /** "Pick up where you left off": the saved trace last open in the case, the traces that are
  * incomplete (stopped, or with branches lost to data errors), and the findings with open
@@ -179,7 +183,7 @@ function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => P
         return;
       }
       const bundle = await call("case_export", { id: file.id, without_about: bare });
-      setExportNote(await download(exportName(file), JSON.stringify(bundle), "application/json"));
+      setExportNote(await download(exportName(file), exportText(bundle), "application/json"));
     } catch (e) {
       setExportNote("");
       setError(asServiceError(e));
