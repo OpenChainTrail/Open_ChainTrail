@@ -22,6 +22,7 @@ describe("report notes", () => {
       traceNote: "Trace note",
       annotations,
     })).toBe(3);
-    expect(reportNotesCount(t, "Case A", "Case note", "Trace note", annotations)).toBe(3);
+    // The case's notes belong to a trace in a case; nothing written, nothing counted.
+    expect(reportNotesCount(t, { caseNotes: "Case note", traceNote: "  " })).toBe(0);
   });
 });

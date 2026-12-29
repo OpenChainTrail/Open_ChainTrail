@@ -65,7 +65,6 @@ import {
   severalStarts,
 } from "./model";
 import { notesFor } from "./reportNotes";
-export { notesFor } from "./reportNotes";
 import { basisTag, labelCaution } from "./labelBasis";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
 import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";

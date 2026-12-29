@@ -105,18 +105,14 @@ export function dollars(cents: bigint, digits: number): string {
   return `$${formatInt(whole)}${rest > 0n ? `.${rest.toString().padStart(2, "0")}` : ""}`;
 }
 
-/** A coin's price, with enough digits for small values and the same dollars function above a dollar. */
-export function coinPrice(usdMicros: number, digits: number): string {
-  if (usdMicros >= 1_000_000) return dollars(BigInt(usdMicros) / 10_000n, digits);
-  if (usdMicros <= 0) return "less than a cent";
-  const exponent = Math.floor(Math.log10(usdMicros)) - 6;
-  const places = Math.min(6, digits - exponent - 1);
-  const unit = 10n ** BigInt(Math.max(0, 6 - places));
-  const rounded = (BigInt(usdMicros) + unit / 2n) / unit * unit;
+/** The price of one coin, "$0.0842": under a dollar to so many digits from the first that is not zero (never cut
+ * to whole cents, which said a TRX of $0.0842 was $0.08), from a dollar up as `dollars`. Integer maths only. */
+export function coinPrice(micros: bigint, digits: number): string {
+  if (micros >= 1_000_000n) return dollars(micros / 10_000n, digits);
+  const unit = 10n ** BigInt(Math.max(0, micros.toString().length - digits));
+  const rounded = ((micros + unit / 2n) / unit) * unit;
   if (rounded >= 1_000_000n) return "$1";
-  let fraction = (rounded % 1_000_000n).toString().padStart(6, "0").slice(0, places).replace(/0+$/, "");
-  if (fraction.length < 2) fraction = fraction.padEnd(2, "0");
-  return `$0.${fraction}`;
+  return `$0.${rounded.toString().padStart(6, "0").replace(/0+$/, "").padEnd(2, "0")}`;
 }
 
 /** An amount of the traced coin in dollars, "about $58,300"; null where it is another coin or no price is known. */
@@ -159,7 +155,7 @@ export function worthSource(t: Trace): string | null {
   const one = `One ${t.seedAsset.symbol}`;
   const h = w.how;
   if (h.kind === "assumed") return `${one} is counted as one dollar. That is an assumption: its price at the time was not looked up.`;
-  const price = `${h.kind === "between" ? "roughly" : "about"} ${coinPrice(w.usd_micros, digitsOf(w) + 1)}`;
+  const price = `${h.kind === "between" ? "roughly" : "about"} ${coinPrice(BigInt(w.usd_micros), digitsOf(w) + 1)}`;
   if (h.kind === "hour") return `${one} was ${price} by the price ${w.source} keeps for ${formatUtc(h.time)}, the hour of the payment.`;
   if (h.kind === "pool") return `${one} was ${price} at the time of the payment (${formatUtc(h.time)}), by what a ${w.source} trading pool on the blockchain stood at.`;
   const tried = daily(h)

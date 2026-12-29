@@ -7,13 +7,15 @@ import { coinPrice, restoreWorth, worthSource } from "./worth";
 
 describe("coin price", () => {
   it("writes enough digits below a dollar", () => {
-    expect(coinPrice(84_200, 4)).toBe("$0.0842");
-    expect(coinPrice(84_256, 4)).toBe("$0.08426");
-    expect(coinPrice(84_256, 3)).toBe("$0.0843");
-    expect(coinPrice(284_312, 4)).toBe("$0.2843");
-    expect(coinPrice(100_000, 4)).toBe("$0.10");
-    expect(coinPrice(999_960, 4)).toBe("$1");
-    expect(coinPrice(12, 4)).toBe("$0.000012");
+    expect(coinPrice(84_200n, 4)).toBe("$0.0842");
+    expect(coinPrice(84_256n, 4)).toBe("$0.08426");
+    expect(coinPrice(84_256n, 3)).toBe("$0.0843");
+    expect(coinPrice(284_312n, 4)).toBe("$0.2843");
+    expect(coinPrice(100_000n, 4)).toBe("$0.10");
+    expect(coinPrice(999_960n, 4)).toBe("$1");
+    expect(coinPrice(12n, 4)).toBe("$0.000012");
+    // The edges: the smallest price kept, each power of ten, and both sides of a dollar.
+    expect([1n, 1_000n, 10_000n, 99_996n, 999_949n, 999_950n, 1_000_000n, 1_239_999n].map((m) => coinPrice(m, 4))).toEqual(["$0.000001", "$0.001", "$0.01", "$0.10", "$0.9999", "$1", "$1", "$1.23"]);
   });
 
   it("is used in a Tron trace's source but not in a Bitcoin trace", () => {
