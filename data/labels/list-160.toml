@@ -1,0 +1,506 @@
+[pack]
+id = "list-160"
+title = "Labels, list-160"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-28"
+category = "bridge"
+confidence = "high"
+
+[[group]]
+entity = "Aave"
+category = "defi"
+role = "gateway that takes in ether for lending"
+ethereum = [
+    "0xa0d9c1e9e48ca30c8d8c3b5d69ff5dc1f6dffc24",
+]
+
+[[group]]
+entity = "Across"
+role = "1inch_SwapAndBridge contract"
+arbitrum = [
+    "0xc456398d5ee3b93828252e48bededbc39e03368e",
+]
+optimism = [
+    "0x3e7448657409278c9d6e192b92f2b69b234fcc42",
+]
+base = [
+    "0x7cfabf2ea327009b39f40078011b0fb714b65926",
+]
+
+[[group]]
+entity = "Across"
+role = "CounterfactualDepositSpokePool contract"
+ethereum = [
+    "0xcd73a05979a1ff8ca444558bda60e54161117ee2",
+]
+arbitrum = [
+    "0xcd73a05979a1ff8ca444558bda60e54161117ee2",
+]
+optimism = [
+    "0xcd73a05979a1ff8ca444558bda60e54161117ee2",
+]
+base = [
+    "0xcd73a05979a1ff8ca444558bda60e54161117ee2",
+]
+
+[[group]]
+entity = "Across"
+role = "SpokePool contract"
+base = [
+    "0x09aea4b2242abc8bb4bb78d537a67a245a7bec64",
+]
+
+[[group]]
+entity = "Across"
+role = "SpokePoolPeriphery contract"
+ethereum = [
+    "0x4e9ef0a5fe749079dd11e68aad5d75fccfaaf9af",
+]
+arbitrum = [
+    "0x4e9ef0a5fe749079dd11e68aad5d75fccfaaf9af",
+]
+optimism = [
+    "0x4e9ef0a5fe749079dd11e68aad5d75fccfaaf9af",
+]
+base = [
+    "0x4e9ef0a5fe749079dd11e68aad5d75fccfaaf9af",
+]
+
+[[group]]
+entity = "Across"
+role = "SpokePoolVerifier contract"
+ethereum = [
+    "0x3fb9ced51e968594c87963a371ed90c39519f65a",
+]
+arbitrum = [
+    "0x3fb9ced51e968594c87963a371ed90c39519f65a",
+]
+optimism = [
+    "0x3fb9ced51e968594c87963a371ed90c39519f65a",
+]
+base = [
+    "0x3fb9ced51e968594c87963a371ed90c39519f65a",
+]
+
+[[group]]
+entity = "Across"
+role = "SponsoredCCTPDstPeriphery_CCTP_USDC contract"
+ethereum = [
+    "0xbefb16c7452d35ebc9c61b200c6fd02d37600a1e",
+]
+base = [
+    "0xa80e055c308d2c71ff6242e35df247635ae0b297",
+]
+
+[[group]]
+entity = "Across"
+role = "SponsoredCCTPSrcPeriphery contract"
+ethereum = [
+    "0x6769155b16f25d317819efef011e0a50a48e83c5",
+]
+arbitrum = [
+    "0xc9c54d789ebc18169d942e781c75bb4e3d19a27b",
+]
+optimism = [
+    "0x4d11a23e4408ef08ae1216b3917560e0001cd000",
+]
+base = [
+    "0xa30968d3468316d957b9115eaad3c1c8e450116d",
+]
+
+[[group]]
+entity = "Across"
+role = "SponsoredOFTSrcPeriphery contract"
+ethereum = [
+    "0xc80b267469d509ae45df65845b291cbbe1945cb9",
+]
+arbitrum = [
+    "0x39e4a5a7ded068831ea8d1c1012cea07a811f624",
+]
+
+[[group]]
+entity = "Across"
+role = "UniswapV3_SwapAndBridge contract"
+arbitrum = [
+    "0xf633b72a4c2fb73b77a379bf72864a825ad35b6d",
+]
+optimism = [
+    "0x6f4a733c7889f038d77d4f540182dda17423ccbf",
+]
+base = [
+    "0xbcfbce9d92a516e3e7b0762ae218b4194ade34b4",
+]
+
+[[group]]
+entity = "CoW Protocol"
+category = "dex"
+role = "contract that takes in ether for a trade"
+arbitrum = [
+    "0xba3cb449bd2b4adddbc894d8697f5170800eadec",
+]
+optimism = [
+    "0xba3cb449bd2b4adddbc894d8697f5170800eadec",
+]
+base = [
+    "0xba3cb449bd2b4adddbc894d8697f5170800eadec",
+]
+
+[[group]]
+entity = "Coinbase Commerce"
+category = "payment_processor"
+role = "payment contract"
+ethereum = [
+    "0x1dae28d7007703196d6f456e810f67c33b51b25c",
+]
+base = [
+    "0xeade6be02d043b3550be19e960504dba14a14971",
+]
+
+[[group]]
+entity = "Ethereum staking (Beacon Chain deposits)"
+category = "defi"
+role = "contract that takes in ether for staking"
+ethereum = [
+    "0x00000000219ab540356cbb839cbe05303d7705fa",
+]
+
+[[group]]
+entity = "LI.FI"
+role = "Executor contract"
+ethereum = [
+    "0x2120c7a5ccf73d6fb5c7e9b2a0d4b3a4f587e7a4",
+    "0xd9b2da9c45b118e4e93a004fb1452bcdb6cc0e88",
+]
+arbitrum = [
+    "0x2120c7a5ccf73d6fb5c7e9b2a0d4b3a4f587e7a4",
+]
+optimism = [
+    "0x2120c7a5ccf73d6fb5c7e9b2a0d4b3a4f587e7a4",
+    "0xbfa69cde0191c59758e483a76a07939c53c177ab",
+]
+base = [
+    "0x4dac9d1769b9b304cb04741dcdeb2fc14abdf110",
+]
+
+[[group]]
+entity = "LI.FI"
+role = "FeeCollector contract"
+ethereum = [
+    "0x3ef238c36035880efbdfa239d218186b79ad1d6f",
+    "0x44ff747185c9df233d07536e08341ff624896164",
+]
+arbitrum = [
+    "0x44ff747185c9df233d07536e08341ff624896164",
+]
+optimism = [
+    "0x271970ee66c03c9d62d8e8c718b9841f2ea7d817",
+    "0x44ff747185c9df233d07536e08341ff624896164",
+]
+
+[[group]]
+entity = "LI.FI"
+role = "FeeForwarder contract"
+ethereum = [
+    "0x685527c551cc40ce1f1c9818cd8683307076e4ed",
+]
+arbitrum = [
+    "0xc18d9e84b8687a2645447a61e52c455dac1675e1",
+]
+optimism = [
+    "0xc18d9e84b8687a2645447a61e52c455dac1675e1",
+]
+base = [
+    "0xc18d9e84b8687a2645447a61e52c455dac1675e1",
+]
+
+[[group]]
+entity = "LI.FI"
+role = "GasZipPeriphery contract"
+ethereum = [
+    "0x7339d0d71dd79fe3bc4a2650f7e025ffeac170fa",
+    "0x9a21e33f1a78b17dad32010cedb9fd2f071c17d3",
+]
+arbitrum = [
+    "0x7339d0d71dd79fe3bc4a2650f7e025ffeac170fa",
+    "0x9a21e33f1a78b17dad32010cedb9fd2f071c17d3",
+]
+optimism = [
+    "0x9a21e33f1a78b17dad32010cedb9fd2f071c17d3",
+    "0xe0277e6624138239cd42963699d539960b94607c",
+]
+base = [
+    "0x7339d0d71dd79fe3bc4a2650f7e025ffeac170fa",
+    "0x9a21e33f1a78b17dad32010cedb9fd2f071c17d3",
+]
+
+[[group]]
+entity = "LI.FI"
+role = "LiFuelFeeCollector contract"
+ethereum = [
+    "0xc02ffcdd914dba646704439c6090babad521d04c",
+    "0xc4f7a34b8d283f66925ef0f5ccdfc2af3030deae",
+]
+arbitrum = [
+    "0xc02ffcdd914dba646704439c6090babad521d04c",
+    "0xc4f7a34b8d283f66925ef0f5ccdfc2af3030deae",
+]
+optimism = [
+    "0xc02ffcdd914dba646704439c6090babad521d04c",
+    "0xc4f7a34b8d283f66925ef0f5ccdfc2af3030deae",
+]
+base = [
+    "0xc02ffcdd914dba646704439c6090babad521d04c",
+    "0xc4f7a34b8d283f66925ef0f5ccdfc2af3030deae",
+]
+
+[[group]]
+entity = "LI.FI"
+role = "Permit2Proxy contract"
+ethereum = [
+    "0x6307119078556fc8ad77781dfc67df20d75fb4f9",
+    "0x89c6340b1a1f4b25d36cd8b063d49045caf3f818",
+]
+arbitrum = [
+    "0x6307119078556fc8ad77781dfc67df20d75fb4f9",
+    "0x89c6340b1a1f4b25d36cd8b063d49045caf3f818",
+]
+optimism = [
+    "0x2270a09bfc9925e3aa083db3e19051fff8ada053",
+    "0x6307119078556fc8ad77781dfc67df20d75fb4f9",
+    "0x89c6340b1a1f4b25d36cd8b063d49045caf3f818",
+]
+base = [
+    "0x6307119078556fc8ad77781dfc67df20d75fb4f9",
+    "0x89c6340b1a1f4b25d36cd8b063d49045caf3f818",
+]
+
+[[group]]
+entity = "LI.FI"
+role = "Receiver contract"
+ethereum = [
+    "0x050e198e36a73a1e32f15c3afc58c4506d82f657",
+    "0x5439f8ca43f832dd21a28c5bf038dad4c07ad02c",
+    "0xc4b590a0e2d7e965a2fb3647d672b5dd97e8d068",
+    "0xddc22eaaa960e052946d842cec61eb91bbe06eed",
+    "0xe86e49c05dbbc72427678b3cd1f5fd14b6c90d12",
+]
+arbitrum = [
+    "0x050e198e36a73a1e32f15c3afc58c4506d82f657",
+    "0x5439f8ca43f832dd21a28c5bf038dad4c07ad02c",
+    "0xc4b590a0e2d7e965a2fb3647d672b5dd97e8d068",
+    "0xddc22eaaa960e052946d842cec61eb91bbe06eed",
+    "0xe86e49c05dbbc72427678b3cd1f5fd14b6c90d12",
+]
+optimism = [
+    "0x050e198e36a73a1e32f15c3afc58c4506d82f657",
+    "0x5439f8ca43f832dd21a28c5bf038dad4c07ad02c",
+    "0xc4b590a0e2d7e965a2fb3647d672b5dd97e8d068",
+    "0xddc22eaaa960e052946d842cec61eb91bbe06eed",
+    "0xe86e49c05dbbc72427678b3cd1f5fd14b6c90d12",
+]
+base = [
+    "0x050e198e36a73a1e32f15c3afc58c4506d82f657",
+    "0x86909b8a19a86f46a6fb0a97cdb81888db20b7ae",
+    "0xddc22eaaa960e052946d842cec61eb91bbe06eed",
+    "0xec03b65cbdc5f8858b02f44eba54c90664249fb1",
+]
+
+[[group]]
+entity = "LI.FI"
+role = "ReceiverAcrossV3 contract"
+ethereum = [
+    "0x81f35e762b6792eea8781fc52f72e62235a5c416",
+    "0xb9cec304899037e661f49ddfa7f64943b5920072",
+    "0xca6e6b692f568055ada0bf72a06d1ebbc938fb23",
+]
+arbitrum = [
+    "0xb9cec304899037e661f49ddfa7f64943b5920072",
+    "0xca6e6b692f568055ada0bf72a06d1ebbc938fb23",
+]
+optimism = [
+    "0x28c7ef3789cf91c918cf86e5ef4b40febe24dad3",
+    "0xb9cec304899037e661f49ddfa7f64943b5920072",
+    "0xca6e6b692f568055ada0bf72a06d1ebbc938fb23",
+]
+base = [
+    "0xb9cec304899037e661f49ddfa7f64943b5920072",
+    "0xca6e6b692f568055ada0bf72a06d1ebbc938fb23",
+]
+
+[[group]]
+entity = "LI.FI"
+role = "ReceiverChainflip contract"
+ethereum = [
+    "0x37f584941242c8eada60bd6d8480cc0b6e36a0cf",
+    "0x543733e09d7dd158ee85024f7e95ff1460ef21d6",
+]
+arbitrum = [
+    "0x37f584941242c8eada60bd6d8480cc0b6e36a0cf",
+]
+
+[[group]]
+entity = "LI.FI"
+role = "ReceiverStargateV2 contract"
+ethereum = [
+    "0x1493e7b8d4dfade0a178dad9335470337a3a219a",
+    "0xb539b40793171211dca8834da044fc14bce64bdc",
+]
+arbitrum = [
+    "0x1493e7b8d4dfade0a178dad9335470337a3a219a",
+]
+optimism = [
+    "0x1493e7b8d4dfade0a178dad9335470337a3a219a",
+    "0x16fab807095ecd8db8aec7ff84f0e659043df9f1",
+]
+base = [
+    "0x1493e7b8d4dfade0a178dad9335470337a3a219a",
+]
+
+[[group]]
+entity = "LI.FI"
+role = "TokenWrapper contract"
+ethereum = [
+    "0x5215e9fd223bc909083fbdb2860213873046e45d",
+    "0x5c57cf61e473ae865e733a3a23fbb7618b4621f6",
+]
+arbitrum = [
+    "0x5215e9fd223bc909083fbdb2860213873046e45d",
+]
+optimism = [
+    "0x5215e9fd223bc909083fbdb2860213873046e45d",
+    "0x6a300c0974212d8074f7ff20c6859623d8b7bce6",
+]
+base = [
+    "0x5215e9fd223bc909083fbdb2860213873046e45d",
+]
+
+[[group]]
+entity = "MetaMask Bridge"
+role = "bridge contract"
+ethereum = [
+    "0x0439e60f02a8900a951603950d8d4527f400c3f1",
+]
+
+[[group]]
+entity = "MetaMask Swaps"
+category = "dex"
+role = "swap contract"
+ethereum = [
+    "0x881d40237659c251811cec9c364ef91dc08d300c",
+]
+base = [
+    "0x9dda6ef3d919c9bc8885d5560999a3640431e8e6",
+]
+
+[[group]]
+entity = "OpenSea"
+category = "defi"
+role = "Seaport 1.1, marketplace contract"
+arbitrum = [
+    "0x00000000006c3852cbef3e08e8df289169ede581",
+]
+optimism = [
+    "0x00000000006c3852cbef3e08e8df289169ede581",
+]
+base = [
+    "0x00000000006c3852cbef3e08e8df289169ede581",
+]
+
+[[group]]
+entity = "OpenSea"
+category = "defi"
+role = "Seaport 1.2, marketplace contract"
+ethereum = [
+    "0x00000000000006c7676171937c444f6bde3d6282",
+]
+arbitrum = [
+    "0x00000000000006c7676171937c444f6bde3d6282",
+]
+base = [
+    "0x00000000000006c7676171937c444f6bde3d6282",
+]
+
+[[group]]
+entity = "OpenSea"
+category = "defi"
+role = "Seaport 1.3, marketplace contract"
+ethereum = [
+    "0x0000000000000ad24e80fd803c6ac37206a45f15",
+]
+arbitrum = [
+    "0x0000000000000ad24e80fd803c6ac37206a45f15",
+]
+optimism = [
+    "0x0000000000000ad24e80fd803c6ac37206a45f15",
+]
+base = [
+    "0x0000000000000ad24e80fd803c6ac37206a45f15",
+]
+
+[[group]]
+entity = "OpenSea"
+category = "defi"
+role = "Seaport 1.4, marketplace contract"
+ethereum = [
+    "0x00000000000001ad428e4906ae43d8f9852d0dd6",
+]
+arbitrum = [
+    "0x00000000000001ad428e4906ae43d8f9852d0dd6",
+]
+optimism = [
+    "0x00000000000001ad428e4906ae43d8f9852d0dd6",
+]
+base = [
+    "0x00000000000001ad428e4906ae43d8f9852d0dd6",
+]
+
+[[group]]
+entity = "OpenSea"
+category = "defi"
+role = "Seaport 1.5, marketplace contract"
+ethereum = [
+    "0x00000000000000adc04c56bf30ac9d3c0aaf14dc",
+]
+arbitrum = [
+    "0x00000000000000adc04c56bf30ac9d3c0aaf14dc",
+]
+optimism = [
+    "0x00000000000000adc04c56bf30ac9d3c0aaf14dc",
+]
+base = [
+    "0x00000000000000adc04c56bf30ac9d3c0aaf14dc",
+]
+
+[[group]]
+entity = "OpenSea"
+category = "defi"
+role = "Seaport 1.6, marketplace contract"
+ethereum = [
+    "0x0000000000000068f116a894984e2db1123eb395",
+]
+arbitrum = [
+    "0x0000000000000068f116a894984e2db1123eb395",
+]
+optimism = [
+    "0x0000000000000068f116a894984e2db1123eb395",
+]
+base = [
+    "0x0000000000000068f116a894984e2db1123eb395",
+]
+
+[[group]]
+entity = "Pendle"
+category = "defi"
+role = "pendleSwap contract"
+ethereum = [
+    "0xd4f480965d2347d421f1bec7f545682e5ec2151d",
+]
+
+[[group]]
+entity = "ether.fi"
+category = "defi"
+role = "staking pool contract"
+ethereum = [
+    "0x308861a430be4cce5502d0a12724771fc6daf216",
+]
