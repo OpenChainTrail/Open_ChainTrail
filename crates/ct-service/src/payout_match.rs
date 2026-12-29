@@ -243,7 +243,8 @@ pub(crate) fn account_deposits(
             }
         };
         add(&mut found, &p, service, asset);
-        if let Some(d) = found.iter_mut().find(|d| &d.address == p.to) {
+        let this = |d: &&mut Deposit| d.tx == p.tx && &d.address == p.to && &d.asset == asset;
+        if let Some(d) = found.iter_mut().find(this) {
             d.by_code = coded;
         }
     }
