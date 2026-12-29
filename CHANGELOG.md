@@ -13,6 +13,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- An Ethereum or Tron address that paid out more than its history shows coming in is no longer called a deposit address: part of its history is
+  missing, so nothing shows that it passed everything on.
 - The warnings beside a name are shorter, and a trace that reaches two US forfeiture cases tells them apart (ADR-0169).
 - Names no longer say where they come from, in the app, reports, saved files and the command line: they say what we think the address is, how sure
   we are and what is not confirmed. Licence credits stay in the notices installed with the app (ADR-0170).

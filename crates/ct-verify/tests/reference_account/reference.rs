@@ -380,6 +380,9 @@ pub struct Mutations {
     pub contract_evidence_plain: bool,
     /// Rule 15 step 3: a leftover of exactly 1% is not a sweep (the rule: it is).
     pub sweep_inclusive: bool,
+    /// Rule 15 step 3: a payment of more than the balance still counts as a sweep (the rule:
+    /// the key is not a deposit address).
+    pub sweep_overdrawn: bool,
     /// Rule 15 step 3: the collecting wallet counted among the outside senders.
     pub deposit_counts_collector: bool,
     /// Rule 15 step 5: gas funding from the collecting wallet does not raise the confidence.
@@ -736,6 +739,13 @@ impl Mutations {
                 "a leftover of exactly 1% is not a sweep",
                 Mutations {
                     sweep_inclusive: true,
+                    ..base
+                },
+            ),
+            (
+                "a payment of more than came in is a sweep",
+                Mutations {
+                    sweep_overdrawn: true,
                     ..base
                 },
             ),
@@ -3717,6 +3727,10 @@ impl Trace<'_> {
                 }
                 Kind::Out => {
                     let p = mv.amount;
+                    if p > bal && !self.m.sweep_overdrawn {
+                        hit(self.cov, "deposit.overdrawn");
+                        return Ok(false);
+                    }
                     let left = bal.saturating_sub(p);
                     let lhs = mul_wide(left, 1_000);
                     let rhs = mul_wide(p, SWEEP_LEFTOVER_PER_MILLE);
@@ -3957,6 +3971,10 @@ impl Trace<'_> {
                 }
                 Kind::Out => {
                     let p = mv.amount;
+                    if p > bal && !self.m.sweep_overdrawn {
+                        hit(self.cov, "deposit.overdrawn");
+                        return Ok(false);
+                    }
                     let left = bal.saturating_sub(p);
                     if mul_wide(left, 1_000) > mul_wide(p, SWEEP_LEFTOVER_PER_MILLE) {
                         hit(self.cov, "deposit.several_not_swept");

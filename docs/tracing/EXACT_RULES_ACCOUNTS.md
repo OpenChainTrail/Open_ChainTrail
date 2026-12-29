@@ -596,7 +596,9 @@ seed address, after its history is read (rule 4 step 4) and before it is replaye
 3. The sweep test, on the whole history in order (traced or not; fees left out): a balance starts
    at 0. An incoming transfer adds its amount (if the balance would pass 2¹²⁸ − 1, the key is not
    a deposit address), and its sender is noted if not noted yet. An outgoing transfer of *P*:
-   what is left is the balance less *P*, at least 0; if what is left × 1,000 is more than *P* ×
+   if *P* is more than the balance, the key is not a deposit address (money came in that the
+   history does not show, so nothing says what was left behind); what is left is the balance less
+   *P*; if what is left × 1,000 is more than *P* ×
    `SWEEP_LEFTOVER_PER_MILLE` (10) (products exact), the key is not a deposit address; else the
    balance becomes what is left and it is one **sweep**. The **outside senders** are the noted
    senders other than *D*. The key is a deposit address when there is at least one sweep, at
