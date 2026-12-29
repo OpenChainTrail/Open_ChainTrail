@@ -1,6 +1,6 @@
 # 0175: Each transfer, and each bridge record, is matched once
 
-**Status:** Proposed (2026-12-28); changes what a trace can say, so it waits for the owner
+**Status:** Accepted (2026-12-28, by the owner)
 
 ## Context
 An outside reading of the code named two places where one thing on the chain could be taken for two. Both were
