@@ -49,6 +49,16 @@ describe("a trace that carries on by itself on the other chain (ADR-0104 addendu
     expect(new Set(c.map((x) => JSON.stringify(x.route))).size).toBe(MAX_CARRY);
   });
 
+  it("gives each of an end's payments into a swap its own share", () => {
+    const found = swapView.swaps![0]!;
+    const rec = found.record as Extract<typeof found.record, { status: "recorded" }>;
+    const whole = swapped.leads[0]!.amount;
+    const part = (tenths: bigint, k: number) => ({ ...found, traced: String((whole * tenths) / 10n), record: { ...rec, outs: [{ ...rec.outs[0]!, tx: `0x${String(k).repeat(64)}` }] } });
+    const c = carryOns(fromBtc({ ...swapView, swaps: [part(4n, 1), part(6n, 2)] }));
+    const all = swapped.leads[0]!.equiv;
+    expect(c.map((x) => (x.equiv * 100n + all / 2n) / all)).toEqual([60n, 40n]);
+  });
+
   it("says how the link is known, and the other trace's answer as that trace's", () => {
     const [c] = carryOns(swapped);
     expect(carryRunning(c!)).toBe("Carrying on on Ethereum: the swap network's record names the payment out, and that chain shows it…");

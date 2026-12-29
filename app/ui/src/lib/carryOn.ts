@@ -34,7 +34,8 @@ export interface CarryOn {
   inferred?: boolean;
   route: FollowRoute;
   /** The part of the first trace's money that went that way, in its own units: less than the
-   * lead's where a contract passed on only a part of the payment (ADR-0117). */
+   * lead's where a contract passed on only a part of the payment (ADR-0117), and for each of several
+   * payments into a swap that ended at one address. */
   equiv: bigint;
   /** The task's and the section's name. */
   label: string;
@@ -66,7 +67,7 @@ export function carryOns(t: Trace, past = false): CarryOn[] {
     if (lead === undefined) continue;
     const record = n.found.service === "THORChain" ? {} : { record: n.basis };
     // A payment the service gave back went to its sender: offered as a button, never started unasked.
-    for (const o of n.outs) if (o.next && !o.out.refund) add(lead, "swap", o.next.route, undefined, o.inferred ? { ...record, inferred: true } : record);
+    for (const o of n.outs) if (o.next && !o.out.refund) add(lead, "swap", o.next.route, BigInt(n.found.traced), o.inferred ? { ...record, inferred: true } : record);
   }
   return found
     .sort((a, b) => (a.equiv === b.equiv ? a.lead - b.lead : a.equiv > b.equiv ? -1 : 1))
