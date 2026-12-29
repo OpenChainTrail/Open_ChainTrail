@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 
 from watch_shared import find_issue, keep_issue
 
@@ -64,11 +65,16 @@ def text_of(missed, parts, expected, before, run):
     ]
     if parts < expected:
         head.append(f"**{expected - parts} of {expected} parts left no result**, so this list is not whole.")
-    known = {place(m) for m in LINE.findall(before)} if before else set()
-    new = [m for m in missed if place(m) not in known] if before else []
+    # How many of a kind there were: Stryker's lines say only the file and the kind of bug.
+    had = Counter(place(m) for m in LINE.findall((before or "").split("### All")[-1]))
+    more = Counter(place(m) for m in missed) - had if before else Counter()
     lines = []
-    if new:
-        lines += ["", f"### New since the last run: {len(new)}"] + [f"- `{m}`" for m in new]
+    if more:
+        lines += ["", f"### New since the last run: {more.total()}"]
+        if any(had[one] for one in more):
+            lines.append("Where a file had some of the same kind before, all of that kind are here: their lines move.")
+            lines.append("")
+        lines += [f"- `{m}`" for m in missed if place(m) in more]
     lines += ["", "### All"] + [f"- `{m}`" for m in missed]
     text = "\n\n".join(head)
     for i, line in enumerate(lines):

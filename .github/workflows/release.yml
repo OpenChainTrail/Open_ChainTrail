@@ -76,19 +76,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # The newest successful run of a workflow on exactly this commit, or nothing. For CI
-          # only a push run counts: a pull-request run tests the branch merged into its base,
-          # which is not this commit (ADR-0034 point 2).
+          # The newest successful run of a workflow on exactly this commit, or nothing. With "main"
+          # a pull-request run does not count: it tests the branch merged into its base, which is
+          # not this commit (ADR-0034 point 2). One started by hand does: label-merge.yml starts
+          # them so, because a merge by a job starts nothing itself.
           passed() {
-            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$1/runs?head_sha=$GITHUB_SHA&status=success&per_page=1$2" \
-              --jq '.workflow_runs[0].html_url // empty'
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$1/runs?head_sha=$GITHUB_SHA&status=success&per_page=100" \
+              | jq -r --arg only "${2:-}" '[.workflow_runs[] | select($only == "" or .event == "push" or .event == "workflow_dispatch")][0].html_url // empty'
           }
-          ci=$(passed ci.yml '&event=push')
+          ci=$(passed ci.yml main)
           accuracy=$(passed accuracy-gate.yml)
           # The macOS tests are a workflow of their own (macos.yml, ADR-0108). The job itself is asked
           # for by name: a run where it was skipped does not count, whatever the run's own result.
           mac=
-          mac_run=$(passed macos.yml '&event=push')
+          mac_run=$(passed macos.yml main)
           if [ -n "$mac_run" ]; then
             mac=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${mac_run##*/}/jobs?per_page=100" \
               --jq '.jobs[] | select(.name == "fmt, clippy, test (macos-latest)" and .conclusion == "success") | .html_url')

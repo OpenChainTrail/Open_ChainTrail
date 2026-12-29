@@ -13,6 +13,7 @@ them two commits, a digest and a count (the variable PLAN) and run nothing they 
 Needs git and openssl; `plan` and `publish` also the `gh` command with GH_TOKEN, and GITHUB_REPOSITORY
 (owner/name). `sign` reads the password in LABELS_SIGNING_KEY; the key is worked out from it and kept nowhere."""
 
+import collections
 import argparse
 import base64
 import datetime
@@ -275,8 +276,9 @@ def assemble(repository, base, newest):
     """The packs of `base`, those with a correction since then without what it took out: {file name: text}, the ids
     of the corrected ones, and how many labels those packs added since, which wait like any other."""
     files = repository.packs(base)
-    known = repository.corrections(base)
-    since = sorted({c["pack"] for c in repository.corrections(newest) if c not in known})
+    # Counted, not only looked for: two corrections of one pack on one day read the same.
+    count = lambda commit: collections.Counter(tuple(sorted(c.items())) for c in repository.corrections(commit))
+    since = sorted({dict(c)["pack"] for c in count(newest) - count(base)})
     waits = 0
     if since:
         now = repository.packs(newest)
