@@ -1201,6 +1201,10 @@ pub struct SwapPayeeView {
     #[serde(with = "ct_trace::account::report::units")]
     pub amount: u128,
     pub paid: Vec<SwapPaidView>,
+    /// The part of the traced money these swaps took in; other payments into the same end may
+    /// have paid nobody else.
+    #[serde(default, with = "ct_trace::account::report::units")]
+    pub stands_for: u128,
     /// Indexes into the report's leads.
     pub leads: Vec<u32>,
 }

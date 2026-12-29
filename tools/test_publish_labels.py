@@ -235,6 +235,11 @@ class Assemble(Case):
         # Corrected a second time: another day, another entry.
         again = self.repo.commit(0, {pl.CORRECTIONS: correction("a") + correction("a", on="2026-12-27")})
         self.assertEqual(pl.assemble(self.repo, newest, again)[1], ["a"])
+        # Twice on one day: two entries that read the same are still two.
+        twice = self.repo.commit(0, {pl.CORRECTIONS: correction("a") + correction("a"),
+                                     "data/labels/a.toml": pack("a")})
+        files, corrected, _ = pl.assemble(self.repo, newest, twice)
+        self.assertEqual((files["a.toml"], corrected), (pack("a"), ["a"]))
 
     def test_a_correction_adds_nothing_before_its_time(self):
         """Named in the corrections, a pack skipped the three days as a whole, whatever else had changed in it."""

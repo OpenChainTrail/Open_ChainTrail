@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CaseAbout } from "../../api/types";
-import { aboutAsked, aboutSkipped, aboutEmpty, asksAboutFirst } from "../../lib/reportAbout";
+import { aboutAsked, aboutEmpty, asksAboutFirst } from "../../lib/reportAbout";
 import { type FactCheck, checkKeyOf } from "../../lib/factCheck";
 import type { Trace } from "../../lib/model";
 import { isMock } from "../../api/client";
@@ -64,14 +64,16 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
     asking,
     /** Keeps the details where they belong, then makes the report. */
     keepAndMake: async (a: CaseAbout) => {
-      if (!aboutEmpty(a)) await ex.keepAbout(a);
+      // Emptied fields are kept too: what the case or this window held is no longer wanted.
+      if (!aboutEmpty(a) || !aboutEmpty(ex.about)) await ex.keepAbout(a);
       aboutAsked(key);
       setAsking(false);
       void make();
     },
     /** Makes the report without them, and does not ask again for this trace. */
     skip: () => {
-      aboutSkipped(key);
+      ex.skipAbout();
+      aboutAsked(key);
       setAsking(false);
       void make();
     },

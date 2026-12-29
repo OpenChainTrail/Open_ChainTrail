@@ -14,7 +14,8 @@
   default stop level and the lead says for which time the listing held.
 - An address on a sanctions list as an **individual** (OFAC "Individual" entries) is a
   person's wallet: it is followed through like a perpetrator's and shown as sanctions
-  exposure. Sanctioned **entities** (exchanges, mixers, markets) stop the trace.
+  exposure. Sanctioned **entities** (exchanges, mixers, markets) stop the trace, also where another list
+  gives the same address for a person.
 - A listed person's address that a label of at least Medium confidence calls a **deposit address at a service** goes by
   the service's label, so it stops the trace: the money paid in is the service's to move, and what is paid out of it
   goes to other customers. The label data decides this before the engine asks (`LabelIndex::lookup`), and the person's
@@ -682,7 +683,7 @@ comparison. What was not read is said.
 | One key runs them | a payment out of one shows its single key, and that key makes the other's address too ([§3.7](#37-named-by-the-same-key-on-another-chain)); a key everybody knows shows nothing | High |
 | Spent together | both are input addresses of one transaction | Medium; High where a second transaction says it of the same two: spent together again, emptied together or handed back |
 | Took the change of its payment | the score card below names an output of a payment one of them signs, at the other's address, as its change | Medium |
-| Emptied together | each sent on, in a transaction of its own whose inputs are all its own and which has one output, to the same quiet address with no label; the last at most 60 minutes after the first of its wave; the amounts of the wave not all equal; and wallets emptied so are at least half of all the payments others ever made to that address | Low; Medium where a second sign says it of the same two: spent together, one paid the other, handed back, or emptied together into a second address |
+| Emptied together | each sent on, in a transaction of its own whose inputs are all its own and which has one output, to the same quiet address with no label; the last at most 60 minutes after the first of its wave; the amounts of the wave not all equal; and wallets emptied so are at least half of all the payments others ever made to that address | Low; Medium where a second sign says it of the same two: one key runs both, spent together, one took the change of the other's payment, one paid the other, handed back, or emptied together into a second address |
 | Handed back in the same block | its whole history read, one address was paid only by the other, each payment in a transaction with that one input address, and sent everything back there in one-output transactions, in the same blocks | Medium |
 | One paid the other | an output of a transaction one of them signs pays the other, which does not sign it | Low |
 | Paid the same address | both paid one quiet address with no label, and were not emptied into it together | Low |

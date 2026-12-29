@@ -44,6 +44,17 @@ describe("who got the other coin of a swap that did not pay the sender back", ()
     expect(JSON.stringify(requestBlocks(t))).not.toContain("SunSwap");
   });
 
+  it("counts only the payments that were sent on, not all that ended at the same contract", () => {
+    const part = structuredClone(view);
+    part.swap_payees = [{ ...part.swap_payees![0]!, stands_for: String(t.shareBase / 10n) }];
+    const p = fromAccount(part);
+    expect(swapPayeesLine(p, swapPayeeNotes(p))).toMatch(/^10\.00% was swapped/);
+    // A trace saved before it was counted: no figure is made up.
+    delete part.swap_payees[0]!.stands_for;
+    const old = fromAccount(part);
+    expect(swapPayeesLine(old, swapPayeeNotes(old))).toMatch(/^Some of it was swapped/);
+  });
+
   it("says nothing backward or where none was found", () => {
     expect(swapPayeeNotes({ ...t, direction: "backward" })).toEqual([]);
     expect(swapPayeeNotes(fromAccount({ ...view, swap_payees: undefined }))).toEqual([]);

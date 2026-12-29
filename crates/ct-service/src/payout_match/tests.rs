@@ -355,6 +355,41 @@ async fn a_stopped_trace_reads_no_further() {
     );
 }
 
+/// Two payments into one deposit contract known by its code: both say so.
+#[tokio::test]
+async fn every_payment_into_a_contract_known_by_its_code_says_so() {
+    const CODE: &str = "0x74ff3e8b2a98026d71901829f73a372f9d645b6245b573f06c0d50a451eed98b";
+    let day = day();
+    let first = paid(day.r#in.iter().find(|r| r.0 == ETHER_IN).unwrap());
+    let mut second = first.clone();
+    second.hash = format!("0x{}", "5".repeat(64));
+    second.tx_index = 1;
+    second.transfers[0].tx_hash = second.hash.clone();
+    second.transfers[0].tx_index = 1;
+    let to = first.transfers[0].to.clone();
+    let seed = AccountSeed {
+        tx_hash: first.hash.clone(),
+        to: to.clone(),
+        token: None,
+        more: vec![ct_trace::account::AccountStart {
+            tx_hash: second.hash.clone(),
+            to: to.clone(),
+            share: None,
+            mixed_in: None,
+        }],
+    };
+    let chain = MemoryAccount::new([first, second]).with_code(&to, CODE);
+    let recorder = ct_trace::account::testing::AccountRecorder::new(&chain);
+    let built_in = LabelIndex::with_builtin().unwrap();
+    let config = AccountTraceConfig::default();
+    let report = trace_account(&recorder, &built_in, seed, config, &mut |_| {})
+        .await
+        .unwrap();
+    let found = account_deposits(&built_in, &report, &recorder.into_recording());
+    assert_eq!(found.len(), 2);
+    assert!(found.iter().all(|d| d.by_code), "{found:?}");
+}
+
 #[tokio::test]
 async fn labels_lead_to_the_service_as_its_known_wallets_do() {
     // A deposit address by its label, though the trace saw no payment on to the service.

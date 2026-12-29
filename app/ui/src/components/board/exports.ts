@@ -15,7 +15,7 @@ import type { Display } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import type { PictureSource } from "../../lib/pictureSource";
 import { lookFound } from "../../lib/autoLook";
-import { aboutGiven, aboutPayment, aboutStart, aboutTrimmed, carriedOver, carryAbout, handoverAbout, savedAbout, savedAboutStart, rememberPerson, savedCopies, sessionAbout, setSessionAbout, watchSavedCopies } from "../../lib/reportAbout";
+import { aboutGiven, aboutPayment, aboutSkipped, aboutStart, aboutTrimmed, carriedOver, carryAbout, handoverAbout, savedAbout, savedAboutStart, rememberPerson, savedCopies, sessionAbout, setSessionAbout, watchSavedCopies } from "../../lib/reportAbout";
 import type { FollowedPart, TraceContext } from "../../lib/report";
 import { boardPictures } from "../../lib/reportPictures";
 import { traceKey } from "../../lib/snips";
@@ -158,6 +158,8 @@ export function useExports(o: {
     /** Where the form keeps what is typed until it is saved. */
     aboutDraft: aboutCase ? `${caseDrafts(aboutCase.file.id)}about:${aboutCase.trace}` : `about:${aboutKey}`,
     keepAbout,
+    /** "Skip": the handover report leaves them out. By the trace, as `shortPdfWith` asks. */
+    skipAbout: () => aboutSkipped(aboutKey),
     aboutOpen,
     setAboutOpen,
     picturesOpen,

@@ -43,13 +43,14 @@ export function holdsWalletSecret(text: string): boolean {
   return false;
 }
 
-/** What is left of a box's text once a phrase or key is taken out: whole lines go, words in front of the phrase
- * with them, and the addresses on the other lines stay. The text itself where there is none. */
+/** What is left of a box's text once a phrase or key is taken out: only the other lines with an address or an id
+ * stay. Any other line may be the rest of a phrase set out over uneven lines. The text itself where there is none. */
 export function withoutSecret(text: string): string {
   if (!holdsWalletSecret(text)) return text;
-  const kept = text.split("\n").filter((line) => !holdsWalletSecret(line));
-  // A phrase set out over several lines: only lines with an address or an id stay.
-  return (holdsWalletSecret(kept.join("\n")) ? kept.filter((line) => /[0-9A-Za-z]{26,}/.test(line)) : kept).join("\n");
+  return text
+    .split("\n")
+    .filter((line) => !holdsWalletSecret(line) && /[0-9A-Za-z]{26,}/.test(line))
+    .join("\n");
 }
 
 export const SECRET_TITLE = "That looks like a wallet's recovery phrase or private key";

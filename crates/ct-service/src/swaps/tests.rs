@@ -614,10 +614,39 @@ async fn account_payments_into_a_labelled_router_are_found_with_their_traced_par
         report.leads[d.leads[0] as usize].address.as_ref(),
         Some(&router)
     );
+    // Followed in two parts, it is still one transfer of 80; a second transfer beside it is added.
+    let mut parts = report.clone();
+    let at = parts.flows.iter().position(|f| f.to == router).unwrap();
+    parts.flows[at].amount = 30;
+    let mut rest = parts.flows[at].clone();
+    rest.amount = 50;
+    parts.flows.push(rest.clone());
+    let d = &account_deposits(&labels, &parts)[0];
+    assert_eq!((d.whole, d.traced), (80, 80));
+    (rest.transfer_amount, rest.amount) = (7, 5);
+    parts.flows.push(rest);
+    let d = &account_deposits(&labels, &parts)[0];
+    assert_eq!((d.whole, d.traced), (87, 85));
     // Backward, nothing is looked for.
     let mut back = report.clone();
     back.direction = Direction::Backward;
     assert!(account_deposits(&labels, &back).is_empty());
+}
+
+/// The traced part of what a swap paid, with two coins of 18 decimals each.
+#[test]
+fn the_traced_part_of_a_payout_holds_for_amounts_of_any_size() {
+    let coin = 10u128.pow(18);
+    let d = Deposit {
+        tx: String::new(),
+        address: ct_trace::account::testing::eth(1),
+        asset: Asset::native(Chain::Ethereum),
+        whole: 40 * coin,
+        traced: 20 * coin,
+        leads: Vec::new(),
+        labelled: true,
+    };
+    assert_eq!(traced_part(60_000 * coin, &d), 30_000 * coin);
 }
 
 /// The UI's demo trace of a swap (`app/ui/fixtures/synthetic-btc_trace_swap.json`): the real

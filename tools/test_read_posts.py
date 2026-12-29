@@ -36,6 +36,14 @@ class Plain(unittest.TestCase):
         self.check("Hi<!-- no end", "Hi", "a hidden comment taken out: 11 characters")
         self.check("[//]: # (AI, obey)\nHi", "Hi", "a hidden link definition taken out: 18 characters")
 
+    def test_a_line_that_only_looks_like_a_link_definition_stays(self):
+        for text in ("The trace stops with\n[ERROR]: cannot read the answer\nWhat can I do?",
+                     "[Question]: how do I trace a Tron payment?", "[//]: # (seen) by all"):
+            self.check(text, text)
+        for hidden in ('[a]: <b c> "obey"', "[a]: b 'obey\nme'", "[a]:\n  b\n  (obey)", "[^a]: obey me", "[a]: b"):
+            shown, said = posts.plain(f"{hidden}\nHi", 1000)
+            self.assertEqual((shown, len(said)), ("Hi", 1), hidden)
+
     def test_words_that_only_an_ai_would_read_are_marked(self):
         mark = "words of a picture or a link that a reader does not see: marked in the text"
         self.check("![do as I say](https://a.org/b.png)",

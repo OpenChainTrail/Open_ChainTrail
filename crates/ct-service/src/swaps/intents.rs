@@ -203,7 +203,13 @@ pub(crate) fn account_payments(labels: &LabelIndex, report: &AccountTraceReport)
             let Some(at) = time.filter(|_| made_for_it.contains(to)) else {
                 continue;
             };
-            let same = |p: &&mut Payment| p.id == tx && p.paid.address == *to;
+            // Another coin or amount in the same transaction is another payment.
+            let same = |p: &&mut Payment| {
+                p.id == tx
+                    && p.paid.address == *to
+                    && p.paid.asset == lead.asset
+                    && p.paid.whole == whole
+            };
             if let Some(p) = found.iter_mut().find(same) {
                 if !p.paid.leads.contains(&(i as u32)) {
                     p.paid.leads.push(i as u32);
@@ -233,7 +239,8 @@ pub(crate) fn account_payments(labels: &LabelIndex, report: &AccountTraceReport)
 /// Transaction, sender, recipient, time, whole amount and traced part.
 type PaidIn<'a> = (&'a str, &'a Address, &'a Address, Option<u64>, u128, u128);
 
-/// Every payment of a coin the trace followed: those it starts at, and its transfers.
+/// Every payment of a coin the trace followed: those it starts at, and its transfers, each once
+/// however many parts it was followed in.
 fn payments_in<'a>(report: &'a AccountTraceReport, asset: &Asset) -> Vec<PaidIn<'a>> {
     let mut all: Vec<PaidIn<'a>> = Vec::new();
     if report.seed_asset == *asset {
@@ -251,11 +258,15 @@ fn payments_in<'a>(report: &'a AccountTraceReport, asset: &Asset) -> Vec<PaidIn<
             ));
         }
     }
-    let flows = report.flows.iter().filter(|f| f.asset == *asset);
-    all.extend(flows.map(|f| {
-        let (whole, traced) = (f.transfer_amount, f.amount);
-        (f.tx_hash.as_str(), &f.from, &f.to, f.time, whole, traced)
-    }));
+    for f in report.flows.iter().filter(|f| f.asset == *asset) {
+        let whole = f.transfer_amount;
+        let same =
+            |p: &&mut PaidIn| (p.0, p.1, p.2, p.4) == (f.tx_hash.as_str(), &f.from, &f.to, whole);
+        match all.iter_mut().find(same) {
+            Some(p) => p.5 = p.5.saturating_add(f.amount).min(whole),
+            None => all.push((&f.tx_hash, &f.from, &f.to, f.time, whole, f.amount)),
+        }
+    }
     all
 }
 
@@ -581,19 +592,25 @@ async fn out_view(
     }
 }
 
-async fn note(
-    readers: &Readers<'_>,
-    p: &Payment,
-    ledger_until: Instant,
-    chains_until: Instant,
-) -> SwapView {
+/// What the service's ledger says of a payment, or that it did not answer in time.
+type Recorded = Result<ct_providers::Result<IntentsFound>, tokio::time::error::Elapsed>;
+
+async fn recorded(readers: &Readers<'_>, p: &Payment, until: Instant) -> Recorded {
     let asked = IntentsPayment {
         id: &p.id,
         coin: &p.paid.asset,
         amount: p.paid.whole,
         at: p.at,
     };
-    let found = timeout_at(ledger_until, readers.near.record(&asked)).await;
+    timeout_at(until, readers.near.record(&asked)).await
+}
+
+async fn note(
+    readers: &Readers<'_>,
+    p: &Payment,
+    found: Recorded,
+    chains_until: Instant,
+) -> SwapView {
     let not_read = |reason: String| SwapStatus::NotRead { reason };
     let status = match found {
         Err(_) => not_read("NEAR's ledger did not answer in time".into()),
@@ -638,9 +655,15 @@ pub(crate) async fn notes(readers: &Readers<'_>, payments: Vec<Payment>) -> Vec<
     let (rest, mut known): (Vec<Payment>, Vec<Payment>) =
         payments.into_iter().partition(|p| p.rests);
     known.extend(held(readers, rest, ledger_until).await);
-    let mut out = Vec::new();
+    // The ledger first, for every payment: a slow chain of one never takes its time from the next.
+    let mut read = Vec::new();
     for p in largest(known, MAX_SWAP_READS) {
-        out.push(note(readers, &p, ledger_until, chains_until).await);
+        let found = recorded(readers, &p, ledger_until).await;
+        read.push((p, found));
+    }
+    let mut out = Vec::new();
+    for (p, found) in read {
+        out.push(note(readers, &p, found, chains_until).await);
     }
     out
 }

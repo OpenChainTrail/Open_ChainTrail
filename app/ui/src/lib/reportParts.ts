@@ -615,6 +615,8 @@ function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastServ
   const listed = (shares.length > 0 ? shares : leads).slice(0, REQUEST_LEADS);
   // The address before a possible payout chain stands by its share among the services, and before every one past it.
   const waiting = [...chains];
+  // Two coins left at one address are two leads with the same transfers into it: one line for both.
+  const told = new Set<string>();
   for (const { l, i } of listed) {
     while (waiting.length > 0 && (l.pastChain || waiting[0]!.share > l.equiv)) rows.push(waiting.shift()!.row);
     const asked = askedService(t, i);
@@ -622,6 +624,9 @@ function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastServ
     const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${l.pastChain || past === "chain" ? "\nPast a possible payout chain: may be another person's payment" : ""}${lateLine(t, i)}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const basis = isAllocated(t, l) ? "allocated" : "on-chain";
+    const same = `${who}|${l.address ?? ""}|${into.map((r) => r.edge).join()}`;
+    if (l.address && into.length > 0 && told.has(same)) continue;
+    told.add(same);
     if (into.length === 0) {
       rows.push([who, l.address ?? "", l.txid ?? "", l.first_time !== null ? formatUtc(l.first_time) : "", `${exactAmount(t, l.amount, l.asset)} (${basis})`]);
       continue;

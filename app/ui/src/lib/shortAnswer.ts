@@ -58,6 +58,18 @@ export function placeName(l: Pick<MLead, "title" | "category">): { name: string;
 
 const several = (n: number) => (n > 1 ? `${formatInt(n)} addresses` : null);
 
+/** Where money still held lies, a label said only for the part of it at the address it names. */
+function heldAt(t: Trace, leads: readonly number[], n: number): string | null {
+  const at = leads.filter((i) => t.leads[i]!.restLabel);
+  if (at.length === 0) return several(n);
+  const names = new Set(at.map((i) => shortLabel(t.leads[i]!.restLabel!.entity)));
+  const labelled = names.size === 1 ? `labelled ${[...names][0]!}` : "with a label";
+  if (n === 1) return `an address ${labelled}`;
+  const places = placesOf(t, [...at]);
+  if (at.length === leads.length) return `${formatInt(n)} addresses ${labelled}`;
+  return `${formatInt(n)} addresses, ${formatShare(sum(t, at), t.shareBase)} at ${places === 1 ? "one" : formatInt(places)} ${labelled}`;
+}
+
 /** A group that is not named services, in a few words. */
 function plainRow(t: Trace, o: Outcome): { name: string; sub: string | null } {
   const n = placesOf(t, o.leads);
@@ -68,7 +80,7 @@ function plainRow(t: Trace, o: Outcome): { name: string; sub: string | null } {
   if (o.named) return { name: o.label, sub: o.group === "open" || o.leads.some((i) => atLimit(t.leads[i]!)) ? moved : null };
   switch (o.group) {
     case "held":
-      return { name: "Still held where it arrived", sub: first.restLabel ? `an address labelled ${shortLabel(first.restLabel.entity)}` : several(n) };
+      return { name: "Still held where it arrived", sub: heldAt(t, o.leads, n) };
     case "busy":
       return forward ? { name: n > 1 ? "Busy wallets, owner unknown" : "A busy wallet, owner unknown", sub: several(n) } : { name: o.label, sub: several(n) };
     case "batches":

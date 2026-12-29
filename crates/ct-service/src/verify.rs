@@ -729,6 +729,11 @@ impl AppService {
     pub fn settings_get(&self) -> SettingsView {
         let s = self.settings.load();
         let kept = self.settings.keys_kept();
+        // The keychain answered after this program had started without the keys: from now on they
+        // are used, and not only said to be there.
+        if kept.problem.is_none() && self.keys_late.swap(false, Ordering::Relaxed) {
+            self.use_keys(&s);
+        }
         SettingsView {
             alchemy_key_set: s.alchemy_key.is_some(),
             alchemy_key_end: s.alchemy_key.as_deref().map(key_end),
@@ -763,11 +768,18 @@ impl AppService {
     /// or opening it was refused, when OpenChainTrail started. The keys apply at once.
     pub fn settings_open_keychain(&self) -> Result<SettingsView> {
         self.settings.open_keychain()?;
-        let s = self.settings.load();
-        self.set_alchemy_key(s.alchemy_key);
-        ct_providers::set_tron_keys(&self.host_keys, s.trongrid_key, s.tronscan_key);
-        ct_providers::set_near_key(&self.host_keys, s.fastnear_key);
+        self.use_keys(&self.settings.load());
         Ok(self.settings_get())
+    }
+
+    fn use_keys(&self, s: &crate::settings::Settings) {
+        self.set_alchemy_key(s.alchemy_key.clone());
+        ct_providers::set_tron_keys(
+            &self.host_keys,
+            s.trongrid_key.clone(),
+            s.tronscan_key.clone(),
+        );
+        ct_providers::set_near_key(&self.host_keys, s.fastnear_key.clone());
     }
 
     /// Set a settings file that cannot be read aside, so that settings can be saved again. A run

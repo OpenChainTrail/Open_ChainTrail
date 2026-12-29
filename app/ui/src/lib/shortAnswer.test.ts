@@ -39,6 +39,7 @@ describe("the answer at a glance (ADR-0167)", () => {
       for (const word of ["labelled or detected", "labelled", "likely"]) if (new RegExp(`^[^.;]*${word}`).test(m.headline.split(" and was ")[0]!) && !/ and /.test(m.headline)) expect(m.short, name).toContain(word);
     }
     expect(shortWords("reached addresses labelled or detected as “Binance” (an exchange)")).toBe("reached addresses labelled or detected as Binance, an exchange");
+    expect(shortWords("reached addresses labelled “Tornado Cash” and “Railgun” (mixers)")).toBe("reached addresses labelled Tornado Cash and Railgun, mixers");
     expect(shortWords("reached an address likely one of “ProBit”, an exchange (inferred)")).toBe("likely reached ProBit, an exchange");
   });
 

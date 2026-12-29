@@ -6,6 +6,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import ethExchange from "../../fixtures/earlier/eth_trace_exchange10.json";
 import type { AccountTraceView, Claim, TraceView } from "../api/types";
 import { plural } from "./format";
+import { nameInTitle } from "./names";
 import { busySize, isBusyOnly, labelledStopTitle, leadCategory, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { changeAlsoEnd, fromAccount, fromBtc, leadKind, leadMeaning, leadName } from "./model";
 import { nextSteps } from "./nextSteps";
@@ -141,6 +142,9 @@ describe("a low-confidence name on a busy wallet the trace found by behaviour", 
 
   it("says the name in the lead's title with its caveat, and the end stays inferred", () => {
     expect(lead.title).toBe("Busy wallet; a low-confidence label calls it Coinbase");
+    // A name in brackets is no kind of service: the end has no name of its own.
+    for (const n of ["Coinbase", "Huobi (HTX)"]) expect(nameInTitle(possiblyTitle("Busy wallet", label(n), null)), n).toBeNull();
+    expect(nameInTitle(possiblyTitle("Likely Bitso (exchange): deposit address", label("Huobi (HTX)"), null))).toBe("Bitso");
     expect(lead.claim).toEqual(fromAccount(v).leads[0]!.claim);
     expect(lead.claim).toMatchObject({ kind: "inference", heuristic: "service.busy_wallet" });
     expect(lead.confidence).toBe(fromAccount(v).leads[0]!.confidence);

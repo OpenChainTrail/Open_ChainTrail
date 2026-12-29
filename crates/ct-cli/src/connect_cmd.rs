@@ -289,6 +289,12 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
             )?,
         }
     }
+    print_limits(&mut out, v)?;
+    Ok(out)
+}
+
+/// What was not read, and so can hold a link that is not said.
+fn print_limits(out: &mut String, v: &ConnectView) -> Result<()> {
     for a in v.addresses.iter().filter(|a| !a.whole) {
         if v.chain != Chain::Bitcoin && a.read == 0 {
             writeln!(
@@ -312,5 +318,32 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
             a.read, a.tx_count, a.address
         )?;
     }
-    Ok(out)
+    if v.not_looked_at > 0 {
+        writeln!(
+            out,
+            "{} more address{} that several of them used {} not looked at.",
+            v.not_looked_at,
+            if v.not_looked_at == 1 { "" } else { "es" },
+            if v.not_looked_at == 1 { "was" } else { "were" }
+        )?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn addresses_left_out_at_the_limit_are_said() {
+        let of = |n: u32| {
+            let v = serde_json::json!({
+                "chain": "bitcoin", "answer": "none_found", "addresses": [], "groups": [],
+                "controls": [], "links": [], "waves": [], "set_aside": [],
+                "not_looked_at": n, "search": null, "source": "test",
+            });
+            super::print(&serde_json::from_value(v).unwrap(), false).unwrap()
+        };
+        assert!(of(2).contains("2 more addresses that several of them used were not looked at."));
+        assert!(of(1).contains("1 more address that several of them used was not looked at."));
+        assert!(!of(0).contains("not looked at"));
+    }
 }

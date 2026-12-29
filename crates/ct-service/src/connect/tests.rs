@@ -595,6 +595,43 @@ async fn stop_and_the_limit_keep_the_answer_found_so_far() {
     assert_eq!(v.answer, ConnectAnswer::NoneFound);
 }
 
+/// A limit reached on the way between two wallets takes nothing from two others already joined.
+#[tokio::test]
+async fn one_more_wallet_never_loses_a_link() {
+    let (a, b, c, d) = (addr(1), addr(2), addr(3), addr(4));
+    let x = |n: u8| addr(20 + n);
+    let ways = [
+        (a.clone(), x(1)),
+        (x(1), x(2)),
+        (x(2), x(3)),
+        (x(3), x(4)),
+        (x(4), b.clone()),
+        (c.clone(), x(5)),
+        (x(5), x(6)),
+        (x(6), d.clone()),
+    ];
+    let provider = chain(
+        ways.iter()
+            .zip(1u8..)
+            .map(|((p, q), n)| together(n.into(), 100 + u64::from(n), [p, q], 40 + n))
+            .collect(),
+    );
+    for wallets in 4..=14 {
+        for asked in [[&a, &b, &c, &d], [&c, &d, &a, &b]] {
+            let v = ask_within(&provider, &asked, Some(wallets), None).await;
+            assert_ne!(v.answer, ConnectAnswer::NoneFound, "{wallets}");
+            assert!(v.groups[0].between.len() >= 2, "{wallets}");
+        }
+    }
+    // The last wallet allowed joins them all: joined, not cut off.
+    let free = ask_within(&provider, &[&a, &b], None, None).await;
+    let needed = free.search.unwrap();
+    assert_eq!(needed.end, ConnectSearchEnd::Joined);
+    let v = ask_within(&provider, &[&a, &b], Some(needed.read), None).await;
+    let s = v.search.unwrap();
+    assert_eq!((s.end, s.read), (ConnectSearchEnd::Joined, needed.read));
+}
+
 /// `ask` with the limits a person chose.
 async fn ask_within(
     provider: &MemoryBitcoin,

@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readFile, rm, writeFile } from "node:fs/promises";
-import { PDFDocument } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import { e2ePort, launchBrowser } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,6 +28,30 @@ async function skipAbout(page) {
   aboutSheets.set(page, shown);
   if (shown) await skip.click();
   return shown;
+}
+/** The words a PDF of ours prints: its glyph numbers read through the table each font carries for copying text. */
+async function pdfWords(bytes) {
+  const doc = await PDFDocument.load(bytes);
+  const text = (ref) => {
+    const o = doc.context.lookup(ref);
+    if (o instanceof PDFArray) return o.asArray().map(text).join("\n");
+    return o instanceof PDFRawStream ? Buffer.from(decodePDFRawStream(o).decode()).toString("latin1") : "";
+  };
+  const u16 = (hex) => String.fromCharCode(...hex.match(/.{4}/g).map((x) => parseInt(x, 16)));
+  let words = "";
+  for (const page of doc.getPages()) {
+    const fonts = new Map();
+    for (const [name, ref] of page.node.Resources()?.lookup(PDFName.of("Font"), PDFDict).entries() ?? []) {
+      const map = new Map([...text(doc.context.lookup(ref, PDFDict).get(PDFName.of("ToUnicode"))).matchAll(/^<([0-9A-Fa-f]{4})> <([0-9A-Fa-f]+)>$/gm)].map((m) => [m[1].toUpperCase(), u16(m[2])]));
+      fonts.set(name.toString(), map);
+    }
+    let font;
+    for (const m of text(page.node.get(PDFName.of("Contents"))).matchAll(/(\/\S+) [\d.]+ Tf|<([0-9A-Fa-f]+)> Tj/g)) {
+      if (m[1]) font = fonts.get(m[1]);
+      else words += `${m[2].match(/.{4}/g).map((g) => font?.get(g.toUpperCase()) ?? "?").join("")}\n`;
+    }
+  }
+  return words;
 }
 const PORT = e2ePort(4180);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -884,6 +908,7 @@ try {
     await two.keyboard.press("Escape");
     const second = await html();
     check(second.includes("A. Person") && !second.includes(OWN) && !second.includes(STORY), "the second payment's report prints none of the first one's");
+    const secondPage = two.url();
     // The case file leaves out what was given for the reports when the person asks for it.
     await two.locator('nav[aria-label="Breadcrumb"]').getByRole("link").nth(1).click(); // Cases, then the case
     const bare = two.getByLabel("Leave the name, addresses and account out");
@@ -896,6 +921,27 @@ try {
     await bare.check();
     const without = await caseFile();
     check([OWN, STORY, "A. Person"].every((x) => whole.includes(x) && !without.includes(x)), "a case file leaves out the name, own address and account when asked to");
+    // The case's own name is left out too where the report is asked for without the details, or with the fields emptied.
+    const handover = async (answer) => {
+      await two.goto(`${BASE}/?mock=1#/`);
+      await two.goto(secondPage);
+      await two.reload();
+      await two.locator("[data-handover-report]:visible").first().click();
+      await sheet.waitFor({ timeout: 10000 });
+      const [d] = await Promise.all([two.waitForEvent("download", { timeout: 30000 }), answer()]);
+      return pdfWords(await readFile(await d.path()));
+    };
+    const name = sheet.getByLabel("Victim or complainant (optional)");
+    const keep = sheet.getByRole("button", { name: "Keep these and make the report" });
+    const kept = await handover(() => keep.click());
+    check(kept.includes("A. Person"), "a handover report made with the case's name prints it");
+    const skippedReport = await handover(() => sheet.locator("[data-about-skip]").click());
+    check(skippedReport.includes("Short trace report") && !skippedReport.includes("A. Person"), "\"Skip\" leaves the case's own name out of the handover report");
+    const emptied = await handover(async () => {
+      await name.fill("");
+      await keep.click();
+    });
+    check(emptied.includes("Short trace report") && !emptied.includes("A. Person"), "a name taken out of the form is not in the handover report");
     await ctx.close();
   }
 

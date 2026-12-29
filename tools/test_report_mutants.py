@@ -46,6 +46,15 @@ class Text(unittest.TestCase):
         self.assertIn(f"New since the last run: 1\n- `{B}`\n", second)
         self.assertNotIn("New since", report.text_of([A], 28, 28, second, RUN))
 
+    def test_a_second_one_of_a_kind_in_one_file_is_new(self):
+        one, two = (f"app/ui/src/lib/report.ts:{at}: ConditionalExpression" for at in ("10:5", "700:9"))
+        before = report.text_of([one], 34, 34, None, RUN)
+        # Which of the two is the new one can't be told from the line numbers, so both are named.
+        text = report.text_of([one, two], 34, 34, before, RUN)
+        self.assertIn("New since the last run: 1", text)
+        self.assertIn(f"- `{one}`\n- `{two}`", text.split("### All")[0])
+        self.assertNotIn("New since", report.text_of([one, two], 34, 34, text, RUN))
+
     def test_a_long_list_is_cut_to_what_an_issue_holds(self):
         text = report.text_of([f"a.rs:{i}:1: replace {'x' * 80} with y{i}" for i in range(2_000)], 1, 1, None, RUN)
         self.assertLess(len(text), 65_536)

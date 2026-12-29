@@ -11,6 +11,8 @@ export function keyKept(settings: SettingsView | null | undefined): string {
   if (!settings) return "The key is saved on this computer";
   const { keychain_name: name } = settings;
   if (settings.keys_in_keychain) return `The key is kept in ${name}, on this computer only`;
+  // A keychain that does not open still has the keys: nothing of them is in the file.
+  if (settings.keychain_problem) return `Saved keys are in ${name}, which could not be read (${settings.keychain_problem}). A key saved now waits as plain text in the settings file on this computer until it opens`;
   return `The key is saved as plain text in the settings file on this computer, because ${name} could not be used; it moves there when OpenChainTrail starts and can use it`;
 }
 

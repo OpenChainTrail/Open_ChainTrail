@@ -152,7 +152,11 @@ class Workflows(unittest.TestCase):
 
     def test_the_release_asks_for_the_job_in_that_workflow(self):
         text = workflow("release.yml")
-        self.assertIn(f"passed {watch.TESTS['workflow']} '&event=push'", text)
+        self.assertIn(f"passed {watch.TESTS['workflow']} main", text)
+        self.assertIn("passed ci.yml main", text)
+        # The weekly label merge starts its checks on main by hand, as a job's own merge starts none; a
+        # pull request's run is of another commit.
+        self.assertIn('select($only == "" or .event == "push" or .event == "workflow_dispatch")', text)
         self.assertIn(f'select(.name == "{TESTS_JOB}" and .conclusion == "success")', text)
         self.assertIn('[ -n "$ci" ] && [ -n "$mac" ] && [ -n "$accuracy" ] || exit 1', text)
 

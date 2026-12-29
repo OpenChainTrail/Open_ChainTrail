@@ -1,7 +1,7 @@
 //! [`CachedAccount`]: a caching wrapper around any [`AccountProvider`] (Ethereum, Tron).
 
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
@@ -13,6 +13,8 @@ use ct_providers::account::normalize_tx_hash;
 use ct_providers::{
     AccountProvider, Moment, Payments, PaymentsAsked, Prices, Result, TransfersPast, redact_ids,
 };
+use futures_util::FutureExt;
+use futures_util::future::{BoxFuture, Shared};
 
 use crate::cached::{CachePolicy, CacheStats};
 use crate::error::StoreError;
@@ -45,6 +47,15 @@ pub fn safe_depth(chain: Chain) -> u64 {
     }
 }
 
+/// A request for the chain's height that every caller waiting for it can drive.
+type TipRequest = Shared<BoxFuture<'static, Option<u64>>>;
+
+fn remember(kept: &Mutex<Option<(Instant, u64)>>, tip: u64) {
+    if let Ok(mut guard) = kept.lock() {
+        *guard = Some((Instant::now(), tip));
+    }
+}
+
 /// An [`AccountProvider`] that answers from the local [`Store`] when it can and otherwise
 /// asks `inner`, saving what it fetched.
 ///
@@ -69,17 +80,18 @@ pub fn safe_depth(chain: Chain) -> u64 {
 /// a request fail: database errors are logged and treated as misses, and errors from
 /// `inner` are returned unchanged and never cached.
 pub struct CachedAccount<P> {
-    inner: P,
+    inner: Arc<P>,
     store: Store,
     policy: CachePolicy,
     hits: AtomicU64,
     misses: AtomicU64,
-    tip: Mutex<Option<(Instant, u64)>>,
-    /// Held while the tip is asked for: several answers that wait for it take one request.
-    asking_tip: tokio::sync::Mutex<()>,
+    tip: Arc<Mutex<Option<(Instant, u64)>>>,
+    /// The request for the tip that runs: several answers that wait for it take one. Each of them drives it, so
+    /// a lookup nobody waits for any more (read ahead, never needed) holds up no other, as a lock would.
+    asking_tip: Mutex<Option<TipRequest>>,
 }
 
-impl<P: AccountProvider> CachedAccount<P> {
+impl<P: AccountProvider + 'static> CachedAccount<P> {
     /// A transaction as kept, else as `ask` gives it (with the hash in its usual form).
     async fn tx_kept_or<F>(
         &self,
@@ -119,13 +131,13 @@ impl<P: AccountProvider> CachedAccount<P> {
 
     pub fn new(inner: P, store: Store, policy: CachePolicy) -> Self {
         CachedAccount {
-            inner,
+            inner: Arc::new(inner),
             store,
             policy,
             hits: AtomicU64::new(0),
             misses: AtomicU64::new(0),
-            tip: Mutex::new(None),
-            asking_tip: tokio::sync::Mutex::new(()),
+            tip: Arc::new(Mutex::new(None)),
+            asking_tip: Mutex::new(None),
         }
     }
 
@@ -181,20 +193,36 @@ impl<P: AccountProvider> CachedAccount<P> {
 
     /// The tip height for finality decisions (`None` when it cannot be fetched).
     async fn known_tip(&self) -> Option<u64> {
-        let _one = self.asking_tip.lock().await;
         if let Some((_, tip)) = (self.remembered_tip()).filter(|(at, _)| at.elapsed() < TIP_REUSE) {
             return Some(tip);
         }
-        match self.inner.tip_height().await {
-            Ok(tip) => {
-                self.remember_tip(tip);
-                Some(tip)
+        let asking = {
+            let mut running = self.asking_tip.lock().ok()?;
+            match running.as_ref().filter(|r| r.peek().is_none()) {
+                Some(r) => r.clone(),
+                None => running.insert(self.ask_tip()).clone(),
             }
-            Err(e) => {
-                tracing::debug!(error = %e, "tip height unavailable; nothing cached as final");
-                None
+        };
+        asking.await
+    }
+
+    /// One request for the tip, remembered when it is answered.
+    fn ask_tip(&self) -> TipRequest {
+        let (inner, kept) = (Arc::clone(&self.inner), Arc::clone(&self.tip));
+        async move {
+            match inner.tip_height().await {
+                Ok(tip) => {
+                    remember(&kept, tip);
+                    Some(tip)
+                }
+                Err(e) => {
+                    tracing::debug!(error = %e, "tip height unavailable; nothing cached as final");
+                    None
+                }
             }
         }
+        .boxed()
+        .shared()
     }
 
     fn remembered_tip(&self) -> Option<(Instant, u64)> {
@@ -202,9 +230,7 @@ impl<P: AccountProvider> CachedAccount<P> {
     }
 
     fn remember_tip(&self, tip: u64) {
-        if let Ok(mut guard) = self.tip.lock() {
-            *guard = Some((Instant::now(), tip));
-        }
+        remember(&self.tip, tip);
     }
 
     /// Whether data of `height` is deep enough to be final.
@@ -237,7 +263,7 @@ impl<P: AccountProvider> CachedAccount<P> {
 }
 
 #[async_trait]
-impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
+impl<P: AccountProvider + 'static> AccountProvider for CachedAccount<P> {
     fn name(&self) -> &str {
         self.inner.name()
     }

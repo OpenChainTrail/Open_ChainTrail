@@ -93,6 +93,10 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
   const pressed = useRef(0);
 
   useEffect(() => setText(pasted.split(",").join("\n")), [pasted]);
+  // Another link in the same window names its own chain.
+  useEffect(() => {
+    if (chain && isEvm(chain)) setEvm(chain);
+  }, [chain, pasted]);
   useEffect(() => {
     setReach({ wallets: String(wallets), steps: String(steps) });
     setReachError(null);

@@ -34,8 +34,14 @@ FOLDED = re.compile(r"<details\b[^<>]*>", re.I)
 TAG = re.compile(r"</?[a-z][a-z0-9-]*(?:\s[^<>]*)?/?>", re.I)
 PICTURE = re.compile(r"!\[([^\]]*)\](?:\(([^)]*)\)|\[[^\]]*\])")
 LINK = re.compile(r"\[([^\[\]]*)\]\(\s*<?([^\s)>]*)>?([^)]*)\)")
-# `[//]: # (words)` shows nothing at all.
-DEFINITION = re.compile(r"^ {0,3}\[[^\]\n]+\]:.*(?:\n[ \t]+[\"'(].*)?$", re.M)
+# `[//]: # (words)` shows nothing at all: a label, one target, at most a title in quotes or brackets, which may go on
+# over lines. With anything more on the line, everybody sees it. A footnote (`[^1]: words`) nobody points to is not shown.
+DEFINITION = re.compile(
+    r"""^\ {0,3}(?:\[\^[^\]\n]+\]:.*
+      | \[(?:\\.|[^\[\]\\\n])+\]:[ \t]*\n?[ \t]*(?:<[^<>\n]*>|[^\s<]\S*)
+        (?:(?:[ \t]+|[ \t]*\n[ \t]*)
+           (?:"(?:\\.|[^"\\\n]|\n(?![ \t]*\n))*"|'(?:\\.|[^'\\\n]|\n(?![ \t]*\n))*'|\((?:\\.|[^()\\\n]|\n(?![ \t]*\n))*\)))?
+        [ \t]*)$""", re.M | re.X)
 # The joiner and the selector that emoji are made of.
 EMOJI = "\u200d\ufe0f"
 

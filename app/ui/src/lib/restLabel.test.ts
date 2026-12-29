@@ -5,6 +5,7 @@ import { fromAccount } from "./model";
 import { nextSteps, recordsFrom, requestLetter, whoToTell } from "./nextSteps";
 import { requestBlocks } from "./reportParts";
 import { shortRequestBlocks } from "./reportShort";
+import { placeRows } from "./shortAnswer";
 import { storyAnswer } from "./story";
 
 /** A payment straight to an address of `entity` whose coins have not moved. */
@@ -55,5 +56,11 @@ describe("money still held at an address a label names", () => {
   it("where only a part of it lies there, how much", () => {
     const some = { ...t, shareBase: t.shareBase * 2n, leads: [t.leads[0]!, { ...straight("", "").leads[0]!, address: "TElsewhere" }] };
     expect(storyAnswer(some).short).toMatch(/^100\.00% is still held where it arrived, 50\.00% of the traced amount at an address labelled “Example Exchange”/);
+    // The answer's row says it as shortly, whichever of the two is the larger.
+    for (const leads of [some.leads, some.leads.slice().reverse()]) {
+      const x = { ...some, leads };
+      expect(placeRows(x, storyAnswer(x)).map((r) => [r.name, r.sub])).toEqual([["Still held where it arrived", "2 addresses, 50.00% at one labelled Example Exchange"]]);
+    }
+    expect(placeRows(t, storyAnswer(t))[0]!.sub).toBe("an address labelled Example Exchange");
   });
 });

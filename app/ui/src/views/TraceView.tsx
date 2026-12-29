@@ -189,7 +189,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         <FoldedForm
           facts={shownFacts!}
           onEdit={() => {
-            setForm((f) => formAsTraced(f, shownFacts!));
+            setForm(formAsTraced(shown.form, shownFacts!));
             setEditing(true);
             requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());
           }}

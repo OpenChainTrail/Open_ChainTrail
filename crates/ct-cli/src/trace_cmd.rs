@@ -166,6 +166,10 @@ pub async fn btc_trace(
         labels,
         starts.filter_map(|o| o.address.as_ref()),
         report.leads.iter().filter_map(|l| l.address.as_ref()),
+        |a| {
+            let mut flows = report.flows.iter();
+            flows.any(|f| f.from.as_ref() == Some(a) && f.to.as_ref() != Some(a))
+        },
     );
     text.push_str(&render(&report, p.name(), labels)?);
     if let Some(v) = &verification {
@@ -199,12 +203,14 @@ pub fn listed_first<'a>(
     labels: &dyn ct_core::LabelLookup,
     starts: impl Iterator<Item = &'a Address>,
     ends: impl Iterator<Item = &'a Address>,
+    went_on: impl Fn(&Address) -> bool,
 ) -> String {
     let mut said = std::collections::HashSet::new();
     let ends: Vec<_> = ends.collect();
-    // What went on from a start is not at its end, a remainder still there or not.
+    // What went on from a start is not at its end, a remainder still there or not. Another start's
+    // money that went on says nothing of this one's.
     let all = starts
-        .filter(|a| ends.iter().any(|e| e != a))
+        .filter(|a| ends.iter().any(|e| e != a) && (went_on(a) || !ends.contains(a)))
         .map(|a| (a, false));
     all.chain(ends.iter().map(|a| (*a, true)))
         .filter(|(a, _)| said.insert(*a))
@@ -520,19 +526,32 @@ mod tests {
             &labels,
             [].into_iter(),
             [&other, &listed, &listed].into_iter(),
+            |_| false,
         );
         assert_eq!(text.matches("ON A SANCTIONS LIST: ").count(), 1);
         assert!(text.contains("their deposit address at Huobi (HTX): the trace ends there"));
-        let text = super::listed_first(&labels, [&listed].into_iter(), [&other].into_iter());
+        let text =
+            super::listed_first(&labels, [&listed].into_iter(), [&other].into_iter(), |_| {
+                true
+            });
         assert!(text.contains("at Huobi (HTX): what follows may be"));
         let text = super::listed_first(
             &labels,
             [&listed].into_iter(),
             [&other, &listed].into_iter(),
+            |_| true,
         );
         assert!(text.contains("what follows may be") && !text.contains("ends there"));
+        // Two starts: only the other one's money went on.
+        let text = super::listed_first(
+            &labels,
+            [&listed, &other].into_iter(),
+            [&listed, &other].into_iter(),
+            |a| a == &other,
+        );
+        assert!(text.contains("ends there") && !text.contains("what follows may be"));
         assert_eq!(
-            super::listed_first(&labels, [&other].into_iter(), [].into_iter()),
+            super::listed_first(&labels, [&other].into_iter(), [].into_iter(), |_| true),
             ""
         );
     }

@@ -34,7 +34,9 @@ export function mayOverlap(ps: readonly CasePayment[]): boolean {
   for (const [k, { t }] of ps.entries()) {
     if (pastByTrail(t) !== null || (t.rule === "poison" && t.chain !== "bitcoin")) return true;
     for (const s of t.starts) {
-      if (starts.has(s.txid) || seen.some((x, i) => i !== k && (x.txs.has(s.txid) || (s.from !== null && x.ends.has(s.from))))) return true;
+      // On Bitcoin several addresses can pay one start.
+      const paidBy = [...(s.from !== null ? [s.from] : []), ...(s.payers?.addresses ?? [])];
+      if (starts.has(s.txid) || seen.some((x, i) => i !== k && (x.txs.has(s.txid) || paidBy.some((a) => x.ends.has(a))))) return true;
       starts.add(s.txid);
     }
   }

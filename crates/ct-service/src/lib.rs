@@ -56,6 +56,7 @@ pub use fsutil::write_export;
 pub use privacy::send_nothing;
 
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, RwLock};
 
 use ct_core::time::format_utc;
@@ -117,6 +118,8 @@ impl ServiceConfig {
 }
 
 pub struct AppService {
+    /// The saved keys could not be read when the program started, and are not in use yet.
+    keys_late: AtomicBool,
     provider: Box<dyn BitcoinProvider>,
     /// Ethereum and Tron sources, one per chain.
     accounts: Vec<Box<dyn AccountProvider>>,
@@ -296,6 +299,7 @@ impl AppService {
             tracing::warn!("saved API keys were not moved into the keychain: {e}");
         }
         let saved = settings.load();
+        let keys_late = AtomicBool::new(settings.keys_kept().problem.is_some());
         let alchemy_key = Arc::new(RwLock::new(saved.alchemy_key));
         let host_keys = ct_providers::HostKeys::default();
         ct_providers::set_tron_keys(&host_keys, saved.trongrid_key, saved.tronscan_key);
@@ -314,6 +318,7 @@ impl AppService {
             .map(|dir| recent::RecentTraces::open(dir, &evidence))
             .unwrap_or_default();
         Ok(AppService {
+            keys_late,
             alchemy_key,
             method_names: None,
             swap_records: None,

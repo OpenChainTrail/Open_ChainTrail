@@ -246,6 +246,22 @@ async fn a_file_another_window_fetched_is_not_fetched_again() {
     assert_eq!(server.asked(), [DESCRIPTION]);
 }
 
+/// A look cut off halfway, as when the page that asked for it is closed, is no longer running.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_look_cut_off_is_over() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = Server::start().await;
+    let s = service(dir.path(), server.source(), false);
+    server.publish(newer_labels(built_in() + HOUR, built_in(), &key(1)));
+    let cut = tokio::time::timeout(std::time::Duration::ZERO, s.label_update_now()).await;
+    assert!(cut.is_err());
+    assert!(!s.label_update_status().looking);
+    assert_eq!(
+        outcome(&s.label_update_now().await.unwrap()).0,
+        LabelLookOutcome::New
+    );
+}
+
 /// Whatever is wrong with a label file, the labels in use stay, and the reason is said.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_file_that_does_not_pass_changes_nothing() {

@@ -5,7 +5,7 @@
 // same sats). Where Bitcoin and account traces differ (coins and outputs; assets, swaps and
 // allocation rules), the difference is spelled out below.
 
-import { type LeadGroup, groupLeads } from "../lib/leadGroups";
+import { type LeadGroup, groupLeads, groupedLead } from "../lib/leadGroups";
 import type { AccountChain } from "../api/types";
 import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
@@ -264,14 +264,13 @@ function LeadList({
         // group's row or one of them is chosen. No button in the list: only options belong in a
         // listbox.
         const head = g.members.reduce((a, b) => (b.lead.equiv > a.lead.equiv ? b : a));
-        const equiv = g.members.reduce((s, x) => s + x.lead.equiv, 0n);
         const expanded = g.members.some((x) => x.index === selectedLead);
         return (
           <li key={g.key} className="lead-group" role="presentation">
             <ul role="presentation">
               <LeadRow
                 trace={trace}
-                lead={{ ...head.lead, amount: g.amount, equiv }}
+                lead={groupedLead(trace, g)}
                 index={head.index}
                 selected={selectedLead === head.index}
                 tabbable={tab(head.index)}

@@ -728,6 +728,30 @@ mod tests {
         assert!(file(dir.path()).contains("ALCHEMYKEY") && !store.keys_kept().in_keychain);
     }
 
+    /// An answer that comes only after the program has started: the keys are used from then on,
+    /// not only said to be there.
+    #[test]
+    fn keys_read_late_are_used_as_soon_as_they_are_said_to_be_there() {
+        let (dir, keychain) = (tempfile::tempdir().unwrap(), Arc::new(Memory::default()));
+        std::fs::write(dir.path().join("settings.json"), OLD_FILE).unwrap();
+        started(dir.path(), &keychain);
+        keychain.fail(Some(KeychainError::Waiting));
+        let config = crate::ServiceConfig {
+            keychain: Some(keychain.clone()),
+            ..crate::ServiceConfig::in_folder(dir.path())
+        };
+        let source = Box::new(ct_trace::testing::MemoryBitcoin::new([]));
+        let service = crate::AppService::with_provider(source, config, None).unwrap();
+        let in_use = || service.alchemy_key.read().unwrap().clone();
+        assert!(!service.settings_get().alchemy_key_set && in_use().is_none());
+        // The answer arrives on its own thread, as it does after the short wait.
+        keychain.fail(None);
+        service.settings.open_keychain().unwrap();
+        assert!(in_use().is_none());
+        assert!(service.settings_get().alchemy_key_set);
+        assert_eq!(in_use().as_deref(), Some("ALCHEMYKEY"));
+    }
+
     #[test]
     fn a_locked_keychain_loses_no_key_and_says_so() {
         let (dir, keychain) = (tempfile::tempdir().unwrap(), Arc::new(Memory::default()));

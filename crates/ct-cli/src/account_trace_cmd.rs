@@ -265,7 +265,9 @@ pub async fn account_trace(
     let starts = std::iter::once(&report.seed_to)
         .chain(report.starts.iter().map(|s| &s.to))
         .filter(|_| forward);
-    let mut text = crate::trace_cmd::listed_first(labels, starts, ends);
+    let mut text = crate::trace_cmd::listed_first(labels, starts, ends, |a| {
+        report.flows.iter().any(|f| &f.from == a && &f.to != a)
+    });
     text.push_str(&render(&report, p.name(), labels)?);
     if let Some(v) = &verification {
         text.push('\n');

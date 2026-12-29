@@ -27,7 +27,8 @@ use ct_labels::LabelIndex;
 use ct_providers::{
     AccountProvider, BitcoinProvider, NearLedger, ProviderError, SavedSwaps, ThorNode,
 };
-use ct_trace::account::AccountTraceReport;
+use ct_trace::account::allocate::mul_div;
+use ct_trace::account::{AccountFlow, AccountTraceReport};
 use ct_trace::{Direction, TraceReport};
 use futures_util::future::join;
 
@@ -188,6 +189,7 @@ fn account_deposits(labels: &LabelIndex, report: &AccountTraceReport) -> Vec<Dep
         return Vec::new();
     }
     let mut found: Vec<Deposit> = Vec::new();
+    let mut transfers: Vec<(usize, Transfer)> = Vec::new();
     for f in &report.flows {
         let leads: Vec<u32> = report
             .leads
@@ -201,14 +203,20 @@ fn account_deposits(labels: &LabelIndex, report: &AccountTraceReport) -> Vec<Dep
         }
         // One payment of one coin per transaction is what the network records; a transaction
         // with two traced transfers into it is left to the record to refuse.
-        if let Some(d) = found
-            .iter_mut()
-            .find(|d| d.tx == f.tx_hash && d.address == f.to && d.asset == f.asset)
+        if let Some(i) = found
+            .iter()
+            .position(|d| d.tx == f.tx_hash && d.address == f.to && d.asset == f.asset)
         {
+            let d = &mut found[i];
             d.traced = d.traced.saturating_add(f.amount);
-            d.whole = d.whole.saturating_add(f.transfer_amount);
+            let known = transfers.iter_mut().filter(|(n, _)| *n == i);
+            if !known.map(|(_, t)| t).any(|t| t.takes(f)) {
+                d.whole = d.whole.saturating_add(f.transfer_amount);
+                transfers.push((i, Transfer::of(f)));
+            }
             continue;
         }
+        transfers.push((found.len(), Transfer::of(f)));
         found.push(Deposit {
             tx: f.tx_hash.clone(),
             address: f.to.clone(),
@@ -223,6 +231,35 @@ fn account_deposits(labels: &LabelIndex, report: &AccountTraceReport) -> Vec<Dep
         d.traced = d.traced.min(d.whole);
     }
     largest_first(found)
+}
+
+/// One transfer of a transaction as the trace followed it: the engine lists it once for each part that
+/// reached its sender on another way, every time with the whole transfer's amount.
+struct Transfer<'a> {
+    from: &'a Address,
+    whole: u128,
+    traced: u128,
+}
+
+impl<'a> Transfer<'a> {
+    fn of(f: &'a AccountFlow) -> Self {
+        Transfer {
+            from: &f.from,
+            whole: f.transfer_amount,
+            traced: f.amount,
+        }
+    }
+
+    /// Whether `f` is another part of this same transfer (of the same transaction, coin and
+    /// recipient), which is then added to it.
+    fn takes(&mut self, f: &AccountFlow) -> bool {
+        let traced = self.traced.saturating_add(f.amount);
+        let same = *self.from == f.from && self.whole == f.transfer_amount && traced <= self.whole;
+        if same {
+            self.traced = traced;
+        }
+        same
+    }
 }
 
 /// An amount of a coin with `decimals` in the network's units (a hundred-millionth),
@@ -276,9 +313,7 @@ fn traced_part(paid: u128, d: &Deposit) -> u128 {
     if d.traced >= d.whole || d.whole == 0 {
         return paid;
     }
-    // Both factors are amounts of coins: the product stays far below u128's range unless a
-    // source sent nonsense, and then nothing is offered.
-    paid.checked_mul(d.traced).map_or(0, |p| p / d.whole)
+    mul_div(paid, d.traced, d.whole)
 }
 
 fn not_read(e: &ProviderError, chain: Chain) -> SwapSeen {

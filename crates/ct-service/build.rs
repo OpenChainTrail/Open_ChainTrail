@@ -69,7 +69,10 @@ fn git_commit() -> Option<String> {
     }
     println!("cargo:rerun-if-changed={}", root.join("crates").display());
     let head = git(&["rev-parse", "HEAD"]).filter(|s| is_commit(s))?;
+    // From the workspace's folder: cargo runs this in the package's own.
     let changed = git(&[
+        "-C",
+        root.to_str()?,
         "status",
         "--porcelain",
         "--untracked-files=no",

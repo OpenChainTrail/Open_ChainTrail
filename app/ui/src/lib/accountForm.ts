@@ -54,6 +54,17 @@ export interface FormState {
   own?: boolean;
 }
 
+/** Changing what is traced ends a continuation: its share, its mixing point and how it came about belong to that
+ * payment only. The other payments lose theirs with it: every start is whole again. */
+export function otherSeed(f: FormState, change: Partial<Pick<FormState, "hash" | "to" | "token" | "direction">>): FormState {
+  return {
+    ...f,
+    ...change,
+    ...{ share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, chained: undefined, matched: undefined },
+    ...(f.more ? { more: f.more.map((m) => ({ hash: m.hash, to: m.to })) } : {}),
+  };
+}
+
 export const DEFAULT_LIMITS = {
   maxHops: String(DEFAULT_MAX_HOPS),
   maxAddresses: String(DEFAULT_MAX_ADDRESSES),

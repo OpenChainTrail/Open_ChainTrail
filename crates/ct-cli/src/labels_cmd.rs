@@ -155,7 +155,9 @@ pub fn packs(index: &LabelIndex) -> Result<String> {
          THIRD_PARTY_NOTICES.md.",
         index.len()
     )?;
-    for p in index.packs().iter().filter(|p| p.origin != "built-in") {
+    let ours = [ct_labels::BUILT_IN, ct_labels::FROM_LABEL_FILE];
+    let added = index.packs().iter();
+    for p in added.filter(|p| !ours.contains(&p.origin.as_str())) {
         writeln!(
             out,
             "  {:<28} {:>7} labels  {} · loaded from {}",
@@ -383,6 +385,30 @@ mod tests {
     use super::*;
 
     const HEX: &str = "0x00000000000000000000000000000000000000aa";
+
+    #[test]
+    fn only_lists_the_person_added_are_listed() {
+        let pack = |id: &str| {
+            format!(
+                "[pack]\nid = \"{id}\"\ntitle = \"T\"\nsource = \"https://example.org\"\nlicence = \"test\"\n\
+                 category = \"exchange\"\nconfidence = \"medium\"\n\n[[group]]\nentity = \"E\"\nethereum = [\"{HEX}\"]\n"
+            )
+        };
+        let mut index = LabelIndex::new();
+        for (id, origin) in [
+            ("built", ct_labels::BUILT_IN),
+            ("fetched", ct_labels::FROM_LABEL_FILE),
+            ("mine", "/home/me/mine.toml"),
+        ] {
+            index.add_pack_text(&pack(id), id, origin).unwrap();
+        }
+        let text = packs(&index).unwrap();
+        assert!(text.contains("  mine"), "{text}");
+        assert!(
+            !text.contains("built") && !text.contains("fetched"),
+            "{text}"
+        );
+    }
 
     /// What `labels update` prints: the date of the labels in use whatever the look came to, and
     /// a failure as one.

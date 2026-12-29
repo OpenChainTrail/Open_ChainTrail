@@ -206,7 +206,8 @@ export function shortTitle(t: Trace, { l, i }: { l: MLead; i: number }): string 
 /** `said`: whose word the name is stands among the cautions of the same page. */
 function askedBlock(t: Trace, x: Asked, n: string, said: boolean): Block {
   const { l, i } = x.leads[0]!;
-  const into = x.leads.flatMap((y) => serviceTransfers(t, y.i));
+  // Two coins left at one address are two leads with the same transfers into it.
+  const into = [...new Map(x.leads.flatMap((y) => serviceTransfers(t, y.i)).map((r) => [r.edge, r])).values()];
   const first = into.reduce<(typeof into)[number] | undefined>((a, b) => (!a || b.amount > a.amount ? b : a), undefined);
   const possibly = feePayerAt(feePayerNotes(t), i) ?? paysIntoAt(paysIntoNotes(t), i);
   // The address before the service's wallet: the deposit address where the service gathered it.

@@ -147,6 +147,22 @@ enum Found {
     NeedsNewerVersion,
 }
 
+/// Says that a look runs, until it ends in whatever way: finished, dropped halfway or by a fault.
+struct Looking<'a>(&'a AtomicBool);
+
+impl<'a> Looking<'a> {
+    fn start(flag: &'a AtomicBool) -> Self {
+        flag.store(true, Ordering::Relaxed);
+        Looking(flag)
+    }
+}
+
+impl Drop for Looking<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Relaxed);
+    }
+}
+
 impl LabelUpdates {
     /// The label file kept in `folder`, read and in use where it passes its checks.
     pub fn open(folder: Option<PathBuf>, source: LabelSource, by_itself: bool) -> Self {
@@ -260,10 +276,8 @@ impl LabelUpdates {
     /// files brought there by hand). A second look asked for meanwhile waits for the first.
     pub async fn look(&self, folder: Option<&Path>) -> LabelLookView {
         let _one = self.one.lock().await;
-        self.looking.store(true, Ordering::Relaxed);
-        let look = self.look_once(folder).await;
-        self.looking.store(false, Ordering::Relaxed);
-        look
+        let _looking = Looking::start(&self.looking);
+        self.look_once(folder).await
     }
 
     async fn look_once(&self, folder: Option<&Path>) -> LabelLookView {

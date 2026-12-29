@@ -169,6 +169,11 @@ describe("a check of a saved trace's facts, as the activity log records it", () 
     expect(latestVerification([stopped, quick])?.outcome).toBe("answer");
     expect(latestVerification([stopped, full, quick])?.outcome).toBe("passed");
     expect(latestVerification([{ ...quick, at: 12, data: { ...(quick.data as object), verified_at: 12 } }, full])?.outcome).toBe("passed");
+    // Nor does a later one of the payment only that could not check everything.
+    const partly = (confirmed: number) => logged(9, { ...base, confirmed, passed: false, answer_passed: false, scope: "payment", unverified: 1, verified_at: 9 });
+    expect(latestVerification([partly(1), full])?.outcome).toBe("passed");
+    expect(latestVerification([partly(0), full])?.outcome).toBe("passed");
+    expect(latestVerification([logged(9, { ...base, passed: false, unverified: 1, verified_at: 9 }), full])?.outcome).toBe("incomplete");
     // Alone it is said as stopped; one that found a wrong fact is the latest word.
     expect(verificationText(latestVerification([stopped]))).toContain("stopped before it finished");
     expect(latestVerification([logged(9, { ...base, passed: false, wrong: 1, gaps: 1, stopped: true, verified_at: 9 }), full])?.outcome).toBe("wrong");

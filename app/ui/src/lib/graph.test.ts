@@ -408,6 +408,45 @@ describe("a group that holds more than the route beside it", () => {
     expect(smallerThanGroup(t, d, lead)).toBe(formatShare(t.leads[lead]!.equiv, t.shareBase));
     expect(smallerThanGroup(t, d, null)).toBeNull();
   });
+
+  it("says that a name several ends share is a weak label's, and keeps those apart from surer ones", () => {
+    const captions = (confidence: (i: number) => "low" | "medium") => {
+      const group = [...display(true).groups.values()].find((g) => g.kind === "group" && g.members.length >= 6)!;
+      const ends = new Map(group.members.map((m, i) => [m, confidence(i)]));
+      const nodes = t.graph.nodes.map((n) => {
+        const c = ends.get(n.id);
+        return c && n.lead ? { ...n, address: n.id, entity: "Example Exchange", category: "exchange" as const, confidence: c, lead: { ...n.lead, kind: "endpoint" as const, category: "exchange" as const, claim: { kind: "attribution" as const, source: "example", confidence: c, as_of: null, url: null } } } : n;
+      });
+      const labelsSeen = nodes.flatMap((n) => (ends.has(n.id) ? [{ address: n.address, entity: "Example Exchange", category: "exchange", claim: { kind: "attribution", source: "example", confidence: ends.get(n.id), as_of: null, url: null } }] : []));
+      const labelled = { ...t, labelsSeen, graph: { ...t.graph, nodes } } as unknown as typeof t;
+      const d = buildDisplay(labelled, { minShareBp: 0, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set(), main: path, mainOnly: true });
+      return d.elements.map((e) => String(e.data.label ?? "").split("\n")[0]!).filter((x) => x.includes("× Example")).sort();
+    };
+    const [all] = captions(() => "medium");
+    const n = Number(all!.split(" ")[0]);
+    expect(all).toBe(`${n} × Example Exchange`);
+    expect(captions(() => "low")).toEqual([`${n} × Example Exchange (Low)`]);
+    expect(captions((i) => (i < 3 ? "low" : "medium"))).toEqual(["3 × Example Exchange (Low)", `${n - 3} × Example Exchange`].sort());
+  });
+});
+
+it("points gathered into one count money once that went from one to another through a point between them", () => {
+  const t = toTraceForTest(chain as unknown as TraceView);
+  const { edges, nodes } = t.graph;
+  const seed = new Set(nodes.filter((n) => n.seed).map((n) => n.id));
+  const from = (id: string) => edges.filter((e) => e.target === id && e.source !== id);
+  const drawn = new Set(nodes.filter((n) => n.address && !n.seed).map((n) => n.id));
+  // start → a → c → b, where all that c got came from a.
+  const [a, b, c] = edges
+    .filter((e) => !seed.has(e.source) && from(e.target).length === 1)
+    .flatMap((e) => edges.filter((x) => x.source === e.target && x.target !== e.source && x.target !== e.target && from(x.target).length === 1).map((x) => [e.source, x.target, e.target] as const))
+    .find(([x, y]) => drawn.has(x) && drawn.has(y))!;
+  const d = buildDisplay(t, { ...defaults(chain as unknown as TraceView), minShareBp: 0, gather: [[a, b]] });
+  const one = [...d.groups.values()].find((g) => g.own)!;
+  expect(one.members.sort()).toEqual([a, b].sort());
+  expect(one.members).not.toContain(c);
+  expect(one.equiv).toBe(from(a).reduce((s, e) => s + e.equiv, 0n));
+  expect(one.amounts.reduce((s, x) => s + x.amount, 0n)).toBe(from(a).reduce((s, e) => s + e.amount, 0n));
 });
 
 it("a contract no label names has a kind and a colour of its own, not a swap's and not a busy wallet's", () => {
