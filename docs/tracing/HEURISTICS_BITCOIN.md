@@ -14,7 +14,8 @@
   default stop level and the lead says for which time the listing held.
 - An address on a sanctions list as an **individual** (OFAC "Individual" entries) is a
   person's wallet: it is followed through like a perpetrator's and shown as sanctions
-  exposure. Sanctioned **entities** (exchanges, mixers, markets) stop the trace.
+  exposure. Sanctioned **entities** (exchanges, mixers, markets) stop the trace, also where another list
+  gives the same address for a person.
 - A listed person's address that a label of at least Medium confidence calls a **deposit address at a service** goes by
   the service's label, so it stops the trace: the money paid in is the service's to move, and what is paid out of it
   goes to other customers. The label data decides this before the engine asks (`LabelIndex::lookup`), and the person's
