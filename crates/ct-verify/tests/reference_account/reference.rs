@@ -426,6 +426,8 @@ pub struct Mutations {
     pub swap_same_kind_ignored: bool,
     /// Rule 16a step 3: the other side known although it had more than one asset.
     pub swap_other_side_always: bool,
+    /// Rules 16 step 6 and 17 step 3: what came back in the key's own asset still counted.
+    pub swap_returned_not_taken_off: bool,
     /// Rule 16a step 1: worths are raw amounts, decimals ignored.
     pub swap_worth_raw: bool,
     /// Rule 16a step 1: the wrapped coin a kind of its own.
@@ -904,6 +906,13 @@ impl Mutations {
                 "a swap's other side known with several assets",
                 Mutations {
                     swap_other_side_always: true,
+                    ..base
+                },
+            ),
+            (
+                "what a swap gave back counted as swapped",
+                Mutations {
+                    swap_returned_not_taken_off: true,
                     ..base
                 },
             ),
@@ -2366,6 +2375,17 @@ fn label_evidence(l: &Label) -> Result<String, Refusal> {
         t.push_str(&format!(": {u}"));
     }
     Ok(t)
+}
+
+/// The sum of a transaction's transfers in one asset, of those that fit.
+fn in_asset(tx: &AccountTx, asset: &Asset, fits: impl Fn(&ct_core::Transfer) -> bool) -> u128 {
+    let sum: Vec<u128> = tx
+        .transfers
+        .iter()
+        .filter(|x| x.asset.contract == asset.contract && fits(x))
+        .map(|x| x.amount.raw)
+        .collect();
+    sat_sum(&sum).0
 }
 
 /// Rule 15 step 5b: the funder's sentence, with its stopping label.
@@ -5732,7 +5752,8 @@ impl Trace<'_> {
             .transfers
             .iter()
             .any(|x| x.from == addr && x.amount.raw > 0 && x.asset.contract != key_asset.contract);
-        let other_side = self.other_side(&key_asset, sent, several_sent);
+        let came_back = in_asset(&tx, &key_asset, |x| x.to == addr);
+        let other_side = self.other_side(&key_asset, sent, came_back, several_sent);
         let shares = self.share_out(sw.de, &received, other_side);
         // Step 7: each received transfer.
         let block = tx.block.as_ref().expect("in a block");
@@ -5797,7 +5818,13 @@ impl Trace<'_> {
 
     /// Rules 16 step 6 and 17 step 3: the other side of a swap, none where it had several
     /// assets.
-    fn other_side(&mut self, key: &Asset, amount: u128, several: bool) -> Option<(Asset, u128)> {
+    fn other_side(
+        &mut self,
+        key: &Asset,
+        amount: u128,
+        returned: u128,
+        several: bool,
+    ) -> Option<(Asset, u128)> {
         if several {
             hit(
                 self.cov,
@@ -5811,7 +5838,18 @@ impl Trace<'_> {
                 return None;
             }
         }
-        Some((key.clone(), amount))
+        if returned > 0 {
+            let rule = if self.forward {
+                "share.part_came_back"
+            } else {
+                "share.backward_part_given_back"
+            };
+            hit(self.cov, rule);
+        }
+        if self.m.swap_returned_not_taken_off {
+            return Some((key.clone(), amount));
+        }
+        Some((key.clone(), amount.saturating_sub(returned)))
     }
 
     /// Rule 16a step 1: the kind of an asset.
@@ -6110,7 +6148,8 @@ impl Trace<'_> {
                 .transfers
                 .iter()
                 .any(|x| x.to == r && x.amount.raw > 0 && x.asset.contract != key_asset.contract);
-            let other_side = self.other_side(&key_asset, received, several_got);
+            let gave_back = in_asset(&tx, &key_asset, |x| x.from == r);
+            let other_side = self.other_side(&key_asset, received, gave_back, several_got);
             let shares = self.share_out(e, &given, other_side);
             let mixed = if self.m.swap_no_own_mixing {
                 t.mixed.clone()

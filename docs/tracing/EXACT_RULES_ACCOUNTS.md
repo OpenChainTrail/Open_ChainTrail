@@ -712,7 +712,8 @@ plus 1) and path *p* (that inflow's path, plus this transaction unless it is alr
    `certain` *dC*, note "swapped via *via*", mixing point *m*, the swap marker. No traced inflow
    of *C*'s key is made: the contract is not reached.
 6. *dE* is shared out over the received transfers by rule 16a; the other side is the key's asset
-   with *sent*, or none when the lookup lists a transfer from *A* of more than 0 in an asset other
+   with *sent* less the lookup's transfers to *A* in that asset (what came back of it was not swapped; both sums stop
+   at 2¹²⁸ − 1, and the difference is at least 0), or none when the lookup lists a transfer from *A* of more than 0 in an asset other
    than the key's.
 7. For each received transfer *r* that rule 16a does not leave out, in lookup order: its **amount** is *r*'s amount × *dA* ÷ sent,
    rounded down. A flow (role swap): this transaction, hop *h*, the same time as the payment flow,
@@ -784,7 +785,8 @@ The test takes the key's traced outflows in target order; for each:
    amount before, at least 0, and *e* likewise for its seed equivalent. **Received** is the sum of
    the lookup's transfers to *R* in the key's asset in this transaction (from anyone; the sum
    stops at 2¹²⁸ − 1, §5.1), or *a* if that is larger. *e* is shared out over the given transfers by rule 16a; the other side is
-   the key's asset with *received*, or none when the lookup lists a transfer to *R* of more than 0 in an asset other than the key's.
+   the key's asset with *received* less the lookup's transfers from *R* in that asset (what was given back of it; at least 0,
+   the sum stops at 2¹²⁸ − 1), or none when the lookup lists a transfer to *R* of more than 0 in an asset other than the key's.
 4. For each given transfer *g* that rule 16a does not leave out, in lookup order: its amount is *g*'s amount × *a* ÷ received,
    rounded down (0 when received is 0, which happens only when *a* is 0). A flow (role swap): this
    transaction, hop the traced outflow's (not plus 1), *g*'s time, from *R* to *g*'s recipient,

@@ -173,7 +173,7 @@ that address another asset (from anyone), the trace continues at the address in 
 received: the traced share of what was sent, applied to what came back (an allocation). Where several assets came back
 (ADR-0152, §4.5 rule 16a) the money is shared out by worth as far as it is known without a price: transfers of one asset by
 amount, the coin and its wrapped form as one, known dollar tokens as a dollar each, and what came back in the kind that was
-given counts for what it is of it. A speck (under a millionth of one unit) gets nothing. Assets whose worth beside each other
+given counts for what it is of it (of what was swapped: less what came back of the very asset given). A speck (under a millionth of one unit) gets nothing. Assets whose worth beside each other
 is not known share equally, and the trace says so. The graph shows the swap through the
 contract; the edge names it from labels or the verified contract name; both sides of the swap
 carry the contract (`swap` on flows and graph edges). Backward, funds that such a contract paid

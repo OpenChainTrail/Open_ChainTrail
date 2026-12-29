@@ -584,7 +584,14 @@ impl AccountTracer<'_> {
                 let one = !tx.transfers.iter().any(|t| {
                     &t.from == address && t.asset.contract != asset.contract && t.amount.raw > 0
                 });
-                let shares = split_swap(equiv, &received, one.then_some((asset, sent)));
+                // What came back of the same asset was not swapped.
+                let swapped = sent.saturating_sub(sat_sum(
+                    tx.transfers
+                        .iter()
+                        .filter(|t| &t.to == address && t.asset.contract == asset.contract)
+                        .map(|t| t.amount.raw),
+                ));
+                let shares = split_swap(equiv, &received, one.then_some((asset, swapped)));
                 for (r, part) in received.iter().zip(shares) {
                     let Some(Part {
                         equiv: share,
