@@ -3693,6 +3693,24 @@ async fn the_starts_own_sweep_ends_at_a_service_its_labels_name() {
     }
 }
 
+/// The labels that end the trace at its own start also name the end: the start's own label, of
+/// another service and surer, does not.
+#[tokio::test]
+async fn the_starts_own_sweep_is_named_by_the_others_and_not_by_the_starts_label() {
+    let p = sweep_graph();
+    let n = ct_trace::btc::START_WALLET_LABELLED_MIN as u8;
+    let exchange = |a, entity, sure| label(a, entity, EntityCategory::Exchange, sure);
+    let labels = MemoryLabels::new(
+        (0..n)
+            .map(|i| exchange(100 + i, "Example Exchange", Confidence::Medium))
+            .chain([exchange(9, "Other Exchange", Confidence::High)]),
+    );
+    let r = run_with_labels(&p, &labels, from_the_swept_address(), forward()).await;
+    assert_eq!(r.leads.len(), 1, "{:?}", r.leads);
+    let title = &r.leads[0].title;
+    assert!(title.starts_with("Likely Example Exchange"), "{title}");
+}
+
 /// The start's coin and `others` more addresses spent in an ordinary payment to nine people.
 fn the_start_spent_in_a_payout(others: u8, equal: bool) -> MemoryBitcoin {
     let deposit = tx(
