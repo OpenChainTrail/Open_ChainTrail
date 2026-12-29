@@ -1,0 +1,21 @@
+[pack]
+id = "list-084"
+title = "Labels, list-084"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2023-08-28"
+category = "hack"
+confidence = "high"
+basis = "official_act"
+caution = "An attribution to the Lazarus Group, not a court finding."
+
+[[group]]
+entity = "Lazarus Group (DPRK)"
+bitcoin = [
+    "34VXKa5upLWVYMXmgid6bFM4BaQXHxSUoL",
+    "39idqitN9tYNmq3wYanwg3MitFB5TZCjWu",
+    "3AAUBbKJorvNhEUFhKnep9YTwmZECxE4Nk",
+    "3LU8wRu4ZnXP4UM8Yo6kkTiGHM9BubgyiG",
+    "3NbdrezMzAVVfXv5MTQJn4hWqKhYCTCJoB",
+    "3PjNaSeP8GzLjGeu51JR19Q2Lu8W2Te9oc",
+]

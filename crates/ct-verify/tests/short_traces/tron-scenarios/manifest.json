@@ -12,7 +12,7 @@
       "direction": "backward",
       "block": 62185479,
       "as_of": 63049479,
-      "sha256": "bd4d9c1d041332b4e8aa5adb99f4879e7fac42346ba9ae7eadc300efba3a74f0",
+      "sha256": "f65eb79fd561884e20c38dfc9d14c8dff10fb802ad38f9c94fe075f5dc117e43",
       "check_secs": 2.7
     },
     {
@@ -884,5 +884,13 @@
   "retired": [],
   "made_with": [
     "37ea8266f55c"
+  ],
+  "refreshed": [
+    {
+      "id": "001-exchange-label-backward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    }
   ]
 }

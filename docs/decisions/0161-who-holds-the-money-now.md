@@ -29,5 +29,5 @@ Four places where a trace knew more than it said, or said more than it knew:
 
 ## Not done
 - Ending a trace at an address a court paper says the money was seized at. One address of the built-in labels is of that kind, the answer
-  names it first already, and "named in a forfeiture case" is no end elsewhere ([0044](0044-label-sources-and-basis.md)).
+  names it first already, and "named in a forfeiture case" is no end elsewhere (0044).
 - Following the other coin of point 3 by itself: a swap's receiver is often another service, so the person decides.

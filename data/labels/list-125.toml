@@ -1,0 +1,18 @@
+[pack]
+id = "list-125"
+title = "Labels, list-125"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2021-11-14"
+category = "individual"
+confidence = "low"
+basis = "research"
+caution = "Thought to be a user of a privacy wallet, which says nothing of any wrongdoing."
+
+[[set]]
+entity = "Samourai Wallet CoinJoin participant"
+file = "list-125-001.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 36548
+sha3_256 = "d1a1b1ddbb714edd3b556bdf236b706634b8be18d26adc9a15e48de4936b0326"

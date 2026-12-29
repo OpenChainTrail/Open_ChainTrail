@@ -1,0 +1,114 @@
+[pack]
+id = "list-149"
+title = "Labels, list-149"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-21"
+category = "exchange"
+confidence = "medium"
+basis = "derived"
+caution = "The exchange has not confirmed it. OpenChainTrail's own match: the address was spent together, directly or through other addresses, with addresses of the exchange. Most addresses of a service's wallet are deposit addresses it gave its customers: the service holds the coins, the customer is whoever was given the address. Another owner's address can be joined to a wallet by mistake."
+
+[[set]]
+entity = "Binance"
+category = "exchange"
+file = "list-149-001.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 47
+sha3_256 = "bfc95305785edd5865867f0b64a75788b2dc4b2bd9714cd239831ebaed0ca788"
+key_bytes = 8
+sample = [
+    "31tSBmAKh5guefJ2R8fARop16TZ8kRKqNJ",
+    "3EMNLpq3ST2WHZypVNC5m7Q2Jmb6FTBBVh",
+    "3QzrXLUhNJMY6cLd4rgC7GL3GxUcTfH5UN",
+]
+
+[[set]]
+entity = "Bitstamp"
+category = "exchange"
+file = "list-149-002.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 11330
+sha3_256 = "89a4fd6d947d360aea5d3dcbf4344a5a8e3028af4792790f7fb57fa52592c1a9"
+key_bytes = 8
+sample = [
+    "31h6iYkaJwGaPjURkosNL6MQkGkAdbJ4dy",
+    "3DBHFp195UXBZ5yV7FaWVx62D4tFgUDVns",
+    "3R2TpQ9WuuJkQdyRPjyqSnqv86tJiUQooY",
+]
+
+[[set]]
+entity = "Bitstamp"
+category = "exchange"
+file = "list-149-003.bin"
+chain = "bitcoin"
+form = "p2wsh"
+count = 21012
+sha3_256 = "c2d36e581ee9c4b1666190c1534243f052768491eac7bd12025a1a7b9ac429f2"
+key_bytes = 8
+sample = [
+    "bc1qqqq6fxfclgfg2zq66zl00ze74ke8xp0h56jgmgn6j8ts7l226xdsjsaj6z",
+    "bc1q0lwrpa4t45lq0l7c8nrynjg3pvcuaays9etvkkhz9wqgfcf4ycxsac4j43",
+    "bc1qlllpxg008z96p8sdjp3rgl30ryrjnd44qzcdqdshfllqcrnmkt0s8ma8y9",
+]
+
+[[set]]
+entity = "Bybit"
+category = "exchange"
+file = "list-149-004.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 2012548
+sha3_256 = "ca754e68fe600e84c371d29a06ffa80f8454d5dc4a0f51aac2da13bb0cdbddbd"
+key_bytes = 8
+sample = [
+    "1114Vg18Wvum195DkhAxv3JqtiM2DcrED",
+    "1CgT1VN1oEbMiz3nvSmfS9NiKQ7R7Tw83r",
+    "1QLbwYGWLZRhd8VHa5ZgZ5Nmx9jVAheLi2",
+]
+
+[[set]]
+entity = "Bybit"
+category = "exchange"
+file = "list-149-005.bin"
+chain = "bitcoin"
+form = "p2tr"
+count = 2
+sha3_256 = "02a702256a51c1fbee7d56be5a33d8fb6d98afee56a2d10524ca0582cc401525"
+key_bytes = 8
+sample = [
+    "bc1p50usfm306zhclhryt738c5sevx40jc82gfgzey8rylglfdq9fyzq6q38uv",
+    "bc1p6agllu6xuem0rh3pw4k6lkh8zxlz06vquvyuupp4089rd36hk07s7y0h98",
+]
+
+[[set]]
+entity = "OKX"
+category = "exchange"
+file = "list-149-006.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 982034
+sha3_256 = "d3c07e700b8f9e18ee2adb0138b5543d0cd3b572100a404bfabe64bb2e7ae448"
+key_bytes = 8
+sample = [
+    "31h1xinNCzuMGe4JcnCKq1b8efFfdWRxaK",
+    "3DNAuc9v5YgyLLRYXqtB7M8AQ8e8LiHBfD",
+    "3R2ctWDy5RCFx7JdTY5uesfCGJ5PWvuEn8",
+]
+
+[[set]]
+entity = "OKX"
+category = "exchange"
+file = "list-149-007.bin"
+chain = "bitcoin"
+form = "p2wsh"
+count = 442830
+sha3_256 = "48609834fc70ab89276ac3171175b64e558179c5ef625c957a2d5624871ba6ba"
+key_bytes = 8
+sample = [
+    "bc1qqqqzmhq4muycep6pgn2kwcwag5gm7xjx8faje4x3lygedgshznyscy9tt6",
+    "bc1q0l7cntcl4296s507zams9p29su260w8d8f3tp582dn02u3gwvy6sc2h9vh",
+    "bc1qllllfhxh9ng7a6gpxhwpsej602s3y0qvpzx40zemmjzkrmchjz0qf4u7pq",
+]

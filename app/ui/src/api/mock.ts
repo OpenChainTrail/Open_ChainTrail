@@ -200,7 +200,7 @@ function mockLabelUpdate(state: string | null): LabelUpdateView {
 }
 
 /** Packs the demo shows as fetched while its label file is in use. */
-const DEMO_FETCHED = new Set(["ex-binance", "ex-okx", "ofac-sdn"]);
+const DEMO_FETCHED = new Set(["list-039", "list-046", "ofac-sdn"]);
 
 function mockSettings() {
   return {

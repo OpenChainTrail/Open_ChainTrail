@@ -1,0 +1,23 @@
+[pack]
+id = "list-107"
+title = "Labels, list-107"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-03"
+category = "bridge"
+confidence = "high"
+
+[[group]]
+entity = "Mayan (cross-chain swaps)"
+ethereum = [
+    "0x337685fdab40d39bd02028545a4ffa7d287cc3e2",
+]
+arbitrum = [
+    "0x337685fdab40d39bd02028545a4ffa7d287cc3e2",
+]
+optimism = [
+    "0x337685fdab40d39bd02028545a4ffa7d287cc3e2",
+]
+base = [
+    "0x337685fdab40d39bd02028545a4ffa7d287cc3e2",
+]

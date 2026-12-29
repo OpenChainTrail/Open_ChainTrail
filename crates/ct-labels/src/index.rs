@@ -978,9 +978,8 @@ mod tests {
         })
     }
 
-    /// The README's count of the labelled addresses that ship with the app, and the four
-    /// largest sets it names, are what the built-in index holds, to within 2% (the README says
-    /// "about"): the count was a refresh behind the 38 million addresses added at once.
+    /// The README's count of the labelled addresses that ship with the app, and the size of
+    /// the largest list, are what the built-in index holds, to within 2% (the README says "about").
     #[test]
     fn the_readme_states_the_number_of_built_in_labels() {
         let readme = include_str!("../../../README.md");
@@ -988,7 +987,7 @@ mod tests {
             .find("labelled addresses ship with the app")
             .expect("README.md states how many labelled addresses ship");
         let sentence_start = readme[..start].rfind("About ").expect("About N") + "About ".len();
-        let end = start + readme[start..].find(')').expect("the parenthesis closes");
+        let end = start + readme[start..].find(". ").expect("the sentence ends");
         let figures: Vec<f64> = std::iter::once(&readme[sentence_start..start])
             .chain(readme[start..end].split("about ").skip(1))
             .map(|t| about(t).unwrap_or_else(|| panic!("a number in {t:?}")))
@@ -998,7 +997,7 @@ mod tests {
         let all = index.len() as f64;
         assert!(near(figures[0], all), "{figures:?}: the index has {all}");
         // The sets it names, by their sizes: each is one pack's.
-        assert_eq!(figures.len(), 5, "{figures:?}");
+        assert_eq!(figures.len(), 2, "{figures:?}");
         for stated in &figures[1..] {
             let one = |p: &&PackSummary| near(*stated, p.labels as f64);
             assert_eq!(
@@ -1072,7 +1071,7 @@ mod tests {
                         .iter()
                         .any(|l| one_name(&l.entity, &set.label.entity)),
                     "{address} is {:?} in an address set and not in a pack's list: \
-                     tools/import_address_sets.py --prune",
+                     take it out of the set",
                     set.label.entity
                 );
             }
@@ -1080,7 +1079,7 @@ mod tests {
         // The count of labelled addresses has them twice: far too few to change what it says.
         assert!(
             twice * 10_000 < index.len(),
-            "{twice}: tools/import_address_sets.py --prune"
+            "{twice}: take it out of the set"
         );
         assert_eq!(index.len(), index.by_address.len() + index.set_addresses());
     }
@@ -1122,7 +1121,7 @@ mod tests {
         assert_eq!(without, ["BitMEX", "OKX"]);
     }
 
-    /// Whether two labels may mean one holder, as `same_name` in `tools/refresh_labels.py` has it:
+    /// Whether two labels may mean one holder, as the project's own records have it:
     /// a name's first word stands in the other ("Binance" and "Binance 14").
     fn one_name(a: &str, b: &str) -> bool {
         let words = |name: &str| -> Vec<String> {

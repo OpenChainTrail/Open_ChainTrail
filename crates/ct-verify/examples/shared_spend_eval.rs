@@ -42,8 +42,8 @@ fn name(entity: &str) -> String {
 /// Packs whose names rest on one source are one source: two copies of a list agree with each
 /// other whatever the rule does.
 fn source(pack: &str) -> &str {
-    if pack.contains("walletexplorer") {
-        "walletexplorer"
+    if ["list-094", "list-149", "list-150"].contains(&pack) {
+        "list-094"
     } else {
         pack
     }
@@ -51,7 +51,7 @@ fn source(pack: &str) -> &str {
 
 /// Labels made from shared spends by this project, whoever gave the name.
 fn from_shared_spends(r: &LabelRecord) -> bool {
-    r.basis == Some(Basis::Derived) || r.pack_id == "ledger-wallets-reported"
+    r.basis == Some(Basis::Derived) || r.pack_id == "list-101"
 }
 
 fn carries(r: &LabelRecord) -> bool {

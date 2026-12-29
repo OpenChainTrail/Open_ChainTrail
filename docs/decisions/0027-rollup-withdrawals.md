@@ -42,7 +42,7 @@ withdrawals of all three rollups (23–25 calls each).
      (`keccak256(abi.encode(nonce, sender, target, value, gasLimit, data))`) and the event is
      ignored unless it matches. Which contracts are the bridge is decided by their labels, as
      for deposits: the rollup-side contracts are labelled from the protocols' own lists
-     (`op-stack-l2-bridges`, the `arbitrum` entries of `arbitrum-bridge`), and the trace
+     (`list-116`, the `arbitrum` entries of `list-003`), and the trace
      engine matches a transfer to a record exactly as ADR-0025 does (no alias on the way out).
    - Ether only. Token withdrawals burn the token from the sender, so the funds do not reach
      a bridge the trace stops at; other messages carrying ether through the messenger are not

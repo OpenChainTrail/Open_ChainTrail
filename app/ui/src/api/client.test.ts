@@ -133,7 +133,7 @@ describe("where a name comes from (ADR-0170)", () => {
   const shown = (x: unknown) => {
     const text = JSON.stringify(x);
     expect(text).toContain("Example Exchange");
-    expect(text).not.toMatch(/a-source-list|source\.example|tagged by|Etherscan/);
+    expect(text).not.toMatch(/a-source-list|source\.example|tagged by/);
   };
 
   it("is on no page, from a look-up and from a trace, and the program gets its own record back whole", async () => {

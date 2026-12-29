@@ -1,7 +1,7 @@
 # 0159: A deposit address is named by what is spent with it
 
 **Status:** Accepted (2026-12-27, by the owner). Adds to point 1 of
-[0045](0045-bitcoin-deposit-forwarding.md); uses the rule of [0140](0140-an-address-spent-with-a-services-address-is-in-its-wallet.md) and the test of [0137](0137-wallets-named-by-how-they-work.md), point 7.
+[0045](0045-bitcoin-deposit-forwarding.md); uses the rule of [0140](0140-an-address-spent-with-a-services-address-is-in-its-wallet.md) and the test of 0137, point 7.
 
 ## Context
 A Bitcoin trace stops at an address that behaves like an exchange's deposit address. It named the exchange only where every payment

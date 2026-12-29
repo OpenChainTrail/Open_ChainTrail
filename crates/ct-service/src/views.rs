@@ -79,8 +79,8 @@ pub struct LabelView {
     /// What the label does not establish, in the source's terms ("an allegation in a court
     /// filing, not a judgment"); the UI shows it as a warning beside the label.
     pub caution: Option<String>,
-    /// The third party whose grouping of addresses into wallets gave the name
-    /// ("WalletExplorer.com"); absent for every other label.
+    /// Said where the name is a group's: addresses put into one wallet, the group named; absent for
+    /// every other label.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub named_by: Option<String>,
     /// Companies that have to do with the one named (ADR-0151): what to know when the money

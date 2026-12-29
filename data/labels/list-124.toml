@@ -1,0 +1,14 @@
+[pack]
+id = "list-124"
+title = "Labels, list-124"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2024-03-05"
+category = "bridge"
+confidence = "high"
+
+[[group]]
+entity = "Ronin Bridge"
+ethereum = [
+    "0x64192819ac13ef72bf6b5ae239ac672b43a9af08",
+]

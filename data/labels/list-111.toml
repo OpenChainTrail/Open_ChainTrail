@@ -1,0 +1,1202 @@
+[pack]
+id = "list-111"
+title = "Labels, list-111"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-27"
+category = "exchange"
+confidence = "medium"
+basis = "third_party"
+caution = "The service has not confirmed it."
+
+[[group]]
+entity = "001k.bot"
+role = "hot wallet"
+ethereum = [
+    "0x3274ae9f94ec2dab27c9d2f8764bbf1e3d988284",
+]
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+ethereum = [
+    "0xd47a1bdc6872ad2fd16e50149baa9924c653e624",
+]
+tron = [
+    "TAJH8Y1aqqgfoAAezYeSQFxouuS1SS6PEU",
+    "TMptWX8VHtfCnD8fACnphf24fgUWGD1nzW",
+    "TYsQqVyppXjpB9HxFLp9PY3GwLkAHDgH7R",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+tron = [
+    "TC2HpoDr6T4eiBmmYbSTm2NkJ7JTNjNUxT",
+    "TNLqH5t3PnWZRqqEzQ7cNUqgFqGn1fsLsw",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+ethereum = [
+    "0x120a5b1fd4782cd8639e3814781a5d30382e65db",
+    "0x41fc802e01bcf85d91e5708b42d41c2eaf01f375",
+    "0x5472356f1de00bca5d729cfb6419c44b8d4488ab",
+    "0x74a02e3e7aa2eb3cc464a786cea8e5caec8e3ebf",
+    "0xb1e66855fd67f6e85f0f0fa38cd6fbabdf00923c",
+    "0xb9afbddac010786cfd9b89115e1fb895e5bc164e",
+    "0xc199feb7ce2b17fa84162ee705ebb35a2f19407d",
+    "0xf09214d414312980446c5a6133b9c3db5918b7c5",
+    "0xf13e8e82458f966cddc3ed09e14ebf260c0ea6b7",
+    "0xf22959e85098cbec14259faca735ee55393171d7",
+]
+tron = [
+    "TT1j2adMBb6bF2K8C2LX1QkkmSXHjiaAfw",
+    "TTUM1sLKN5735BdrdsJqLPnYaKESeWQGkB",
+    "TV7ZrZUKkxTSqPmdvWDJPYYurzth16gyEq",
+]
+
+[[group]]
+entity = "BetFury"
+category = "gambling"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x52a258ed593c793251a89bfd36cae158ee9fc4f8",
+]
+
+[[group]]
+entity = "Binance US"
+role = "hot wallet"
+bitcoin = [
+    "bc1qw8wrek2m7nlqldll66ajnwr9mh64syvkt67zlu",
+]
+
+[[group]]
+entity = "Binance US"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TPRZtpGEA4cN7gEEMhECb92iTGg9KcneH5",
+]
+
+[[group]]
+entity = "Bitget Wallet"
+category = "wallet_service"
+role = "wallet"
+ethereum = [
+    "0x11235534a66a33c366b84933d5202c841539d1c9",
+]
+
+[[group]]
+entity = "Bitso"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TJy2LR9FFrP7ZQw99CRfHeiFCG2RZUasGF",
+]
+
+[[group]]
+entity = "BVNK"
+category = "payment_processor"
+role = "hot wallet"
+caution = "The service has not confirmed it. A payment processor: the business behind a payment is its customer."
+ethereum = [
+    "0x82b3e30d22ac5a9002e9f30f15429e9617f06ee6",
+]
+tron = [
+    "TAZ6b1ihx6k6sw5zSgXRyq9FaWy9PHGg3a",
+]
+
+[[group]]
+entity = "ChangeHero"
+category = "swap_service"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TKfz7Pu3jtxWrfHzVeozQjXsb3RfuUHGE2",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "hot wallet"
+ethereum = [
+    "0xdd3d72c53ff982ff59853da71158bf1538b3ceee",
+]
+tron = [
+    "TSBHPFbPUUntP8d3mZ4KzdCNJnFJDsDGCq",
+]
+
+[[group]]
+entity = "CloudBet.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+ethereum = [
+    "0x6567e3ee8a2ddeb321d13ca1b420f69d21c18727",
+]
+
+[[group]]
+entity = "Coincheck"
+role = "hot wallet"
+bitcoin = [
+    "3LCGsSmfr24demGvriN4e3ft8wEcDuHFqh",
+    "bc1q4j7fcl8zx5yl56j00nkqez9zf3f6ggqchwzzcs5hjxwqhsgxvavq3qfgpr",
+    "bc1qnsupj8eqya02nm8v6tmk93zslu2e2z8chlmcej",
+]
+
+[[group]]
+entity = "CoinDCX"
+role = "address that collects customers' deposits"
+ethereum = [
+    "0xc3db24bddc04fe766c6ea3a0d14557e02690765a",
+]
+
+[[group]]
+entity = "CoinGate"
+category = "payment_processor"
+role = "hot wallet"
+bitcoin = [
+    "3CCV3GjNvQip5ewsHhzYc136WhaeCzHigj",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TDEA1UnGUPETFiYs2uoZqjPjphJEaEGqTr",
+]
+
+[[group]]
+entity = "Cwallet"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+ethereum = [
+    "0x3e1812d80f0f5eec5dadb1267a6c62653bdcf724",
+    "0x935d2e470284fb536227a76a723f96a94efae6a9",
+]
+tron = [
+    "TMfCQLnCDQXhKB35MyJNxe2cHLdtjVqSeU",
+    "TNviBTAmdtQC95oGA4YcWjmnVM19FLPQ4F",
+]
+
+[[group]]
+entity = "Dicey"
+category = "gambling"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xc97d453fc87b5e4c82f755aa460da5f984b5d9d4",
+]
+
+[[group]]
+entity = "Duel.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+ethereum = [
+    "0x146aef1da3830a2a9a51ed7fb127e96a1250afaf",
+    "0x5a79bdb2bebdde7c79a79393e2afc0772351a038",
+    "0x7b09fc3bdd9a1eb0059f0c9d391f5d684e0f9918",
+]
+tron = [
+    "TDWxBugxYrTWDUnrKEyNNQ1FNxXraN4SFk",
+]
+
+[[group]]
+entity = "Gamdom"
+category = "gambling"
+role = "hot wallet"
+ethereum = [
+    "0x0067cc2416f792cf0ec5629f5506324ac508f859",
+]
+
+[[group]]
+entity = "HiFiSwap"
+category = "bridge"
+role = "bridge wallet"
+ethereum = [
+    "0x1481e58411608b2d628ef305b92b01cf4f83db70",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "hot wallet"
+tron = [
+    "TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9",
+]
+
+[[group]]
+entity = "Independent Reserve"
+role = "hot wallet"
+ethereum = [
+    "0x051acf8d69a18d6a6e4dd063b39501e69704ac50",
+]
+
+[[group]]
+entity = "Lucky.fun"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TYEmxX4cAYmXVDD9zjngVyFbXfwm5RiStw",
+]
+
+[[group]]
+entity = "Mixin"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TAT51WDhqSgozpH5pypBkEhe9kYXBAF8XJ",
+    "TJWvSKqL1HnAsMVse796DpoJZnYuEj3uf7",
+]
+
+[[group]]
+entity = "Moon Roll"
+category = "gambling"
+role = "hot wallet"
+ethereum = [
+    "0x3dbec89b559a6616b8f12f5a948fefd8aea18a01",
+]
+
+[[group]]
+entity = "MyBookie"
+category = "gambling"
+role = "hot wallet"
+bitcoin = [
+    "bc1q00aqxn3psmq26769huxfexdwtwhuj8uv4mg2ev",
+]
+
+[[group]]
+entity = "NDAX"
+role = "hot, reserve or trading wallet"
+bitcoin = [
+    "bc1q9djq5xc9td8u8k7jju9y3pfh8xvylclxu8vq7a",
+    "bc1qeu63fttcuax5u8pvvml4vnsuy8vjc0pl4hx33q",
+    "bc1qh2pjsvvp6swk72mv9tvdzrrr8x5tszyyafdwuh",
+    "bc1qmak6ejwefzj28jwej7kru88nzw6czk9geyalwy",
+]
+
+[[group]]
+entity = "Newton"
+role = "hot wallet"
+bitcoin = [
+    "bc1q4dpm2m7ghsj4mvlwymdkrphmzv9feut5xpu6s6",
+    "bc1q4zwzqyczzwlnr4gnaw5asszjqanv88ulprvprq",
+    "bc1q6652hnp0e5psmlhsa5rz9vlwyxwy5lv0zp3ls9",
+    "bc1qfaujrn5n4gzvckjskg0extflumk3wxq0jjsq28",
+    "bc1qg9lgqyukp2rup5x4frrz7hhw7988k5q26luakm",
+    "bc1qt5m8xeclsja4lkfvl2nvmrt6z9vg60sd8w2kc6",
+]
+
+[[group]]
+entity = "NoOnes"
+role = "hot wallet"
+bitcoin = [
+    "bc1q0s6rca52mjumq8fjuz4j6ka5h9jhq57esyd40r",
+]
+
+[[group]]
+entity = "OKX"
+role = "wallet that collects customers' deposits"
+ethereum = [
+    "0xc2f4c9e3c94cbd3693f48454bbe5ca99ffd564aa",
+]
+
+[[group]]
+entity = "Paribu"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TUCwJxRJfV2zHz7TDgqsAAgRAs1guU94Ta",
+]
+
+[[group]]
+entity = "Paxos"
+category = "wallet_service"
+role = "hot or reserve wallet"
+bitcoin = [
+    "bc1qdvxrwlggdj29mv87chg5dm84fv8v662rkw5z93",
+    "bc1qle99f93vzvr2sn28al7vnwrgews6clw5f2a8zl",
+    "bc1qlm0xlahpysq2v9yh5rhcc430xjz3xknqqnyvaf",
+    "bc1qlp9rf60qtgj275sc87um9z8pgtukyfg6wusmdk",
+]
+
+[[group]]
+entity = "Rainbet"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+ethereum = [
+    "0x307576dd4f73f91bb8c4a2edb762938e8e067d31",
+]
+tron = [
+    "TKBuRdEFxHGb9RWoUtZXYS7dGJC7sqGd6T",
+]
+
+[[group]]
+entity = "Rapira"
+role = "hot wallet"
+ethereum = [
+    "0x6b7dc81758483ecf91a14ba263831bfe6989716e",
+]
+
+[[group]]
+entity = "Razed"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TQpdDDCCaAUzXM7epY7GBsieVeBk3RNXtq",
+]
+
+[[group]]
+entity = "RedotPay"
+category = "payment_processor"
+role = "payout wallet"
+tron = [
+    "TMV8gL5ZwphpAvjtWWdvLHsiM4pNa54ENz",
+]
+
+[[group]]
+entity = "RedotPay"
+category = "payment_processor"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TUijte4BmpKj95GvSZCeVxHNVZovxVmRwe",
+]
+
+[[group]]
+entity = "Roobet"
+category = "gambling"
+role = "hot wallet"
+bitcoin = [
+    "bc1q72hv664j3ktsa68w5drxtsvp8yacw4xxt7rvxm",
+    "bc1qt9nvg8mwuqmjlruc8z9m4kns2hd3gk2ylsdryp",
+]
+
+[[group]]
+entity = "Roobet"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+ethereum = [
+    "0xa26148ae51fa8e787df319c04137602cc018b521",
+    "0xc94ebb328ac25b95db0e0aa968371885fa516215",
+]
+
+[[group]]
+entity = "Roqqu"
+role = "hot wallet"
+bitcoin = [
+    "bc1qaad67kkffvnuqe0q3vsldcncc5e5zpg2vjhe9m",
+]
+
+[[group]]
+entity = "Shakepay"
+confidence = "low"
+role = "hot wallet"
+caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+bitcoin = [
+    "3GVTZpqjdk9rXmXfuc8dN9BGDP7vhEQ3Jz",
+]
+
+[[group]]
+entity = "Shuffle.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+ethereum = [
+    "0xdfaa75323fb721e5f29d43859390f62cc4b600b8",
+]
+
+[[group]]
+entity = "Stake.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+ethereum = [
+    "0x6872b6630a3afcd3117191a8403c2002e13df7de",
+]
+tron = [
+    "TZ8Ksz21Hk1tQuztCKCUJBRXStCav9uyjM",
+]
+
+[[group]]
+entity = "Thrill.com"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+ethereum = [
+    "0x6928f3e126dbac9923d52300fdef714b280b305c",
+]
+tron = [
+    "TKZF1eAFZTrXk1cSzzYHYGxMkbimqQ1L82",
+]
+
+[[group]]
+entity = "Wallet in Telegram"
+category = "wallet_service"
+role = "payout wallet"
+tron = [
+    "TQguVRm3tDmZG7AeZ47Mk6qi6GTF1ZDqkZ",
+]
+
+[[group]]
+entity = "Wallet in Telegram"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TV3txq6WdbGaf3e6DAUWXcBGwdCEK3oLuS",
+]
+
+[[group]]
+entity = "Wealthsimple"
+role = "hot wallet"
+bitcoin = [
+    "bc1qdux37a0pzr44lrhc8vm44uellvplgyh7g73epq",
+    "bc1qf83rx33njjd6rd370jv0ywn3z97w32ezxtx34m",
+]
+
+[[group]]
+entity = "Winna"
+category = "gambling"
+role = "wallet that collects customers' deposits"
+ethereum = [
+    "0x33029cd500d4c9c3b2ac26d6e65167b24b827446",
+]
+
+[[group]]
+entity = "Coincheck"
+role = "payout wallet"
+bitcoin = [
+    "18g7ZUaxZZKgno5Jcw1pTpWjgnpiHm5vF4",
+    "1E1cRscSSvmg68rKTLQKKjmKJwR6rbFguu",
+]
+
+[[group]]
+entity = "Binance US"
+role = "payout wallet"
+bitcoin = [
+    "1BCEtYsVj9vYEBCWMCNVAPEJoPwVuQwit",
+]
+
+[[group]]
+entity = "Roobet"
+category = "gambling"
+role = "payout wallet"
+bitcoin = [
+    "bc1qg83pyg47edqd4jdu6vyjjcq3dahv68hpnwzpmvj53y44sv9vc75qdf2vpp",
+]
+
+[[group]]
+entity = "Coins.co.th"
+confidence = "low"
+role = "payout wallet"
+bitcoin = [
+    "192g16qRKEEpZVrKHMqUqFD8bM8NH2SXFV",
+]
+
+[[group]]
+entity = "BtcTurk"
+role = "hot wallet"
+bitcoin = [
+    "bc1qnte8536vdmw9jea9wsdm9efv0z8vqkt8kru4ur",
+]
+
+[[group]]
+entity = "BtcTurk"
+role = "wallet that fills the hot wallet"
+bitcoin = [
+    "bc1qq4h5pmydtvw8rsxttmxd8rxkx0rl420fq83y34",
+]
+
+[[group]]
+entity = "BtcTurk"
+role = "wallet that collects customers' deposits"
+bitcoin = [
+    "bc1q4g2c74l42xwdvxjd92ftd43ndcn6kun8xpc38d",
+]
+
+[[group]]
+entity = "Bridgers"
+category = "bridge"
+role = "swap wallet"
+bitcoin = [
+    "bc1q0fycgp9sta5a2m9weh4y4nc8u257l33p5tzykc",
+    "bc1qjn7e2xk99m4g4d4j3hszxqfh4uk585jq5m6dt7",
+]
+
+[[group]]
+entity = "Bridgers"
+category = "bridge"
+role = "wallet that pays out swaps into Bitcoin"
+bitcoin = [
+    "bc1q8kaht9suldvmhpn9vcmtepsh53ne9q4fdcjrhy",
+]
+
+[[group]]
+entity = "Bridgers"
+category = "bridge"
+role = "wallet that pays out swaps into USDT on Tron"
+tron = [
+    "TJ4KeiGTvTX4wRUgLARiwr8rGLaurmVkdZ",
+]
+
+[[group]]
+entity = "GMO Coin"
+role = "wallet that collects customers' deposits"
+bitcoin = [
+    "bc1q44qdl2ra35jzvy7tnyp83nxnrpup25pzpn5uwk",
+    "bc1q622ptg5zgdqea9dft62jkx7lghgpgcendac8p8",
+    "bc1qumgxafldvga4hkspej6u8zre0w7jwvd508rkj7",
+]
+
+[[group]]
+entity = "GMO Coin"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+bitcoin = [
+    "bc1qm62mzdhmp839spp0x6etjgwq089uqwnu5rl5ph",
+    "bc1qy9capy3xxe4mwxal3cemy2zq6qrnaurd73c3dn",
+]
+
+[[group]]
+entity = "CoinDCX"
+role = "wallet that collects deposits"
+bitcoin = [
+    "bc1q7w400z4cxjc6ym54954rtjfjwuac72eezaw0rc",
+]
+
+[[group]]
+entity = "Harbor"
+category = "bridge"
+role = "swap wallet"
+bitcoin = [
+    "bc1q6csj53wdrzyzextj2syljvhh0vhynyrx904gp8",
+]
+
+[[group]]
+entity = "TeleportDAO"
+category = "bridge"
+role = "bridge wallet"
+bitcoin = [
+    "bc1q3vdcq2gec7t0efjcall2y4rwa2xx5l7374ljly",
+]
+
+[[group]]
+entity = "1win"
+category = "gambling"
+role = "hot wallet"
+ethereum = [
+    "0x147ac0b39675769e55a0f0e7fdd3641b47963661",
+]
+tron = [
+    "TRKZWuxZ5pPBoK3ei1nQDnjAo4YyUFUMKB",
+]
+
+[[group]]
+entity = "Kyrrex"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TDAZMd5XcMGNs2hyViRMzAj3Kd2Ew9RVRU",
+]
+
+[[group]]
+entity = "LBank"
+role = "hot wallet"
+tron = [
+    "TRou4EavgzEMoBp3V93LNaaiKY3Y3Rg5Cx",
+]
+
+[[group]]
+entity = "LBank"
+role = "earlier collecting wallet"
+tron = [
+    "TRcZon4xkimwfaQfKfr7NmgCPYs4h3hqxq",
+]
+
+[[group]]
+entity = "Triple-A"
+category = "payment_processor"
+role = "wallet that collects payments"
+caution = "The service has not confirmed it. A payment processor: the business behind a payment is its customer."
+tron = [
+    "TJ6yvMxxr7JTdekq3boGdn6aEAGA699ZVC",
+]
+
+[[group]]
+entity = "Triple-A"
+category = "payment_processor"
+role = "payout wallet, earlier also the collecting wallet"
+caution = "The service has not confirmed it. A payment processor: the business behind a payment is its customer."
+tron = [
+    "TCPjGSk6BthQVbEgDRFFPd6eT8EujzX7Zp",
+]
+
+[[group]]
+entity = "Kyrrex"
+role = "payout wallet"
+tron = [
+    "TVLvjHDqU8hDDMURrf2d5m2DiuHrMK7Ws5",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "wallet that collects deposits"
+tron = [
+    "TWS1onJnNTg8tJHomceqxBxTsUB1DHh7PV",
+]
+
+[[group]]
+entity = "GMO Coin"
+role = "wallet of the exchange"
+bitcoin = [
+    "16MrRM5s4kGUBgK9CJbJGiH5dLQMMs84kU",
+]
+
+[[group]]
+entity = "BIT.com"
+role = "wallet of the exchange"
+bitcoin = [
+    "1NBYWqtQvWmT7hzEB11XyGjHp4G177AVgz",
+    "bc1q39u0yxprsz6ucq93pgtxksk7ncr4900ypvkwcw",
+]
+
+[[group]]
+entity = "Okpay"
+category = "payment_processor"
+role = "hot wallet"
+tron = [
+    "TKEMiZStBLnCq5ru1a3r7WTKVzfaSu3Mak",
+]
+
+[[group]]
+entity = "Crypto Bot"
+category = "wallet_service"
+role = "hot wallet"
+tron = [
+    "TUeapnPqxRyQB2hePL2mSsm5HEZc7aSiwE",
+]
+
+[[group]]
+entity = "Lemon Cash"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TE7RYLrzMFQ73CAmpMq5EUfqa1nj8ZxBq7",
+    "TJwH7ToejXwPP4ro9BwdXzHReza95bDLTh",
+]
+
+[[group]]
+entity = "YoBit"
+role = "hot wallet"
+tron = [
+    "TQ1yfrDCxqN3VXtxrrK3F1tQdbzYESFUYY",
+]
+
+[[group]]
+entity = "Quidax"
+role = "hot wallet"
+bitcoin = [
+    "bc1qus9vl6gs00rk5828feyehrsuc3ujhe9z36ykmz",
+]
+
+[[group]]
+entity = "Quidax"
+role = "wallet that collects customers' deposits"
+bitcoin = [
+    "bc1qcgjnpnsnsyklteqmsunv2vm7ww4zs02q9jtdt7",
+    "bc1qrays3q7k452vry7u6g6qg5wf9uhxks9nsjanqh",
+]
+
+[[group]]
+entity = "Robinhood"
+role = "wallet of the exchange"
+bitcoin = [
+    "bc1qjcm02r55a90v88xwe4alew4y4uyft2htvnywv2",
+]
+
+[[group]]
+entity = "Belqi.net"
+role = "hot wallet"
+bitcoin = [
+    "1GbUhB5Aub17yjLaFf1fPNFN8icPzXn3sU",
+    "bc1qhewmcqdzjpmr8ycxcaudpk9s3g49glp7en4uy9",
+]
+
+[[group]]
+entity = "Cobo"
+category = "wallet_service"
+role = "hot wallet"
+bitcoin = [
+    "bc1q0qfzuge7vr5s2xkczrjkccmxemlyyn8mhx298v",
+]
+
+[[group]]
+entity = "B2C2"
+category = "unknown_service"
+role = "wallet of the trading firm"
+bitcoin = [
+    "1C4x89KdpjUUYNyynCmW2Kh2FStshg5bD4",
+    "1GyWDyuSS4S7DmkMyfsp8VL5fgrvcMCQDZ",
+    "1M1LQcfvosaKvWTT2reERPoQqkTn9FeEEb",
+    "1PUGTMAwZqt5CG2cgGXD2Jf57kUaGzjrpz",
+    "1PVdsdLCvPdhdgj88iGASccaHvVFXRXPQb",
+    "1Q2AvLvoN7viQtd5sU3MnX6UbbSmdW41A4",
+    "bc1qm9vv9nuwfevdyrdqve7kd3nlkfrxp9zpvr4r2u",
+]
+ethereum = [
+    "0xc333e80ef2dec2805f239e3f1e810612d294f771",
+]
+
+[[group]]
+entity = "Crypto.com"
+role = "cold wallet"
+bitcoin = [
+    "bc1qlt5nm3kflne7rht4alsnzdzad878ld5rcu4na0",
+]
+
+[[group]]
+entity = "Wintermute"
+category = "unknown_service"
+role = "wallet of the trading firm"
+bitcoin = [
+    "15DomY3arDPw5jD658Mbf3AY3wT3YCDmW2",
+    "bc1q9exg34dkmgxu28yektgn929jpjpzukhhl2r3zr",
+]
+
+[[group]]
+entity = "Cumberland DRW"
+category = "unknown_service"
+role = "wallet of the trading firm"
+bitcoin = [
+    "14jziMSaLGYhDUHhYYCg3wWpbUPydZHjG8",
+    "1GX3XHjdWFCsJ9CLdBG42uC2usxm6TV1bQ",
+    "bc1q0tvsfqur2m8uar6e5lls88psu7a4wadln2vg0r",
+    "bc1q4gu839kql8fzd33rh7th8vpc7yg0yqk53gwvgn",
+    "bc1q8s3h3vw5xufdas890q29lpuca56r0ezqar0mvs",
+    "bc1qdae635va89sgqj9w4nxghmdtv4ste8lky2cplp",
+    "bc1qmssd4e83pz9cadufcltkcgw4av2nw3stdq9g9q",
+    "bc1qpgnh9vf4luahspfsvfn70rrjgn0sscfhu853z7",
+    "bc1qttqfwrg3mvsrrlthaqtrfs5dwlaur52aa86cj3",
+]
+
+[[group]]
+entity = "GSR Markets"
+category = "unknown_service"
+role = "wallet of the trading firm"
+bitcoin = [
+    "1Km2r1DtNXiV1nMpoxbcYb7rFTg6asRixn",
+    "bc1qehrpkstpfdjg7sxchx3szjtvpjw6c38c9534qt",
+]
+
+[[group]]
+entity = "Jump Crypto"
+category = "unknown_service"
+role = "wallet of the trading firm"
+bitcoin = [
+    "1KNm4K8GUK8sMoxc2Z3zU8Uv5FDVjrA72p",
+]
+
+[[group]]
+entity = "Luno"
+role = "hot wallet"
+bitcoin = [
+    "bc1qel7tps3wu6zqztaanczvt76hffwh7k06jd8r9xh2v3ztpa5ty5dsz358ys",
+    "bc1qwfgdjyy95aay2686fn74h6a4nu9eev6np7q4fn204dkj3274frlqrskvx0",
+]
+ethereum = [
+    "0x3a5cc8689d1b0cef2c317bc5c0ad6ce88b27d597",
+]
+
+[[group]]
+entity = "Coinbase Prime"
+role = "hot wallet"
+bitcoin = [
+    "322eWk59mgQReBbgd5GsUb6iJNJhasakn9",
+    "33aVBjX4uYjBCD9p2drkBMDQeYt5iyBed4",
+    "34kJp1xLvUfZKYPwMSLMCbJ3RYK4QrNW9Y",
+    "34qgXqWiViGZRPsF32mxKP5p2nftSxJcdd",
+    "35S6GZ2usu6yaoTq8UeohSLHFi4JADNB3m",
+    "36YZXcTVLPdyapYuqXdJEt46oMVB2NrzVv",
+    "39YeLVizKpSxENY7vJgCDvQAEpWKzHSX6x",
+    "3Chmt4tE7eaTqdh1PNMCZcDaWr2BLwJ9bS",
+    "3E1CbHwQvdR55sRGC4pJhSgz3p4Ga74kFi",
+    "3HdNox3mHcAchHJUEENH1w6xA2kSFiDWej",
+    "3KmNWUNVGoTzHN8Cyc1kVhR1TSeS6mK9ab",
+    "3MCr5eCFgvUWEPcjmtfUMsBbH8CTaT1Tq2",
+    "3MqUP6G1daVS5YTD8fz3QgwjZortWwxXFd",
+    "3P8dPqoHYcFVB7ki86tE6gSsrDYRuW3MbA",
+    "3PryDELpqhFDKio12Jw2yBCb9vpbyAvc2P",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "hot wallet"
+bitcoin = [
+    "3HYjQZaytMNixSZwU6Dkd7QBQhs2yFcp3E",
+]
+
+[[group]]
+entity = "Onion Market"
+role = "hot wallet"
+bitcoin = [
+    "39d2ZJawPbFrX14ucGHCfBCyhNftWrhnQs",
+]
+
+[[group]]
+entity = "Wanbi"
+category = "gambling"
+role = "hot wallet"
+tron = [
+    "TPvN1UnH9TcDXHxtTz1Gr7RD7UUsiwj4dG",
+]
+
+[[group]]
+entity = "Wangbo"
+category = "gambling"
+role = "hot wallet"
+tron = [
+    "TAfNshnapH6o5SsECuN2yg9Vn23EtJgBEY",
+]
+
+[[group]]
+entity = "Shuffle.com"
+category = "gambling"
+role = "hot wallet"
+tron = [
+    "TWGSJz33dNGMhQYhSRLSKKUyFNewh8JEnp",
+]
+
+[[group]]
+entity = "Paxos"
+category = "wallet_service"
+role = "payout wallet"
+bitcoin = [
+    "bc1qr35hws365juz5rtlsjtvmulu97957kqvr3zpw3",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "cold wallet"
+bitcoin = [
+    "bc1q0d3k8zue8z5ztqt0r35rsd7gua5z4ser6gt46c",
+]
+
+[[group]]
+entity = "F2Pool"
+category = "mining_pool"
+role = "wallet that pays the pool's miners"
+bitcoin = [
+    "1P8hzUnQn1VYbDwsGkNmbiHXLJWS6v9JEs",
+]
+
+[[group]]
+entity = "AntPool"
+category = "mining_pool"
+role = "wallet that pays the pool's miners"
+bitcoin = [
+    "3HemupHqq87JWkhNhVd1FP76UFhpDcQxh5",
+]
+
+[[group]]
+entity = "Robinhood"
+role = "payout wallet"
+bitcoin = [
+    "bc1q4vxcxw7mpg9dcryqu0kav8awrn7qk5e6wgs3hg",
+]
+
+[[group]]
+entity = "Robinhood"
+role = "hot wallet"
+bitcoin = [
+    "bc1qwelntg7tpxwgmh7gea0kycclx87mksnvhaadgf",
+]
+
+[[group]]
+entity = "CoinSpot"
+role = "hot wallet"
+bitcoin = [
+    "bc1qryhgpmfv03qjhhp2dj8nw8g4ewg08jzmgy3cyx",
+]
+
+[[group]]
+entity = "Bullish"
+role = "hot wallet"
+bitcoin = [
+    "324H9uyTV9bPgAVgmdJNxPKKKZmowk5CYq",
+]
+
+[[group]]
+entity = "Flow Traders"
+category = "unknown_service"
+role = "wallet of the trading firm"
+bitcoin = [
+    "1QHDy8M5HADdb7RGhPzTgUsM4HxabCD9LY",
+    "bc1qlaw9lygwc342d8nvrrllculgrxwyalpr5k47y3",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "hot wallet"
+bitcoin = [
+    "1F3Cpgben5uRAMptnPRL9coAbKp9YmWqfb",
+    "bc1qn878vf8699p32y3ehq2wwaq876uu7yye5m5ahc",
+]
+
+[[group]]
+entity = "Swapster"
+category = "swap_service"
+role = "hot wallet"
+ethereum = [
+    "0xd64ffec0465eddebfe008695b41d62ebcb02ed74",
+]
+
+[[group]]
+entity = "Garantex"
+role = "hot wallet"
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+ethereum = [
+    "0xa26e9795af46d9d85762f016664b8d4fe4189a03",
+]
+
+[[group]]
+entity = "Boerse Stuttgart Digital"
+role = "hot wallet"
+bitcoin = [
+    "bc1qx50zkrplewc060xjyljjhlem90vcrpxn08ayks",
+]
+
+[[group]]
+entity = "Cobo"
+category = "wallet_service"
+role = "hot wallet"
+caution = "The service has not confirmed it. Cobo keeps wallets for other companies: money that reaches it may be for one of those companies."
+bitcoin = [
+    "3BHXygmhNMaCcNn76S8DLdnZ5ucPtNtWGb",
+]
+
+[[group]]
+entity = "Upbit"
+role = "wallet of the exchange"
+bitcoin = [
+    "1Ay8vMC7R1UbyCCZRVULMV7iQpHSAbguJP",
+]
+
+[[group]]
+entity = "n.exchange"
+category = "swap_service"
+role = "hot wallet"
+bitcoin = [
+    "bc1qy0dahf95e9su0s9ycfmr0v60aat554laxfvt46",
+]
+
+[[group]]
+entity = "Ledn"
+category = "wallet_service"
+role = "hot wallet"
+bitcoin = [
+    "3BTZQxHH3Ucwtfu6bZR9ynVvo5rvoywbLV",
+]
+
+[[group]]
+entity = "Anchorage Digital"
+category = "wallet_service"
+role = "wallet of the custodian"
+caution = "The service has not confirmed it. Anchorage Digital keeps wallets for other companies: money that reaches it may be for one of those companies."
+bitcoin = [
+    "3PsDCizUqXJZiv6H9PwyiGGQh6Bg5DQtLT",
+]
+
+[[group]]
+entity = "SpiderPool"
+category = "mining_pool"
+role = "wallet that pays the pool's miners"
+bitcoin = [
+    "17H8RywSKg8sHFYbb7toXRZ2dKku5SxAsa",
+]
+
+[[group]]
+entity = "CoinEx"
+role = "hot wallet"
+bitcoin = [
+    "bc1qdllzjxkykyk7mmm698lnsh4378xj62fthqex3q",
+]
+
+[[group]]
+entity = "Luxor"
+category = "mining_pool"
+role = "wallet that pays the pool's miners"
+bitcoin = [
+    "bc1qgaxkr5kc4xscay82rqeerxmadvcca65cchh9a9",
+    "bc1ql4p0pcgvkjrld68uuvmj87vgactu0chm8zgx69",
+]
+
+[[group]]
+entity = "Duel.com"
+category = "gambling"
+role = "hot wallet"
+bitcoin = [
+    "bc1qmzhda5986ssuf45x2qzymtuxlc55qs7ddds7ae",
+]
+
+[[group]]
+entity = "Blockchain.com"
+role = "wallet of the exchange"
+bitcoin = [
+    "32aneueQWesQHetWba4xU7qfEFhhEYGNgP",
+]
+
+[[group]]
+entity = "BIT.com"
+role = "reserve wallet"
+bitcoin = [
+    "31oxjGsmepoq2cipeGQ2zKZRRBCf1m3kAC",
+]
+
+[[group]]
+entity = "Kraken"
+role = "cold wallet"
+bitcoin = [
+    "bc1qumvs45e69rvfd9vqknzyz9wg0xzvnhmx6mt3cc",
+    "bc1qvzgrkefd8v536de2vqhx4d25e5rly7lgk3p2vp",
+]
+
+[[group]]
+entity = "MoonPay"
+category = "payment_processor"
+role = "hot wallet"
+ethereum = [
+    "0xabe7931e45593679a9433add2686706a5134bf2f",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "wallet of the exchange"
+bitcoin = [
+    "bc1q6thzzrlclcyu50053fcsde22zn7lshmdk8akrn",
+]
+
+[[group]]
+entity = "Kraken"
+role = "wallet of the exchange"
+bitcoin = [
+    "bc1prfc8w34rjnmdvs2h9jrhtprcs36ag0td7zet6xxg5e36n76ag9csl90y55",
+]
+
+[[group]]
+entity = "Boerse Stuttgart Digital"
+role = "wallet of the exchange"
+bitcoin = [
+    "3HX6egtUnvcNk7UMbtHmUxMT2CJUNoucVU",
+]
+
+[[group]]
+entity = "FalconX"
+category = "unknown_service"
+role = "collecting wallet of the trading firm"
+bitcoin = [
+    "bc1q7lm0jvwz9sk346fyzsy4ujlycpweky3wmh6m83",
+]
+
+[[group]]
+entity = "Bridgers"
+category = "bridge"
+role = "wallet of the swap service"
+bitcoin = [
+    "bc1q7t4vyehjsexdme84qhdgd4dawcn54djh0m78fz",
+]
+
+[[group]]
+entity = "Galaxy Digital"
+category = "unknown_service"
+role = "customer deposit address"
+bitcoin = [
+    "148i7usnmfgaecsk6bAuqtZ7NkiA8qhkwt",
+    "bc1qyfwe69e4xyueud8d8prlc2epj78scxjsk2x39t",
+]
+
+[[group]]
+entity = "Copper"
+category = "wallet_service"
+role = "address at the custodian"
+caution = "The service has not confirmed it. On the ledger it sends each payment on, one for one, to many wallets without a name, so it may be one company's address there."
+bitcoin = [
+    "1MVG5a32pzBR4r5dMd8mAucDo3vhFMtSvo",
+]
+
+[[group]]
+entity = "LMAX Digital"
+role = "wallet of the exchange"
+bitcoin = [
+    "bc1qt5fpquh86rejq34lklg9efzm9xhquv39wqu0qg4rqpr098ljnvpsv23ydn",
+]
+
+[[group]]
+entity = "Fidelity Digital Assets"
+category = "wallet_service"
+role = "address at the custodian"
+bitcoin = [
+    "35fq4s5znMrHYpuZhBpvtzp51rK1oBXzNj",
+]
+
+[[group]]
+entity = "LMAX Digital"
+role = "customer deposit address"
+ethereum = [
+    "0x9a9956e3f03e40eca19d13566a1005fc8d44dc83",
+]
+
+[[group]]
+entity = "Zero Hash"
+category = "wallet_service"
+role = "hot wallet of the payment company"
+caution = "The service has not confirmed it. Zero Hash pays out for other companies: a customer's account may be with one of those."
+bitcoin = [
+    "bc1qmxaaz6g07re55ekmtlmtrc5kj0kpj3lngy5y60",
+]
+
+[[group]]
+entity = "Trade Republic"
+role = "hot wallet"
+bitcoin = [
+    "bc1qmcjhf0jywf58dczvn94t5slvmhcawpqkr8hycy",
+]
+
+[[group]]
+entity = "Gamba"
+category = "gambling"
+role = "hot wallet"
+ethereum = [
+    "0xa0327e8a880ac7d6ce47c059204fa8843544de97",
+]
+
+[[group]]
+entity = "BitGo"
+category = "wallet_service"
+role = "hot wallet"
+caution = "The service has not confirmed it. The name is this wallet's alone: who pays it may be another company, a customer of BitGo's."
+ethereum = [
+    "0xbd02c51150a4ab6ce97b9de2025644594f3e75b8",
+]
+
+[[group]]
+entity = "SoFi"
+role = "hot wallet"
+ethereum = [
+    "0x21551728d74c08aff093ef88c7768718ff07dbc5",
+]
+
+[[group]]
+entity = "SoFi"
+role = "wallet its deposits pass through"
+ethereum = [
+    "0xb1ba17c56212e036caec2e522e66003d1aad103a",
+]
+
+[[group]]
+entity = "Gamba"
+category = "gambling"
+role = "hot wallet that pays customers"
+ethereum = [
+    "0xfd4a5d7f04b14929dd8e766ad2ae48bcae90dce7",
+]

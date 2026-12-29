@@ -16,10 +16,10 @@ days and stood at 81 to 83% over all), and some of the names it had started from
    exchange's paying wallet sends TRX to strangers too, and 22 of 65 did.
 2. **It is said beside the end** (`ct_service::fee_payer`), as ADR-0100's note is: no lead, amount or end changes. Making it an end of the trace
    is a second step that needs its own decision.
-3. **The list names nobody** (`data/labels/energy-lenders.toml`, `[[lender]]` rows, as ADR-0127's codes and ADR-0132's keys). The company is the one the
+3. **The list names nobody** (`data/labels/list-035.toml`, `[[lender]]` rows, as ADR-0127's codes and ADR-0132's keys). The company is the one the
    lender's own label names at Medium or above, and the note is never surer than that label. A label that is corrected corrects the note with it.
    The study allowed High for every lender seen in two periods; most lenders' labels are Medium, so most notes are.
-4. **47 lenders of 29 companies are listed.** `tools/import_energy_lenders.py` takes those the study judged at 95% or more over all 39 periods and checks
+4. **47 lenders of 29 companies are listed.** The list takes those the study judged at 95% or more over all 39 periods and checks
    that share and the label again. Two lenders of Upbit are left out though they reach 100%: their addresses' names rest on the project's own match only.
 5. **Quiet where anything speaks against it:** lenders of two companies, a payment to another company, more than 10 payees, a loan more than 180 days away
    from the lender's sightings, a label or rule that names the end already, or §4.7 naming another exchange.

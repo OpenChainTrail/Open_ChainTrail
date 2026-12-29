@@ -277,7 +277,7 @@ fn a_transaction_read_without_its_records_says_so() {
 #[test]
 fn a_withdrawal_on_a_rollup_is_matched_like_a_deposit() {
     // OP Mainnet's L2 standard bridge and message passer (one entity), as the
-    // `op-stack-l2-bridges` pack labels them.
+    // `list-116` pack labels them.
     let op = |a: &str| Address::parse(Chain::Optimism, a).unwrap();
     const L2_BRIDGE: &str = "0x4200000000000000000000000000000000000010";
     const PASSER: &str = "0x4200000000000000000000000000000000000016";

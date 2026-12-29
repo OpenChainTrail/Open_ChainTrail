@@ -1,0 +1,15 @@
+[pack]
+id = "list-002"
+title = "Labels, list-002"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-09-24"
+category = "dex"
+confidence = "high"
+
+[[group]]
+entity = "1inch"
+ethereum = [
+    "0x111111125421ca6dc452d289314280a0f8842a65",
+    "0x1111111254eeb25477b68fb85ed929f73a960582",
+]

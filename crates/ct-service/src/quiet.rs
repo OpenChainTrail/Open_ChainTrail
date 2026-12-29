@@ -23,12 +23,7 @@ pub fn reference(pack: &str) -> String {
             let hash = pack.bytes().fold(0x811c_9dc5_u32, |h, b| {
                 (h ^ u32::from(b)).wrapping_mul(0x0100_0193)
             });
-            let kind = if pack.starts_with("court-") {
-                "court"
-            } else {
-                "label"
-            };
-            format!("{kind}-{hash:08x}")
+            format!("label-{hash:08x}")
         }
     }
 }
@@ -140,11 +135,11 @@ mod tests {
     fn a_line_of_evidence_loses_its_list_and_nothing_else() {
         for (said, left) in [
             (
-                "labelled Binance by ex-binance (as of 2026-12-12): https://example.org/x",
+                "labelled Binance by list-039 (as of 2026-12-12): https://example.org/x",
                 "labelled Binance",
             ),
             (
-                "bc1q labelled Binance by ex-binance; 3 more inputs",
+                "bc1q labelled Binance by list-039; 3 more inputs",
                 "bc1q labelled Binance; 3 more inputs",
             ),
             (
@@ -167,7 +162,7 @@ mod tests {
     #[test]
     fn a_reference_is_the_apps_own() {
         assert_eq!(reference("a"), "label-e40c292c");
-        assert_eq!(reference("court-exchange-wallets"), "court-1209a3e9");
+        assert_eq!(reference("list-023"), "label-1b81561b");
         assert_eq!(reference("ofac-sdn"), "sanctions-us");
         assert_eq!(reference("user"), "user");
     }

@@ -11,8 +11,7 @@ of a trace needs to know whether the funds there can still be frozen, or already
 ADR-0008 keeps freezes out of the labels: a freeze says nothing about who holds the address.
 Frozen addresses include victims', exchanges' and bridges' as well as thieves'. A freeze list
 imported as labels would show all of them as one kind of actor, and would be out of date within
-days (issuers freeze and release addresses every week). The register held the source "until a
-decision" (docs/LABEL_SOURCES.md).
+days (issuers freeze and release addresses every week).
 
 ## Decision
 1. **A fact about the contract, never a label.** For each official token of ADR-0003 on the

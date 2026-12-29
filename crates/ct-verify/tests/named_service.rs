@@ -169,10 +169,10 @@ fn deposit_addresses_court_records_name_are_named_and_a_partys_own_wallets_are_n
         (26, 0, 1)
     );
     // Of them, the four whose label was not admitted by a ledger test of this kind
-    // (`court-exchange-wallets`; ADR-0044's addendum admits `court-order-deposits` by one).
+    // (`list-023`; ADR-0044's addendum admits `list-025` by one).
     assert_eq!(
         count(
-            documents().filter(|w| at_exchange(w) && w.set == "court-exchange-wallets"),
+            documents().filter(|w| at_exchange(w) && w.set == "list-023"),
             Wallet::named
         ),
         (3, 0, 1)
@@ -503,7 +503,7 @@ fn on_bitcoin_sweeps_into_an_address_name_no_other_party_but_rest_on_the_exchang
         .wallets
         .iter()
         .filter_map(BtcWallet::named_by_sweeps)
-        .filter(|(_, packs)| packs.iter().all(|p| p == "walletexplorer-wallets"))
+        .filter(|(_, packs)| packs.iter().all(|p| p == "list-150"))
         .count();
     assert_eq!(independent, 1);
 }
@@ -535,10 +535,10 @@ fn on_bitcoin_payments_into_published_wallets_name_no_address_after_another_exch
             .filter(|w| w.set == set && published(w).is_some())
             .count()
     };
-    assert_eq!(by_set("court-order-deposits"), 39);
-    assert_eq!(by_set("cospend-published-wallets"), 24);
-    assert_eq!(by_set("court-exchange-wallets"), 4);
-    assert_eq!(by_set("court-order-deposits-unconfirmed"), 3);
+    assert_eq!(by_set("list-025"), 39);
+    assert_eq!(by_set("list-019"), 24);
+    assert_eq!(by_set("list-023"), 4);
+    assert_eq!(by_set("list-024"), 3);
     // 281 addresses of other parties (sanctions lists, ransomware and scam sets, court
     // records of a party's property, mining pools, theft notes): four are named, three on a
     // sanctions list and one in a forfeiture record, each paying its whole page into one
@@ -552,7 +552,7 @@ fn on_bitcoin_payments_into_published_wallets_name_no_address_after_another_exch
     assert!(
         other
             .iter()
-            .all(|(set, _)| ["ofac-sdn", "gs-alqaeda-forfeiture"].contains(set))
+            .all(|(set, _)| ["ofac-sdn", "list-052"].contains(set))
     );
 }
 

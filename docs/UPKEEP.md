@@ -37,14 +37,10 @@ page first and then [AGENTS.md](../AGENTS.md).
    update does not wait for Thursday.
 
 ## Sunday: the report
-After the label refresh, by early afternoon in Toronto. Look at every job of the week, then read `labels/weekly-review` if it
-is there: every name in it, against its source. What holds goes in without the owner's approval, by their decision of
-2026-12-27; a name that does not hold, or that nobody read, stays out. A service that `data/labels/SOURCES.md` says
-`tools/import_etherscan_tags.py` does not hold yet goes into its table, or with the reason into `NOT_PLACED`. The same for `labels/look-ups`, the names the weekly look-up of
-the most wanted wallets proposes ([ADR-0168](decisions/0168-weekly-look-ups-of-the-most-wanted-wallets.md)): its draft, and
-the leads in the run's report, of which the unsure ones go to the owner. Then ask the sources whose terms forbid passing their
-content on: `python3 -B tools/look_up_wallets.py ask data/labels --work DIR --only held-lists,cryptolabel`, with DIR a scratch
-folder (whole repositories are cloned into it); only its finds.json goes to the project's private files. Each find is a lead to prove, by the ledger or a source that may be used. Then write the owner one page:
+After the week's labels are in, by early afternoon in Toronto. Look at every job of the week. New names from other people's lists
+wait in the project's records as the pull request `weekly-review`: read every name in it, against its source. What holds goes in
+without the owner's approval, by their decision of 2026-12-27; a name that does not hold, or that nobody read, stays out. How it is
+done, and the look-ups of the most wanted wallets, stands there too: nothing about a source is written here (ADR-0171). Then write the owner one page:
 1. **Labels:** added, taken out, new services; of other people's lists, how many names were read, let in and left out, and why; wallets looked up, named, and leads. **GitHub:** answered, waiting. **Checks:** what failed and what was done.
 2. **The month's three improvements:** where each stands. The month's first report names the next three, in this order: wrong
    facts, wrong labels, things that stop people, missing names, speed, new ideas. They go out when the owner says yes.
@@ -53,8 +49,8 @@ folder (whole repositories are cloned into it); only its finds.json goes to the 
 Numbers come from the jobs and the repository, never from memory. No number: say so.
 
 ## Start of each month
-1. The label sources without a weekly schedule: `LEFT_OUT` in `tools/refresh_labels.py` says which, with the reason. Those of
-   about 300 MB or more a refresh wait until the big lists live outside the repository.
+1. The lists without a weekly schedule, by the project's records. Those of about 300 MB or more a refresh wait until the big lists
+   live outside the repository.
 2. `cargo run --release -p ct-verify --example named_ends`: how many sampled payments end at a named service. If the number
    has not risen, change how names are looked for.
 3. Prepare a version: raise it, date the changelog, run the gate after the owner's go

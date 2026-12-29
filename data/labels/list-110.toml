@@ -1,0 +1,200 @@
+[pack]
+id = "list-110"
+title = "Labels, list-110"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-22"
+category = "mining_pool"
+confidence = "medium"
+basis = "third_party"
+
+[[group]]
+entity = "1THash"
+role = "block reward payout address"
+bitcoin = [
+    "147SwRQdpCfj5p8PnfsXV2SsVVpVcz3aPq",
+]
+
+[[group]]
+entity = "AntPool"
+role = "block reward payout address"
+bitcoin = [
+    "12dRugNcdxK39288NjcDV4GX7rMsKCGn6B",
+]
+
+[[group]]
+entity = "Binance Pool"
+role = "block reward payout address"
+bitcoin = [
+    "3L8Ck6bm3sve1vJGKo6Ht2k167YKSKi8TZ",
+]
+
+[[group]]
+entity = "CKPool"
+role = "block reward payout address"
+bitcoin = [
+    "3P8sR3K8wAk3bom7tqpr5VrzCz9TVYNTQd",
+]
+
+[[group]]
+entity = "CN/TT"
+role = "block reward payout address"
+bitcoin = [
+    "3QLeXx1J9Tp3TBnQyHrhVxne9KqkAS9JSR",
+]
+
+[[group]]
+entity = "Carbon Negative (unidentified)"
+role = "block reward payout address"
+bitcoin = [
+    "33SAB6pzbhEGPbfY6NVgRDV7jVfspZ3A3Z",
+    "3KZDwmJHB6QJ13QPXHaW7SS3yTESFPZoxb",
+]
+
+[[group]]
+entity = "CloverPool"
+role = "block reward payout address"
+bitcoin = [
+    "1Bf9sZvBHPFGVPX71WX2njhd1NXKv5y7v5",
+    "36cWgjEtxQSFgbHTJDw5AB96ZX7fJk1URd",
+]
+
+[[group]]
+entity = "DPOOL"
+role = "block reward payout address"
+bitcoin = [
+    "1AM2fYfpY3ZeMeCKXmN66haoWxvB89pJUx",
+]
+
+[[group]]
+entity = "Est3lar"
+role = "block reward payout address"
+bitcoin = [
+    "34qGNFx6uQv6SzjYPbYVWtjvuy5DSGugt8",
+]
+
+[[group]]
+entity = "F2Pool"
+role = "block reward payout address"
+bitcoin = [
+    "bc1q7wedv4zdu5smt3shljpu5mgns48jn299mukymc",
+]
+
+[[group]]
+entity = "LSoftware DMCC"
+role = "block reward payout address"
+bitcoin = [
+    "188KSFkdzuZmDhTUXBBAeYSvUU9nuPgKmq",
+]
+
+[[group]]
+entity = "MegaBigPower"
+role = "block reward payout address"
+bitcoin = [
+    "17JJ3oZyF4ShQMGukDjpMWhmooCjEvoVVB",
+    "18xf3MQvdVzKhyRvog8Q5P5THWvSjJUkzf",
+    "1KTNEBhQdj81UhDkJaoe3r8VtAsrnmpmnS",
+]
+
+[[group]]
+entity = "Neopool"
+role = "block reward payout address"
+bitcoin = [
+    "1HCAb2h89bUinm6QZrAPpfbk4ySBrT2V4w",
+]
+
+[[group]]
+entity = "NiceHash"
+role = "block reward payout address"
+bitcoin = [
+    "bc1q28d6w54p3xc03a2j5ppmkua09akep9vtke20ny",
+    "bc1q85z0lxe86pkcg2fmppfnykat2375s0pnxjx9sc",
+    "bc1qvfzssz36y4gxcg9gh234rzem9k0vrdlx4kq5sg",
+]
+
+[[group]]
+entity = "Ocean.xyz"
+role = "block reward payout address"
+bitcoin = [
+    "37dvwZZoT3D7RXpTCpN2yKzMmNs2i2Fd1n",
+]
+
+[[group]]
+entity = "Polmine"
+role = "block reward payout address"
+bitcoin = [
+    "16jnC5hVyjk4gE6BJtLqkkyfZHqXCB5PBu",
+]
+
+[[group]]
+entity = "Poolin"
+role = "block reward payout address"
+bitcoin = [
+    "1M1Xw2rczxkF3p3wiNHaTmxvbpZZ7M6vaa",
+    "1PtT8a79X2CbFSqwX2nCZjrvqaGRgfLxbz",
+    "33TbzA5AMiTKUCmeVEdsnTj3GiVXuavCAH",
+    "35qGBQsRQb8CSUzcSWktMykeA6zm5iCEJJ",
+    "3A2dwyVPbZc41vvmJVYxYsrkvNKnz2B4wN",
+    "3DXfeMBimuvN3TWnQXDhr47P8M8yxMy9Pd",
+]
+
+[[group]]
+entity = "Rawpool"
+role = "block reward payout address"
+bitcoin = [
+    "35y82tEPDa2wm6tzkEacMG8GPPW7zbMj83",
+    "3CLigLYNkrtoNgNcUwTaKoUSHCwr9W851W",
+    "3QYvfQoG9Gs9Vfvbpw6947muSqhoGagvF6",
+]
+
+[[group]]
+entity = "RedRock Pool"
+role = "block reward payout address"
+bitcoin = [
+    "3554kSaWNnP3B49Xyybert7gmxq2YSnfnx",
+]
+
+[[group]]
+entity = "SoloPool.com"
+role = "block reward payout address"
+bitcoin = [
+    "bc1qreaftg3lr53nv84dnxhcvchmswevzlp9tdj2jd",
+]
+
+[[group]]
+entity = "UKRPool"
+role = "block reward payout address"
+bitcoin = [
+    "125K2xfiBdae42gSKiCGwi85Frpy1vHmGj",
+]
+
+[[group]]
+entity = "UUID Miner (unidentified)"
+role = "block reward payout address"
+bitcoin = [
+    "33MSRYBewgM91eNgkmtuPRiBNmJ6hdG2rQ",
+    "bc1q0a5zgnc08lhw23ddy7p34kkqwvkhhwn0u0nsnc",
+    "bc1q4k98v8y3sg8e7r3nfr0kmfufcf7mplyjq7utu6",
+    "bc1qvpstwkk28wpcrnuej0uf7af9u3lvns4epfdysh",
+]
+
+[[group]]
+entity = "Ultimus Pool"
+role = "block reward payout address"
+bitcoin = [
+    "3C9sAKXrBVpJVe3b738yik4LPHpPmceBgd",
+]
+
+[[group]]
+entity = "Waterhole"
+role = "block reward payout address"
+bitcoin = [
+    "1FLH1SoLv4U68yUERhDiWzrJn5TggMqkaZ",
+]
+
+[[group]]
+entity = "Zulupool"
+role = "block reward payout address"
+bitcoin = [
+    "1ZULUPooLEQfkrTgynLV4uHyMgQYx71ip",
+]

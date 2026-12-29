@@ -120,7 +120,7 @@ meaning in every later format, so that an old version still learns that a newer 
   is locked too at its next edit, and a locked name can never be used again. The daily watch compares the files of every
   version with their record instead (ADR-0131).
 - A label's name, source and licence are in its pack, so the Labels page shows them for a fetched pack as for a
-  built-in one (docs/LEGAL_REVIEW.md).
+  built-in one.
 
 ## Addendum, 2026-12-26: a correction can only take away
 A pull request that names a pack in `data/label-corrections.toml` used to skip the three-day wait for the whole pack, so the same change could also

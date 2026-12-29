@@ -109,19 +109,13 @@ fn main() {
         ("bitcoin p2pkh, random", random(&mut rng, &p2pkh), false),
         (
             "bitcoin p2pkh, in a key_bytes set",
-            members(
-                &mut rng,
-                "walletexplorer-wallets.bittrex.p2pkh.bin",
-                8,
-                n,
-                p2pkh,
-            ),
+            members(&mut rng, "list-150-002.bin", 8, n, p2pkh),
             true,
         ),
         ("bitcoin p2sh, random", random(&mut rng, &p2sh), false),
         (
             "bitcoin p2sh, in a whole-address set",
-            members(&mut rng, "bitmex-reserves.p2sh.bin", 20, n, p2sh),
+            members(&mut rng, "list-007-001.bin", 20, n, p2sh),
             true,
         ),
         (
@@ -131,7 +125,7 @@ fn main() {
         ),
         (
             "tron, in a whole-address set",
-            members(&mut rng, "okx-deposits.tron.bin", 20, n, |b| {
+            members(&mut rng, "list-114-001.bin", 20, n, |b| {
                 account(Chain::Tron, b)
             }),
             true,

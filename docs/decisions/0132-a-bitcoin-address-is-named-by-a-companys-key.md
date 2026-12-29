@@ -11,7 +11,7 @@ before the data it was judged on was opened.
 
 ## Decision
 1. **A list of keys, not of addresses.** A label pack may hold `[[key]]` rows: the keys that all of a service's addresses share, how many keys such an address
-   has and how many must sign, the wallet whose label names them, and what was counted. `company-keys.toml` has 9 keys of 6 companies (Roobet, BitMEX, bitFlyer, SuperSlots,
+   has and how many must sign, the wallet whose label names them, and what was counted. `list-017.toml` has 9 keys of 6 companies (Roobet, BitMEX, bitFlyer, SuperSlots,
    MoonBit.co.in, Bit-x), seen in 60,526 addresses.
 2. **The list names nobody**, as with the contract codes of [0127](0127-an-ethereum-deposit-contract-is-named-by-its-code.md): the name is the label of the wallet
    the row points at. Today BitMEX, MoonBit.co.in and Bit-x have such a label. Roobet's, bitFlyer's and SuperSlots' rows say nothing until one is built in.

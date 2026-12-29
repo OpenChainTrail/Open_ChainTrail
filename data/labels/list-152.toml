@@ -1,0 +1,72 @@
+[pack]
+id = "list-152"
+title = "Labels, list-152"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-22"
+category = "token_issuer"
+confidence = "high"
+basis = "ledger"
+
+[[group]]
+entity = "WBTC custody"
+role = "custodian"
+ethereum = [
+    "0xb0f42d187145911c2ad1755831aded125619bd27",
+]
+
+[[group]]
+entity = "WBTC custody"
+role = "deposit address"
+bitcoin = [
+    "32SnBQCStSREUfaiGUydsnPq3gAD2UGtiU",
+    "33C6kjmmGp2mrS6coGn627an3xpiRpEyhX",
+    "33xk2gq91LNUaip9bPnoECtfaA1RjAcrSo",
+    "34MSicAL7qVGkevFPLwyc9KohGzoUSnu3Q",
+    "35ULMyVnFoYaPaMxwHTRmaGdABpAThM4QR",
+    "35XnFgLYBuYogTx9HHGbJCRGfyqyC9ZtDG",
+    "36RYMHxKrvNvrFcovZVXEQWC11LLbPE56V",
+    "36h9DtMdqYWTxSg1yys2exZPFQoQXv8QRL",
+    "37ssbvuQgZWoutG8H2fadbJPhAAdcLapCt",
+    "38MHxNgiHENWExwCe3EEWYmfvgFM3i1WVW",
+    "38bzm6nhQMFJe71jJw1U7CbgNrVNpkonZF",
+    "38rK7BfeiegdchggPCk2CZc3fuy8ozwzPP",
+    "39e7mxbeNmRRnjfy1qkphv1TiMcztZ8VuE",
+    "3A1ioSptsmE3gHiKEZYPwWYvtMhfka9NdN",
+    "3APCmmVbkpKSmLkTbGUvdPUyfqA4CZ25a4",
+    "3AfJyKGXVBUcaWdyJeWxsasq1dHPw8pRZz",
+    "3B9UDWZNPdtL81JLnnPEJoiurcmaGx8DZm",
+    "3Brhg9KYdB9oDrUtvKJ9k7mbn7zzHnMV51",
+    "3DiJgisVit4pqj4ByKxi5p1qdjGDxpGfR4",
+    "3FFgKaYkEf1M73QtzuY9DGqC7VeM2sAQhT",
+    "3GTk9xdRHnPQ61Pm7Jnv2Z8hsXv5FMVyeY",
+    "3HM8YGKhwwnZKmrUEoGroEgaG3dv8xkVZz",
+    "3Hdj2n5DEKPGsRd5md85exAXdwnRbomWTy",
+    "3JJpCZCk4h4TpQeU7SA1yhH768Xgbtdbfg",
+    "3Jj1juATP11jHfBvRiu3BbzdJCNeRskqzJ",
+    "3K43ux5cCAxfKgymq5eHnHS1toC9nrERbT",
+    "3KTeq879YjzhqkAXzZmdapJAVC6qz5qEth",
+    "3Kx4doXvL4UhDrKJqn8FoS5wVU3VeS9ebM",
+    "3LoYYxQis416ykPKGNuWe4iLdfSPWCHjgd",
+    "3Muz5dT5EguQgTiXgQ1eqJYNkjjQuSMgsb",
+    "3MzRi499Cbcr4795iRnznfC97EFji23h7n",
+    "3NNsvp7bfeihJTiGbiL3t6jH3jUbRERsB7",
+    "3PggDrcp4et9phMamnSenN8HeNPP2YCuCX",
+    "3PkGNCt85M3aNQkBqiT5Psgmz8FjNujEKK",
+    "3QB2qhnj5Xxwhh3GKcfwQDSkL91BCCn5cp",
+    "3QSd3JjJ35VAf5Shv3EPVpGCi5eVMQr6dk",
+    "3QmVyCw6YnEvt1jXLeF5863uHPLRaKhWs5",
+    "bc1q6zpx5sh5sndlr539xyvh5nmqazuw88kntz0av5jwxdwz0ychqdfs6fnerd",
+    "bc1qs6y935g6gm5wte0khm9a46uk5kmq9pry30c3unf0t8g47v92td9sdn3u9s",
+    "bc1qxmllzd4zt43u9q5ek4ykd58aks8sua0rfmghkyvu3q9pt2wnpk8qqhl0nq",
+]
+
+[[group]]
+entity = "WBTC custody"
+confidence = "medium"
+role = "deposit address"
+listed_to = "2026-12-13"
+bitcoin = [
+    "32fN3YjNhtAzUjBHfTVFtiPBFPgy1MkBAC",
+    "3Py2iN5SEwSCtT5QHkDU1qhbvmdmMZ8cpK",
+]

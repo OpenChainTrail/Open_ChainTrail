@@ -13,7 +13,7 @@ the service's payments to other customers.
 
 ## Decision
 
-1. Those addresses carry a second label, "deposit address of one customer at the service" (`matched-company-wallets`):
+1. Those addresses carry a second label, "deposit address of one customer at the service" (`list-105`):
    Medium, five of them Low because few payments were read.
 2. `LabelIndex::lookup`, the one place a trace asks for a name, gives the service's label where the first label is a
    sanctions list's entry for a person and another label of the address, above Low, calls it a deposit address at a service.

@@ -1,0 +1,17 @@
+[pack]
+id = "list-138"
+title = "Labels, list-138"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-11-28"
+category = "token_issuer"
+confidence = "high"
+
+[[group]]
+entity = "Tether (USDT issuer)"
+ethereum = [
+    "0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828",
+]
+tron = [
+    "TBPxhVAsuzoFnKyXtc1o2UySEydPHgATto",
+]

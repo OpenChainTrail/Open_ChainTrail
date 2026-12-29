@@ -1,0 +1,18 @@
+[pack]
+id = "list-148"
+title = "Labels, list-148"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-22"
+category = "dex"
+confidence = "high"
+
+[[group]]
+entity = "Velora (formerly ParaSwap)"
+ethereum = [
+    "0x0000000000bbf5c5fd284e657f01bd000933c96d",
+    "0x00700052c0608f670705380a4900e0a8080010cc",
+    "0x0a0d53b6684c7b32b4cbef5fe8483bfcc8406742",
+    "0x6a000f20005980200259b80c5102003040001068",
+    "0xe92b586627cca7a83dc919cc7127196d70f55a06",
+]

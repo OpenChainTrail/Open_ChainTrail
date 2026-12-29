@@ -1,0 +1,106 @@
+[pack]
+id = "list-050"
+title = "Labels, list-050"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-27"
+category = "forfeiture"
+confidence = "low"
+basis = "official_act"
+caution = "Seized funds were held at this address, or the United States seeks to forfeit what is there. That states no crime of the holder and is not a judgment: anyone with a claim may still contest it, and a person who held or received these funds may have done nothing wrong."
+
+[[group]]
+entity = "Property in a US forfeiture case (2026, our no. 60688)"
+role = "held by the United States, or sought by it"
+tron = [
+    "TUqLjko8L29NiaZSdw1At1GhYrh715wJHt",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (2026, our no. 65299)"
+role = "held by the United States, or sought by it"
+tron = [
+    "TEp7KweqqumfTE2pW6qS8xknN9ub2YBfSK",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (2026, our no. 42762)"
+role = "held by the United States, or sought by it"
+ethereum = [
+    "0x9b44c34e5fb054005614798ae19eef9494ccedc8",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (2026, our no. 60945)"
+role = "held by the United States, or sought by it"
+tron = [
+    "THvX6FFfKK6ZsVB4ArtYTFR4SSMU2S11Gu",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (2026, our no. 71421)"
+role = "held by the United States, or sought by it"
+tron = [
+    "TBSfqRB3LQxsFq125hEnCUNtJvG3DfDonM",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (2026, our no. 27073)"
+role = "held by the United States, or sought by it"
+ethereum = [
+    "0x5227f603c1ee34ce3c06efe6477003bdfccb2f8c",
+    "0x8c1c499b1796d7f3c2521ac37186b52de024e58c",
+    "0xa97bf7836f8a08f9ed91d41453d371493fae8d10",
+    "0xb3ddec0ccc5c3ba733fcdf5a15f98c95ec5a5fdb",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (2026, our no. 89721)"
+role = "held by the United States, or sought by it"
+tron = [
+    "TUmPkeMXUhr56PPPcPGsdrcHBYcYuh1MZL",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (2026, our no. 80346)"
+role = "held by the United States, or sought by it"
+tron = [
+    "TJCaXo9kCxmXXcD4yrELjvzPvAPjg2Tvhe",
+    "TKKrYKhyaLRd6oVqjCAL31akjvDkwwMHf6",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (2026, our no. 37115)"
+role = "held by the United States, or sought by it"
+ethereum = [
+    "0xad5cd161399b3686461164d2e086055dc8e53c55",
+]
+tron = [
+    "TKHf6n5ngMpA1SmhmvV1YdtHNimfDPM59r",
+    "TTZYkTHii7FktVtnMGb14cnAVn3BwUg2AF",
+    "TUsXPpG2QoyrpkQzMkbMEbcfttEga88juH",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (2025, our no. 76233)"
+role = "held by the United States, or sought by it"
+bitcoin = [
+    "bc1qgpfm0t3f8y4l096eemjl5mdat89kz98mwwk8ld",
+]
+ethereum = [
+    "0x2992ce17da202ee41afb5d51a39a041ef1b3a300",
+    "0x390825dcb6344ad9571a94773d059e62f718d3e8",
+    "0xa1e7ad43aac5b0c82743194168ecbb96fb77cdea",
+]
+tron = [
+    "TQVhi2tecDHbtatHBuEsHAavr7GzRhgP7m",
+    "TTHD8p5kzfAZwgB4LzpJenQ8JoZadenJ5K",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (2026, our no. 48548)"
+role = "held by the United States, or sought by it"
+ethereum = [
+    "0x16c751ce06bad336a65d44508e9b9e1b2012c710",
+    "0xa1fc3db9f4f380f7d219e8d70d702d6f7630d77f",
+]

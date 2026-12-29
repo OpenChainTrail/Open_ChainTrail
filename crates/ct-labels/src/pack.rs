@@ -313,7 +313,7 @@ pub struct PackMeta {
     /// Date of the source data (ISO), if known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub as_of: Option<String>,
-    /// Intermediate collection the data was taken from, e.g. "GraphSense TagPacks (MIT)".
+    /// Intermediate collection the data was taken from.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub via: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -388,7 +388,7 @@ pub struct Group {
 /// entity = "OKX"
 /// role = "customer deposit address"
 /// chain = "tron"
-/// file = "okx-deposits.tron.bin"   # in data/labels/sets
+/// file = "list-114-001.bin"   # in data/labels/sets
 /// count = 528113
 /// sha3_256 = "…"                    # of the file
 /// ```

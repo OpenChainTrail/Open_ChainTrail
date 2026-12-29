@@ -1,0 +1,67 @@
+[pack]
+id = "list-016"
+title = "Labels, list-016"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-10-12"
+category = "exchange"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "Coinbase"
+role = "custody wallet holding the bitcoin behind cbBTC, on Coinbase's proof-of-reserves page"
+listed_from = "2026-10-12"
+bitcoin = [
+    "bc1q059cgrlumrmzd3jat4wmlz7ng3jcg9wc6j04ak",
+    "bc1q0kcvhdhajd0vd8p66ssc8crg97ahf7x2c2zn5r",
+    "bc1q26umumjl7ha0acmyx5h64sdjqc4hnlg040yz6a",
+    "bc1q2z2kfsq70tygeegpk8vqgaepwc3tvj59xyu0ge",
+    "bc1q35mpmu5ueq6g7yz2y7pxyau2xczz5nujqjdfg6",
+    "bc1q4j5m5a8jvm8hhpfm9mk3t22eq2e6twuynlk5p5",
+    "bc1q5lcesvszrlt9rcxawxu2m50vnan43c000lmyuu",
+    "bc1q7m6whydduwncrtuy6p6jmu9yejghqer2du9rl4",
+    "bc1q833au4seakl479uxhffvg3ymq9zcvn0m7scnts",
+    "bc1q8lx6xnvasdthhh07fvd9py55t3gftpz6ujztl2",
+    "bc1q8xmrw58we56y4hegw9q6548ua8a05n9u2cdrqv",
+    "bc1q99jztuwgtcmxen0mpvjj23sjcjwp4d7eey5u3x",
+    "bc1q9e83uh7etgzmfrmjd389p7yjv5etsa6k3dq808",
+    "bc1qagudh93sljgqu69ehrd3q4fnhfvz85cjrsh7jl",
+    "bc1qcc9t3raepdkr0kjgnk94m0vd7wrfug8vpkdgh6",
+    "bc1qd38acwh6pc44tpuz3me77d8pjtf3qvgmvkqg9z",
+    "bc1qdvp374duyd755p8wkk0qg4tphwq5qyjavjmj5p",
+    "bc1qepvxyw6wfr3jrsmh7t2xmyyqmmtvtwandnlrry",
+    "bc1qfm0gdkd483hfhuu78xy3chx0wdll5kqysgu070",
+    "bc1qfszruqaal85d88qvgx25e2ttq7zf6ze6kpc5h7",
+    "bc1qgf263kwygczp5v06umslgpdq9qcswv3ewesxfe",
+    "bc1qhhh607cyqc8hza9dzxy2lqtze4md8yzttcuama",
+    "bc1qkq2ykxhf8rwsev53s0ue69l8dpldx7q0g5szuk",
+    "bc1qksjja8l90jd95zzk05jme857ejs5rx6hmn5mdd",
+    "bc1qlmqufhte3lc2uypt3f63xv4xlccfkrld2qkkc5",
+    "bc1qm4kfqrzzkjsvvqm95qsvx7g4rfumfaqrr4t6z7",
+    "bc1qsefydr2r5ysjep7z4zelvz0ulmj29vlvarraqg",
+    "bc1qt8cewcxp50ywvwperagdr9xgn9zw8up9dq35j8",
+    "bc1qu5twxzks0qzzdklysvysunvd6srj7n3gcgkgu5",
+    "bc1qupmktle0fctwa4xsanrwwqzxxa5pjef943e220",
+    "bc1qv4ex9zyhcs385mqzc9whrnhjjmw2xqhhy3dah2",
+    "bc1qv7pjljug2y3zvahdu025e4mcq6f5m6cn0w9rt4",
+    "bc1qwfkngwsl3n2yrnttsmv3q849arwjlxzay34v7e",
+    "bc1qxhue44m9hw6gkf7szn6pk907lmaevnrptu923c",
+    "bc1qy43uuskm60v805ey8up2gh5kw23exp2gqrht0v",
+    "bc1qyyfjmtl9s8s6wn3llt2ltzze978l5szfj7hr79",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "reserve wallet with a balance of a few hundred satoshi"
+listed_from = "2026-10-12"
+bitcoin = [
+    "12REWGeFkYw5bouibpXndu2oRLjrd6d3mh",
+    "13gARQQzhejPDmkeUNqPjRvZTAaedsieEp",
+    "16MBo1VsD5yTX1fiPzQ4xaJUoKNHL2i4jn",
+    "1AwJJECEXzn439gERjD6S1wKSTD4qF2V6N",
+    "1CtCVztmq8gKJtPpcSPhkUqujpshygCU3X",
+    "1HyzPvCHzwGGYAfYgSrYvSLYhTBNgmZYnp",
+    "1JNoPvhh79LKvwu1JfaQk7AuiZZsJ7CYUd",
+    "1MJLWCneHUgswuysdygkAAuHTzN5nzWUxs",
+]

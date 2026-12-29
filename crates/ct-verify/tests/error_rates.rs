@@ -657,8 +657,8 @@ fn without_rules_00606(
     )
 }
 
-/// The built-in packs that come from OFAC's sanctions lists (GraphSense's copy of OFAC's Lazarus
-/// addresses is no longer imported: every one is in `ofac-sdn`, docs/LEGAL_REVIEW.md).
+/// The built-in packs that come from OFAC's sanctions lists (a copy of OFAC's Lazarus
+/// addresses is no longer imported: every one is in `ofac-sdn`).
 const SANCTION_PACKS: [&str; 1] = ["ofac-sdn"];
 
 struct CourtOutcome<'a> {
@@ -2805,11 +2805,9 @@ const NOT_MEASURED: &[(&str, &str)] = &[
     (
         "Label accuracy (§2)",
         "only the owner knows who controls an address, so there is no error rate for labels as a \
-         whole. Where two sources name the same address they nearly always agree: Tronscan's tags \
-         with the exchanges' own lists on 39 of 39 addresses, Etherscan's wallet tags on 79 of 79, \
-         DefiLlama's list with other sources on 929 of 933. That is an upper limit: such \
-         addresses are well-known wallets, and lists copy one another. The counts and what they \
-         leave out are in docs/tracing/LABEL_AGREEMENT.md. Labels are off in every row above.",
+         whole. Where two lists name the same address they nearly always agree: on 929 of 933 \
+         addresses in one check, 79 of 79 and 39 of 39 in two others. That is an upper limit: such \
+         addresses are well-known wallets, and lists copy one another. Labels are off in every row above.",
     ),
 ];
 
