@@ -4,7 +4,8 @@ import type { SettingsView } from "../api/types";
 import { KEY_NAMES, type NeededKey, keysChanged } from "../lib/keys";
 import { privacyAnchor } from "../lib/privacy";
 import { href } from "../lib/route";
-import { ErrorBox } from "./bits";
+import { ErrorBox, useLoad } from "./bits";
+import { KeychainLocked, keyKept } from "./Keychain";
 import { Announce } from "./Announce";
 import { useFocusLater } from "../lib/focus";
 
@@ -204,6 +205,7 @@ export function KeySetup({
   const [error, setError] = useState<unknown>(null);
   const [check, setCheck] = useState<string | null>(null);
   const name = KEY_NAMES[which];
+  const settings = useLoad(() => call("settings_get", {}), []).data;
   // The form goes when the key is saved: the focus goes to what replaces it.
   const focusLater = useFocusLater();
   const done = useRef<HTMLElement>(null);
@@ -228,6 +230,18 @@ export function KeySetup({
     }
   };
 
+  // The key was there all along, in a keychain that has opened now: as if it had just been saved.
+  const opened = (s: SettingsView) => {
+    if (!(which === "alchemy" ? s.alchemy_key_set : s.infura_key_set)) {
+      if (!s.keychain_problem) setError(`There is no ${name} key in ${s.keychain_name}: paste one below.`);
+      return;
+    }
+    focusLater(() => done.current);
+    setCheck(`Read from ${s.keychain_name}.`);
+    onSaved?.(s);
+    keysChanged(which);
+  };
+
   // Said once the key is saved, from a status line that was there before.
   const next = forCheck || which === "infura" ? "Press Verify facts again to check with it." : "Carrying on with what you asked for.";
   const said = <Announce text={check ? `${name} key saved. ${check} ${next}` : ""} />;
@@ -248,6 +262,7 @@ export function KeySetup({
     <>
       <section className="key-setup" aria-labelledby={`${id}-h`}>
         <h3 id={`${id}-h`}>{title ?? `One free ${name} key, about three minutes`}</h3>
+        {settings && <KeychainLocked settings={settings} onSaved={opened} />}
         <p className="small">{forCheck ? FOR_CHECK[which] : UNLOCKS[which]}</p>
         <KeyFacts which={which} />
         <KeySteps which={which} />
@@ -271,7 +286,7 @@ export function KeySetup({
         </form>
         <ErrorBox error={error} />
         <p id={`${id}-p`} className="muted small">
-          The key is saved as plain text on this computer, is sent only to {name}, and never goes into reports, exports or logs. More in{" "}
+          {keyKept(settings)}. It is sent only to {name}, and never goes into reports, exports or logs. More in{" "}
           <a href={href({ page: "settings" })}>Settings</a>.
         </p>
       </section>

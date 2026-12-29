@@ -724,6 +724,14 @@ pub struct SettingsView {
     /// until it is set aside or repaired.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub damaged_in: Option<String>,
+    /// What this system calls its keychain (ADR-0171), as it reads inside a sentence.
+    pub keychain_name: String,
+    /// The saved keys are in the keychain, or go there when saved; `false`: in the settings
+    /// file, as plain text.
+    pub keys_in_keychain: bool,
+    /// Keys are in the keychain and cannot be read now: why.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keychain_problem: Option<String>,
     /// After setting such a file aside: the name it has now, in the same folder.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub set_aside: Option<String>,

@@ -25,6 +25,17 @@ tokio = { version = "1.54.1", features = ["rt-multi-thread", "sync", "time"] }
 sha2 = "0.10.9"
 tracing = "0.1.44"
 
+# The operating system's keychain, where the API keys are kept (ADR-0171): one store per system
+# under one interface. On Linux it speaks to the Secret Service itself, with no C library.
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+keyring-core = "1.1.1"
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store = { version = "1.0.3", features = ["keychain"] }
+[target.'cfg(windows)'.dependencies]
+windows-native-keyring-store = { version = "1.1.0", default-features = false }
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus-secret-service-keyring-store = { version = "2.1.0", features = ["crypto-rust"] }
+
 [lints]
 workspace = true
 

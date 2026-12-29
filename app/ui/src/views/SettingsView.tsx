@@ -8,6 +8,7 @@ import { ForgetSection, ProxySection, WhoSees } from "../components/Privacy";
 import { ThemeSection } from "../components/ThemeChoice";
 import { href } from "../lib/route";
 import { DamagedSettings } from "../components/DamagedSettings";
+import { KeychainLocked, keyKept } from "../components/Keychain";
 import { LabelSection, useLabelUpdates } from "../components/LabelUpdate";
 import { UpdateSection } from "../components/UpdateCheck";
 import { ADDRESS_LABELS, looksByItself } from "../lib/labelUpdate";
@@ -62,6 +63,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
         {loaded.loading && !current && <Loading what="Reading settings…" />}
         <ErrorBox error={loaded.error} />
         {current && <DamagedSettings settings={current} onSaved={setSettings} />}
+        {current && <KeychainLocked settings={current} onSaved={setSettings} />}
 
         <ThemeSection />
 
@@ -72,6 +74,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           command="settings_set_alchemy_key"
           set={current?.alchemy_key_set}
           end={current?.alchemy_key_end}
+          unread={Boolean(current?.keychain_problem)}
           check={current?.alchemy_check}
           onSaved={setSettings}
           inputLabel="Alchemy API key"
@@ -91,8 +94,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
           privacy={
             <>
-              The key is saved as plain text on this computer (in a settings file in your OpenChainTrail data folder, readable
-              by your account only). It is sent only to Alchemy's hosts (eth-, arb-, opt- and base-mainnet.g.alchemy.com): in a request
+              {keyKept(current)}. It is sent only to Alchemy's hosts (eth-, arb-, opt- and base-mainnet.g.alchemy.com): in a request
               header when traces read these chains, and
               in the request address when Verify facts checks traces made before OpenChainTrail read Ethereum from Alchemy.
               It is never shown again, and never goes into reports, exports or logs. Alchemy's free plan allows 30
@@ -109,6 +111,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           command="settings_set_infura_key"
           set={current?.infura_key_set}
           end={current?.infura_key_end}
+          unread={Boolean(current?.keychain_problem)}
           check={current?.infura_check}
           onSaved={setSettings}
           inputLabel="Infura API key"
@@ -130,7 +133,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
           privacy={
             <>
-              The key is saved as plain text on this computer, like the others. It is sent only to Infura (mainnet.infura.io, and the
+              {keyKept(current)}. It is sent only to Infura (mainnet.infura.io, and the
               arbitrum-, optimism- and base-mainnet.infura.io nodes for those traces), in the address of the requests Verify facts makes, which is the only way Infura reads keys. It is never shown again, and
               never goes into reports, exports or logs. Infura's free plan allows 3 million credits a day; OpenChainTrail
               keeps under its per-second limit, and verifying a trace of 100 transactions uses a few tens of thousands.
@@ -145,6 +148,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           command="settings_set_trongrid_key"
           set={current?.trongrid_key_set}
           end={current?.trongrid_key_end}
+          unread={Boolean(current?.keychain_problem)}
           check={current?.trongrid_check}
           onSaved={setSettings}
           inputLabel="TronGrid API key"
@@ -179,7 +183,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
           privacy={
             <>
-              The key is saved as plain text on this computer, like the others. It is sent only to api.trongrid.io, in the
+              {keyKept(current)}. It is sent only to api.trongrid.io, in the
               TRON-PRO-API-KEY header of its requests, which is how TronGrid reads keys. It is never shown again, and
               never goes into reports, exports or logs.
             </>
@@ -193,6 +197,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           command="settings_set_tronscan_key"
           set={current?.tronscan_key_set}
           end={current?.tronscan_key_end}
+          unread={Boolean(current?.keychain_problem)}
           check={current?.tronscan_check}
           onSaved={setSettings}
           inputLabel="Tronscan API key"
@@ -229,7 +234,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
           privacy={
             <>
-              The key is saved as plain text on this computer, like the others. It is sent only to apilist.tronscanapi.com, in the
+              {keyKept(current)}. It is sent only to apilist.tronscanapi.com, in the
               TRON-PRO-API-KEY header of its requests. It is never shown again, and never goes into reports, exports or
               logs.
             </>
@@ -243,6 +248,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           command="settings_set_fastnear_key"
           set={current?.fastnear_key_set}
           end={current?.fastnear_key_end}
+          unread={Boolean(current?.keychain_problem)}
           check={current?.fastnear_check}
           onSaved={setSettings}
           inputLabel="FastNEAR API key"
@@ -272,7 +278,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
           privacy={
             <>
-              The key is saved as plain text on this computer, like the others. It is sent only to FastNEAR
+              {keyKept(current)}. It is sent only to FastNEAR
               (transfers.main.fastnear.com, tx.main.fastnear.com and rpc.mainnet.fastnear.com), in the Authorization header of
               its requests. It is never shown again, and never goes into reports, exports or logs.
             </>
@@ -297,6 +303,8 @@ function KeySection(props: {
   command: KeyCommand;
   set: boolean | undefined;
   end: string | null | undefined;
+  /** The saved keys are in a keychain that does not open: whether this one is among them is not known. */
+  unread: boolean;
   check: string | undefined;
   onSaved: (s: Settings) => void;
   inputLabel: string;
@@ -337,10 +345,10 @@ function KeySection(props: {
     <details className="panel key-fold" aria-labelledby={props.id} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
         <h2 id={props.id}>{props.title}</h2>
-        {known && <span className="small muted">{props.set ? `Saved, ending in …${props.end}` : "No key saved"}</span>}
+        {known && <span className="small muted">{props.set ? `Saved, ending in …${props.end}` : props.unread ? "Could not be read" : "No key saved"}</span>}
       </summary>
       {props.intro}
-      {known && (
+      {known && (props.set || !props.unread) && (
         <p className="small" role="status">
           {props.set ? (
             <>

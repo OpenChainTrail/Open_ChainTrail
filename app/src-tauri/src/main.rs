@@ -294,6 +294,16 @@ fn settings_set_aside(
     caught_now(|| service.settings_set_aside())
 }
 
+/// Ask the keychain again for the saved keys: the system may show its own question meanwhile.
+#[tauri::command]
+async fn settings_open_keychain(
+    app: tauri::AppHandle,
+    req: Empty,
+) -> Res<ct_service::views::SettingsView> {
+    let _ = req;
+    blocking(app, |s| s.settings_open_keychain()).await
+}
+
 /// Forget my data: the lookup cache and the log file are emptied; cases are kept.
 #[tauri::command]
 async fn data_forget(app: tauri::AppHandle, req: Empty) -> Res<ct_service::views::ForgetView> {
@@ -725,6 +735,7 @@ fn main() {
         None => ServiceConfig {
             log_file: log.clone(),
             looks_by_itself: true,
+            keychain: ct_service::keychain::system(),
             ..ServiceConfig::default()
         },
     };
@@ -805,6 +816,7 @@ fn main() {
             settings_set_fastnear_key,
             settings_set_proxy,
             settings_set_aside,
+            settings_open_keychain,
             data_forget,
             label_lookup,
             label_packs,

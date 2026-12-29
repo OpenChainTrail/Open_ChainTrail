@@ -12,8 +12,8 @@ export function DamagedSettings({ settings, onSaved }: { settings: SettingsView;
   if (settings.set_aside)
     return (
       <div className="callout" role="status" data-settings-aside>
-        The damaged settings file is now “{settings.set_aside}”, in the same folder; it still holds what it held, keys included. Save your keys and, if you used
-        one, your proxy again below, then close OpenChainTrail and open it again: until then nothing is sent.
+        The damaged settings file is now “{settings.set_aside}”, in the same folder; it still holds what it held. Check your keys below and, if you used
+        a proxy, save it again, then close OpenChainTrail and open it again: until then nothing is sent.
       </div>
     );
   if (!settings.damaged_in) return null;

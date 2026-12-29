@@ -4,12 +4,18 @@
 //! (ADR-0020), and FastNEAR's, which does the same for NEAR's ledger (ADR-0125). A key is never
 //! sent to the UI or written to a log; on Linux and macOS the file is readable by its owner only.
 //! Beside them the switch of the weekly label update (ADR-0130).
+//!
+//! The keys themselves are in the operating system's keychain (ADR-0171, `keychain.rs`). The file
+//! holds a key only where the keychain could not take it; such a key is the newer one, and moves
+//! into the keychain as soon as that opens. Keys an earlier version saved move the same way.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Result, ServiceError};
+use crate::keychain::{KeyRing, Keychain, KeychainError, LONG_WAIT};
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Settings {
@@ -35,6 +41,73 @@ pub struct Settings {
     /// Look for new labels once a week without being asked (ADR-0130); on unless switched off.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label_updates: Option<bool>,
+    /// The keys are in the keychain, written there at this moment (nanoseconds): another window
+    /// reads them again when it changes. Absent while the keychain holds none of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keys_in_keychain: Option<u64>,
+}
+
+impl Settings {
+    fn keys_mut(&mut self) -> [&mut Option<String>; 5] {
+        [
+            &mut self.alchemy_key,
+            &mut self.infura_key,
+            &mut self.trongrid_key,
+            &mut self.tronscan_key,
+            &mut self.fastnear_key,
+        ]
+    }
+
+    fn keys(&self) -> [&Option<String>; 5] {
+        [
+            &self.alchemy_key,
+            &self.infura_key,
+            &self.trongrid_key,
+            &self.tronscan_key,
+            &self.fastnear_key,
+        ]
+    }
+
+    pub(crate) fn has_keys(&self) -> bool {
+        self.keys().iter().any(|k| k.is_some())
+    }
+
+    /// The keys alone, which is what the keychain keeps.
+    pub(crate) fn only_keys(&self) -> Settings {
+        Settings {
+            proxy: None,
+            label_updates: None,
+            keys_in_keychain: None,
+            ..self.clone()
+        }
+    }
+
+    /// These settings, with the keys of `newer` in place of their own where it has them.
+    fn with_keys_of(mut self, newer: &Settings) -> Settings {
+        for (mine, theirs) in self.keys_mut().into_iter().zip(newer.keys()) {
+            if theirs.is_some() {
+                mine.clone_from(theirs);
+            }
+        }
+        self
+    }
+
+    /// These settings' keys beside everything else `other` says.
+    fn beside(self, other: &Settings) -> Settings {
+        let mut s = other.clone();
+        for (to, from) in s.keys_mut().into_iter().zip(self.keys()) {
+            to.clone_from(from);
+        }
+        s
+    }
+}
+
+/// Where the saved keys are, and what keeps them from being read.
+pub struct KeysKept {
+    /// In the keychain, or, where that cannot be used, in the settings file as plain text.
+    pub in_keychain: bool,
+    /// Keys are in the keychain and it does not open.
+    pub problem: Option<KeychainError>,
 }
 
 /// Says which keys are set, never the keys themselves, so a `{:?}` cannot print one.
@@ -49,17 +122,20 @@ impl std::fmt::Debug for Settings {
             .field("fastnear_key", &set(&self.fastnear_key))
             .field("proxy", &set(&self.proxy))
             .field("label_updates", &self.label_updates)
+            .field("keys_in_keychain", &self.keys_in_keychain.is_some())
             .finish()
     }
 }
 
 pub struct SettingsStore {
     path: Option<PathBuf>,
+    /// The keychain the keys are in; `None` keeps them in the file.
+    ring: Option<KeyRing>,
 }
 
 /// Top-level names of `settings.json` this version keeps. Any other name is a key of a
 /// source the app no longer uses (ADR-0023) and is dropped from the file.
-const KNOWN: [&str; 7] = [
+const KNOWN: [&str; 8] = [
     "alchemy_key",
     "infura_key",
     "trongrid_key",
@@ -67,6 +143,7 @@ const KNOWN: [&str; 7] = [
     "fastnear_key",
     "proxy",
     "label_updates",
+    "keys_in_keychain",
 ];
 
 /// One writer of the settings at a time in this process (two keys saved without waiting);
@@ -75,7 +152,23 @@ static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 impl SettingsStore {
     pub fn new(path: Option<PathBuf>) -> Self {
-        SettingsStore { path }
+        SettingsStore { path, ring: None }
+    }
+
+    /// The settings of this file with their keys in `keychain`.
+    pub fn with_keychain(path: Option<PathBuf>, keychain: Option<Arc<dyn Keychain>>) -> Self {
+        let folder = path.as_deref().and_then(Path::parent);
+        let ring = keychain
+            .zip(folder)
+            .map(|(keychain, folder)| KeyRing::new(keychain, folder));
+        SettingsStore { path, ring }
+    }
+
+    /// The settings the desktop app of this user keeps, keys from this computer's keychain
+    /// included: for the command line.
+    pub fn of_this_user() -> Self {
+        let path = ct_store::app_data_dir().map(|d| d.join("settings.json"));
+        SettingsStore::with_keychain(path, crate::keychain::system())
     }
 
     /// The settings, or the defaults when there are none or the file cannot be read. Only
@@ -87,8 +180,55 @@ impl SettingsStore {
 
     /// The settings: the defaults when no file exists; an error naming the file when it
     /// exists and cannot be read or is not what this version wrote. Such a file is never
-    /// written over (it may hold keys and the proxy).
+    /// written over (it may hold keys and the proxy). Keys the keychain does not give now are
+    /// not in it: [`Self::keys_kept`] says why.
     pub fn try_load(&self) -> Result<Settings> {
+        let file = self.read_file()?;
+        let Some(ring) = &self.ring else {
+            return Ok(file);
+        };
+        let kept = ring.keys(file.keys_in_keychain).unwrap_or_default();
+        Ok(kept.with_keys_of(&file).beside(&file))
+    }
+
+    /// Where the saved keys are now.
+    pub fn keys_kept(&self) -> KeysKept {
+        let file = self.read_file().unwrap_or_default();
+        let Some(ring) = &self.ring else {
+            return KeysKept {
+                in_keychain: false,
+                problem: None,
+            };
+        };
+        let held = ring.keys(file.keys_in_keychain);
+        KeysKept {
+            in_keychain: held.is_ok() && !file.has_keys(),
+            // No keychain, and none of the keys ever went into one: nothing is missing.
+            problem: held
+                .err()
+                .filter(|e| *e != KeychainError::Absent || file.keys_in_keychain.is_some()),
+        }
+    }
+
+    /// Ask the keychain again, at the person's word, and move into it what waits in the file.
+    pub fn open_keychain(&self) -> Result<()> {
+        if let Some(ring) = &self.ring {
+            let _ = ring.read(self.read_file()?.keys_in_keychain, LONG_WAIT);
+        }
+        self.move_keys()
+    }
+
+    /// Move keys the file holds into the keychain, where that opens: at the start, for the keys an
+    /// earlier version saved. They stay in the file until the keychain has given them back.
+    pub fn move_keys(&self) -> Result<()> {
+        if self.ring.is_some() && self.read_file()?.has_keys() {
+            self.update(|_| ())?;
+        }
+        Ok(())
+    }
+
+    /// What the file itself says.
+    fn read_file(&self) -> Result<Settings> {
         let Some(p) = &self.path else {
             return Ok(Settings::default());
         };
@@ -123,7 +263,7 @@ impl SettingsStore {
     /// where nothing is wrong with it.
     pub fn damaged(&self) -> Option<PathBuf> {
         let folder = self.path.as_ref()?.parent()?.to_path_buf();
-        self.try_load().is_err().then_some(folder)
+        self.read_file().is_err().then_some(folder)
     }
 
     /// Set a file that cannot be read as settings aside, under a name of its own beside it, so
@@ -199,12 +339,81 @@ impl SettingsStore {
             p.with_extension("lock"),
             "The settings are being changed by another OpenChainTrail window; try again.",
         )?;
-        let mut s = self.try_load()?;
-        change(&mut s);
-        self.save(&s)?;
-        Ok(s)
+        let file = self.read_file()?;
+        let before = match &self.ring {
+            None => file.clone(),
+            Some(_) => self.try_load()?,
+        };
+        let mut after = before.clone();
+        change(&mut after);
+        let next = self.placed(&file, &before, &after)?;
+        self.save(&next)?;
+        Ok(after)
     }
 
+    /// The file's next text after a change of the settings: without the keys where the keychain has
+    /// taken them, else with those it does not hold.
+    fn placed(&self, file: &Settings, before: &Settings, after: &Settings) -> Result<Settings> {
+        let Some(ring) = &self.ring else {
+            return Ok(after.clone());
+        };
+        let changed = before.keys() != after.keys();
+        let mut next = file.clone().beside(after);
+        next.keys_in_keychain = file.keys_in_keychain;
+        if !changed && !file.has_keys() {
+            return Ok(next);
+        }
+        let mut held = ring.keys(file.keys_in_keychain);
+        // Saving or removing a key is worth asking a locked keychain again.
+        if changed && held.is_err() {
+            held = ring.read(file.keys_in_keychain, LONG_WAIT);
+        }
+        // Each change on its own: a key the keychain did not give before is not one removed.
+        let apply = |mut keys: Settings| {
+            let changes = before.keys().into_iter().zip(after.keys());
+            for (key, (before, after)) in keys.keys_mut().into_iter().zip(changes) {
+                if before != after {
+                    key.clone_from(after);
+                }
+            }
+            keys
+        };
+        let failed = match &held {
+            Err(why) => why.clone(),
+            Ok(kept) => {
+                let keys = apply(kept.clone().with_keys_of(file)).only_keys();
+                let stamp = keys.has_keys().then(now);
+                match ring.write(&keys, stamp) {
+                    Ok(()) => {
+                        for key in next.keys_mut() {
+                            *key = None;
+                        }
+                        next.keys_in_keychain = stamp;
+                        return Ok(next);
+                    }
+                    Err(why) => why,
+                }
+            }
+        };
+        let removed = before
+            .keys()
+            .into_iter()
+            .zip(after.keys())
+            .any(|(b, a)| b.is_some() && a.is_none());
+        // A key taken out of the file alone could come back from the keychain later.
+        if removed && file.keys_in_keychain.is_some() && failed != KeychainError::Absent {
+            return Err(ServiceError::internal(format!(
+                "The key was not removed: it is in {}, and {failed}. Unlock it and try again.",
+                crate::keychain::NAME
+            )));
+        }
+        tracing::warn!(
+            "API keys stay in the settings file: the keychain could not take them ({failed})"
+        );
+        Ok(apply(next))
+    }
+
+    /// Write the file itself, whole.
     pub fn save(&self, s: &Settings) -> Result<()> {
         let p = self
             .path
@@ -218,6 +427,12 @@ impl SettingsStore {
         write_private(p, &json)?;
         Ok(())
     }
+}
+
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos() as u64)
 }
 
 /// The name of the temporary file a write of `path` goes through: unique per write, not only
@@ -433,5 +648,161 @@ mod tests {
     fn two_writes_never_share_a_temporary_file() {
         let path = Path::new("settings.json");
         assert_ne!(temp_name(path), temp_name(path));
+    }
+
+    use crate::keychain::testing::Memory;
+
+    /// The settings of a folder with this keychain, as one start of the program opens them.
+    fn started(dir: &Path, keychain: &Arc<Memory>) -> SettingsStore {
+        let path = Some(dir.join("settings.json"));
+        let store = SettingsStore::with_keychain(path, Some(keychain.clone()));
+        store.move_keys().unwrap();
+        store
+    }
+
+    fn file(dir: &Path) -> String {
+        std::fs::read_to_string(dir.join("settings.json")).unwrap_or_default()
+    }
+
+    const OLD_FILE: &str = r#"{"alchemy_key":"ALCHEMYKEY","tronscan_key":"TRONKEY","proxy":"socks5h://127.0.0.1:9050","label_updates":false}"#;
+
+    #[test]
+    fn keys_an_earlier_version_saved_move_into_the_keychain_and_leave_the_file() {
+        let (dir, keychain) = (tempfile::tempdir().unwrap(), Arc::new(Memory::default()));
+        std::fs::write(dir.path().join("settings.json"), OLD_FILE).unwrap();
+        let store = started(dir.path(), &keychain);
+        let s = store.load();
+        assert_eq!(s.alchemy_key.as_deref(), Some("ALCHEMYKEY"));
+        assert_eq!(s.tronscan_key.as_deref(), Some("TRONKEY"));
+        assert_eq!(s.proxy.as_deref(), Some("socks5h://127.0.0.1:9050"));
+        assert_eq!(s.label_updates, Some(false));
+        assert!(store.keys_kept().in_keychain && store.keys_kept().problem.is_none());
+        // No key is left in any file of the folder, and only keys are in the keychain.
+        for e in std::fs::read_dir(dir.path()).unwrap() {
+            let text = std::fs::read_to_string(e.unwrap().path()).unwrap_or_default();
+            assert!(!text.contains("KEY\""), "{text}");
+        }
+        assert!(file(dir.path()).contains("9050"));
+        assert!(keychain.text().contains("ALCHEMYKEY") && !keychain.text().contains("9050"));
+        // The next start finds them, asks once, and saves nothing again.
+        let before = file(dir.path());
+        let reads = |k: &Memory| k.reads.load(std::sync::atomic::Ordering::SeqCst);
+        let asked = reads(&keychain);
+        let store = started(dir.path(), &keychain);
+        for _ in 0..5 {
+            assert_eq!(store.load().alchemy_key.as_deref(), Some("ALCHEMYKEY"));
+        }
+        assert_eq!(reads(&keychain), asked + 1);
+        assert_eq!(file(dir.path()), before);
+    }
+
+    #[test]
+    fn a_keychain_that_does_not_take_the_keys_leaves_them_in_the_file() {
+        for why in [KeychainError::Absent, KeychainError::Refused("x".into())] {
+            let (dir, keychain) = (tempfile::tempdir().unwrap(), Arc::new(Memory::default()));
+            std::fs::write(dir.path().join("settings.json"), OLD_FILE).unwrap();
+            keychain.fail(Some(why.clone()));
+            let store = started(dir.path(), &keychain);
+            assert_eq!(store.load().alchemy_key.as_deref(), Some("ALCHEMYKEY"));
+            assert!(!store.keys_kept().in_keychain);
+            // Keys go on being saved and removed there.
+            store
+                .update(|s| s.infura_key = Some("INFURA".into()))
+                .unwrap();
+            store.update(|s| s.tronscan_key = None).unwrap();
+            let s = store.load();
+            assert_eq!(s.infura_key.as_deref(), Some("INFURA"));
+            assert!(s.tronscan_key.is_none() && !file(dir.path()).contains("TRONKEY"));
+            // It opens at a later start: they move then.
+            keychain.fail(None);
+            let store = started(dir.path(), &keychain);
+            assert_eq!(store.load().infura_key.as_deref(), Some("INFURA"));
+            assert!(!file(dir.path()).contains("INFURA"));
+        }
+        // One that reads and cannot write (full, or read-only) as well.
+        let (dir, keychain) = (tempfile::tempdir().unwrap(), Arc::new(Memory::default()));
+        std::fs::write(dir.path().join("settings.json"), OLD_FILE).unwrap();
+        *keychain.fails_to_write.lock().unwrap() = true;
+        let store = started(dir.path(), &keychain);
+        assert_eq!(store.load().alchemy_key.as_deref(), Some("ALCHEMYKEY"));
+        assert!(file(dir.path()).contains("ALCHEMYKEY") && !store.keys_kept().in_keychain);
+    }
+
+    #[test]
+    fn a_locked_keychain_loses_no_key_and_says_so() {
+        let (dir, keychain) = (tempfile::tempdir().unwrap(), Arc::new(Memory::default()));
+        std::fs::write(dir.path().join("settings.json"), OLD_FILE).unwrap();
+        started(dir.path(), &keychain);
+        let locked = KeychainError::Refused("locked".into());
+        keychain.fail(Some(locked.clone()));
+        let store = started(dir.path(), &keychain);
+        assert!(store.load().alchemy_key.is_none());
+        assert_eq!(store.keys_kept().problem, Some(locked));
+        // Another setting is saved without touching them.
+        store.update(|s| s.proxy = None).unwrap();
+        assert!(store.load().proxy.is_none());
+        // A key typed now waits in the file, and wins over the one in the keychain.
+        store
+            .update(|s| s.alchemy_key = Some("NEWER".into()))
+            .unwrap();
+        assert_eq!(store.load().alchemy_key.as_deref(), Some("NEWER"));
+        // Removed while the keychain is shut, the older one would come back: refused.
+        let e = store.update(|s| s.alchemy_key = None).unwrap_err();
+        assert!(e.to_string().contains("not removed"), "{e}");
+        // Opened at the person's word: all keys are there and the file holds none.
+        keychain.fail(None);
+        store.open_keychain().unwrap();
+        let s = store.load();
+        assert_eq!(s.alchemy_key.as_deref(), Some("NEWER"));
+        assert_eq!(s.tronscan_key.as_deref(), Some("TRONKEY"));
+        assert!(store.keys_kept().in_keychain && !file(dir.path()).contains("NEWER"));
+    }
+
+    #[test]
+    fn a_keychain_gone_for_this_session_is_said_where_it_holds_keys() {
+        let (dir, keychain) = (tempfile::tempdir().unwrap(), Arc::new(Memory::default()));
+        keychain.fail(Some(KeychainError::Absent));
+        assert!(started(dir.path(), &keychain).keys_kept().problem.is_none());
+        keychain.fail(None);
+        let store = started(dir.path(), &keychain);
+        store.update(|s| s.alchemy_key = Some("K".into())).unwrap();
+        keychain.fail(Some(KeychainError::Absent));
+        let store = started(dir.path(), &keychain);
+        assert_eq!(store.keys_kept().problem, Some(KeychainError::Absent));
+    }
+
+    #[test]
+    fn a_removed_key_leaves_the_keychain_and_the_last_one_takes_the_entry_with_it() {
+        let (dir, keychain) = (tempfile::tempdir().unwrap(), Arc::new(Memory::default()));
+        std::fs::write(dir.path().join("settings.json"), OLD_FILE).unwrap();
+        let store = started(dir.path(), &keychain);
+        // Another window, or the command line, that has read the keys already.
+        let other = started(dir.path(), &keychain);
+        assert!(other.load().alchemy_key.is_some());
+        store.update(|s| s.alchemy_key = None).unwrap();
+        assert!(!keychain.text().contains("ALCHEMYKEY"));
+        assert!(other.load().alchemy_key.is_none());
+        other.update(|s| s.tronscan_key = None).unwrap();
+        assert!(store.load().tronscan_key.is_none());
+        assert!(keychain.entries.lock().unwrap().is_empty());
+        assert!(!file(dir.path()).contains("keys_in_keychain"));
+    }
+
+    #[test]
+    fn two_data_folders_share_no_key_and_a_damaged_file_costs_none() {
+        let keychain = Arc::new(Memory::default());
+        let (a, b) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        started(a.path(), &keychain)
+            .update(|s| s.infura_key = Some("OF A".into()))
+            .unwrap();
+        assert!(started(b.path(), &keychain).load().infura_key.is_none());
+        std::fs::write(a.path().join("settings.json"), "{ cut").unwrap();
+        let store = SettingsStore::with_keychain(
+            Some(a.path().join("settings.json")),
+            Some(keychain.clone()),
+        );
+        assert!(store.try_load().is_err() && store.damaged().is_some());
+        store.set_aside().unwrap();
+        assert_eq!(store.load().infura_key.as_deref(), Some("OF A"));
     }
 }
