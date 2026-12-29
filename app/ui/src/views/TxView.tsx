@@ -4,6 +4,7 @@ import { call } from "../api/client";
 import type { LabelView } from "../api/types";
 import { SourceLine } from "../components/Advanced";
 import { Btc, CategoryTag, CautionTag, CopyButton, ErrorBox, Loading, Meter, labelKind, useLoad } from "../components/bits";
+import { SpentIn } from "../components/SpentIn";
 import { Term } from "../components/Term";
 import { Why } from "../components/Why";
 import { formatInt, formatUtc, shortId } from "../lib/format";
@@ -251,16 +252,8 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
                           <div className="row-actions small">
                             {!o.spendable ? (
                               <span className="muted">Data, cannot be spent</span>
-                            ) : o.spent && o.spent_by ? (
-                              <span className="muted">
-                                Spent in{" "}
-                                <a className="mono" href={href({ page: "tx", txid: o.spent_by })}>
-                                  {shortId(o.spent_by)}
-                                </a>
-                                {o.spent_height ? ` (block ${formatInt(o.spent_height)})` : " (unconfirmed)"}
-                              </span>
                             ) : (
-                              <span>Unspent: funds at rest</span>
+                              <SpentIn output={o} />
                             )}
                             {o.spendable && o.spent && (
                               <a

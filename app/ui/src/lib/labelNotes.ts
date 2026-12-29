@@ -146,7 +146,10 @@ export function listingSentence(n: ListingNote): string {
  * that ends there and nowhere else is `MLead.listed` alone. */
 export function listedStarts(t: Trace): { address: string; person: string; service: string }[] {
   if (t.direction !== "forward") return [];
-  const whole = (a: string) => t.leads.length > 0 && t.leads.every((l) => l.address === a);
+  // Where nothing went on from the address itself: another start's money says nothing of this one's.
+  const at = new Map(t.graph.nodes.map((n) => [n.id, n.address]));
+  const left = new Set(t.graph.edges.flatMap((e) => (at.get(e.source) !== at.get(e.target) ? [at.get(e.source)] : [])));
+  const whole = (a: string) => t.leads.some((l) => l.address === a) && (!left.has(a) || t.leads.every((l) => l.address === a));
   const paid = t.graph.nodes.flatMap((n) => (n.seed && n.address ? [n.address] : []));
   // A trace of a whole Bitcoin transaction starts at the transaction's point.
   if (t.source.kind === "bitcoin") paid.push(...t.source.view.report.seed_outputs.flatMap((o) => (o.address ? [o.address.value] : [])));

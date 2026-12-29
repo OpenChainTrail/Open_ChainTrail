@@ -104,6 +104,29 @@ describe("a listed person's deposit address at a service (ADR-0165)", () => {
     expect(answerBlocks(s).filter((b) => b.kind !== "heading")[0]).toEqual({ kind: "text", text, style: "warn" });
     expect(finishedSummary(s, false, false)).toMatch(/^On a sanctions list: A PERSON\. /);
   });
+  it("is not said of a start whose money is still there because another start's went on", () => {
+    const v = structuredClone(view);
+    const paid = "17UVSMegvrzfobKC82dHXpZLtLcqzW9stF";
+    v.report.seed_outputs.push({ ...structuredClone(v.report.seed_outputs[0]!), vout: 77, address: { chain: "bitcoin", value: paid } });
+    v.report.leads.push({ ...structuredClone(v.report.leads[0]!), kind: { kind: "at_rest" }, address: { chain: "bitcoin", value: paid } });
+    v.label_notes!.listings[0]!.address = paid;
+    for (const l of v.label_notes!.labels!) l.address = paid;
+    expect(listedStarts(toTrace(v))).toEqual([]);
+  });
+  it("is never said of a listing that has ended as if it were in force", () => {
+    const v = structuredClone(view);
+    v.label_notes!.listings[0]!.listed_to = "2023-01-01";
+    const s = toTrace(v);
+    expect(finishedSummary(s, false, false)).not.toMatch(FIRST);
+    expect(s.leads[lead]!.title).toBe("An Exchange (exchange)");
+    expect(s.graph.nodes.find((x) => x.address === address)!.label).not.toContain("Sanctioned person");
+    // The dates are still told.
+    expect(listingNotes(s)[0]!.dates).toContain("2023-01-01");
+    // Listed again by another list still in force: said.
+    const again = structuredClone(v);
+    again.label_notes!.listings.push({ address, entity: "A PERSON", pack: "other", listed_from: "2024-01-01", listed_to: null });
+    expect(finishedSummary(toTrace(again), false, false)).toMatch(FIRST);
+  });
   it("is said by the point in every picture, in the danger colour", () => {
     const n = t.graph.nodes.find((x) => x.address === address)!;
     expect([n.entity, n.label, n.category]).toEqual(["Sanctioned person at An Exchange", "Sanctioned person at An Exchange", "sanctioned"]);

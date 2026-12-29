@@ -12,13 +12,18 @@ function parts(t: Trace): ReadInPart[] {
 
 /** What was read of `address` and why that is enough, or null: it was read whole, or not followed. */
 export function readInPart(t: Trace, address: string): string | null {
-  const p = parts(t).find((r) => r.address.value === address);
-  if (!p) return null;
-  const rest = BigInt(p.left) > 0n ? ", all but a part smaller than any branch this trace follows" : "";
-  return `It has more movements than this trace reads of one address, so its first ${formatInt(p.movements)} were read, up to ${formatUtcDate(p.last_time)}: the traced money had left again by then${rest}, so what came later does not change where it went.`;
+  const read = parts(t).filter((r) => r.address.value === address);
+  return read.length === 0 ? null : read.map((p) => said(p, read.length > 1)).join(" ");
 }
 
-/** Every address read so, one sentence each, for the record of what a trace read. */
+/** `several`: the address was read in part in more than one coin, so each sentence names its own. */
+function said(p: ReadInPart, several: boolean): string {
+  const rest = BigInt(p.left) > 0n ? ", all but a part smaller than any branch this trace follows" : "";
+  return `It has more movements${several ? ` of ${p.asset.symbol}` : ""} than this trace reads of one address, so its first ${formatInt(p.movements)} were read, up to ${formatUtcDate(p.last_time)}: the traced money had left again by then${rest}, so what came later does not change where it went.`;
+}
+
+/** Every history read so, one sentence each, for the record of what a trace read. */
 export function readInPartLines(t: Trace): string[] {
-  return parts(t).map((p) => `${p.address.value}: ${readInPart(t, p.address.value)}`);
+  const all = parts(t);
+  return all.map((p) => `${p.address.value}: ${said(p, all.filter((x) => x.address.value === p.address.value).length > 1)}`);
 }

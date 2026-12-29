@@ -112,6 +112,7 @@ pub(crate) fn found(
                         asset: (&asset).into(),
                         paid: Vec::new(),
                         amount: 0,
+                        stands_for: 0,
                         leads: Vec::new(),
                     },
                 ));
@@ -144,7 +145,9 @@ pub(crate) fn found(
     }
     out.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.address.cmp(&b.1.address)));
     out.truncate(PAYEES_SAID);
-    out.into_iter().map(|(_, v)| v).collect()
+    out.into_iter()
+        .map(|(stands_for, v)| SwapPayeeView { stands_for, ..v })
+        .collect()
 }
 
 #[cfg(test)]

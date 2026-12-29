@@ -227,7 +227,11 @@ function servicePoints(t: Trace, o: Outcome, labelled: Map<string, string>): Poi
 export function shortWords(brief: string): string {
   return brief
     .replace(/^reached (?:an address|addresses) likely (?:one|those) of “(.+?)”, (.+) \(inferred\)$/, "likely reached $1, $2")
-    .replace(/^reached (an address|addresses) (labelled(?: or detected as)?) “(.+?)” \((.+)\)$/, "reached $1 $2 $3, $4");
+    .replace(
+      /^reached (an address|addresses) (labelled(?: or detected as)?) “(.+?)” \((.+)\)$/,
+      // Two names are each in their own quotes.
+      (_, at: string, how: string, names: string, kind: string) => `reached ${at} ${how} ${names.replace("” and “", " and ")}, ${kind}`,
+    );
 }
 
 /** How much of it, in words: the figure under the headline says the rest. */

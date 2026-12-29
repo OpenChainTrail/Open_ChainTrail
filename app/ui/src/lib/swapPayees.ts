@@ -64,8 +64,9 @@ export function swapPayeeNotes(t: Trace): SwapPayeeNote[] {
  * traced money, and no amount of the other coin, which is the whole payments'. */
 export function swapPayeesLine(t: Trace, notes: readonly SwapPayeeNote[], whole = false): string | null {
   if (notes.length === 0) return null;
-  const leads = [...new Set(notes.flatMap((n) => n.found.leads))];
-  const share = formatShare(leads.reduce((s, i) => s + (t.leads[i]?.equiv ?? 0n), 0n), t.shareBase);
+  // Not the whole of the ends they are at: other payments into the same contract may have paid nobody else.
+  const known = notes.every((n) => n.found.stands_for !== undefined);
+  const share = known ? formatShare(notes.reduce((s, n) => s + BigInt(n.found.stands_for!), 0n), t.shareBase) : "Some of it";
   const places = new Set(notes.map((n) => n.found.address)).size;
   const to = places === 1 ? `another address, ${whole ? notes[0]!.found.address : shortId(notes[0]!.found.address)}` : `${formatInt(places)} other addresses`;
   return `${share} was swapped, and the other coin was paid to ${to} in the same transaction${notes.reduce((n, x) => n + x.found.paid.length, 0) === 1 ? "" : "s"}.`;

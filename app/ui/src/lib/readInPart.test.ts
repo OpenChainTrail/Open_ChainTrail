@@ -30,6 +30,19 @@ describe("an address read in part", () => {
     expect(JSON.stringify(traceBlocks(view, {}), (_, v) => (typeof v === "bigint" ? String(v) : v))).toContain(line);
   });
 
+  it("gives each coin read in part at one address its own count and date, and names it", () => {
+    const two = structuredClone(view);
+    const usdt = two.report.read_in_part![0]!;
+    two.report.read_in_part!.push({ ...usdt, asset: { ...usdt.asset, symbol: "USDC" }, movements: 1500, last_time: usdt.last_time + 86_400, left: "0" });
+    const [a, b] = readInPartLines(fromAccount(two));
+    expect(a).toContain(`movements of ${usdt.asset.symbol} than`);
+    expect(a).toContain("first 2,188 were read, up to 2026-12-23");
+    expect(b).toContain("movements of USDC than");
+    expect(b).toContain("first 1,500 were read, up to 2026-12-24");
+    expect(b).not.toContain("all but a part");
+    expect(readInPart(fromAccount(two), usdt.address.value)).toContain("1,500");
+  });
+
   it("says nothing of an address read whole", () => {
     const other = fromAccount(sdny as unknown as AccountTraceView);
     expect(readInPartLines(other)).toEqual([]);

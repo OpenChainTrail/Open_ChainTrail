@@ -430,6 +430,25 @@ describe("a group that holds more than the route beside it", () => {
   });
 });
 
+it("points gathered into one count money once that went from one to another through a point between them", () => {
+  const t = toTraceForTest(chain as unknown as TraceView);
+  const { edges, nodes } = t.graph;
+  const seed = new Set(nodes.filter((n) => n.seed).map((n) => n.id));
+  const from = (id: string) => edges.filter((e) => e.target === id && e.source !== id);
+  const drawn = new Set(nodes.filter((n) => n.address && !n.seed).map((n) => n.id));
+  // start → a → c → b, where all that c got came from a.
+  const [a, b, c] = edges
+    .filter((e) => !seed.has(e.source) && from(e.target).length === 1)
+    .flatMap((e) => edges.filter((x) => x.source === e.target && x.target !== e.source && x.target !== e.target && from(x.target).length === 1).map((x) => [e.source, x.target, e.target] as const))
+    .find(([x, y]) => drawn.has(x) && drawn.has(y))!;
+  const d = buildDisplay(t, { ...defaults(chain as unknown as TraceView), minShareBp: 0, gather: [[a, b]] });
+  const one = [...d.groups.values()].find((g) => g.own)!;
+  expect(one.members.sort()).toEqual([a, b].sort());
+  expect(one.members).not.toContain(c);
+  expect(one.equiv).toBe(from(a).reduce((s, e) => s + e.equiv, 0n));
+  expect(one.amounts.reduce((s, x) => s + x.amount, 0n)).toBe(from(a).reduce((s, e) => s + e.amount, 0n));
+});
+
 it("a contract no label names has a kind and a colour of its own, not a swap's and not a busy wallet's", () => {
   const eth = toTraceForTest(synthetic as unknown as TraceView);
   const at = eth.leads.findIndex((l) => l.title.startsWith("Sent to a contract"));

@@ -431,6 +431,31 @@ export const gatheredWith = (id: string) => id.slice(GATHER.length);
 const isGroupId = (id: string) => isGathered(id) || id.startsWith("group:") || id.startsWith("chain:") || isBundleId(id);
 export { isGroupId };
 
+/** The part of an amount going into the points of `inside` that has not been in one of them before: money that went
+ * from one through a point between them into another is one money, counted once. What went on from a point is taken
+ * from all that came in there in proportion. */
+function firstTime(edges: readonly MEdge[], inside: Set<string>, toward: (e: MEdge) => string, away: (e: MEdge) => string) {
+  const ONE = 10n ** 12n;
+  // How much of what each other point got had been inside, in parts of ONE.
+  const been = new Map<string, bigint>();
+  const at = (id: string) => (inside.has(id) ? ONE : (been.get(id) ?? 0n));
+  const into = new Map<string, MEdge[]>();
+  for (const e of edges) if (e.source !== e.target && !inside.has(away(e))) (into.get(away(e)) ?? into.set(away(e), []).get(away(e))!).push(e);
+  // Each round carries it one step further; money that goes in circles settles, so the rounds have an end.
+  for (let round = 0, changed = true; changed && round < 200; round++) {
+    changed = false;
+    for (const [id, es] of into) {
+      const all = es.reduce((s, e) => s + e.equiv, 0n);
+      const now = all > 0n ? es.reduce((s, e) => s + e.equiv * at(toward(e)), 0n) / all : 0n;
+      if (now !== at(id)) {
+        been.set(id, now);
+        changed = true;
+      }
+    }
+  }
+  return (n: bigint, e: MEdge) => (n * (ONE - at(toward(e)))) / ONE;
+}
+
 export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
   const t = toTrace(view);
   const fwd = t.direction === "forward";
@@ -508,10 +533,14 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
   const noted: Display["noted"] = new Map();
   let notedPoints = 0;
   const mainOnly = o.simplify && o.mainOnly === true && o.main !== undefined;
-  const bundleOf = (id: string, members: string[]): DisplayGroup => {
+  const bundleOf = (id: string, members: string[], apart = false): DisplayGroup => {
     members.sort((a, b) => desc(nodeEquiv(byId.get(a)!), nodeEquiv(byId.get(b)!)));
     const inside = new Set(members);
-    const into = edges.filter((e) => inside.has(away(e)) && !inside.has(toward(e)));
+    const first = apart ? firstTime(edges, inside, toward, away) : (n: bigint) => n;
+    const into = edges
+      .filter((e) => inside.has(away(e)) && !inside.has(toward(e)))
+      .map((e) => ({ asset: e.asset, equiv: first(e.equiv, e), amount: first(e.amount, e) }))
+      .filter((e) => e.amount > 0n || e.equiv > 0n);
     const equiv = into.reduce((s, e) => s + e.equiv, 0n);
     const amounts = groupByAsset(into.map((e) => ({ asset: e.asset, amount: e.amount })));
     const labelled = members.filter((m) => byId.get(m)!.entity && byId.get(m)!.category !== "unknown_service").length;
@@ -524,7 +553,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const members = ids.filter((id) => visible.has(id) && !byId.get(id)!.seed && !gathered.has(id));
     if (members.length < 2) continue;
     const id = `${GATHER}${ids[0]}`;
-    groups.set(id, { ...bundleOf(id, members), own: true });
+    groups.set(id, { ...bundleOf(id, members, true), own: true });
     for (const m of members) {
       nodeOf.set(m, id);
       gathered.add(m);

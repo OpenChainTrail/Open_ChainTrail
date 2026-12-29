@@ -321,7 +321,8 @@ function withNumbers(t: Table): Table {
 /** A cell as a person reads it in a spreadsheet: a share as a percentage, a time as a date that
  * sorts, a confidence with its capital. The CSV keeps the plain values. */
 function shown(column: string, v: Cell): Cell {
-  if (column === "share_of_traced" && typeof v === "number") return { v, style: "percent" };
+  if (column === "share_of_traced" && typeof v === "number")
+    return { v, style: v > 0 && v < 0.00005 ? "percentTiny" : v < 1 && v >= 0.99995 ? "percentNearly" : "percent" };
   if (column === "confidence" && typeof v === "string") return v.charAt(0).toUpperCase() + v.slice(1);
   if (column.endsWith("_utc") && typeof v === "string") {
     const at = excelTime(v);

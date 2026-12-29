@@ -31,6 +31,8 @@ export type CellStyle =
   | "figureLabel"
   | "figureText"
   | "percent"
+  | "percentTiny"
+  | "percentNearly"
   | "time"
   | `callout-${Tone}`;
 
@@ -88,7 +90,14 @@ interface Look {
 
 /** A time as this program writes it everywhere, which a spreadsheet sorts as a time. */
 const TIME_FORMAT = 164;
-const NUMBER_FORMATS = { [TIME_FORMAT]: "yyyy-mm-dd hh:mm" };
+/** A share that two decimals would show as nothing, or as the whole, said as `formatShare` says it. */
+const TINY = 165;
+const NEARLY = 166;
+const NUMBER_FORMATS = {
+  [TIME_FORMAT]: "yyyy-mm-dd hh:mm",
+  [TINY]: "[&lt;0.00005]&quot;&lt;0.01%&quot;;0.00%",
+  [NEARLY]: "[&gt;=0.99995]&quot;&gt;99.99%&quot;;0.00%",
+};
 
 const callout = (t: Tone): Look => ({ size: 12, bold: true, colour: TONES[t].text, fill: TONES[t].wash, bar: TONES[t].bar, wrap: true });
 const HAIRLINE = { colour: RULE };
@@ -112,6 +121,8 @@ const LOOKS: Record<CellStyle, Look> = {
   figureText: { colour: INK, fill: SURFACE, under: HAIRLINE, wrap: true },
   // 10 is the built-in "0.00%".
   percent: { format: 10 },
+  percentTiny: { format: TINY },
+  percentNearly: { format: NEARLY },
   time: { format: TIME_FORMAT },
   "callout-neutral": callout("neutral"),
   "callout-good": callout("good"),

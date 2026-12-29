@@ -2620,6 +2620,8 @@ export interface SwapPayeeView {
   /** All of it, whole transfers (base units of `asset`). */
   amount: string;
   paid: SwapPaidView[];
+  /** The part of the traced money these swaps took in (absent in a trace saved before it was counted). */
+  stands_for?: string;
   /** Indexes into the report's leads. */
   leads: number[];
 }
