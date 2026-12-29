@@ -1,18 +1,19 @@
 # Tests for route row words
 
 - **Branch:** `copilot/route-words`
-- **State:** in progress by Copilot
+- **State:** ready for review
 - **Updated:** 2026-12-29
 - **Asked for by:** issue 324
 
 ## Done
-No implementation work yet.
+Added `app/ui/src/lib/routeWords.test.ts` for `basisWords` and exact `rowWhat` wording,
+including swap sides, equal shares, likely change and split change.
 
 ## Next step
-Add `app/ui/src/lib/routeWords.test.ts` for `basisWords` and `rowWhat`, using existing fixtures and copied row shapes.
+None. Ready for review.
 
 ## Checks
-Not run.
+Passed: `npm run licences`, `npm run lint`, `npm test` (2961 tests), and `npm run build`.
 
 ## Open questions
 None.
