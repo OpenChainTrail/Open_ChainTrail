@@ -1694,6 +1694,10 @@ impl FactSource for Tronscan {
                 });
             }
             for x in t["trc20TransferInfo"].as_array().into_iter().flatten() {
+                // The list can hold a token's other events too: only a transfer moves it.
+                if x["type"].as_str().is_some_and(|k| k != "Transfer") {
+                    continue;
+                }
                 let (Some(f), Some(to), Some(c), Some(a)) = (
                     x["from_address"].as_str(),
                     x["to_address"].as_str(),

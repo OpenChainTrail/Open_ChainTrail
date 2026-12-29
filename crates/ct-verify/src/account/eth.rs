@@ -30,7 +30,7 @@ use super::facts::{
     VerifiedName, hex_u128, word_address,
 };
 
-const ZERO_ADDRESS: &str = "0x0000000000000000000000000000000000000000";
+pub(crate) const ZERO_ADDRESS: &str = "0x0000000000000000000000000000000000000000";
 
 const TRANSFER_TOPIC: &str = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 /// Wrapped ether (WETH9) and its `Deposit(dst, wad)` and `Withdrawal(src, wad)` events: no

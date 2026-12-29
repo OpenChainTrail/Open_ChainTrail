@@ -46,7 +46,7 @@ use crate::answer::AnswerFacts;
 use crate::report::{Progress, Tally, Verification};
 use crate::second_try::{self, Failures};
 
-use claims::claims_of;
+use claims::{claims_of, tokens_of};
 use histories::History;
 use lists::{Settled, settle_by_lists};
 use plan::{Plan, TX_WORK, block_times};
@@ -197,8 +197,10 @@ pub async fn verify_account_recording_with(
     run.work_total += count(true, false);
     run.worked(count(false, true));
     run.report(CheckStep::Transactions);
+    let tokens = tokens_of(claims, histories);
     let asked = Asked {
         histories,
+        tokens: &tokens,
         fact_sources: &fact_sources,
         listers: &listers,
         tx_from: &tx_from,
