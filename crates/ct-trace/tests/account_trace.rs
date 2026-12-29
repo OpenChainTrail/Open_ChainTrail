@@ -524,6 +524,94 @@ async fn tron_a_seed_transfer_numbered_differently_by_a_history_is_one_traced_in
     assert_eq!(r.flows.len(), 2, "{:#?}", r.flows);
 }
 
+/// Two payments from 1 to 2 of 30 and 70 in one Tron transaction, `before` other transfers ahead
+/// of them in its logs, and 1's two earlier inflows of 30 (from 31) and 70 (from 32).
+fn tron_two_payments_in_one(before: usize) -> MemoryAccount {
+    let mut moves = vec![(eth(7), eth(8), tok(), 5); before];
+    moves.push((eth(1), eth(2), tok(), 30));
+    moves.push((eth(1), eth(2), tok(), 70));
+    MemoryAccount::new([
+        atx(31, 90, 0, &eth(31), 0, &[(eth(31), eth(1), tok(), 30)]),
+        atx(32, 91, 0, &eth(32), 0, &[(eth(32), eth(1), tok(), 70)]),
+        atx(1, 100, 0, &eth(1), 0, &moves),
+        atx(2, 101, 0, &eth(2), 0, &[(eth(2), eth(3), tok(), 100)]),
+    ])
+    .without_history_tx_index()
+    .with_history_ordinals()
+    .with_chain(ct_core::Chain::Tron)
+}
+
+/// Backward on Tron, the lookup numbers a transaction's event logs and the sender's history its
+/// own transfers: each traced payment is found in the history by its amount, never the first
+/// payment of the transaction to the same recipient for both, nor another payment whose number
+/// happens to be the same.
+#[tokio::test]
+async fn tron_two_payments_to_one_recipient_are_each_traced_back_from_their_own() {
+    for before in 0..4 {
+        let p = tron_two_payments_in_one(before);
+        let config = AccountTraceConfig {
+            rule: AllocationRule::Fifo,
+            check_addresses: false,
+            ..back()
+        };
+        let r = run(&p, seed_to(2, 1), config).await;
+        let from = |n: u16| -> u128 {
+            let of = r.flows.iter().filter(|f| f.from == eth(n));
+            of.map(|f| f.amount).sum()
+        };
+        assert_eq!((from(31), from(32)), (30, 70), "{before}: {:#?}", r.flows);
+    }
+}
+
+/// The same payments forward: both are inflows the recipient's history shows, so nothing is
+/// added to it and the 100 it sent on are the 100 traced.
+#[tokio::test]
+async fn tron_two_payments_to_one_recipient_are_each_found_in_its_history() {
+    for before in 0..4 {
+        let p = tron_two_payments_in_one(before);
+        let config = AccountTraceConfig {
+            check_addresses: false,
+            ..fwd()
+        };
+        let r = run(&p, seed_to(2, 1), config).await;
+        assert_eq!(r.leads.len(), 1, "{before}: {:#?}", r.leads);
+        let l = &r.leads[0];
+        assert_eq!(l.address, Some(eth(3)), "{before}: {l:#?}");
+        assert_eq!((l.amount, l.certain), (100, 100), "{before}: {l:#?}");
+    }
+}
+
+/// Two payments of the same amount cannot be told apart by it: each is still a payment of its
+/// own, so both sources are found and neither is counted twice.
+#[tokio::test]
+async fn tron_two_equal_payments_are_traced_back_from_two_outflows() {
+    for before in 0..4 {
+        let mut moves = vec![(eth(7), eth(8), tok(), 5); before];
+        moves.extend(vec![(eth(1), eth(2), tok(), 50); 2]);
+        let p = MemoryAccount::new([
+            atx(31, 90, 0, &eth(31), 0, &[(eth(31), eth(1), tok(), 50)]),
+            atx(32, 91, 0, &eth(32), 0, &[(eth(32), eth(1), tok(), 50)]),
+            atx(1, 100, 0, &eth(1), 0, &moves),
+        ])
+        .without_history_tx_index()
+        .with_history_ordinals()
+        .with_chain(ct_core::Chain::Tron);
+        let config = AccountTraceConfig {
+            rule: AllocationRule::Fifo,
+            check_addresses: false,
+            ..back()
+        };
+        let r = run(&p, seed_to(2, 1), config).await;
+        let from = |n: u16| -> Vec<(u128, u128)> {
+            let of = r.flows.iter().filter(|f| f.from == eth(n));
+            of.map(|f| (f.amount, f.certain)).collect()
+        };
+        // Which paid for which is the rule's choice, so no part of it is a fact.
+        assert_eq!(from(31), vec![(50, 0)], "{before}: {:#?}", r.flows);
+        assert_eq!(from(32), vec![(50, 0)], "{before}: {:#?}", r.flows);
+    }
+}
+
 /// Backward, 2 received 1 token from each of 31, 32 and 33 and paid all 3 to 3; 2 of them are
 /// traced back (a continued trace's share). What each source put in is 1, and no part of a
 /// transfer is more than the transfer: the 2 go 1 and 1 to the first two sources (§5.1, split),
@@ -2866,6 +2954,44 @@ async fn a_trace_that_starts_at_a_bridge_reads_its_record() {
         lead.title
     );
     assert!(lead.bridge_exits.is_empty());
+}
+
+/// One record that names its depositor is one deposit: where the sender made two transfers of
+/// its amount into the bridge in the transaction, which of them it is of is not shown, so it is
+/// neither's, and no arrival is read for either. With two such records both are recorded.
+#[tokio::test]
+async fn one_named_bridge_record_is_never_two_transfers() {
+    use ct_trace::account::BridgeOutcome;
+    let labels = MemoryLabels::new([label(
+        3,
+        "Base (canonical bridge, OP Stack)",
+        EntityCategory::Bridge,
+    )]);
+    let record = |index: u32| {
+        let mut d = bridge_deposit(2, 50_000_000);
+        d.index = index;
+        d.arrival = Some(ct_core::ArrivalRef {
+            chain: ct_core::Chain::Base,
+            tx_hash: hash(70 + index),
+        });
+        d
+    };
+    for (records, recorded) in [(vec![record(7)], 0), (vec![record(7), record(8)], 2)] {
+        let paid = (eth(2), eth(3), tok(), 50_000_000);
+        let mut t = atx(2, 101, 0, &eth(2), 0, &[paid.clone(), paid]);
+        t.bridge_deposits = Some(records);
+        let p = MemoryAccount::new([victim_pays(), t]).with_contract(&eth(3), Some("Bridge"));
+        let mut r = run_with(&p, &labels, seed_to(2, 1), fwd()).await;
+        let found = ct_trace::account::read_arrivals(&mut r, &OnBase).await;
+        assert!(found.is_empty(), "{found:#?}");
+        let lead = r.leads.iter().find(|l| l.address == Some(eth(3))).unwrap();
+        assert_eq!(lead.bridge_exits.len(), 2, "{lead:#?}");
+        let of = lead.bridge_exits.iter();
+        let n = of
+            .filter(|e| matches!(e.outcome, BridgeOutcome::Recorded { .. }))
+            .count();
+        assert_eq!(n, recorded, "{lead:#?}");
+    }
 }
 
 /// Answers every derived deposit with an arrival on Base, the rest as not known.

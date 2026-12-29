@@ -461,6 +461,8 @@ pub struct Mutations {
     pub bridge_label_any: bool,
     /// Rule 24: the depositor's alias not taken.
     pub alias_ignored: bool,
+    /// Rule 24 step 8a: a named record given to every transfer of its amount.
+    pub named_never_counted: bool,
     /// Rule 24 step 9: records that differ taken as identical.
     pub ambiguous_ignored: bool,
     /// Rule 24a step 4: the counts not compared.
@@ -513,9 +515,8 @@ pub struct Mutations {
     pub starts_first_time: bool,
     /// Rule 1a: a part without an amount joins a seed transfer that has room.
     pub at_start_empty_joins: bool,
-    /// Rule 1a: an `at_start` lead's amount held to the later piece's own transfer, not the
-    /// seed transfer's (D6).
-    pub at_start_cap_own: bool,
+    /// Rule 10 step 5: one outgoing transfer found for several traced outflows.
+    pub outflow_found_twice: bool,
 }
 
 impl Mutations {
@@ -1020,6 +1021,13 @@ impl Mutations {
                 },
             ),
             (
+                "a named bridge record given to every transfer of its amount",
+                Mutations {
+                    named_never_counted: true,
+                    ..base
+                },
+            ),
+            (
                 "differing records taken as identical",
                 Mutations {
                     ambiguous_ignored: true,
@@ -1188,9 +1196,9 @@ impl Mutations {
                 },
             ),
             (
-                "at_start lead held to the piece's own transfer",
+                "one outgoing transfer found for several traced outflows",
                 Mutations {
-                    at_start_cap_own: true,
+                    outflow_found_twice: true,
                     ..base
                 },
             ),
@@ -1722,6 +1730,8 @@ struct Traced {
     by_lookup: bool,
     /// A seed transfer (rule 1): its number among the trace's seed transfers.
     seed: Option<usize>,
+    /// Backward: the history's outgoing transfer it is, once found.
+    outflow: Option<usize>,
     /// Backward: what was traced back of it.
     back_a: u128,
     back_e: u128,
@@ -2657,6 +2667,7 @@ pub fn run(
                 transfer_amount: tr.amount.raw,
                 by_lookup: true,
                 seed: Some(number),
+                outflow: None,
                 back_a: 0,
                 back_e: 0,
                 back_c: 0,
@@ -2838,6 +2849,7 @@ impl Trace<'_> {
                 && x.block == item.block
                 && x.index == item.index
                 && x.other == item.other
+                && x.transfer_amount == item.transfer_amount
         };
         let same_cross = |x: &Traced| {
             x.by_lookup != item.by_lookup
@@ -2956,16 +2968,7 @@ impl Trace<'_> {
             self.keys[k].pending = self.keys[k].pending.saturating_add(e.equiv.max(1));
         }
         // `transfer`: the seed transfer's own amount ("the sum at most the transfer's amount":
-        // the lead is the seed transfer's; a piece can be of a transfer with another amount
-        // when a history numbers it like another seed transfer of its transaction).
-        if e.transfer_amount != transfer {
-            hit(self.cov, "starts.piece_of_another_amount");
-        }
-        let transfer = if self.m.at_start_cap_own {
-            e.transfer_amount
-        } else {
-            transfer
-        };
+        // the lead is the seed transfer's, and so is every piece of it).
         match self.at_start.get(&n).copied() {
             None => {
                 hit(self.cov, "starts.at_start_lead");
@@ -4463,6 +4466,31 @@ impl Trace<'_> {
             };
             return Ok(Err(reason));
         }
+        // Step 8a.
+        if mm[0].depositor.is_some() && !wormholes(&mm[0]) && !mm[0].fee.unstated {
+            let mut to: Vec<Address> = Vec::new();
+            for t in &tx.transfers {
+                if &t.from == f && t.asset.contract.as_ref() == x && t.amount.raw == k {
+                    to.push(t.to.clone());
+                }
+            }
+            // The labels decide it only where the transfers are more than the records.
+            let mut o = 0;
+            if to.len() > mm.len() {
+                for a in &to {
+                    if self.of_bridge(a, &n)? {
+                        o += 1;
+                    }
+                }
+            }
+            if o > mm.len() && !self.m.named_never_counted {
+                hit(self.cov, "bridge.named_count");
+                return Ok(Err(format!(
+                    "{n} recorded {} deposit(s) of this amount of the asset naming this sender as its depositor, and the sender made {o} transfer(s) of that amount into it in the transaction: which of them a record is of is not shown",
+                    mm.len()
+                )));
+            }
+        }
         // Step 9.
         if mm.iter().any(|r| !say_same(r, &mm[0])) && !self.m.ambiguous_ignored {
             hit(self.cov, "bridge.ambiguous");
@@ -5621,6 +5649,7 @@ impl Trace<'_> {
                 transfer_amount: r.amount.raw,
                 by_lookup: true,
                 seed: None,
+                outflow: None,
                 back_a: 0,
                 back_e: 0,
                 back_c: 0,
@@ -6011,6 +6040,7 @@ impl Trace<'_> {
                     transfer_amount: g.amount.raw,
                     by_lookup: true,
                     seed: None,
+                    outflow: None,
                     back_a: 0,
                     back_e: 0,
                     back_c: 0,
@@ -6065,6 +6095,7 @@ impl Trace<'_> {
                     && mv.block == t.block
                     && mv.index == t.index
                     && mv.other.as_ref() == Some(&t.other)
+                    && mv.amount == t.transfer_amount
             }) {
                 mv_match[m] = Some(ai);
                 in_match[ai] = Some(m);
@@ -6083,9 +6114,9 @@ impl Trace<'_> {
             };
             let ignore_amount = self.m.match_ignores_amount;
             let found = (0..hist.len())
-                .find(|&m| candidate(m) && (ignore_amount || hist[m].amount >= t.amount));
+                .find(|&m| candidate(m) && (ignore_amount || hist[m].amount == t.transfer_amount));
             if found != (0..hist.len()).find(|&m| candidate(m)) {
-                // "Of at least the traced inflow's amount" decided the match.
+                // "Of its transfer's amount" decided the match.
                 hit(self.cov, "match.amount_decides");
             }
             if let Some(m) = found {
@@ -6460,6 +6491,7 @@ impl Trace<'_> {
                             transfer_amount: mv.amount,
                             by_lookup: false,
                             seed: None,
+                            outflow: None,
                             back_a: 0,
                             back_e: 0,
                             back_c: 0,
@@ -6737,27 +6769,36 @@ impl Trace<'_> {
         }
         let addr = self.keys[k].addr.clone();
         let count = self.keys[k].traced.len();
+        // The outflows (rule 10 step 5): "one found in an earlier step stays"; then by
+        // position, then without it, each in target order and each outgoing transfer once.
+        for by_position in [true, false] {
+            for ti in 0..count {
+                let t = &self.keys[k].traced[ti];
+                if t.outflow.is_some() || self.at_limit(t.hop) {
+                    continue;
+                }
+                let fits = |mv: &Mv| {
+                    mv.kind == Kind::Out
+                        && mv.tx == t.tx
+                        && mv.other.as_ref() == Some(&t.other)
+                        && (self.m.match_ignores_amount || mv.amount == t.transfer_amount)
+                        && (!by_position || (mv.block == t.block && mv.index == t.index))
+                };
+                let used = |mi: usize| self.keys[k].traced.iter().any(|x| x.outflow == Some(mi));
+                let twice = self.m.outflow_found_twice;
+                let found = (0..hist.len()).find(|&mi| fits(&hist[mi]) && (twice || !used(mi)));
+                if found.is_some() && (0..hist.len()).any(|mi| fits(&hist[mi]) && used(mi)) {
+                    hit(self.cov, "match.outflow_of_its_own");
+                }
+                self.keys[k].traced[ti].outflow = found;
+            }
+        }
         for ti in 0..count {
             let t = self.keys[k].traced[ti].clone();
             if self.at_limit(t.hop) {
                 continue;
             }
-            // Its outflow.
-            let out_mi = (0..hist.len())
-                .find(|&mi| {
-                    let mv = &hist[mi];
-                    mv.kind == Kind::Out
-                        && mv.tx == t.tx
-                        && mv.block == t.block
-                        && mv.index == t.index
-                        && mv.other.as_ref() == Some(&t.other)
-                })
-                .or_else(|| {
-                    (0..hist.len()).find(|&mi| {
-                        let mv = &hist[mi];
-                        mv.kind == Kind::Out && mv.tx == t.tx && mv.other.as_ref() == Some(&t.other)
-                    })
-                });
+            let out_mi = t.outflow;
             if let Some(mi) = out_mi
                 && (hist[mi].index != t.index || hist[mi].block != t.block)
             {
@@ -6915,6 +6956,7 @@ impl Trace<'_> {
                         transfer_amount: mv.amount,
                         by_lookup: false,
                         seed: None,
+                        outflow: None,
                         back_a: 0,
                         back_e: 0,
                         back_c: 0,

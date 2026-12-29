@@ -19,7 +19,9 @@ mod by_amount;
 mod tests;
 mod wormhole;
 
-use ct_core::{AccountTx, Address, Asset, BridgeDeposit, Chain, Confidence, EntityCategory, Label};
+use ct_core::{
+    AccountTx, Address, Asset, BridgeDeposit, Chain, Confidence, EntityCategory, Label, Transfer,
+};
 
 use crate::account::report::BridgeOutcome;
 use crate::labels::LabelLookup;
@@ -210,6 +212,39 @@ pub fn match_deposit(
                 "{} recorded {} deposit(s) by this sender without stating its fee, and the \
                  sender made {into} transfer(s) of the asset into it in the transaction: \
                  which record is this transfer's is not shown",
+                target.entity,
+                matching.len()
+            ));
+        }
+    }
+    // A record is one deposit: where the sender made more transfers of this amount into the
+    // bridge than its records name (24b counts Wormhole's), which of them they are of is not
+    // shown.
+    if let Some(d) = matching.first()
+        && d.depositor.is_some()
+        && !is_wormhole(d)
+        && !d.fee.unstated
+    {
+        let own: Vec<&Transfer> = tx
+            .transfers
+            .iter()
+            .filter(|t| {
+                t.asset.contract == asset.contract
+                    && t.from == *from
+                    && t.amount.raw == transfer_amount
+            })
+            .collect();
+        // Labels are asked only where they can decide it.
+        let own = if own.len() > matching.len() {
+            own.iter().filter(|t| same(&t.to)).count()
+        } else {
+            0
+        };
+        if own > matching.len() {
+            return not(format!(
+                "{} recorded {} deposit(s) of this amount of the asset naming this sender as its \
+                 depositor, and the sender made {own} transfer(s) of that amount into it in the \
+                 transaction: which of them a record is of is not shown",
                 target.entity,
                 matching.len()
             ));

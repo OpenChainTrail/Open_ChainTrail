@@ -60,10 +60,10 @@ arithmetic is §5.1; which amounts are facts is §6.
   It never carries more than its transfer: when made, its amount is cut to the transfer's
   amount and its `certain` part to its amount (this changes nothing unless the same funds
   reached it twice, below).
-- Two sightings are the **same transfer** when their transaction, block, index and other side
-  agree (the transaction's position in the block is not compared), or when one was numbered by
-  the lookup and the other by a history and their transaction, block, other side and transfer
-  amount agree (§4, "Same transfer, two sources").
+- Two sightings are the **same transfer** when their transaction, block, index, other side and
+  transfer amount agree (the transaction's position in the block is not compared), or when one was
+  numbered by the lookup and the other by a history and all of these but the index agree (§4,
+  "Same transfer, two sources"). Sightings of different amounts are never one transfer.
 - Two transfers are in the **same asset** when their token contracts agree (none for the native
   coin); symbol and decimals are not compared.
 - The transaction **lookup** of a transaction lists its transfers in a fixed order, the order the
@@ -80,8 +80,8 @@ arithmetic is §5.1; which amounts are facts is §6.
   position 0). So in the seed's block, on Ethereum tokens, outflows reached from histories come
   before the seed transfers unless the seed transaction is the first in its block.
 - **Reaching a key again.** Forward, a traced inflow that reaches a key joins the first one the
-  key already has (key order) that is the same transfer by transaction, block, index and other
-  side; failing that, the first that is the same transfer by the lookup-and-history test. Joined,
+  key already has (key order) that is the same transfer by transaction, block, index, other
+  side and amount; failing that, the first that is the same transfer by the lookup-and-history test. Joined,
   their amounts add up to at most the transfer's amount, their `certain` parts to at most the
   joined amount, and their seed equivalents in full; it takes the new route (hop and path) only
   if that has strictly fewer hops (on equal hops the first stays); it takes the new mixing point
@@ -254,9 +254,9 @@ like any other.
 **5. Matching traced inflows to the history (forward).** Traced inflows at the hop limit are
 left out of the replay: their transfers count as other funds there. The others, in key order,
 are each matched to the first incoming transfer of the history (in history order), not matched
-yet, with the same transaction, block, index and sender; then each one still unmatched, again in
-key order, to the first incoming transfer (in history order) of the same transaction from the
-same sender, of at least the traced inflow's amount, that no other traced inflow matched. The
+yet, with the same transaction, block, index, sender and transfer amount; then each one still
+unmatched, again in key order, to the first incoming transfer (in history order) of the same
+transaction from the same sender, of its transfer's amount, that no other traced inflow matched. The
 replay then takes the history in order: an incoming transfer is its traced inflow, if one
 matched it, for at most the transfer's amount, followed by the rest of the transfer, if any, as
 other funds; an outgoing transfer or a fee is an outflow. A traced inflow that matched nothing
@@ -396,9 +396,14 @@ ADR-0066): an inference under `service.busy_wallet`, no lead, and no change to a
    is each piece of other unlisted ether the placement gave (rule 29); every outgoing transfer
    and fee is an outflow. Other funds are only credits the history lacks.
    Then each traced outflow below the hop limit, in target order:
-   - Its **outflow** is the first outgoing transfer of the history (history order) with the
-     same transaction, block, index and recipient, else the first outgoing transfer of the same
-     transaction to the same recipient, whatever its amount; there may be none.
+   - Its **outflow** is an outgoing transfer of the history that is no other traced outflow's.
+     They are found before any is traced back: one found in an earlier step stays; then each
+     traced outflow without one, in target order, takes the first outgoing transfer (history
+     order) with the same transaction, block, index, recipient and transfer amount that is not
+     taken; then each still without one, again in target order, the first of the same
+     transaction, recipient and transfer amount that is not taken; there may be none. (Two
+     transfers alike in all of this cannot be told apart, and which source paid which is the
+     rule's allocation; they are still two.)
    - Its increase: *dA* is the lower of its amount and the outflow's amount, less the lower of
      what earlier steps traced back of its amount and the outflow's amount, at least 0 (with no
      outflow: its amount less what was traced back, at least 0); *dE* is its seed equivalent
@@ -985,6 +990,12 @@ The first step that gives an outcome ends the rule; "not recorded: …" gives th
    not paired with the transfer" (*n* the records of *R*); else: "none of *N*'s *n* deposit
    record(s) in the transaction is for this transfer (asset, amount and depositor)" (*n* the
    records of *R*).
+8a. If the first record of *M* names a depositor, is not Wormhole's and has no unstated fee: let
+   *o* be the number of the lookup's transfers in *X* of amount *k* from *F* to an address of the
+   bridge. If *o* is more than the records of *M*: not recorded: "*N* recorded *m* deposit(s) of
+   this amount of the asset naming this sender as its depositor, and the sender made *o*
+   transfer(s) of that amount into it in the transaction: which of them a record is of is not
+   shown" (*m* the records in *M*).
 9. Two records **say the same** when they agree in every field but their log index, arrival
    reference, withdrawal reference and Wormhole sequence. If a record of *M* does not say the
    same as the first: **ambiguous**, with the recipients of *M*, sorted as text, each once.

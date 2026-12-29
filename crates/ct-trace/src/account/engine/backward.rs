@@ -73,33 +73,36 @@ impl AccountTracer<'_> {
         others.sort_by_key(|u| u.to_block);
         let mut r = BackwardReplay::new(history, others, self.config.rule);
         let max_hops = self.config.max_hops;
-        let targets: Vec<Colour> = self.keys[key].targets.values().cloned().collect();
-        for target in targets {
-            if target.hop >= max_hops {
-                continue;
+        let st = &mut self.keys[key];
+        let (spots, targets): (Vec<Spot>, Vec<Colour>) = st
+            .targets
+            .iter()
+            .filter(|(_, c)| c.hop < max_hops)
+            .map(|(spot, c)| (spot.clone(), c.clone()))
+            .unzip();
+        let mut found: Vec<Option<usize>> =
+            spots.iter().map(|s| st.outflows.get(s).copied()).collect();
+        match_events(&r.history, false, &targets, &mut found);
+        for (spot, i) in spots.into_iter().zip(&found) {
+            if let Some(i) = i {
+                st.outflows.insert(spot, *i);
             }
-            self.trace_target_back(key, &asset, &mut r, &target);
+        }
+        for (target, found) in targets.iter().zip(found) {
+            self.trace_target_back(key, &asset, &mut r, target, found);
         }
     }
 
     /// One traced outflow: the part not traced back yet, credited to the inflows that funded
-    /// it (and to credits the history does not show).
+    /// it (and to credits the history does not show). `found` is the history event it is.
     pub(super) fn trace_target_back(
         &mut self,
         key: &Held,
         asset: &Asset,
         r: &mut BackwardReplay,
         target: &Colour,
+        found: Option<usize>,
     ) {
-        let found = find_event(
-            &r.history,
-            false,
-            &target.tx_hash,
-            &target.pos,
-            target.from.as_ref(),
-            0,
-            &[],
-        );
         // A traced outflow carries at most its transfer (its seed equivalent is traced back
         // in full).
         let cap = |a: u128| found.map_or(a, |ei| a.min(r.history[ei].amount));

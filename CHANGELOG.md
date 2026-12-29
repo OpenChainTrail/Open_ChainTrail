@@ -13,6 +13,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- Where one transaction pays the same address twice, each payment is traced from its own source, and one bridge deposit is never shown for two
+  payments (ADR-0175).
 - The built-in names are known by a list's number only: where each comes from is kept with the project's own records, and
   the credits that licences ask for are in the notices (ADR-0171).
 - The warnings beside a name are shorter, and a trace that reaches two US forfeiture cases tells them apart (ADR-0169).

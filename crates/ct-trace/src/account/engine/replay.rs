@@ -28,44 +28,10 @@ pub(super) fn source_bounds(events: &[Event], c: usize) -> Vec<u128> {
 /// event it is (none for an inflow: inflows are split by colour).
 pub(super) type TimelineEntry = (ChainPosition, Event, Option<usize>);
 
-/// Which history event each traced inflow is: first by the same transfer, then by the
-/// same transaction, sender and at least the amount (each event at most once).
+/// Which history event each traced inflow is ([`match_events`]).
 pub(super) fn inflow_events(history: &[HEvent], colours: &[Colour]) -> Vec<Option<usize>> {
-    let mut taken = vec![false; history.len()];
-    let mut event_of: Vec<Option<usize>> = vec![None; colours.len()];
-    for exact in [true, false] {
-        for (ci, c) in colours.iter().enumerate() {
-            if event_of[ci].is_some() {
-                continue;
-            }
-            let found = if exact {
-                history.iter().enumerate().position(|(i, e)| {
-                    let HKind::In(from) = &e.kind else {
-                        return false;
-                    };
-                    !taken[i]
-                        && same_transfer(
-                            (&c.pos, &c.tx_hash, c.from.as_ref()),
-                            (&e.pos, &e.tx_hash, Some(from)),
-                        )
-                })
-            } else {
-                find_event(
-                    history,
-                    true,
-                    &c.tx_hash,
-                    &c.pos,
-                    c.from.as_ref(),
-                    c.amount,
-                    &taken,
-                )
-            };
-            if let Some(i) = found {
-                event_of[ci] = Some(i);
-                taken[i] = true;
-            }
-        }
-    }
+    let mut event_of = vec![None; colours.len()];
+    match_events(history, true, colours, &mut event_of);
     event_of
 }
 

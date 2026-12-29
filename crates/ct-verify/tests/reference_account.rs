@@ -126,6 +126,7 @@ const RULES: &[&str] = &[
     "dust.fact_lead",
     "data_error",
     "match.second_pass",
+    "match.outflow_of_its_own",
     "match.unmatched_added",
     "ended.recomputed",
     "increase.later_step",
@@ -212,6 +213,7 @@ const RULES: &[&str] = &[
     "bridge.unstated_fee",
     "bridge.unstated_fee_one",
     "bridge.ambiguous",
+    "bridge.named_count",
     "bridge.identical",
     "bridge.identical_arrival",
     "bridge.recorded",
@@ -358,7 +360,6 @@ const RULES: &[&str] = &[
     "starts.at_start_mixed",
     "starts.at_start_shorter_route",
     "starts.at_start_cut",
-    "starts.piece_of_another_amount",
     "starts.refused_named_twice",
     "starts.refused_too_many",
 ];
