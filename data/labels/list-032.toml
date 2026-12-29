@@ -1153,7 +1153,6 @@ bitcoin = [
     "1KYBKqRjGbRynSiyoiHndULssXrEeWhvU8",
 ]
 ethereum = [
-    "0x040d6d590f4deb5013cdfdd7cd0df46ec9fe0f3f",
     "0x3864d8f360ba98212a2eddf05a357599f25196c1",
     "0x5baae188c8326f518f6269eb34bb105369660c5d",
     "0xe48a4e20be4ea888748c56bdcb632d960cbfb011",

@@ -485,6 +485,7 @@ ethereum = [
     "0xcfe5a48567a0db4d56b081f7aa58584a3ede2e42",
     "0xd0a1d2e1a77045ad39f2fbf93c166eb241370914",
     "0xd0cde60e47b1019c6c2ce00dfec0a8f9d926cc6a",
+    "0xd0e83490a55e671b3cf39cd027f0f9035ec5a1ef",
     "0xd29c4fd5a8954849dffabb346ccc51774416e849",
     "0xd35e47f084fcf0ac935b89498479b89259ff5ecc",
     "0xd3fa4b894374e76524762316c1e65541ecb901fc",
@@ -2002,6 +2003,7 @@ tron = [
 entity = "KuCoin"
 role = "customer deposit address"
 ethereum = [
+    "0x05b6ac00139ef232e093d46526c07b76902b7e9c",
     "0x2b060b00de4b4a5ce631faa0eaf946041bedf95e",
     "0xe27eaaf9910471881f7dcbdb328553aa5854e533",
 ]
@@ -6513,6 +6515,7 @@ entity = "Bittrex"
 role = "deposit address of one customer at the service"
 bitcoin = [
     "18Qj1THHuETfYhuRDZycXJbWwDMGw73Poa",
+    "1AoxtfiBQ22DvbhqAN9Ctb8sULMRhrdwTr",
     "1C7RpJNE19HgefzWVCSaUqRTHAwGAFkbYV",
 ]
 
@@ -44607,4 +44610,605 @@ bitcoin = [
     "bc1qvtm3v2q90kprumu9lq2sakhlpnzrd63neukd9g",
     "bc1qwrmn8ths8750spux2qsp488yfndhta66kd98td",
     "bc1qznc4jksrs7tv6qrzevskn4dwdurqt6pukcjpzn",
+]
+
+[[group]]
+entity = "n.exchange"
+category = "swap_service"
+role = "payout wallet"
+ethereum = [
+    "0x51dbd97fa14f4d78f8afc2e92a692a9e087efb5c",
+]
+tron = [
+    "TSb6AwzU8uCQ954xMUKR2K1CmsbE5mjh9p",
+]
+
+[[group]]
+entity = "n.exchange"
+category = "swap_service"
+role = "collecting wallet"
+ethereum = [
+    "0x1bac08001d761c303901d5e32273a24c07d3f3da",
+    "0x2021ac442f76c37433fc888b9bc5eda20b9d86aa",
+    "0x5b8d2b4acbc8021f38f63ae67b6dd24b4dfca066",
+    "0x601e49f5b25e33b087b792e9116e7ce9e7434877",
+    "0x90168557288a193d48cf6fb3a3567a64127c3953",
+    "0x98d5019980f5f276b8309c91db33f8fc347ad2ba",
+]
+
+[[group]]
+entity = "Bitfinex"
+role = "customer deposit address"
+ethereum = [
+    "0xb579a140523101dc44aed59e77879e7b69511b03",
+]
+
+[[group]]
+entity = "Razed"
+category = "gambling"
+role = "collecting wallet"
+ethereum = [
+    "0x3f32cf0b1df94157ee1c3876c49be3732c92a98f",
+]
+
+[[group]]
+entity = "Amber Group"
+category = "unknown_service"
+role = "wallet of the trading firm"
+ethereum = [
+    "0x148cb09310131f36cfd980bb07c62da7876a2bcb",
+    "0xec9fc235a8064698a2533c2d489deff4fba8226b",
+]
+
+[[group]]
+entity = "Clash.gg"
+category = "gambling"
+role = "payout wallet"
+ethereum = [
+    "0x829d23bc158ae9007839c0960d28e520a0da063c",
+]
+
+[[group]]
+entity = "Clash.gg"
+category = "gambling"
+role = "collecting wallet"
+ethereum = [
+    "0xaad385cbd69f195916b806fae1c24e70999b10e7",
+]
+
+[[group]]
+entity = "Wirex"
+category = "wallet_service"
+role = "collecting wallet"
+ethereum = [
+    "0x980ecf58d1de6e37c83a6bbc4ecd1a1de0e17ef7",
+]
+
+[[group]]
+entity = "Wirex"
+category = "wallet_service"
+role = "payout wallet"
+ethereum = [
+    "0x93ab7ca84b7210b0ba30ccc9b555d48adb9518bd",
+]
+
+[[group]]
+entity = "Ripio"
+category = "exchange"
+role = "treasury for the coins Ripio issues"
+ethereum = [
+    "0x49f4527e1443c86eabf22ead1e4bba36eea9ebf2",
+    "0xb6c9e6451a4b4f65249f60de4fd12da1088a2807",
+]
+
+[[group]]
+entity = "Ripio"
+category = "exchange"
+role = "payout wallet"
+ethereum = [
+    "0x0f776cc057622f0da2f257d2b987a7cf3386b7cc",
+]
+
+[[group]]
+entity = "Ripio"
+category = "exchange"
+role = "collecting wallet"
+ethereum = [
+    "0xcacebc09ee91fe63071f261f8bfe74a99ca7ef70",
+]
+
+[[group]]
+entity = "Mixin"
+category = "wallet_service"
+role = "collecting wallet"
+ethereum = [
+    "0x03ba854bafc8ad509d6cd9dce0d8e52e1fbaa436",
+    "0x51d51689a989746082f5490542ca60f84074a870",
+]
+
+[[group]]
+entity = "Acebet"
+category = "gambling"
+role = "collecting wallet"
+ethereum = [
+    "0x4200c8db31176850c274eac656967bcd10c6c1c3",
+]
+
+[[group]]
+entity = "Cumberland DRW"
+category = "unknown_service"
+role = "wallet of the trading firm"
+ethereum = [
+    "0x040d6d590f4deb5013cdfdd7cd0df46ec9fe0f3f",
+    "0x091d1c972cb1648537a2ba78eaba371b1ce18336",
+    "0x87b49a99cbce4a9030e67919b776aa97d538adda",
+    "0xad6eaa735d9df3d7696fd03984379dae02ed8862",
+    "0xc7128596e0cbfe72776eedbd306237baf34db9e6",
+]
+
+[[group]]
+entity = "Yeet.com"
+category = "gambling"
+role = "wallet that pays the fees of customers' deposit addresses"
+ethereum = [
+    "0x8a09b28732f91882c935eb09144e5439bb986635",
+]
+
+[[group]]
+entity = "eToro"
+category = "exchange"
+role = "collecting wallet"
+ethereum = [
+    "0x03733cb34eaf5be4159634d2ea94f5d8313208a7",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+category = "exchange"
+role = "wallet that collects customers' deposits"
+tron = [
+    "T9yJMAy5kuLHwa9WKv5623e9MA97DBbXXU",
+    "TA2Ny9S7iupUWNmLpU6EN7szfbxrET6RDF",
+    "TA5MZ59pmwvh3Fyrc4JVutUCdRBbVKQt4D",
+    "TA79x7L9hYdC2Nufpj8PoG2B8EePHKXHWv",
+    "TA9vAsmyGk7ptYceubYqReAwNwZFXBUaF6",
+    "TAC6FQncsx8z5pFcjuZ18g5XLmX2P3SU3j",
+    "TACAooH2kLT3pNWfyyAeMy3eurhyyEG2VP",
+    "TAEz7cESkDYLLPPgte9TJayqdaFCeRF7ic",
+    "TAKE9t2EyRKhgx1RfzmiJ4Z2npNHkSnCfs",
+    "TASgwQwCqfuCe19qd9wSYLemJcszFSGz2B",
+    "TAV9RqiorjGf1KmXiJhvKDvCpiCQGdD1yu",
+    "TAVChAf8g6JCxFCpGK1tYVNjuXLqa4WkPC",
+    "TAWV3UyBFs3QJmYHNPDKaZtsyQQVHYmzNJ",
+    "TAZp77jh4cPocckzD4L6RZKZE4quiNfK3V",
+    "TAdZKH8dVpXWdSyX3wQmPmC6LKJd7YpnmC",
+    "TAjgS81ecdvcfZHdAZ1HpVnWKkvycRpBpg",
+    "TAmBxJnMKURXz9Wbu15BTCeUXALq4mvciN",
+    "TArrZfxJhA6kR3gY4Ros3Qz4eWAxxBuZnA",
+    "TAtXsWwVHskUtPR7AhMYAERXuLxVZKHAdR",
+    "TAvUJWxMajMiUTsyeLYmM6jps7eriWRQUQ",
+    "TAxq2nVcxpwFiNJm7vw2QSXHaXfekeHg3g",
+    "TB1J2rW1T2RiQ2RBDUGWkG4QiNxryRozZe",
+    "TB6qwCG7iaB9UBeYo5wCM3CzmSmkt6nNku",
+    "TBBbq4PFRni5fJ5K2uhUgkzMoNqJXxvQeX",
+    "TBFWF3dusRwCyNitSEGv8tbGWUmy9k45Qk",
+    "TBQCEFTfihDYe5wgSaVJxutvBCiBatEPEo",
+    "TBXLHhzPkyk4n2AGNv7CWHRAXFrujDqkdB",
+    "TBXtHGGwHocRjD9SBaRsXbqBG9dF8KRAke",
+    "TBa8Qs9KPPRswueiiny626NKF3K4H87CyQ",
+    "TBciTybzgZRHqVJXUk79SKfw9wBTQwvxZv",
+    "TBhPnoRKMLFr5owigWvsRHZgAF2PweyL6N",
+    "TBhjHyHAmAAyK3CtssQJ6cVidaW2sdRAar",
+    "TBjNzTkTTYKLQsEM4VvHLR94PjSQ55veqR",
+    "TBsDx7U8LgRdjjqTCNyJVuup1JJh8LLfs3",
+    "TByM5RjEW8qHKvy9BkQnDVzaMBrEC7Ekuf",
+    "TC236NhpN7DkRV3omcRWJf2WUzpEj3UoZQ",
+    "TC6ZHNVES2YzupPTKS1EVYzKA7FtVKijwW",
+    "TCDyNhcZpa7uvzKD2tv6moESbEAsKqbg3X",
+    "TCJmX29KibvSGQCaZHRNZnsbnGr5SPLM5A",
+    "TCURjBnmD6Mnu1Y916zmkrafceNUkB7bkf",
+    "TCVufgCRZcE4XBprHorJdyEJ7JF88esMSw",
+    "TCZRV9YwjPQ17xjaiMgYA2Kffp4yvENYJk",
+    "TCZyRjZyQL2AStyPQ6URu9qf737eWScYJ4",
+    "TCat83RRz33fUKAESyHZ8xcxTw5NjdsuVF",
+    "TCdJiyD2kwhA3EM9sPQ9atrytb5gWsokhT",
+    "TCiraz7RVnwL3S83t3G2NRcRwReRjd5m3G",
+    "TCj2GRs4msLaZ47vra3y43J1pePSH2YQXG",
+    "TCpojGcH1RaV6HKRhzKjyktanBgh9rruTJ",
+    "TCrbcRDwdT5PqafBQ4D6HHQyM39myRQijS",
+    "TCsEh1EAHkPCxVAgLQYwM7dAGYuQNHLCfB",
+    "TCwR6ZM8KMmVV46aMuMoEH34moQPpgFEHd",
+    "TCzrZ3vtCTtQ1UjBhJkg8MG9eFRF8KNwwx",
+    "TD83n8QVYq5J2nkJGbsFwyDXEeYJNSyfJ6",
+    "TD8ehRDF9vZPjUWk9ppYm68axWeDRWZKYT",
+    "TDBitTBJWy46jyWw6hiUdQPReXzcCKfsSW",
+    "TDEkQAYsrCjZDNkanFrYnH1iKcZyGwY9G2",
+    "TDF6BuFgD4F1ZSjqBMBNMcXjYjzjwMWTAD",
+    "TDFoKjYYb1PFqdFQsfafoJRjq8dY3ChNu8",
+    "TDQgQZ9ucXkszpxYd9gmxnDFuys2YswoKg",
+    "TDY761z7UCmCuFHXWMmLWHrMCDZ5phx3mc",
+    "TDakfLjtsnXLZFbNnpqMtcsrSYugiVW9QP",
+    "TDcBZT2KYYrhKxs1Y3hao6Fx7kLsWFHNLW",
+    "TDeDRARNgKxVAqFZ9UaXDD6UuARUifRVyC",
+    "TDiqgHJTuaLAgSztUTWw9DpPFdYMHjPLUf",
+    "TDmxiQaG8y3uLvWoJC1moGkkf1K25VXWNJ",
+    "TDuhj27agVgejSyCi7FQxC3vXvgKwNZGGJ",
+    "TECC3rJmkrAEPCBLqBwKkSPGtAG7yUHNNw",
+    "TEKfnrSXSpKkQhswsEf5k2zNfrVNnqhvhC",
+    "TEMUYNXj3pxonBJtoGoQxzLMAhL5fdiCQx",
+    "TES5W2usMQxwLnTTktqQUoLc4adtKrMaR4",
+    "TEWjE9NycSaNftAf9UP2aogLXcPrcPEipq",
+    "TEgG3Kk5xWzBoNShnGdhj6x5fgS7ga75d3",
+    "TEm55qS2cTGXm5UEJCfzMjcoY5fPbAAFhM",
+    "TEnUpcmiBgZ1Nr3YXeJyQYSwUDjch9EVgb",
+    "TEwsnAhSKLJ5CpddhuD7CjSGxf4Cs3YpEa",
+    "TExaLRYeUQrRNKaNQoWAMqAJSWMxUcWLpv",
+    "TExrKFaSWBEdqRmiCBm3PGVQ2UGDejK5qh",
+    "TF4Q8BxTCL1nag6vNA7Sy8r5Wg4RHhDVgp",
+    "TF6RX4kbCuszZdR7ANa5b37k71WqSZ3Ymt",
+    "TFJbGAdJVFMRxDDbLxd5RLNMEX6zT7DxjF",
+    "TFLuYjHVpdri9CNtc7dvxkfaK9rdsDkxS6",
+    "TFMvgQrPuVXCaEvbUBV4dZvEvFr3by9bjM",
+    "TFUbQ81Xjde74m4rLzkLLmXQfM8v94GUBM",
+    "TFVLu4GDzoX4w3qR6vfQMoSGA7byVNEbrc",
+    "TFYsge9NvWfdbRy4JRefE5s36xy7AjPLgz",
+    "TFe8yEcP62aZsBQHwkRKPoF9boJ7pmSUYD",
+    "TFiMnrbKga8v18QSqDMpqsszQfuSgjt6TX",
+    "TFjyhKLni6r1XyXVsbfjKa6nSHwmPoqHYk",
+    "TFk26UX1zerWvi2yxQXVsfakgYCSVnbgXd",
+    "TFn9sZS2vvDoTApPWwfcnW9aT3Bm2Pt7d9",
+    "TFnkqfra9cTE3sav4oc4guE6pN4onjoLea",
+    "TFoLKDvfsga8qHosiAnbhwKr9LWnVYtJGV",
+    "TFt3SU5ZVBDbubYNdYTsuCAm4K6e4bHvkb",
+    "TFthdBjKqHJRwUGG5Ec78KiyHXTqHeSc7Z",
+    "TFx8fikK3sJ79exNNU5RCVuzCWMpQD9TUT",
+    "TG3GkoWUXyLvXkBdAQmQjQBgfGnDWtVhaN",
+    "TG7vQBKNu94efszXaRQns9ZqVpYJ9oRNjr",
+    "TG9hbjZbBKaHp9349QF7fchLxmoFw44xF5",
+    "TG9kLMTKHKNdendH3AR1LvvZ5zmfWm2Db6",
+    "TG9p1ZZL4QU9Cd5uvRmm6arTs76R4kUqxN",
+    "TGLvkfQBbfZ2YaU4tPtU2CouKisRJVuMJd",
+    "TGQLnLc5Pz2iDhbsmpirXfauwY3UiCuqzN",
+    "TGQQ6Z2XzDC25mkLNWwSyWGkDQufvFdmaS",
+    "TGXB8pEHRtU6NBCjcxyVngNJxPPy1oJTym",
+    "TGc5PN2npxkhgZFS6gRsUyQyGnwb9gnzfT",
+    "TGdrE27XaA3jbzKGH8aJVegJzEfrhxNrQh",
+    "TGe4gnRA892tryMBcFLJWMm1u1KB2H3Ubh",
+    "TGgxEuciBcKVV1rsWbdpWb7K9NFyW4rAMf",
+    "TGiSi7JNCFsks2tM12yFs413SV34GviXgN",
+    "TGk5ETXWJPzXPQKzv4zGKYEpnpar6MbYvY",
+    "TGpymt8HxNxAohgBtiFE62kBsdPRuhj9wW",
+    "TGqwhJmXkTTBaN5n3kKu57j6xv6iK4RFbC",
+    "TGsYuuB4TzdE5cCUSDKyhTMt6WcdxbYDvx",
+    "TGywmbpxtLV1vqVvQdJgGNs9jSW7yTTE14",
+    "TH2vmzVEAVfHL4YaUPa5B3Sb1H6KtjkzDL",
+    "TH4Q9eo3DkSyeiruzqZPY9PUZTFwc4KE7r",
+    "TH7UnCB9rZqDJhAewNvxa5mmZ19RK7E3Zp",
+    "TH8KwnCaPH9xficwESP3gQcqtXpUjETZzy",
+    "THGcNqXommBN3ViGpfH9SGLnRicrHa2U5W",
+    "THKbVMqprfw6jcy4T9c1XvKgCgbF7XofoY",
+    "THShuz3KBTWjmzmNn6T95sar3AZfhejGk1",
+    "THUMqkFPLQJMkuciGrz6ZN6b7n9bKgqDP2",
+    "THVca1yKn3kBapVj5wfaJSmDpjXfALqUak",
+    "THWDNt5RXKUapzS3HUxcA6EA7KeFySLDgn",
+    "THgyD2PoJhRGUhja3w1yuTRyw42gnretDr",
+    "THh58qGBiTumigD4kndk9WyDtXNAGmY4EE",
+    "THhXpn1cbB4j5s5XMRFA1xFrsSKgY68E1j",
+    "THkFTNFzV7xwg1gHT4oBQ3644ZZNFgAKSr",
+    "THmspm676ycZEHCXyyYdpg1Juj43SfsGnr",
+    "THpY2EMRcbBouwj5FVrXCvmGWYMupHQ3uE",
+    "THtTDVkidygYKGYBANjqSrxoLbMfEuBiM1",
+    "THvrpowCmWxsr4h8LuzJX8PCbopdyH3DSK",
+    "THzoTWnNL4SNurKYfJ8yFVUzb4N3HovZjk",
+    "TJAZoGB6BLZ7StwVq9UuyQmSQG8hDE1WoD",
+    "TJFaUNFTbWvUACndUeaYoRcgCwT4kAaRFm",
+    "TJJhg2azFM1t5hYKbCufKGLWXSuTppdzM8",
+    "TJL4mPMFnkVrP8A32Yy757sKgJzqX3PzgJ",
+    "TJRZVCvRsKDsSQAqU3KKHsqm3yXbPJgfeY",
+    "TJW5M3awmxG7ZqTZEFocCUzJpfEcR4gATk",
+    "TJYygxHpvrxcAAHHiKKp65PknGg5FeBGLt",
+    "TJeHooxfEpT7AZFMqAoQmAdbyN9h8He8xZ",
+    "TJgMvj9VwsufPdTVS4afc5jzKEbGzVEVtC",
+    "TJhPiYJod9CmDsi8TtG4ZGE6yWp9xXgpAn",
+    "TJhkULToJqPDt9MjVi1es9VJd8XWJJz4Nf",
+    "TJi2dvGBQHYiZNnjmt9kbv9R2gsJps1CHf",
+    "TJik4dm367iYBYZKXXnkoLTDrcme9ffaMm",
+    "TJjhJMaGebN71cRWv8Nu5F4ew5DMZvnjNt",
+    "TJtUEC6Dm8y57bWVh7Gnb3wrA8xiccgBTE",
+    "TJziEnsNENzM4CjKSRgwR8MZcjH8Cd21yo",
+    "TK1gbB3EErekct6VB8rJRjhMhPjtzVH2mp",
+    "TK2J2CcbjSspxqShnGSkQ19nriei4F1bFv",
+    "TK2MPsYFpiZtTsSAJqZGZqyUhPbQpvjskJ",
+    "TKGumYmMCMGUZEMrFUEVqzGsPxY9p1G1Tj",
+    "TKJAY1e6gM6DUHtoc55BJNzYrwuRkjRDti",
+    "TKJbNa6E6AxSzPiYWxqLqj9fJBqGU6zCCX",
+    "TKVMoKGB5biBP7rZXxVMW3WcpLuxwDYTee",
+    "TKWfr8GkojPyJwphVqPZypDTMF2sVDxDrA",
+    "TKdrr9bNHHGDoWavNNDdoKHKuPeN3xrWre",
+    "TKpwWi1FCyzVVVuZiwZ7NYdumGv8b4LjWR",
+    "TKse7ERTx2fAcAL3KHZAaNvUFxUima6Ufm",
+    "TKx5HdUSjU8vVAiuyb5sb5LXdchUEtxYVa",
+    "TKxCY6yybdeX9dT6Vzk78K7KgwLKp3gN9t",
+    "TL7iGaDDzLjfv43SvwcAeVVzaM2W71WvXq",
+    "TL8SHpyq2qREgQcE1NRq4qmAMRRF2Ywpb3",
+    "TLBo7JRuc9MDkvH3cGYgXCuDpyjVQaQBuo",
+    "TLLD6bfjAwVYsDXXJHJSoD3Mdq15WzPL2f",
+    "TLLxcimbwFqTE9AvxEmYMYcjN5Rs8NMkuy",
+    "TLMvDW8o2tuWoRHbLvjQxnQLiw2T35EbcF",
+    "TLUFZMhUKFkFaUMRjbZ4nnKAwM917nSvxF",
+    "TLWmtm6Fa6tL4GCEmYyPYMDmBqxLhSWecv",
+    "TLXKSEiorUJ2YzTsXkFSrVJSDSjpDXNHuQ",
+    "TLc89qfRt6EbWsdrULegqNUjPwpKNcrQ7y",
+    "TLfPACZ1LWmpGoR7SdrFJX7cHzyiqWSeFE",
+    "TLjV2NGXZXhGUvz29iViRvpsbwNX4Nwsxo",
+    "TLwLcCadtMf6ZDCLtFC9MAy1b9r2htzRUJ",
+    "TLwkz6Gn8TJQRFqr6VVuhfShbQbD3HwLwp",
+    "TLxT5ZHEN4R6zHUropetkokh2bEhCr77Vh",
+    "TLy9Jny7scTpRCpyCc8hY99PAw33tRNN8Q",
+    "TLyRB9jJvnU5P5zsGBhUznMVcAYwJLjrob",
+    "TM6zANxCzGWGoduEpNMb9xdixqcLmrw2cq",
+    "TMDDaGZxR4ponEiC3qbVWY6UasTa8eyrmQ",
+    "TMEuH5MEKsUei2r48NnTMp8bLrCoWRjyFj",
+    "TMGiZ9ZcqjiUVDHTNV6Pb9dLHuKAxaLZu7",
+    "TMHSUkqiJ233wzVZyFPCacrvYrU4QBAspa",
+    "TMJw6ksX5XkuFGgA35y6m5MVzx2GmrtMss",
+    "TMMPDi2FmhueaThEPKqjfxpSzbY6GDxw5t",
+    "TMNVomHWm3u2piMqYGox4Cbn4kULePjWdt",
+    "TMVsu76bkpumBiQR81GDDJVUEX5guhXfeJ",
+    "TMZwjPdPx3GnJ8wgKLJjre72Kwp8uimPGj",
+    "TMa5p9YzUjzTPBKvZNEoy1jhVtP8zFBc7a",
+    "TMbn85X3J98Fxo6kSbDQfkuzja27WFF3Ap",
+    "TMhc5dX1VSYFUzXApjKm3cCjSCmC4HTu4b",
+    "TMjpUCh2bqcAis8ufJ4XwAy1zXN3sUeG4c",
+    "TMkhZezTAvh4UNhTjnT8vPtt2guzuJjCLs",
+    "TMpx39VWX6o5kxDZkHDkWKfBDnj41z4Qzh",
+    "TMwf6mBSQ5pXTTB3Qh7aLiX5zAM1LNpiAA",
+    "TMwk4wkmCd22AhyUeofPA4196XkCRjsAiS",
+    "TN3FZT1K4wXXt6oiP4GJLU7G65Do8aZgJj",
+    "TN8Lo5zb4EHWXp5zhN9nvKenkEpiwBkBmC",
+    "TNEpykn4Th2tTNEevey96Wb9s7fjMs78sV",
+    "TNLrEBWx3mNsn62oxiUL8jDCzcnWxMTBXj",
+    "TNNrkGrhoxgvgFNAR49hU4BDbZyhR4tH5m",
+    "TNSNMHih5nh7P9EJ5ZmWhRmu4rA4vPFPYt",
+    "TNTcpTGHt82Wgyvgpmao1XdSzEZwHTW6jH",
+    "TNUiJQTqkSXnMhuvUaGCDrCBq7nfhRdwrv",
+    "TNcWuF5A7b9rsBb38RmewKU458kmGHRqxv",
+    "TNnVHUus5Hid1GD7NdKpiRnLpSXLhQ5rTE",
+    "TNnkZ2QiredeFnFiWXZLkTGyWWK3SephR4",
+    "TNsqwe77EPYH1H1CYC12NZhqYW6qdyW2JA",
+    "TNuXcg8NrpkSVGZuHBtaMUadKPEoFwSLB4",
+    "TP9xtfWhVT7mmctfJ7gZos4YyUxGNAADJR",
+    "TPAFCHC9CfGL32PXCJcXmZPGkkFZj1cYLA",
+    "TPAtRGouD4XRd4tgL5RoT4X81ovkN6wyoH",
+    "TPBt6XqfPyFZxMsLMzYEPWUJEF8MXuNPLC",
+    "TPH4LMb4jwyTGzvWZGyFJf6JbNPsaeQPCX",
+    "TPNp7u3BS3ikNUfy9FU1C6ZwoxCnMVxQEc",
+    "TPPBNLpuk858jEHfngFbm5sm4oh7eCnynd",
+    "TPat3KoBN762oPqXAe9MRU4uYrwAFTvTLz",
+    "TPbA7eH2m5ubLUxYnB8oEnPTLW2r7ZjFcu",
+    "TPbWXj16k7tFR8Kf8dK4QnxS6sYFr8346n",
+    "TPdbzdjNWqDLPUSfmfWVotDV3dRK5ZorjP",
+    "TPe9i4Wc7p2gk28ZrQE9DcKkAphSK9J1NL",
+    "TPeav5t1axCfENxWSyaHG8JRvopeJ5KL2y",
+    "TPiVrt4ww8euBBqMfmSsUtEePFPsqf44d3",
+    "TPisNyJootSP7VAGFe5KHahUMYEAi6VeFi",
+    "TPk4BHwGKgiZSqNybXmM5PnPEC5b8v9P44",
+    "TPsCyYcF1E1eYKshiWsRTTVh1AWJRNj7vV",
+    "TQ1C2ctx3o6CQTwEjBgnnXR6YmK4ethrdQ",
+    "TQ3DcCUDC6zf1pstg138gYyHSB6sYxt3Zy",
+    "TQ5BECSepQFkwp4B1pQqy5LuRHGT5zEVqs",
+    "TQ5tDetR5L4Zi3T54gpEUZr1L7g5d9UvpN",
+    "TQ9oxTFcv4xnhhCSympqr43PRTFS2NwNuZ",
+    "TQFazQzqZZ6XuHBJYrCQXxKM8GNnuAwyDE",
+    "TQJ5AURjx6fRHTFWyFSTvePmM67GrVxBQp",
+    "TQMh6d52sSM7nf12AKao5bkELebt32aKjo",
+    "TQPG4HEFT3gssegnUcJK2BBufG61vRL2Yx",
+    "TQRRc7rZWwmQdvYdeXm23r4WU23NAYp7bH",
+    "TQT6HCEq5EzQf1kPCngAEy4sHseRHHoxPo",
+    "TQWBKLpMNcP2UQrHB4U25dos8z2tfnTpyz",
+    "TQXTe5nRKmjRdikDuhDyTeW1EeVrFJoXiV",
+    "TQZ5Bz9NoC7d4C9nUBJ9WDrhnD3yR6ZeD2",
+    "TQh427oGEy6u8nBrtnWbmhg2o7kgN67fhN",
+    "TQjUGWo4yAzTEfrH3VSdJpTxAaQ9GDH55V",
+    "TQnvtB1zgiKUqheDiib1pAmWez45WJfG3r",
+    "TR2Hv1exj9HAyqmJcVdiNVBi4rJDbKBMKn",
+    "TR2KVTNmg1ddCnk89BiNEk6Zrin8Du5L6Z",
+    "TR2R6zw9oVmzdeeo97FP2xLBKpHE86eJaQ",
+    "TR45V9RaQXFzevvWstEET4Xq9MYV5MqR6M",
+    "TR4o21zfFWYvWxF2W8aUgF7gQdZ27nCYfH",
+    "TRCmGMRJcokvahZxFbXQ43rqo23qgAPju5",
+    "TRHXRgMkELokQ1Zk9Ea3At27zD6TCdvGvD",
+    "TRQRoUxwvRd8C2QhLYD2NY7p1gx4DtbxuT",
+    "TRRsDosmY6Ak4HSqBDw8twq8LfaZNyu1YD",
+    "TRX2LwsmL863Z7bAc54Rme1uMaJuEgcQ38",
+    "TRfCCbahdsV2kMmfmSH8j2fmGXrp7sG4LR",
+    "TRg3M4MYmS1dYTdryyKKTigcdEuk8V5ErX",
+    "TRg6Xqfqgugz8agjrqZPEPYpnWa68AnRtt",
+    "TRicwWCXX53qKD9C6q3MmuFvFtx2yRX8xh",
+    "TRk8cxCjaZaSL6U4QtTmMibiWgC6KfMFkh",
+    "TRsGJH2qbPx3iXrzPSHvVXZdMeDu5DDazw",
+    "TRtpQEsHRGFaYKv9cgGm7QeY9WPLr8xxGf",
+    "TRuBZDRMVJRNQNYd81HXGysJ9DNhLu5q9y",
+    "TRuYqS3biDqU1z6po3aEzW3aGwy2qpECn8",
+    "TRvQ9gzknX1htL4v1vUjSLwC3VvvGcRLm7",
+    "TRxZLpBnLQBXKRvDQ4cjhnvpRVuAsRzcP2",
+    "TRychSWUnRmqfxpMSr1zugQFa6B7LSj3wV",
+    "TRzkaaCS3eMPv98qFHEzRNf1oJzHv9QUh9",
+    "TRzokawJPs1q2V7SgskC54Fyy3endz1b13",
+    "TS385pDzZ3dLNp6cKCkXuxwR7p1n6tNqK4",
+    "TS5thYcykMrDKN8fu7wLfmrhUFSBNCEDij",
+    "TSBHMfiiVZGJjsj59pA136aLec8qjSQbuE",
+    "TSDFa24USohHXxUAwJwKG1h8ZR2emG73Ev",
+    "TSFbisTuikGQNT5oawAzykRjxjkqLLoA49",
+    "TSJNev9Yu2mrza1k5QvWXZ5WKNA2xTKNp8",
+    "TSV7BRwdnQVbrKgCQQCTuBQzpjJtqkpN4V",
+    "TSbpxHoVdgEfPvpEgnry6FGiXtqyH7DLDp",
+    "TSfSHc5neUhsxZyzPEtxwNxsnzsh2cNDsh",
+    "TSfyTN9HyWpCBF3tDrTWuEmbuovB1AnSL7",
+    "TShfWcErwUxjxvpRiYrZ8y7fp2GzipvWa7",
+    "TSjWmv1cYJ4RmrQPypZtw9TgdaRaU77DU3",
+    "TSjfFTXFq5YzfM3Mrxxv5EYkw8EjBeMxmp",
+    "TSusLfSCn7TMhQ3e8kkwx7b1b6aT6fbAtW",
+    "TT4vb6zsw24dYHMEDPYLsDtNT7Q7QpewHk",
+    "TT7hGsHi4xeiTpYUs7XuK4EKDsoaUjm523",
+    "TT8ggdtHooNfBpXRfxEqM74xoFUFonsqCo",
+    "TTJmi1MLzWo3svBKNpyPnZiTMKdbu1kMbU",
+    "TTR9DXRz6Qh1FhwKyAidaR9Fw6fUawsGP4",
+    "TTVsZyiTjKyA3wsKj9cLr7GRPrf7SBiJEa",
+    "TTXC8eA85ypds7XvDwSxcUtK9ZKUh2JnKa",
+    "TTYqu1ST7tWkmbvKwsCzF6kMWS727ZPaeT",
+    "TTZDkuTbXHBqsD3wefjVwTig6czmRf21t8",
+    "TTc6rsZQRBxxb6zwwoVLNkjtgRVQgRjA1H",
+    "TTjKdTsyzNBuHyDa7jg2RySvBGLyeEq8ZM",
+    "TTkPUg6SmcaoQKwrBcv8kvif3cJL7wYrQ2",
+    "TTm3owu3BtkFb3v3TNuUSsjWYzPwbgU9jw",
+    "TTnD7CdqQgxqy54gH4RLuXqkzGSGVGBSG6",
+    "TTocRXbUcbq9e9VuJtSjyneBUdkdBHgRVn",
+    "TTsDbZGtyZ3UNURPfZDes99qz5SfxSNogu",
+    "TTsbmfX9FkFD5mvyv9K3DKDk9FrGd8eDcg",
+    "TTuQrHCxj2TkNTddhBPeEohZzN1cWjzs3e",
+    "TTwSWcxUfykjMAnGDB2ph1ezvi71fYZWyp",
+    "TTxJMeaEw4hmiPFA34pEqcbXpHfjTwj55P",
+    "TTxRaxf8bufGHKeq4r2dV2D2gwKPkLghcr",
+    "TU34BhTWWs2a4tn5Y9mYuQbWw9NXCxAKwU",
+    "TU4qiigkV7fxAvwFA7iZEQ8pruc2WKfrNo",
+    "TU6wZnSvquX4oZJjM2JByP8VwunWjZQW9W",
+    "TU96DB6jYeVBZCZNrsqJ9tAx52XMmaTaWs",
+    "TUEfdrHeYXCzbnLpuHNRac7merCFrwSyzh",
+    "TUEgv5fnJrSHviqFa8UEGHkA3LsuU3LX9o",
+    "TUJLjiUSpntYb7UL71LWqTRBPNvKr3bCjy",
+    "TUNtuYzooyF1ToL7wYPPznJ5FEpKtGZvxG",
+    "TUQgS1uoao5pDkXVBC2fPXT1W6Ev8tdjqz",
+    "TUTqSSJHnKWJ56mrfEqyGXCuF6zgKoprLZ",
+    "TUXhVrStUY2VcC8UwH19V5pMNqwodkFjyD",
+    "TUdzgDcXsD4UYLgSsaw3uM3kU8UprPYmqm",
+    "TUrS8Pqt45uuHwyhrjAEfBzEFVSTWGzKhY",
+    "TUwtxzGBJCCoN9XjUqgymhFT6bEvS6Tkar",
+    "TUzTzUMgWK8MhFt9HoNg5ehT5uHmkvpP6z",
+    "TV485UYWAcbUdRLQryJJQGCTYCRaJThYLz",
+    "TVCpaRJBuhBBJL7A1k1qfDYbMxCSX1ZBSp",
+    "TVPuW5ynk9NUzaLhchfUyxZwBSc8yzxydm",
+    "TVRC41JCeuVJuenpEBBs4HzCJWgRp9YvFH",
+    "TVRLPam5d1JC7vDU8BMRYzrNtJ81BX1BRk",
+    "TVRzvMoiNcFxwajx1j6w2NSrmRHhuhtXd6",
+    "TVUZ8rJdM2ZX3J1B7fXjXeec8prA9dcjUR",
+    "TVZKdjuu67Q8WKkYACTxZNZ8s2MwJULYZe",
+    "TVaSgRtNj1fcTVjshUN8QM2PJkKxF5uNgD",
+    "TVajywNot8qqwekrGAyLs3eXYjcrbCt6aB",
+    "TVbk6NmGXNeLcFhStRjP3tDPbgh1eG3TmS",
+    "TVdttUof9g1SEX7HPKxWsSJ4taQ315N34M",
+    "TVeEf7z9ekK2KEXgeeWEhyNAfe6zT1uoR6",
+    "TVgtkwHNA1pSe9kApG3WYgouupTtaZiyCP",
+    "TVjDLfdJSVYmDzshAKsm59Vp92xYDb4ztg",
+    "TVjsbW6bQyJTzYTp7bmaaauKfA62v4qeL9",
+    "TVt1DdKMF28n7mKVagETuA8hubm8vGZESN",
+    "TVtznQPNELp3XmrcMwj3jURHvEecTMUdBu",
+    "TVucRzAKQxb1zTadJv76BKZQNb2x1nCQeU",
+    "TVudQBFytgFEC5h1uDm1MHTXr5AkKae92s",
+    "TVxLVwU1FRrxx4D8dNMpxGeV51FhUuveyf",
+    "TW6GrGbkuqRTzcXLxFdTpik85fA4HiooNE",
+    "TWBg44HSyuaw36eCxMtZnX3FS765wn3bzT",
+    "TWBoMpJWXpXkhPFC2iVC8DLwQYEoPoRBm6",
+    "TWJkUSTJdncjeJFf3XsoxRNRHuBn6yb3cx",
+    "TWJyxVWY5BaMWoeHTgp86SVe4ywU3mwGsV",
+    "TWKvKGUcirY9xX2RHCVoucCVmqr6QPcX6Z",
+    "TWSft7TrBzj88MBhShVwskEJJNTdVw2BXW",
+    "TWXfRtsiPGVbCwQW3p9VKGdJPSKv92LQDc",
+    "TWZtxACxJHExj3jiMTv55greL9rkPZsmLg",
+    "TWZzkwK23yWsskv7Ri6uG35HgtYAe2KVNK",
+    "TWasr3xAjSgqjnQhNR7RP37AdLuzR2ngfL",
+    "TWbjPKUX3BSEWgWeMoFpkb5JLSBttMaU5i",
+    "TWfLdBdCEkG14ceMP6vkLtz8auH5twy2KQ",
+    "TWqmvowVxhoB3KR3xJyKkKVzBHSYS5t6X8",
+    "TWqtvWvVoAM8LajL7X1wNnRXH5TeCet8PJ",
+    "TWwvqALJMusefVaVwtWEpJ6LS16C46aFqU",
+    "TWygLQe6hCpUn4o7fmGXdQMMnDcm79oN9J",
+    "TX2ZJbE1f4XLqX5G7oxZYFywvWNEjBmBJs",
+    "TX2wRYcZHvyTNAz95a1pkG8MfVGHvTamUr",
+    "TXA5EPnywTVVgFd2DDXjqAXVCBtDtjJQjM",
+    "TXBvwnxgG6RcMaSbdf7xoc3p1J2cj5twrs",
+    "TXD7PVLvozaoRJeiXpwYJsxBNmHJ2vnHBU",
+    "TXNyV5TgEHAidpMkguZNkcAVxhcmXsU2A7",
+    "TXPWZxb6TJ1gM8FR73wSNibeu7GiE3ZzVB",
+    "TXSEnUWkfn5f5cX4uCAi2Sh9u8rPJPZYU1",
+    "TXV2uCpcpnhta8CwpERLUjRjHWsPhnH1yn",
+    "TXVuYJmbT3ZHyPSHgVJZq9EyDXfQp5T4Lk",
+    "TXWZymqrgA1wW2jazN8VUKX8H3x7sVaccy",
+    "TXfJrMKTiBHGe9npszfps7DEBQ5qTP5oYW",
+    "TXfSiJpNKoH5rzttUJiNPBodytQMTUHZwP",
+    "TXgMUL83Kh3r3SHbyjvZU7pd4DtWLQXq85",
+    "TXkazmfNgvsJX1HymdRxFkHcQ5MNvUfSQU",
+    "TXnGE8ou3LHRdBS2jA6V6A2gEVpxMtCF9c",
+    "TXv5bQputvmh3u1QasBDM8aAyynddmHXtg",
+    "TXw2x26GXbxCuR2MWGMiKuMEb8Gy4tQAXQ",
+    "TXwANkcGRi1dpZ8PdtcV5haeyfWazqqQeb",
+    "TXxXrnMRFSb4R2hQMGEXAmnsZxtWMGSQTg",
+    "TY3bFKY19eiGBnKhNEwe23ComkcCtPoUJW",
+    "TY4793YG5kNxkDsrBxRoUzEjkTxYJqkEP7",
+    "TY4KJvWMpMbJiJSaWZ41qrJFd4QpqxzTrm",
+    "TY63hXKMevRUcdB5wZWyspomNqcWqqAAGf",
+    "TY8Y8CiQraryrKdwBJA5P5qr36PN1CoNry",
+    "TYBex3M3LLARqPXqdEEaXxiUVAMM5jFnvm",
+    "TYFCfPyZTLzuvd8veXPUs4AmwKeVVsfbk9",
+    "TYGi9n5ZcWiVfG9G6qmRDCeAZfz5A2hr3r",
+    "TYNu2JmmF4HkDkbu537hQbE6D4xYwWgNSM",
+    "TYQhty9THqqG7h3cYsTCNrNyGyX6eaK1yf",
+    "TYRTHmUePMghgzx9yktdk4stoGBc8MsqBq",
+    "TYSCRmHXPeGZ6zD1NqouH8KkzSBUYGdb9e",
+    "TYTjxAziKhQtdd4QFwdukH2E1F9zSbzXJv",
+    "TYWEwAatzMdmVnKh15ijC7aCgvj3VpActo",
+    "TYbjYyFH4HPvpPdPyaqr616PjEE76oCDzo",
+    "TYmTavetXJqVGx7r46UotLJA8yDcZxqyEX",
+    "TYqHiFhdoWdjWAZVj4CzAtttQXHwn3WZ81",
+    "TYrPFTPmQHg88rn3Xtt6RXKfJLKsabPBEG",
+    "TYwRWLQjqw4vud7hwxv1UdJK2HxZZrSZzb",
+    "TYwwoj2PdgE1gwKnP5mciQUdN83i6bCfCE",
+    "TYyB5pHYboFAuSfHXNYGVq7rcJarTtFyQm",
+    "TZ3VWgUy1vMiCSaR4M9c2xsjPT3Zt56FMh",
+    "TZ76hM8SmtoB76JNzNoKMKRMvvfgzEum7f",
+    "TZ8aKjAkSM7X8bF6JMtE9ezmj2sjJj5PR6",
+    "TZD9Ecbp2xddVBkuF2RPy2z8Y1r5T42zj5",
+    "TZE4miTQXRfQ9DAGNCjCawxrExavwsgUzm",
+    "TZF2BZtPcbXdH5Ji2CxtUjxepRBxGeT5Nz",
+    "TZHhx6A4sDWTo3kA4zdnRbCmnULaSkKXv6",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+category = "exchange"
+role = "wallet that pays out withdrawals"
+tron = [
+    "TAfA97uNrCwm1HQKfJNBjrVKnLrXDfLNYM",
+    "TAvrNJS9m7rw5BkTXriJwEHPcFALhrd9wK",
+    "TB8nVCF5a3JrbpT4gfrfxNSPv9LgES5Ls2",
+    "TCAqdzXjcZPoqsiuTxXcSQu2YHNyvHqNv7",
+    "TE1955R9pGKk8BucNSWQXTBa9mfrhUQqSG",
+    "TGbDJaFYHw8cQzPRuMazkNNsgnPYh2DQRE",
+    "THnwo4LNSmNReHAX2EfQSS7dAnVQQvu2Cp",
+    "TJ2QJQxiSSuv5HoxrGaerC2Grgp2w9Razh",
+    "TJsWQjaPKMvFzmUsxe46SLobaugUdWTQh3",
+    "TK6Fygb2FjDUYAykZc1BqKukkpGfTB3Fow",
+    "TKLYPMNpG4Xe2HVrdL1ELGytztFhezYTB5",
+    "TKMxFM8AUAE31csiMtukvkcZHGWTkjW7oR",
+    "TLcKiwizfqmRN7LhHNoiUinLGyRtAKQepf",
+    "TLqzKYTTwj2muUnoT2SBUU7SpKGRmRHVvu",
+    "TM5HTD18XiEv3nCQBkrmCNj8gHvAbHa8NK",
+    "TMKXyjSMqgaavjfrsEAabUcs6f1WXARFhD",
+    "TMheXFK5MGMfdZPGFdWLK4TFTP6efMHsxD",
+    "TNHrTNM9n3kNJH2dSgXiwXF3V5L99vuvos",
+    "TNPj5V1kooc2QPPMwbKdSG5K2KxrAjYFoP",
+    "TNX3wwkzydycqA5689R5zq63XPT5pNGqvK",
+    "TPJVZgMHsdSxuak1Lk8nYffBn7LfpiDod7",
+    "TPk4SQ4E18QxfsD4Y9NwKtq6rLH9frvHTX",
+    "TQYUSorYaa8f3ZjsGowGyHEPpdng4c7Qf9",
+    "TQtyUmbT3VKqqqvESWspCrVCp7d6v12mqo",
+    "TSFmm75kPFbVuuDfNyPRSkTnN1RhQKdYeG",
+    "TU3r5eFtm8S7j6rUCBgmyzd528hDkCPzjC",
+    "TVk2hJBfyJuYqksRmJKHua7khR6tMQFSMk",
+    "TWViREbpHJfaVZhttcLe84fywVdDZQ2xLa",
+    "TXYEUgLHvH7WRfKbznHchWr4jdKKHu6Pgx",
+    "TYaM69rgA4HoKKYGxBYzHmH3kiaspLRoxi",
+    "TYe4EAJNPoDDsvFWoPHz7my8tbt5zfeXca",
+    "TZ8Z1TCzECKMtDfB2avdn4m9RbRGm92hwF",
+    "TZGsGL2SmoW5aSZ4N93tzLMbHmKwR61e4c",
 ]
