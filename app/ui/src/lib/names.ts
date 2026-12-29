@@ -217,12 +217,16 @@ export function traceNames(t: Trace): Map<string, string> {
   return names;
 }
 
+/** What a title says after it of a label the trace did not stop on (`possiblyWords` in `leadNames.ts`): the
+ * name there is only possible, never the end's. */
+const POSSIBLY = /; a (?:[a-z]+-confidence )?label(?: \([^()]*\))? calls it .*$/;
+
 /** The name in the title of an end that has one, "Bitso (exchange)" or "Likely Bitso (exchange):
  * deposit address", or null ("Likely service: deposit address", "Sent to a contract (not
  * identified)"). What it is stands in the last brackets before the colon: a name can have its
  * own ("Chainflip (cross-chain swaps) (bridge)"). */
 export function nameInTitle(title: string): string | null {
-  return /^(?:Likely )?(.+?) \((?!not identified\))[^()]+\)(?::|$)/.exec(unlistedTitle(title))?.[1] ?? null;
+  return /^(?:Likely )?(.+?) \((?!not identified\))[^()]+\)(?::|$)/.exec(unlistedTitle(title).replace(POSSIBLY, ""))?.[1] ?? null;
 }
 
 /** The title of an end at a listed person's deposit address at a service, the listing first (ADR-0165). */
