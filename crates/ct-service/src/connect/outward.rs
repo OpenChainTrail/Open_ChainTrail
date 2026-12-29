@@ -268,9 +268,11 @@ impl Search<'_> {
     }
 
     /// The wallets asked about, in sets joined so far, with the wallets on the ways; and the
-    /// first wallet on a way nobody has looked at yet, which has to be before the way counts.
+    /// first wallet on a way nobody has looked at yet, which has to be before the way counts:
+    /// the other ways count without it.
     fn joined(&self) -> (Vec<BTreeSet<Address>>, Option<Address>) {
         let mut sets: Vec<BTreeSet<Address>> = Vec::new();
+        let mut unknown = None;
         for a in self.asked {
             if sets.iter().any(|s| s.contains(a)) {
                 continue;
@@ -282,7 +284,8 @@ impl Search<'_> {
                     continue;
                 };
                 if let Some(new) = way.iter().find(|w| !self.known.contains(w)) {
-                    return (sets, Some(new.clone()));
+                    unknown.get_or_insert_with(|| new.clone());
+                    continue;
                 }
                 set.insert(b.clone());
                 set.extend(way);
@@ -294,7 +297,7 @@ impl Search<'_> {
             set.extend(same.into_iter().flatten());
             sets.push(set);
         }
-        (sets, None)
+        (sets, unknown)
     }
 
     /// The next wallet to read for the set of wallets asked about in `set`, at most `steps`
@@ -364,15 +367,15 @@ impl Search<'_> {
         let mut spent: BTreeMap<Address, u32> = BTreeMap::new();
         loop {
             let (sets, unknown) = self.joined();
+            if unknown.is_none() && sets.len() == 1 {
+                return Ok(ConnectSearchEnd::Joined);
+            }
             if self.read >= self.limits.wallets {
                 return Ok(ConnectSearchEnd::Limit);
             }
             if let Some(a) = unknown {
                 self.look(&a, run).await?;
                 continue;
-            }
-            if sets.len() == 1 {
-                return Ok(ConnectSearchEnd::Joined);
             }
             // The set that had fewest turns goes first, so one large wallet does not use up
             // the limit of the others.
