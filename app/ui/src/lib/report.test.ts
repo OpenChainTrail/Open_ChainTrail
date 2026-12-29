@@ -17,7 +17,8 @@ import { fontFiles } from "./fonts";
 import { renderPdf } from "./pdf";
 import { CHECKED, type CaseVerifications, type VerificationRecord, caseChecks } from "./caseChecks";
 import { txNames, withNumbers } from "./reportPlaces";
-import { type Block, FINDINGS_GUIDE, INVESTIGATOR_NOTE, caseReport, findingBlocks, limitBlocks, methodBlocks, notesFor, rulesUsed, traceBlocks, traceReport } from "./report";
+import { type Block, FINDINGS_GUIDE, INVESTIGATOR_NOTE, caseReport, findingBlocks, limitBlocks, methodBlocks, rulesUsed, traceBlocks, traceReport } from "./report";
+import { notesFor } from "./reportNotes";
 import { ALL_SECTIONS, ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection } from "./reportSections";
 import { RULES } from "./rules";
 

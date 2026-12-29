@@ -56,7 +56,6 @@ import {
   LABEL_PLACE_WORDS,
   RULE_HELP,
   RULE_NAMES,
-  itemsOf,
   labelPlace,
   labelRecord,
   toTrace,
@@ -65,6 +64,8 @@ import {
   isAtStart,
   severalStarts,
 } from "./model";
+import { notesFor } from "./reportNotes";
+export { notesFor } from "./reportNotes";
 import { basisTag, labelCaution } from "./labelBasis";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
 import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";
@@ -207,12 +208,6 @@ const DIRECTION_TEXT = {
   forward: "Forward: where did the funds go?",
   backward: "Backward: where did the funds come from?",
 } as const;
-
-/** The case's notes on addresses and transactions that this trace shows. */
-export function notesFor(t: Trace, annotations: Annotation[]): Annotation[] {
-  const items = itemsOf(t);
-  return annotations.filter((a) => a.chain === t.chain && items.has(a.item));
-}
 
 function noteTitle(a: Annotation): string {
   return `${INVESTIGATOR_NOTE}. On ${a.target === "address" ? "address" : "transaction"} ${a.item} (written ${formatUtc(a.updated_at)})`;
