@@ -71,6 +71,8 @@ describe("the first page of a case with several payments (ADR-0167)", () => {
     // It was paid from an address the other trace ended at.
     const end = t1.leads.find((l) => l.address)!.address;
     expect(caseTotal([three[0]!, again((t) => { t.starts = [{ ...t.starts[0]!, from: end }]; })])).toEqual(no);
+    const payers = { tx: "x", addresses: ["other", end!], count: 2, newly_mined: false, unnamed_inputs: 0 };
+    expect(caseTotal([three[0]!, again((t) => { t.starts = [{ ...t.starts[0]!, from: null, payers }]; })])).toEqual(no);
     // It is a trace taken on past a service, whose payments are pooled money.
     const on = again((t) => { t.config = { ...t.config, continuedFrom: markTrail("t1", "service") ?? null }; });
     expect(pastByTrail(on.t)).toBe("service");
