@@ -17,6 +17,7 @@ import type { PictureSource } from "../../lib/pictureSource";
 import { lookFound } from "../../lib/autoLook";
 import { aboutGiven, aboutPayment, aboutSkipped, aboutStart, aboutTrimmed, carriedOver, carryAbout, handoverAbout, savedAbout, savedAboutStart, rememberPerson, savedCopies, sessionAbout, setSessionAbout, watchSavedCopies } from "../../lib/reportAbout";
 import type { FollowedPart, TraceContext } from "../../lib/report";
+import { reportNotesCount } from "../../lib/reportNotes";
 import { boardPictures } from "../../lib/reportPictures";
 import { traceKey } from "../../lib/snips";
 import { sceneInReports, setSceneInReports } from "../../lib/scenePref";
@@ -81,7 +82,12 @@ export function useExports(o: {
   const notes = withNotes
     ? { caseNotes: caseTitle ? notesFile?.notes : undefined, annotations: notesFile?.annotations ?? [], traceNote }
     : { caseNotes: undefined, annotations: [], traceNote: undefined };
-  const notesCount = (caseTitle && notesFile?.notes.trim() ? 1 : 0) + (traceNote?.trim() ? 1 : 0) + (notesFile?.annotations.filter((a) => a.chain === trace.chain).length ?? 0);
+  const notesCount = reportNotesCount(trace, {
+    caseTitle,
+    caseNotes: notesFile?.notes,
+    traceNote,
+    annotations: notesFile?.annotations,
+  });
   const keepAbout = async (a: CaseAbout) => {
     aboutGiven(aboutKey);
     if (aboutCase) {
