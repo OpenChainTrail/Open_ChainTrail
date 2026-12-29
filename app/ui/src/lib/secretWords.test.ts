@@ -60,6 +60,13 @@ describe("a recovery phrase or key inside a longer text", () => {
     expect(withoutSecret(`key: ${KEY}`)).toBe("");
     expect(withoutSecret(`${id}\nmy phrase: ${PHRASE}\n${id}`)).toBe(`${id}\n${id}`);
     expect(withoutSecret(`${id}\nmy phrase:\n${PHRASE.replace(/ /g, "\n")}`)).toBe(id);
+    // Uneven lines: the shorter one is no phrase by itself, but it is the rest of one.
+    const words = [...PHRASE.split(" "), ...PHRASE.split(" ")];
+    for (const cut of [4, 8, 12, 16, 20]) {
+      const two = `${words.slice(0, cut).join(" ")}\n${words.slice(cut).join(" ")}`;
+      expect(withoutSecret(two), String(cut)).toBe("");
+      expect(withoutSecret(`${id}\n${two}\n\n${id}`), String(cut)).toBe(`${id}\n${id}`);
+    }
     for (const s of ["", id, `${id}\n${id}`, "Payment to the trading site, second of three"]) expect(withoutSecret(s)).toBe(s);
   });
 
