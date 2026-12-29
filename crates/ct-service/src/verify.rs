@@ -759,7 +759,7 @@ impl AppService {
         }
     }
 
-    /// Ask the keychain again for the saved keys, at the person's word (ADR-0171): it was locked,
+    /// Ask the keychain again for the saved keys, at the person's word (ADR-0172): it was locked,
     /// or opening it was refused, when OpenChainTrail started. The keys apply at once.
     pub fn settings_open_keychain(&self) -> Result<SettingsView> {
         self.settings.open_keychain()?;

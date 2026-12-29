@@ -35,7 +35,7 @@ jobs:
       # --locked: a lockfile out of step with the manifests fails here instead of being re-resolved.
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
-      # The API keys go into the system's keychain (ADR-0171): written, read back and removed here.
+      # The API keys go into the system's keychain (ADR-0172): written, read back and removed here.
       - name: Windows Credential Manager keeps the keys
         if: matrix.os == 'windows-latest'
         run: cargo test --locked -p ct-service --test system_keychain -- --ignored

@@ -1,4 +1,4 @@
-# 0171: API keys in the operating system's keychain
+# 0172: API keys in the operating system's keychain
 
 **Status:** Proposed (2026-12-28; the owner's yes is asked for before it is merged)
 

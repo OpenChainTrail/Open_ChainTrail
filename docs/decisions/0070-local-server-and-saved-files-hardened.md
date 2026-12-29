@@ -50,4 +50,4 @@ back, besides unsigned installers and keys in a plain file (owner's steps, below
 - Not done here, the owner's steps: signing the installers (ADR-0034 point 7); the keys in the
   operating system's keychain for the desktop app (the shell cannot be built in the session that
   made this; the owner-only file stays, and on Windows relies on the profile folder's permissions). The keychain
-  came with [ADR-0171](0171-api-keys-in-the-system-keychain.md).
+  came with [ADR-0172](0172-api-keys-in-the-system-keychain.md).

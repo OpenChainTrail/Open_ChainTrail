@@ -1,4 +1,4 @@
-//! The keychain of the system the test runs on (ADR-0171), written, read and emptied for real. Ignored
+//! The keychain of the system the test runs on (ADR-0172), written, read and emptied for real. Ignored
 //! by itself: it needs a keychain that opens without a question. The build machines run it on
 //! Windows, macOS and Linux (`ci.yml`, `macos.yml`); on Linux by hand:
 //! `dbus-run-session -- bash tools/with_keyring.sh cargo test -p ct-service --test system_keychain -- --ignored`

@@ -131,7 +131,7 @@ pub async fn verify_account(
     Ok(v)
 }
 
-/// The settings the app saved, its keys from this computer's keychain included (ADR-0171). Read once
+/// The settings the app saved, its keys from this computer's keychain included (ADR-0172). Read once
 /// and only where a key is not in the environment: the system may ask whether this program may.
 fn saved() -> &'static ct_service::settings::Settings {
     static SAVED: std::sync::OnceLock<ct_service::settings::Settings> = std::sync::OnceLock::new();

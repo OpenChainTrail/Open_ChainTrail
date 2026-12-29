@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs a command with an unlocked, empty desktop keyring (gnome-keyring) of its own, for the test of
-# the keychain on a machine without a desktop (ADR-0171). Call it inside a session bus:
+# the keychain on a machine without a desktop (ADR-0172). Call it inside a session bus:
 #   dbus-run-session -- bash tools/with_keyring.sh COMMAND...
 set -euo pipefail
 home=$(mktemp -d)

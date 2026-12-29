@@ -1,4 +1,4 @@
-// Where the API keys are kept (ADR-0171): the operating system's keychain, or, where that cannot be used,
+// Where the API keys are kept (ADR-0172): the operating system's keychain, or, where that cannot be used,
 // the settings file as plain text. Said beside every key, because the two are not equally safe.
 
 import { useState } from "react";

@@ -1,4 +1,4 @@
-//! The operating system's keychain, where the API keys are kept (ADR-0171): Windows Credential
+//! The operating system's keychain, where the API keys are kept (ADR-0172): Windows Credential
 //! Manager, the macOS Keychain, or on Linux the desktop's keyring (Secret Service). All keys are one
 //! entry, so a system that asks before it opens an entry asks once. What the settings do with it,
 //! and what happens where there is none, is in `settings.rs`.

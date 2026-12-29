@@ -78,7 +78,7 @@ pub struct ServiceConfig {
     pub cases: Option<PathBuf>,
     /// The settings file; `None` uses `settings.json` in the app's data folder.
     pub settings: Option<PathBuf>,
-    /// The keychain the API keys are kept in (ADR-0171): [`keychain::system`] in the programs a
+    /// The keychain the API keys are kept in (ADR-0172): [`keychain::system`] in the programs a
     /// person runs; `None` keeps them in the settings file.
     pub keychain: Option<Arc<dyn keychain::Keychain>>,
     /// The log file the desktop app writes (`chaintrail.log`), emptied by "Forget my data";

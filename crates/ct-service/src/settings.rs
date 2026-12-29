@@ -5,7 +5,7 @@
 //! sent to the UI or written to a log; on Linux and macOS the file is readable by its owner only.
 //! Beside them the switch of the weekly label update (ADR-0130).
 //!
-//! The keys themselves are in the operating system's keychain (ADR-0171, `keychain.rs`). The file
+//! The keys themselves are in the operating system's keychain (ADR-0172, `keychain.rs`). The file
 //! holds a key only where the keychain could not take it; such a key is the newer one, and moves
 //! into the keychain as soon as that opens. Keys an earlier version saved move the same way.
 
