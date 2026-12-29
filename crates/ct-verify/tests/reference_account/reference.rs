@@ -383,6 +383,16 @@ pub struct Mutations {
     /// Rule 15 step 3: a payment of more than the balance still counts as a sweep (the rule:
     /// the key is not a deposit address).
     pub sweep_overdrawn: bool,
+    /// Rule 15 step 3a: any leftover up to the most counts, a round one or not.
+    pub reserve_any: bool,
+    /// Rule 15 step 3a: round payments alone show a reserve.
+    pub reserve_round_payments: bool,
+    /// Rule 15 step 3a: a payment's own fee taken before what it left is looked at.
+    pub reserve_after_fee: bool,
+    /// Rule 15 step 3a: asked without a label at the collector too.
+    pub reserve_unlabelled: bool,
+    /// Rule 15 step 4: a reading that needed a reserve may be High.
+    pub reserve_high: bool,
     /// Rule 15 step 3: the collecting wallet counted among the outside senders.
     pub deposit_counts_collector: bool,
     /// Rule 15 step 5: gas funding from the collecting wallet does not raise the confidence.
@@ -746,6 +756,41 @@ impl Mutations {
                 "a payment of more than came in is a sweep",
                 Mutations {
                     sweep_overdrawn: true,
+                    ..base
+                },
+            ),
+            (
+                "any small leftover is a reserve",
+                Mutations {
+                    reserve_any: true,
+                    ..base
+                },
+            ),
+            (
+                "round payments alone show a reserve",
+                Mutations {
+                    reserve_round_payments: true,
+                    ..base
+                },
+            ),
+            (
+                "a reserve looked at after the payment's fee",
+                Mutations {
+                    reserve_after_fee: true,
+                    ..base
+                },
+            ),
+            (
+                "a reserve at a collector without a label",
+                Mutations {
+                    reserve_unlabelled: true,
+                    ..base
+                },
+            ),
+            (
+                "a reading with a reserve keeps High",
+                Mutations {
+                    reserve_high: true,
                     ..base
                 },
             ),
@@ -2026,6 +2071,9 @@ const ACCOUNT_CHECKS_PER_ADDRESS: u32 = 4;
 const ACCOUNT_CHECKS_AT_LEAST: u32 = 20;
 /// Rule 15: `SWEEP_LEFTOVER_PER_MILLE`, `DEPOSIT_HIGH_SWEEPS`, `DEPOSIT_HIGH_SENDERS`.
 const SWEEP_LEFTOVER_PER_MILLE: u128 = 10;
+/// Rule 15 step 3a: `SWEEP_RESERVE_STEP` and `SWEEP_RESERVE_MOST`, in wei.
+const SWEEP_RESERVE_STEP: u128 = 10u128.pow(14);
+const SWEEP_RESERVE_MOST: u128 = 5 * 10u128.pow(16);
 const DEPOSIT_HIGH_SWEEPS: u32 = 3;
 const DEPOSIT_HIGH_SENDERS: usize = 2;
 /// Rule 15 step 1b: `DEPOSIT_MAX_UNLABELLED_COLLECTORS`.
@@ -3709,49 +3757,10 @@ impl Trace<'_> {
             },
         };
         // Step 3: the sweep test.
-        let mut bal: u128 = 0;
-        let mut senders: Vec<Address> = Vec::new();
-        let mut sweeps: u32 = 0;
-        for mv in &hist {
-            match mv.kind {
-                Kind::In => {
-                    let Some(b) = bal.checked_add(mv.amount) else {
-                        hit(self.cov, "deposit.balance_past_max");
-                        return Ok(false);
-                    };
-                    bal = b;
-                    let from = mv.other.clone().expect("a sender");
-                    if !senders.contains(&from) {
-                        senders.push(from);
-                    }
-                }
-                Kind::Out => {
-                    let p = mv.amount;
-                    if p > bal && !self.m.sweep_overdrawn {
-                        hit(self.cov, "deposit.overdrawn");
-                        return Ok(false);
-                    }
-                    let left = bal.saturating_sub(p);
-                    let lhs = mul_wide(left, 1_000);
-                    let rhs = mul_wide(p, SWEEP_LEFTOVER_PER_MILLE);
-                    if lhs == rhs && left > 0 {
-                        hit(self.cov, "deposit.leftover_boundary");
-                    }
-                    let fails = if self.m.sweep_inclusive {
-                        lhs >= rhs && left > 0
-                    } else {
-                        lhs > rhs
-                    };
-                    if fails {
-                        hit(self.cov, "deposit.leftover_over");
-                        return Ok(false);
-                    }
-                    bal = left;
-                    sweeps += 1;
-                }
-                Kind::Fee => {}
-            }
-        }
+        let reserve = d_label.is_some() || self.m.reserve_unlabelled;
+        let Some((sweeps, senders, reserves)) = self.sweeps(k, &hist, reserve) else {
+            return Ok(false);
+        };
         let outside = senders
             .iter()
             .filter(|a| self.m.deposit_counts_collector || **a != d)
@@ -3764,13 +3773,15 @@ impl Trace<'_> {
             return Ok(false);
         }
         // Step 4: confidence and evidence.
-        let mut conf = if sweeps >= DEPOSIT_HIGH_SWEEPS && outside >= DEPOSIT_HIGH_SENDERS {
-            hit(self.cov, "deposit.high");
-            Confidence::High
-        } else {
-            hit(self.cov, "deposit.medium");
-            Confidence::Medium
-        };
+        let capped = !reserves.is_empty() && !self.m.reserve_high;
+        let mut conf =
+            if sweeps >= DEPOSIT_HIGH_SWEEPS && outside >= DEPOSIT_HIGH_SENDERS && !capped {
+                hit(self.cov, "deposit.high");
+                Confidence::High
+            } else {
+                hit(self.cov, "deposit.medium");
+                Confidence::Medium
+            };
         let mut ev = vec![
             format!(
                 "every payment from this address ({sweeps}) forwarded its whole balance to {d}"
@@ -3778,6 +3789,7 @@ impl Trace<'_> {
             format!("it received from {outside} other address(es)"),
             format!("{d} is a busy or labelled service wallet"),
         ];
+        ev.extend(Self::reserve_sentence(&reserves));
         let mut hint_name: Option<Label> = None;
         // Step 5: gas funding, for a token key.
         if self.keys[k].asset.contract.is_some() {
@@ -3887,6 +3899,132 @@ impl Trace<'_> {
         Ok(true)
     }
 
+    /// Rule 15 steps 3 and 3a: the sweeps, the senders and what the sweeps by step 3a alone left;
+    /// none where a payment is not a sweep.
+    fn sweeps(
+        &mut self,
+        k: usize,
+        hist: &[Mv],
+        reserve: bool,
+    ) -> Option<(u32, Vec<Address>, Vec<u128>)> {
+        let reserve =
+            reserve && self.keys[k].asset.contract.is_none() && self.chain == Chain::Ethereum;
+        let mut bal: u128 = 0;
+        let mut senders: Vec<Address> = Vec::new();
+        let mut sweeps: u32 = 0;
+        let mut reserves: Vec<u128> = Vec::new();
+        let mut shown = false;
+        for (at, mv) in hist.iter().enumerate() {
+            match mv.kind {
+                Kind::In => {
+                    let Some(b) = bal.checked_add(mv.amount) else {
+                        hit(self.cov, "deposit.balance_past_max");
+                        return None;
+                    };
+                    bal = b;
+                    let from = mv.other.clone().expect("a sender");
+                    if !senders.contains(&from) {
+                        senders.push(from);
+                    }
+                }
+                Kind::Out => {
+                    let p = mv.amount;
+                    if p > bal && !self.m.sweep_overdrawn {
+                        hit(self.cov, "deposit.overdrawn");
+                        return None;
+                    }
+                    let left = bal.saturating_sub(p);
+                    let kept = if reserve {
+                        self.reserve_left(hist, at)
+                    } else {
+                        None
+                    };
+                    shown |= kept.is_some()
+                        && (p % SWEEP_RESERVE_STEP != 0 || self.m.reserve_round_payments);
+                    let lhs = mul_wide(left, 1_000);
+                    let rhs = mul_wide(p, SWEEP_LEFTOVER_PER_MILLE);
+                    if lhs == rhs && left > 0 {
+                        hit(self.cov, "deposit.leftover_boundary");
+                    }
+                    let fails = if self.m.sweep_inclusive {
+                        lhs >= rhs && left > 0
+                    } else {
+                        lhs > rhs
+                    };
+                    if fails {
+                        let Some(r) = kept else {
+                            hit(self.cov, "deposit.leftover_over");
+                            return None;
+                        };
+                        reserves.push(r);
+                    }
+                    bal = left;
+                    sweeps += 1;
+                }
+                Kind::Fee => {}
+            }
+        }
+        if !reserves.is_empty() {
+            if !shown {
+                hit(self.cov, "deposit.reserve_not_shown");
+                return None;
+            }
+            hit(self.cov, "deposit.reserve");
+        }
+        Some((sweeps, senders, reserves))
+    }
+
+    /// Step 3a: what the payment at `at` left of the address's coin, where that is a reserve.
+    /// Counted anew from the start for each payment: the fee of a transaction is taken after
+    /// all its movements, and a balance that ever went below 0 shows nothing from there on.
+    fn reserve_left(&self, hist: &[Mv], at: usize) -> Option<u128> {
+        let tx = &hist[at].tx;
+        let mut have: u128 = 0;
+        let mut n = 0;
+        while n <= at {
+            let end = n + hist[n..].iter().take_while(|m| m.tx == hist[n].tx).count();
+            let upto = if &hist[n].tx == tx { at + 1 } else { end };
+            for m in &hist[n..upto] {
+                match m.kind {
+                    Kind::In => have += m.amount,
+                    Kind::Out => have = have.checked_sub(m.amount)?,
+                    Kind::Fee => {}
+                }
+            }
+            if &hist[n].tx != tx || self.m.reserve_after_fee {
+                for m in hist[n..end].iter().filter(|m| m.kind == Kind::Fee) {
+                    have = have.checked_sub(m.amount)?;
+                }
+            }
+            n = end;
+        }
+        let round = have.is_multiple_of(SWEEP_RESERVE_STEP) || self.m.reserve_any;
+        (have > 0 && have <= SWEEP_RESERVE_MOST && round).then_some(have)
+    }
+
+    /// The evidence of step 3a: how many, and each different reserve once, in ether.
+    fn reserve_sentence(reserves: &[u128]) -> Option<String> {
+        if reserves.is_empty() {
+            return None;
+        }
+        let mut said: Vec<String> = Vec::new();
+        for r in reserves {
+            let mut digits = format!("{:04}", r / SWEEP_RESERVE_STEP);
+            while digits.ends_with('0') {
+                digits.pop();
+            }
+            let one = format!("0.{digits} ETH");
+            if !said.contains(&one) {
+                said.push(one);
+            }
+        }
+        Some(format!(
+            "{} of these payments left an exact round amount there for later fees ({}), as an exchange's automatic sweeps do",
+            reserves.len(),
+            said.join(", ")
+        ))
+    }
+
     /// Rule 15 step 5's funder of a key's address (the first page of its native history).
     fn first_funder(&self, k: usize) -> Result<Option<Address>, Refusal> {
         let addr = self.keys[k].addr.clone();
@@ -3954,38 +4092,11 @@ impl Trace<'_> {
             return Ok(false);
         }
         // 1b.3: the sweep test over all of R.
-        let mut bal: u128 = 0;
-        let mut senders: Vec<Address> = Vec::new();
-        let mut sweeps: u32 = 0;
-        for mv in hist {
-            match mv.kind {
-                Kind::In => {
-                    let Some(b) = bal.checked_add(mv.amount) else {
-                        return Ok(false);
-                    };
-                    bal = b;
-                    let from = mv.other.clone().expect("a sender");
-                    if !senders.contains(&from) {
-                        senders.push(from);
-                    }
-                }
-                Kind::Out => {
-                    let p = mv.amount;
-                    if p > bal && !self.m.sweep_overdrawn {
-                        hit(self.cov, "deposit.overdrawn");
-                        return Ok(false);
-                    }
-                    let left = bal.saturating_sub(p);
-                    if mul_wide(left, 1_000) > mul_wide(p, SWEEP_LEFTOVER_PER_MILLE) {
-                        hit(self.cov, "deposit.several_not_swept");
-                        return Ok(false);
-                    }
-                    bal = left;
-                    sweeps += 1;
-                }
-                Kind::Fee => {}
-            }
-        }
+        let reserve = unlabelled.is_empty();
+        let Some((sweeps, senders, reserves)) = self.sweeps(k, hist, reserve) else {
+            hit(self.cov, "deposit.several_not_swept");
+            return Ok(false);
+        };
         let outside = senders.iter().filter(|a| !rs.contains(a)).count();
         if sweeps == 0 || outside == 0 {
             return Ok(false);
@@ -4048,7 +4159,10 @@ impl Trace<'_> {
             moved = Some((u.clone(), after));
         }
         // 1b.6
-        let mut conf = if sweeps >= DEPOSIT_HIGH_SWEEPS && outside >= DEPOSIT_HIGH_SENDERS {
+        let mut conf = if sweeps >= DEPOSIT_HIGH_SWEEPS
+            && outside >= DEPOSIT_HIGH_SENDERS
+            && reserves.is_empty()
+        {
             Confidence::High
         } else {
             Confidence::Medium
@@ -4063,6 +4177,7 @@ impl Trace<'_> {
             ),
             format!("it received from {outside} other address(es)"),
         ];
+        ev.extend(Self::reserve_sentence(&reserves));
         match &funder {
             Some(f) if from_collector => {
                 hit(self.cov, "deposit.several_gas_from_collector");

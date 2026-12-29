@@ -603,6 +603,18 @@ seed address, after its history is read (rule 4 step 4) and before it is replaye
    balance becomes what is left and it is one **sweep**. The **outside senders** are the noted
    senders other than *D*. The key is a deposit address when there is at least one sweep, at
    least one outside sender, and *D* is a service wallet.
+   3a. **An exact reserve** (ADR-0173). Asked only for a key of ether on Ethereum, and only when *D* is labelled as step 2
+   says (in step 1b: when no recipient is unlabelled). A payment that leaves too much by step 3 is still a sweep when it
+   leaves a **reserve**. Beside the balance of step 3 a second one runs, which also loses the fees the address paid, a
+   transaction's fee after all its movements; once it would go below 0, no later payment leaves a reserve. What it holds
+   right after an outgoing transfer (before that transaction's fee) is a reserve when it is more than 0, at most
+   `SWEEP_RESERVE_MOST` (0.05 ETH) and a whole multiple of `SWEEP_RESERVE_STEP` (0.0001 ETH), to the wei. Where a sweep
+   needed this step, at least one of the key's payments, of whatever kind, must have left a reserve while its own amount
+   was no whole multiple of the step; else the key is not a deposit address. The confidence of steps 4 and 1b.6 is then
+   at most Medium by the counts, and after "is a busy or labelled service wallet" (in step 1b: after "other address(es)")
+   the evidence says "*k* of these payments left an exact round amount there for later fees (*amounts*), as an
+   exchange's automatic sweeps do": *k* the payments that needed this step, *amounts* what they left, each different one
+   once, in order, as "0.002 ETH" (no zeros at the end).
 4. Confidence: High with at least `DEPOSIT_HIGH_SWEEPS` (3) sweeps and at least
    `DEPOSIT_HIGH_SENDERS` (2) outside senders, else Medium. Evidence, in this order: "every
    payment from this address (*s*) forwarded its whole balance to *D*", "it received from *n*

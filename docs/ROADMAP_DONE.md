@@ -52,6 +52,9 @@ order. It is a record: an item is added when it is finished and not changed afte
       from OKX's own list (`ct-verify --example error_rates -- okx-tron`); ADR-0053's sample stays held out
 - [x] An unnamed end on Tron said as possibly a company's deposit address by who pays its fees, before the money is moved on (the owner's yes
       of 2026-12-26, ADR-0150): 47 lenders of 29 companies, the loan checked by "Verify facts"
+- [x] Rule 15 on ether: a sweep that leaves a fixed fee reserve fails the 1% test (36 of 37 tagged Binance deposit
+      addresses missed); a change needs its own measurement and decision record (ADR-0101 point 7)
+      Done: ADR-0173, an exact round reserve counts as nothing left behind (34 of the 37 found)
 - [x] Wallets that run copied addresses (address poisoning) on Ethereum and Tron (ADR-0137, addendum of 2026-12-25):
       `list-118`, 251 and 14 wallets, tested on days not used to make the rules
 - [x] The same-wallet rule widened to every shared spend with a listed address (ADR-0140): forward on Bitcoin, in
