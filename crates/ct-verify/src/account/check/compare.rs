@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ct_core::{Transfer, TransferKind};
 
+use crate::account::eth::ZERO_ADDRESS;
 use crate::account::facts::{DepositFact, Move, TxFacts, UnaddressedFact};
 
 use super::balances::wrap_as_minted;
@@ -26,15 +27,28 @@ pub(super) fn describe(
     )
 }
 
-/// How one source's view compares with the claim: what is wrong, which claimed transfers the source confirms, and what a history read to
-/// its end lacks where an older recording cannot tell whether it arrived before the trace
-/// read it (ADR-0088).
+/// How one source's view compares with the claim.
+#[derive(Default)]
+pub(super) struct Compared {
+    pub(super) wrong: Vec<String>,
+    /// Which claimed transfers the source confirms.
+    pub(super) confirmed: Vec<bool>,
+    /// What a history read to its end lacks where an older recording cannot tell whether it
+    /// arrived before the trace read it (ADR-0088).
+    pub(super) unsure: Vec<String>,
+    /// Transfers the trace's reading leaves out, of tokens the trace holds nowhere.
+    pub(super) left_out: Vec<String>,
+}
+
+/// One source's view against the claim. `tokens`: every token the trace holds a transfer or a
+/// history of.
 pub(super) fn compare(
     hash: &str,
     claim: &Claim<'_>,
     f: &TxFacts,
     histories: &[History],
-) -> (Vec<String>, Vec<bool>, Vec<String>) {
+    tokens: &BTreeSet<String>,
+) -> Compared {
     let mut wrong = Vec::new();
     let mut unsure = Vec::new();
     compare_place(claim, f, &mut wrong);
@@ -43,8 +57,14 @@ pub(super) fn compare(
     compare_unaddressed(hash, claim, f, histories, &mut wrong, &mut unsure);
     compare_fees(claim, f, &mut wrong);
     let confirmed = compare_transfers(claim, f, &mut wrong);
+    let left_out = compare_whole(claim, f, tokens, &mut wrong);
     compare_histories(hash, f, histories, &mut wrong, &mut unsure);
-    (wrong, confirmed, unsure)
+    Compared {
+        wrong,
+        confirmed,
+        unsure,
+        left_out,
+    }
 }
 
 /// Where a history lacks what a transaction moved: wrong when the block is one it holds
@@ -191,7 +211,8 @@ fn compare_deposits(claim: &Claim<'_>, f: &TxFacts, wrong: &mut Vec<String>) {
 
 /// Native movements without an address on the other side (ADR-0039): each stated one is one
 /// the source reads, and each one the source reads touching a native history the trace read,
-/// within its blocks, is stated there.
+/// within its blocks, is stated there. One of an owner whose history the trace did not read is
+/// no fact of the trace's: a transaction read whole has no place to state it.
 fn compare_unaddressed(
     hash: &str,
     claim: &Claim<'_>,
@@ -334,6 +355,63 @@ fn compare_transfers(claim: &Claim<'_>, f: &TxFacts, wrong: &mut Vec<String>) ->
         }
     }
     confirmed
+}
+
+/// A transaction read whole states every movement in it: each one the source reads is there, as
+/// often as the source reads it. Internal ones are not asked of a reading that says its source
+/// lists none, but an OP Stack deposit's mint, which the transaction itself states. A
+/// transaction known only from a history is known in part, and is not asked.
+///
+/// The readers leave out tokens whose decimals cannot be read (spam, mostly) without saying so
+/// in the reading. A transfer of a token the trace holds elsewhere is no such case, and is
+/// wrong; one of a token it holds nowhere is returned, to be said.
+fn compare_whole(
+    claim: &Claim<'_>,
+    f: &TxFacts,
+    tokens: &BTreeSet<String>,
+    wrong: &mut Vec<String>,
+) -> Vec<String> {
+    // Another result is said by itself: what one side then moved says nothing more.
+    let Some(t) = claim.tx.filter(|t| t.success == f.success) else {
+        return Vec::new();
+    };
+    // A wrap an older reader listed as a mint is the contract's own move (ADR-0018).
+    let key = |kind: &TransferKind, from: &str, to: &str, token: Option<&str>, amount: u128| {
+        let (from, to) = wrap_as_minted(token, from, to).unwrap_or((from.into(), to.into()));
+        (kind_name(kind), from, to, token.map(str::to_string), amount)
+    };
+    let mut held: BTreeMap<_, usize> = BTreeMap::new();
+    for x in &t.transfers {
+        let token = x.asset.contract.as_ref().map(|c| c.as_str());
+        *held
+            .entry(key(
+                &x.kind,
+                x.from.as_str(),
+                x.to.as_str(),
+                token,
+                x.amount.raw,
+            ))
+            .or_default() += 1;
+    }
+    let mut left_out = Vec::new();
+    for m in f.moves.iter().filter(|m| m.amount > 0) {
+        if m.kind == TransferKind::Internal && t.internal_unlisted && m.from != ZERO_ADDRESS {
+            continue;
+        }
+        let token = m.token.as_deref();
+        match held.get_mut(&key(&m.kind, &m.from, &m.to, token, m.amount)) {
+            Some(n) if *n > 0 => *n -= 1,
+            _ => {
+                let what = describe(&m.kind, &m.from, &m.to, token, m.amount);
+                if token.is_none_or(|x| tokens.contains(x)) {
+                    wrong.push(format!("the trace's reading of it lacks {what}"));
+                } else {
+                    left_out.push(what);
+                }
+            }
+        }
+    }
+    left_out
 }
 
 /// A move touching a history the trace read, inside the blocks it read, must be in that
@@ -499,8 +577,14 @@ mod tests {
         let check = |last: u64| {
             let p = page(vec![transfer(2, INTERNAL, B, A, 1, last)], Vec::new());
             let rec = read(A, "", "", p);
-            let (wrong, _, unsure) = compare(&hash(1), &Claim::default(), &f, &histories(&rec, 20));
-            (wrong, unsure)
+            let c = compare(
+                &hash(1),
+                &Claim::default(),
+                &f,
+                &histories(&rec, 20),
+                &BTreeSet::new(),
+            );
+            (c.wrong, c.unsure)
         };
         let what = format!("lacks internal {C} → {A} 50");
         let (wrong, unsure) = check(16);

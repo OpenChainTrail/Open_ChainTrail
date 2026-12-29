@@ -3170,6 +3170,34 @@ async fn other_unlisted_ether_is_placed_by_balance_between_the_transfers() {
     assert_eq!(to3.amount, ETH, "{r:#?}");
 }
 
+/// 3 pays the exchange more than its listed history shows coming in, because a contract also
+/// paid it where no history lists it. That payment is no sweep: 3 is no deposit address, and
+/// the traced ether is followed on to the exchange.
+#[tokio::test]
+async fn a_payment_of_unlisted_ether_too_is_followed_past_the_deposit_check() {
+    let p = MemoryAccount::new([
+        atx(1, 90, 0, &eth(1), 0, &[(eth(1), eth(2), ether(), ETH)]),
+        atx(2, 100, 0, &eth(2), 0, &[(eth(2), eth(3), ether(), ETH)]),
+        atx(
+            3,
+            105,
+            0,
+            &eth(8),
+            0,
+            &[(eth(8), eth(9), ether(), 1), (eth(9), eth(3), ether(), ETH)],
+        ),
+        atx(4, 110, 0, &eth(3), 0, &[(eth(3), eth(4), ether(), 2 * ETH)]),
+    ])
+    .with_contract(&eth(9), None)
+    .without_internal();
+    let labels = MemoryLabels::new([label(4, "Example Exchange", EntityCategory::Exchange)]);
+    let r = run_with(&p, &labels, seed_ether(2, 1), fwd()).await;
+    assert_eq!(r.stats.unlisted_placed, 1, "{r:#?}");
+    assert_eq!(r.leads.len(), 1, "{r:#?}");
+    assert_eq!(r.leads[0].address.as_ref(), Some(&eth(4)), "{r:#?}");
+    assert_eq!(r.leads[0].amount, ETH, "{r:#?}");
+}
+
 #[tokio::test]
 async fn a_recorded_trace_replays_the_balances_it_read() {
     let p = paid_by_a_contract(Some(105));

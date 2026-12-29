@@ -142,7 +142,7 @@ impl FactSource for Scripted {
             tx_index: Some(1),
             success: true,
             from: Some(t.from.to_string()),
-            fee: None,
+            fee: Some(0),
             moves,
             sees: Sees {
                 native: true,

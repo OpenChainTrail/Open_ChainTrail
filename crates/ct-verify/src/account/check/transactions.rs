@@ -1,6 +1,6 @@
 //! Transactions checked one at a time against the sources that did not answer the trace.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ct_core::TransferKind;
 use ct_trace::CheckStep;
@@ -11,8 +11,7 @@ use crate::report::Severity;
 
 use super::balances::{balance_confirm, to_itself};
 use super::claims::{Claim, block_of, describe_unaddressed, unaddressed_fact};
-use super::compare::{compare, describe};
-use super::histories::History;
+use super::compare::{Compared, compare, describe};
 use super::history_check::TX_CHECKS_AT_ONCE;
 use super::lists::Settled;
 use super::plan::TX_WORK;
@@ -34,6 +33,15 @@ pub(super) fn tx_checkers<'s>(
         .collect()
 }
 
+/// Adds to `to` what it does not hold yet.
+fn add_new<T: PartialEq>(to: &mut Vec<T>, more: Vec<T>) {
+    for x in more {
+        if !to.contains(&x) {
+            to.push(x);
+        }
+    }
+}
+
 /// What the sources said about one transaction.
 struct TxAnswers {
     pub(super) agree: Vec<String>,
@@ -50,6 +58,22 @@ struct TxAnswers {
     /// What a history read to its end lacks where an older recording cannot tell whether it
     /// arrived before the trace read it (ADR-0088), from the agreeing sources.
     pub(super) unsure: Vec<String>,
+    /// Transfers the trace's reading leaves out, of tokens it holds nowhere, from the agreeing
+    /// sources.
+    left_out: Vec<String>,
+    /// What the claim states that no agreeing source gives: its time, sender or fee.
+    not_given: Vec<&'static str>,
+}
+
+/// What a claim states of a transaction's time, sender and fee, by the word for each, that
+/// `f` gives.
+fn stated(claim: &Claim<'_>, f: &TxFacts) -> [(&'static str, bool); 3] {
+    let paid = claim.tx.is_some() || !claim.fees.is_empty();
+    [
+        ("its time", block_of(claim).is_none() || f.time.is_some()),
+        ("its sender", !paid || f.from.is_some()),
+        ("its fee", !paid || f.fee.is_some()),
+    ]
 }
 
 impl TxAnswers {
@@ -59,7 +83,7 @@ impl TxAnswers {
         claim: &Claim<'_>,
         sources: &[&dyn FactSource],
         answer: Vec<ct_providers::Result<Option<TxFacts>>>,
-        histories: &[History],
+        asked: &Asked<'_>,
         read_by: &str,
     ) -> Self {
         let mut a = TxAnswers {
@@ -70,17 +94,23 @@ impl TxAnswers {
             unaddressed_read: claim.unaddressed.is_empty(),
             node_only_raw: false,
             unsure: Vec::new(),
+            left_out: Vec::new(),
+            not_given: Vec::new(),
         };
+        let mut given: BTreeSet<&str> = BTreeSet::new();
+        let mut missed: Vec<&'static str> = Vec::new();
         for (s, got) in sources.iter().zip(answer) {
             match got {
                 Ok(Some(f)) => {
-                    let (wrong, ok, unsure) = compare(hash, claim, &f, histories);
+                    let Compared {
+                        wrong,
+                        confirmed: ok,
+                        unsure,
+                        left_out,
+                    } = compare(hash, claim, &f, asked.histories, asked.tokens);
                     if wrong.is_empty() {
-                        for u in unsure {
-                            if !a.unsure.contains(&u) {
-                                a.unsure.push(u);
-                            }
-                        }
+                        add_new(&mut a.unsure, unsure);
+                        add_new(&mut a.left_out, left_out);
                     }
                     if wrong.is_empty() && raw_bytes_only(s.name(), read_by) {
                         a.node_only_raw = true;
@@ -89,6 +119,13 @@ impl TxAnswers {
                         }
                     } else if wrong.is_empty() {
                         a.unaddressed_read |= f.unaddressed.is_some();
+                        for (what, gives) in stated(claim, &f) {
+                            if gives {
+                                given.insert(what);
+                            } else {
+                                add_new(&mut missed, vec![what]);
+                            }
+                        }
                         a.agree.push(s.name().to_string());
                         for (c, o) in a.confirmed.iter_mut().zip(ok) {
                             *c |= o;
@@ -104,6 +141,8 @@ impl TxAnswers {
                 Err(e) => a.unavailable.push(e.to_string()),
             }
         }
+        missed.retain(|what| !given.contains(what));
+        a.not_given = missed;
         a
     }
 
@@ -210,7 +249,7 @@ impl<'p> AccountRun<'_, 'p> {
         let checkers = tx_checkers(rec, fact_sources, hash);
         let sources = checkers.as_slice();
         let read_by = answered_tx(rec, hash).unwrap_or(asked.tx_from);
-        let mut a = TxAnswers::collect(hash, claim, sources, answer, histories, read_by);
+        let mut a = TxAnswers::collect(hash, claim, sources, answer, asked, read_by);
         self.out.transactions.checked += 1;
         // Internal transfers no source lists (Infura has no traces): by balance.
         let mut balance_why = Vec::new();
@@ -227,6 +266,16 @@ impl<'p> AccountRun<'_, 'p> {
         }
         let left_out = sources.len() < fact_sources.len();
         self.judge_tx(hash, claim, &a, &balance_why, left_out, read_by);
+        if a.agreed() && !a.left_out.is_empty() {
+            self.note(
+                Severity::Note,
+                hash,
+                format!(
+                    "it also moved tokens the trace leaves out: {}. OpenChainTrail does not list a token whose number of decimals it cannot read, which is mostly spam; nothing the trace reports rests on it",
+                    a.left_out.join("; ")
+                ),
+            );
+        }
         // An internal transfer from a contract to itself: no source lists it (no traces) and
         // no balance shows it, and nothing rests on it (the trace and the bridge pairing skip
         // such transfers: they move nothing).
@@ -300,6 +349,16 @@ impl<'p> AccountRun<'_, 'p> {
                 _ => format!("no source could check it: {}", unavailable.join("; ")),
             };
             self.note(Severity::Unverified, hash, detail);
+        } else if !a.not_given.is_empty() {
+            self.out.transactions.unverified += 1;
+            self.note(
+                Severity::Unverified,
+                hash,
+                format!(
+                    "no other source gives {}, so that is not checked",
+                    a.not_given.join(" or ")
+                ),
+            );
         } else if !a.unaddressed_read {
             self.out.transactions.unverified += 1;
             self.note(

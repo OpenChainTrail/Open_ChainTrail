@@ -608,6 +608,22 @@ reference follows it; the engine was right and is unchanged (10^35 units are 0.0
 one, above the line of 0.000001). The case is in the compared run, with the mutation "a swap's
 whole unit past the most an amount holds".
 
+## D9: a deposit address that pays out more than came in, and a leftover past 2^128 (RESOLVED)
+
+Found by an outside reading of the code (2026-12-28), not by the comparison.
+
+**A payment above the balance.** Rule 15 step 3 said what is left is "the balance less *P*, at least 0", so a payment
+of 100 after 10 came in left 0 and counted as a sweep. Engine and reference both followed the text: the text was
+wrong. Such a history lacks money that came in, and shows nothing about what the payment left. The step now says the
+key is not a deposit address, in both. Every stored recording was replayed first: of 209 histories the test had
+accepted, one had such a payment (a token's zero address, no deposit address either way), so no stored reading
+changes. The compared run meets it (`deposit.overdrawn`) and the mutation "a payment of more than came in is a sweep"
+is caught.
+
+**The products.** The step asks for exact products. The reference has them; the engine's stopped at 2^128 - 1, so two
+that both stopped were equal and any leftover passed. No graph of the run has amounts that large (above 3 × 10^35
+units). The engine now compares exactly; pinned by a unit test in `ct-heuristics/src/account.rs`.
+
 ## D10: one outgoing transfer taken for two traced outflows (RESOLVED)
 
 Found by an outside reading of the code (2026-12-28), not by the comparison: engine and reference both followed the

@@ -414,7 +414,7 @@ pub struct Fit {
     pub alike: usize,
 }
 
-/// How payout `i` fits the deposit.
+/// How payout `i` fits the deposit; none where there is no such payout.
 pub fn fit(
     s: SwapService,
     paid: &PaidIn,
@@ -422,12 +422,13 @@ pub fn fit(
     i: usize,
     market: &Market,
 ) -> Option<Fit> {
-    let its = compared(s, paid, &payouts[i], market)?;
+    let payout = payouts.get(i)?;
+    let its = compared(s, paid, payout, market)?;
     let others = payouts.iter().enumerate();
     let alike = others.filter(|(n, p)| {
         let near = |c: Compared| (c.part - MIDDLE).abs() < about(c.dollars);
         *n != i
-            && p.coin == payouts[i].coin
+            && p.coin == payout.coin
             && p.after.abs() <= PAYOUT_MATCH_AROUND
             && compared(s, paid, p, market).is_some_and(near)
     });
@@ -601,6 +602,9 @@ mod tests {
         let mut unread = market();
         unread.price[SwapCoin::UsdtTron as usize] = None;
         assert_eq!(fit(s, &TETHER_IN, &payouts, 0, &unread), None);
+        // No such payout: no fit, and no panic.
+        assert_eq!(fit(s, &TETHER_IN, &payouts, 2, &market()), None);
+        assert_eq!(fit(s, &TETHER_IN, &[], 0, &market()), None);
     }
 
     #[test]

@@ -15,6 +15,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 **Tracing**
 - Where one transaction pays the same address twice, each payment is traced from its own source, and one bridge deposit is never shown for two
   payments (ADR-0175).
+- An Ethereum or Tron address that paid out more than its history shows coming in is no longer called a deposit address: part of its history is
+  missing, so nothing shows that it passed everything on.
 - The built-in names are known by a list's number only: where each comes from is kept with the project's own records, and
   the credits that licences ask for are in the notices (ADR-0171).
 - The warnings beside a name are shorter, and a trace that reaches two US forfeiture cases tells them apart (ADR-0169).
@@ -387,6 +389,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Address pages show each movement with its date over its transaction, and no table is wider than its card.
 
 **Checks**
+- "Verify facts" on Ethereum and Tron now also reports a payment that a transaction made and the trace left out, and says "not verified" when no
+  second source gives a transaction's fee, sender or time (ADR-0174).
 - Names are measured over whole traces: payments whose receiver a court paper names, followed as the app follows them, with the
   right, wrong and missing names listed in [NAMES.md](docs/tracing/NAMES.md) (ADR-0154).
 - Every installer is installed and opened by the build itself on Windows, macOS and Linux before it can be released (ADR-0157).

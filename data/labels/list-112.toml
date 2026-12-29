@@ -848,9 +848,8 @@ bitcoin = [
 [[group]]
 entity = "MoonPay"
 category = "payment_processor"
-confidence = "low"
 role = "wallet that refills the payout wallet"
-caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it."
 bitcoin = [
     "1J31w6PsZiMYKmfpL6cKmmqDXhgCVBrpAw",
 ]
