@@ -1350,8 +1350,8 @@ How account traces work is decided in ADR-0012; in short (implemented in
   transfers; Tronscan uses its own order): a seed transfer (numbered by the lookup) and a
   transfer reached from a history are the same transfer also when their indexes differ, if
   their transaction, block, other side and amount agree. In a history, a transfer whose index
-  differs is found by its transaction and other side (forward, also of at least the traced
-  amount; §4.5 rules 5 and 10). The same transfer reached twice (by two routes, or as a seed
+  differs is found by its transaction, other side and amount, and each is found once: two
+  payments in one transaction are never taken for the same one (§4.5 rules 5 and 10, ADR-0175). The same transfer reached twice (by two routes, or as a seed
   transfer and again from a history) is one traced inflow forward and one traced outflow
   backward, and carries at most the transfer's amount; its seed equivalent can be more (a seed
   transaction that pays the same funds to the seed address twice counts them twice).
@@ -1506,7 +1506,9 @@ a wrapped token named by the bridge's `wrappedAsset` and burned), and (ADR-0117)
 - A record counts only when a contract of the **same bridge** (labelled `bridge`, same entity)
   made it, in the **same asset and amount** as the transfer, for the **same depositor** (or its
   Arbitrum/OP alias, the address plus `0x1111…1111`). An unlabelled contract emitting the same
-  event is not the bridge.
+  event is not the bridge. One record is one deposit: where the depositor made more transfers of
+  the amount into the bridge in the transaction than its records name, none is chosen and the
+  reason is said (ADR-0175).
 - **No depositor named** (ADR-0031): Hop's record does not say who paid it; the bridge takes the
   record's amount (with its stated fee) from its caller in one transfer, in the call that
   records it. Such records are paired with transfers **by amount, within the transaction**: a

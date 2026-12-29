@@ -13,6 +13,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- Where one transaction pays the same address twice, each payment is traced from its own source, and one bridge deposit is never shown for two
+  payments (ADR-0175).
 - An Ethereum or Tron address that paid out more than its history shows coming in is no longer called a deposit address: part of its history is
   missing, so nothing shows that it passed everything on.
 - Ether deposit addresses of Binance, Binance US, Bybit and others that keep an exact round sum back for fees are recognised, at most

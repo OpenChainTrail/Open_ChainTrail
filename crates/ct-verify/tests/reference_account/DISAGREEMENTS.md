@@ -624,6 +624,27 @@ is caught.
 that both stopped were equal and any leftover passed. No graph of the run has amounts that large (above 3 × 10^35
 units). The engine now compares exactly; pinned by a unit test in `ct-heuristics/src/account.rs`.
 
+## D10: one outgoing transfer taken for two traced outflows (RESOLVED)
+
+Found by an outside reading of the code (2026-12-28), not by the comparison: engine and reference both followed the
+text, and the text was wrong. Rule 10 step 5 took "the first outgoing transfer of the same transaction to the same
+recipient, whatever its amount", so where Tron's two sources number a transaction's transfers differently, payments of
+30 and 70 to one recipient were both traced back from the 30. The first test had a fault of its own: an equal index of
+two sources can be another transfer's. Rule 5 (forward) shared it: a payment could be missed in the history and added
+to it a second time. The rules now compare the transfer's amount everywhere, and backward each outgoing transfer is
+found once. Fixed cases `two_payments_case`; rule `match.outflow_of_its_own`; the mutation "one outgoing transfer found
+for several traced outflows". The 112 listed recordings give the same reports as before.
+
+D6's case no longer arises (a transfer of 500 is not the seed transfer of 10 whatever its number), so its rule
+`starts.piece_of_another_amount` and its mutation are gone; interpretation 62 decides nothing any more.
+
+## D11: one named bridge record given to two transfers (RESOLVED)
+
+Found the same way. Rule 24 counted transfers against records that name no depositor, Wormhole's and those with an
+unstated fee, but not against other records that name one: two equal transfers of one sender could both be "recorded" by
+its one record. Step 8a counts them. Rule `bridge.named_count`; the mutation "a named bridge record given to every
+transfer of its amount".
+
 ## Interpretations
 
 Places where the text admits more than one reading. Unless marked, the comparison shows the
