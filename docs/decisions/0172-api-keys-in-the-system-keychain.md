@@ -1,6 +1,6 @@
 # 0172: API keys in the operating system's keychain
 
-**Status:** Proposed (2026-12-28; the owner's yes is asked for before it is merged)
+**Status:** Accepted (2026-12-28, by the owner)
 
 ## Context
 The keys a person saves in Settings were plain text in `settings.json`: readable by their account only on Linux and
