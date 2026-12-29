@@ -178,3 +178,4 @@ Accepted unless the line says otherwise.
 | [0172](0172-api-keys-in-the-system-keychain.md) | API keys in the operating system's keychain |
 | [0173](0173-a-sweep-of-ether-may-leave-an-exact-reserve.md) | A sweep of ether may leave an exact round sum for later fees |
 | [0174](0174-a-transaction-read-whole-is-checked-whole.md) | "Verify facts" checks a transaction the trace read whole for every move in it |
+| [0175](0175-each-transfer-is-matched-once.md) | Each transfer and each bridge record is matched once |

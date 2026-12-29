@@ -10,6 +10,36 @@ basis = "third_party"
 caution = "The service has not confirmed that this address is its own. The name may be out of date."
 
 [[group]]
+entity = "1xBet"
+category = "gambling"
+role = "known as \"1xBet\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x1f4eed7e193165a62d2aaea4710232807006af38",
+    "0x74bff57fbb52da2d1c89432d7a116bc4042310a9",
+    "0x9bf46d98c65f5dc7469a2576631eda8340372dea",
+    "0x9e0bbc0d7b9e81e02f7718cc61f632c7faa90d6b",
+]
+arbitrum = [
+    "0x1f4eed7e193165a62d2aaea4710232807006af38",
+    "0x74bff57fbb52da2d1c89432d7a116bc4042310a9",
+    "0x9bf46d98c65f5dc7469a2576631eda8340372dea",
+    "0x9e0bbc0d7b9e81e02f7718cc61f632c7faa90d6b",
+]
+optimism = [
+    "0x1f4eed7e193165a62d2aaea4710232807006af38",
+    "0x74bff57fbb52da2d1c89432d7a116bc4042310a9",
+    "0x9bf46d98c65f5dc7469a2576631eda8340372dea",
+    "0x9e0bbc0d7b9e81e02f7718cc61f632c7faa90d6b",
+]
+base = [
+    "0x1f4eed7e193165a62d2aaea4710232807006af38",
+    "0x74bff57fbb52da2d1c89432d7a116bc4042310a9",
+    "0x9bf46d98c65f5dc7469a2576631eda8340372dea",
+    "0x9e0bbc0d7b9e81e02f7718cc61f632c7faa90d6b",
+]
+
+[[group]]
 entity = "AAX"
 role = "known as \"AAX\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -57,6 +87,105 @@ optimism = [
 base = [
     "0x4dca3852323ae417d4c7d735100a629130d50e90",
     "0xd25f30ca035250cff6810187e2da6f924bd9616e",
+]
+
+[[group]]
+entity = "ABCC"
+role = "known as \"ABCC Exchange: Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x0a26d96143f8c5754a588de5bef1738cf0b6a28f",
+]
+arbitrum = [
+    "0x0a26d96143f8c5754a588de5bef1738cf0b6a28f",
+]
+optimism = [
+    "0x0a26d96143f8c5754a588de5bef1738cf0b6a28f",
+]
+base = [
+    "0x0a26d96143f8c5754a588de5bef1738cf0b6a28f",
+]
+
+[[group]]
+entity = "ABCC"
+role = "known as \"ABCC Exchange\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0xaa9133eec3ae5f9440c1a1e61e2d2cc571675527",
+]
+optimism = [
+    "0xaa9133eec3ae5f9440c1a1e61e2d2cc571675527",
+]
+base = [
+    "0xaa9133eec3ae5f9440c1a1e61e2d2cc571675527",
+]
+
+[[group]]
+entity = "ABCC"
+role = "known as \"ABCC Exchange\""
+ethereum = [
+    "0xaa9133eec3ae5f9440c1a1e61e2d2cc571675527",
+]
+
+[[group]]
+entity = "Abra"
+role = "known as \"Abra\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0x0e0066aca9ef6b8102d8dbc66ab0091f9370a7cb",
+]
+optimism = [
+    "0x0e0066aca9ef6b8102d8dbc66ab0091f9370a7cb",
+]
+base = [
+    "0x0e0066aca9ef6b8102d8dbc66ab0091f9370a7cb",
+]
+
+[[group]]
+entity = "Abra"
+role = "known as \"Abra\""
+ethereum = [
+    "0x0e0066aca9ef6b8102d8dbc66ab0091f9370a7cb",
+]
+
+[[group]]
+entity = "Aeroswap"
+category = "swap_service"
+role = "known as \"Aeroswap\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x8eb871bbb6f754a04bca23881a7d25a30aad3f23",
+    "0xa08084434b4e749e3ac3857e7b96a6281c2dd06f",
+]
+arbitrum = [
+    "0x8eb871bbb6f754a04bca23881a7d25a30aad3f23",
+    "0xa08084434b4e749e3ac3857e7b96a6281c2dd06f",
+]
+optimism = [
+    "0x8eb871bbb6f754a04bca23881a7d25a30aad3f23",
+    "0xa08084434b4e749e3ac3857e7b96a6281c2dd06f",
+]
+base = [
+    "0x8eb871bbb6f754a04bca23881a7d25a30aad3f23",
+    "0xa08084434b4e749e3ac3857e7b96a6281c2dd06f",
+]
+
+[[group]]
+entity = "Aeroswap"
+category = "swap_service"
+role = "known as \"Aeroswap: Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x7d411c4279a96069fe32de0c0eab4a964e8ed9c4",
+]
+arbitrum = [
+    "0x7d411c4279a96069fe32de0c0eab4a964e8ed9c4",
+]
+optimism = [
+    "0x7d411c4279a96069fe32de0c0eab4a964e8ed9c4",
+]
+base = [
+    "0x7d411c4279a96069fe32de0c0eab4a964e8ed9c4",
 ]
 
 [[group]]
@@ -212,6 +341,56 @@ ethereum = [
 ]
 
 [[group]]
+entity = "AlterDice"
+role = "known as \"AlterDice\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x690e96f32a225f661a1881a484f858276cb82984",
+]
+arbitrum = [
+    "0x690e96f32a225f661a1881a484f858276cb82984",
+]
+optimism = [
+    "0x690e96f32a225f661a1881a484f858276cb82984",
+]
+base = [
+    "0x690e96f32a225f661a1881a484f858276cb82984",
+]
+
+[[group]]
+entity = "Anchorage Digital"
+category = "wallet_service"
+role = "known as \"Anchorage Digital Custodian\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xa44d54ae6a00e095daa000365c99c4a27303b6f3",
+]
+arbitrum = [
+    "0xa44d54ae6a00e095daa000365c99c4a27303b6f3",
+]
+optimism = [
+    "0xa44d54ae6a00e095daa000365c99c4a27303b6f3",
+]
+base = [
+    "0xa44d54ae6a00e095daa000365c99c4a27303b6f3",
+]
+
+[[group]]
+entity = "Anchorage Digital"
+category = "wallet_service"
+role = "known as \"Anchorage Digital: Custodian\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0xd52055a39a3d2f7505c739f981f296ea31b50191",
+]
+optimism = [
+    "0xd52055a39a3d2f7505c739f981f296ea31b50191",
+]
+base = [
+    "0xd52055a39a3d2f7505c739f981f296ea31b50191",
+]
+
+[[group]]
 entity = "Anchorage Digital"
 category = "wallet_service"
 role = "known as \"Anchorage Digital: Deposit Funder\" on another chain; the same key holds it here"
@@ -224,6 +403,14 @@ optimism = [
 ]
 base = [
     "0x3161b9660cc36c00dfc36307de2b8c53960164dc",
+]
+
+[[group]]
+entity = "Anchorage Digital"
+category = "wallet_service"
+role = "known as \"Anchorage Digital: Custodian\""
+ethereum = [
+    "0xd52055a39a3d2f7505c739f981f296ea31b50191",
 ]
 
 [[group]]
@@ -403,6 +590,24 @@ optimism = [
 ]
 base = [
     "0x6d932cb67760f6a5343998bebac85c0de7c9aa10",
+]
+
+[[group]]
+entity = "BetFury"
+category = "gambling"
+role = "known as \"BetFury\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x4b2cad10b86c42fb79518d0ee4905d2868a77d42",
+]
+arbitrum = [
+    "0x4b2cad10b86c42fb79518d0ee4905d2868a77d42",
+]
+optimism = [
+    "0x4b2cad10b86c42fb79518d0ee4905d2868a77d42",
+]
+base = [
+    "0x4b2cad10b86c42fb79518d0ee4905d2868a77d42",
 ]
 
 [[group]]
@@ -6458,6 +6663,24 @@ base = [
     "0x9e3ef83728a399d6f5f757e3fa04f4850bbfb5f0",
     "0xa339aaee0acc7a96fb34f3f65e600fd5237dee22",
     "0xfe0c477d820277881a31201cca635e1f613ebb79",
+]
+
+[[group]]
+entity = "Bitcasino"
+category = "gambling"
+role = "known as \"Bitcasino.io: Hot Wallet\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xe48c9a989438606a79a7560cfba3d34bafbac38e",
+]
+arbitrum = [
+    "0xe48c9a989438606a79a7560cfba3d34bafbac38e",
+]
+optimism = [
+    "0xe48c9a989438606a79a7560cfba3d34bafbac38e",
+]
+base = [
+    "0xe48c9a989438606a79a7560cfba3d34bafbac38e",
 ]
 
 [[group]]
@@ -28343,6 +28566,78 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Bitrefill"
+category = "payment_processor"
+role = "known as \"Bitrefill\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x88c633d244ee11269b33a5d29133c5e66e8951a5",
+    "0x8f662404d92908324d25d7e9b814c89ae2bfad5e",
+    "0x94aa0b75a10bf4e92a00de8a115a6f61095cf663",
+]
+arbitrum = [
+    "0x88c633d244ee11269b33a5d29133c5e66e8951a5",
+    "0x8f662404d92908324d25d7e9b814c89ae2bfad5e",
+    "0x94aa0b75a10bf4e92a00de8a115a6f61095cf663",
+]
+optimism = [
+    "0x88c633d244ee11269b33a5d29133c5e66e8951a5",
+    "0x8f662404d92908324d25d7e9b814c89ae2bfad5e",
+    "0x94aa0b75a10bf4e92a00de8a115a6f61095cf663",
+]
+base = [
+    "0x88c633d244ee11269b33a5d29133c5e66e8951a5",
+    "0x8f662404d92908324d25d7e9b814c89ae2bfad5e",
+    "0x94aa0b75a10bf4e92a00de8a115a6f61095cf663",
+]
+
+[[group]]
+entity = "Bitrefill"
+category = "payment_processor"
+role = "known as \"Bitrefill: Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x4d31f0089a27e7afe56ac47c1551e09102d2834d",
+    "0x6438beeb08cf4faba533ecde748180dd56d43513",
+    "0x69b8f9e1f633fbb8de3e279aaf34d4eff05e61af",
+    "0x95ba04c934d231c51435a266fff2b2288e1d0af3",
+    "0xb5de51cb0bf61554e47a7a6b6c7f429fec925b4f",
+    "0xcbd17ee0703b92f858744f658c53ad26ce206dfa",
+    "0xeadf413c2ab5b1488430469551241cca29df65b4",
+    "0xf5e410b97aabdfbd019f1428fde4e12815cabbae",
+]
+arbitrum = [
+    "0x4d31f0089a27e7afe56ac47c1551e09102d2834d",
+    "0x6438beeb08cf4faba533ecde748180dd56d43513",
+    "0x69b8f9e1f633fbb8de3e279aaf34d4eff05e61af",
+    "0x95ba04c934d231c51435a266fff2b2288e1d0af3",
+    "0xb5de51cb0bf61554e47a7a6b6c7f429fec925b4f",
+    "0xcbd17ee0703b92f858744f658c53ad26ce206dfa",
+    "0xeadf413c2ab5b1488430469551241cca29df65b4",
+    "0xf5e410b97aabdfbd019f1428fde4e12815cabbae",
+]
+optimism = [
+    "0x4d31f0089a27e7afe56ac47c1551e09102d2834d",
+    "0x6438beeb08cf4faba533ecde748180dd56d43513",
+    "0x69b8f9e1f633fbb8de3e279aaf34d4eff05e61af",
+    "0x95ba04c934d231c51435a266fff2b2288e1d0af3",
+    "0xb5de51cb0bf61554e47a7a6b6c7f429fec925b4f",
+    "0xcbd17ee0703b92f858744f658c53ad26ce206dfa",
+    "0xeadf413c2ab5b1488430469551241cca29df65b4",
+    "0xf5e410b97aabdfbd019f1428fde4e12815cabbae",
+]
+base = [
+    "0x4d31f0089a27e7afe56ac47c1551e09102d2834d",
+    "0x6438beeb08cf4faba533ecde748180dd56d43513",
+    "0x69b8f9e1f633fbb8de3e279aaf34d4eff05e61af",
+    "0x95ba04c934d231c51435a266fff2b2288e1d0af3",
+    "0xb5de51cb0bf61554e47a7a6b6c7f429fec925b4f",
+    "0xcbd17ee0703b92f858744f658c53ad26ce206dfa",
+    "0xeadf413c2ab5b1488430469551241cca29df65b4",
+    "0xf5e410b97aabdfbd019f1428fde4e12815cabbae",
+]
+
+[[group]]
 entity = "Bitrue"
 role = "known as \"Bitrue\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -28441,6 +28736,23 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Bitsten"
+role = "known as \"Bitsten\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xbdef6e20692c302044b98284090922f683f3b523",
+]
+arbitrum = [
+    "0xbdef6e20692c302044b98284090922f683f3b523",
+]
+optimism = [
+    "0xbdef6e20692c302044b98284090922f683f3b523",
+]
+base = [
+    "0xbdef6e20692c302044b98284090922f683f3b523",
+]
+
+[[group]]
 entity = "Bittrex"
 role = "known as \"Bittrex\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -28476,6 +28788,23 @@ optimism = [
 ]
 base = [
     "0x429c8344c9b911e9a0a6e6ce257b28250bd3a90a",
+]
+
+[[group]]
+entity = "BitUN.io"
+role = "known as \"BitUN.io\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x779c7b5cadccd0902d2aced65a20f70a4b19282f",
+]
+arbitrum = [
+    "0x779c7b5cadccd0902d2aced65a20f70a4b19282f",
+]
+optimism = [
+    "0x779c7b5cadccd0902d2aced65a20f70a4b19282f",
+]
+base = [
+    "0x779c7b5cadccd0902d2aced65a20f70a4b19282f",
 ]
 
 [[group]]
@@ -29268,6 +29597,57 @@ base = [
 ]
 
 [[group]]
+entity = "C-Patex"
+role = "known as \"C-Patex\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x4c8f52106d72da5e090bc08fb4d8063f3d591beb",
+]
+arbitrum = [
+    "0x4c8f52106d72da5e090bc08fb4d8063f3d591beb",
+]
+optimism = [
+    "0x4c8f52106d72da5e090bc08fb4d8063f3d591beb",
+]
+base = [
+    "0x4c8f52106d72da5e090bc08fb4d8063f3d591beb",
+]
+
+[[group]]
+entity = "C2CX"
+role = "known as \"C2CX\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xd37ac9c98d4dd1af3ef786a47250e6d1bdbe9332",
+]
+arbitrum = [
+    "0xd37ac9c98d4dd1af3ef786a47250e6d1bdbe9332",
+]
+optimism = [
+    "0xd37ac9c98d4dd1af3ef786a47250e6d1bdbe9332",
+]
+base = [
+    "0xd37ac9c98d4dd1af3ef786a47250e6d1bdbe9332",
+]
+
+[[group]]
+entity = "C2CX"
+role = "known as \"C2CX: Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x789ddcac6a48a593cfcd957637bc1cebd65ebaeb",
+]
+arbitrum = [
+    "0x789ddcac6a48a593cfcd957637bc1cebd65ebaeb",
+]
+optimism = [
+    "0x789ddcac6a48a593cfcd957637bc1cebd65ebaeb",
+]
+base = [
+    "0x789ddcac6a48a593cfcd957637bc1cebd65ebaeb",
+]
+
+[[group]]
 entity = "Cashierest"
 role = "known as \"Cashierest\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -29293,6 +29673,46 @@ entity = "Catex Exchange"
 role = "known as \"Catex Exchange\""
 ethereum = [
     "0x845437bd99dbe5595494077b6b0b6c6a16ec1878",
+]
+
+[[group]]
+entity = "Ceffu"
+category = "wallet_service"
+role = "known as \"Ceffu\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xd3fdd98162902844342e7f8b59ab17cbd03ba36b",
+    "0xf42599c3a58661e06dc8c3b5ad6bd9509385a306",
+]
+arbitrum = [
+    "0xd3fdd98162902844342e7f8b59ab17cbd03ba36b",
+    "0xf42599c3a58661e06dc8c3b5ad6bd9509385a306",
+]
+optimism = [
+    "0xd3fdd98162902844342e7f8b59ab17cbd03ba36b",
+    "0xf42599c3a58661e06dc8c3b5ad6bd9509385a306",
+]
+base = [
+    "0xd3fdd98162902844342e7f8b59ab17cbd03ba36b",
+    "0xf42599c3a58661e06dc8c3b5ad6bd9509385a306",
+]
+
+[[group]]
+entity = "Ceffu"
+category = "wallet_service"
+role = "known as \"Ceffu: Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x84dbd7da7464b54d2f271b383106795d7dcd9069",
+]
+arbitrum = [
+    "0x84dbd7da7464b54d2f271b383106795d7dcd9069",
+]
+optimism = [
+    "0x84dbd7da7464b54d2f271b383106795d7dcd9069",
+]
+base = [
+    "0x84dbd7da7464b54d2f271b383106795d7dcd9069",
 ]
 
 [[group]]
@@ -29521,6 +29941,24 @@ base = [
 [[group]]
 entity = "Celsius Network"
 category = "wallet_service"
+role = "known as \"Celsius Network: ETH Withdrawal\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0x11889c10ca33fbabdbeb0c5ffc016c8ee56f87f4",
+    "0xc602dc3fb4a966cd6aed233db2ae4a5e596fcc27",
+]
+optimism = [
+    "0x11889c10ca33fbabdbeb0c5ffc016c8ee56f87f4",
+    "0xc602dc3fb4a966cd6aed233db2ae4a5e596fcc27",
+]
+base = [
+    "0x11889c10ca33fbabdbeb0c5ffc016c8ee56f87f4",
+    "0xc602dc3fb4a966cd6aed233db2ae4a5e596fcc27",
+]
+
+[[group]]
+entity = "Celsius Network"
+category = "wallet_service"
 role = "known as \"Celsius Network: Wallet\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
 arbitrum = [
@@ -29590,6 +30028,15 @@ ethereum = [
 [[group]]
 entity = "Celsius Network"
 category = "wallet_service"
+role = "known as \"Celsius Network: ETH Withdrawal\""
+ethereum = [
+    "0x11889c10ca33fbabdbeb0c5ffc016c8ee56f87f4",
+    "0xc602dc3fb4a966cd6aed233db2ae4a5e596fcc27",
+]
+
+[[group]]
+entity = "Celsius Network"
+category = "wallet_service"
 role = "known as \"Celsius Network: Wallet\""
 ethereum = [
     "0x3be6d80fdce385358f5762998882efc282df7b9a",
@@ -29621,6 +30068,74 @@ role = "known as \"CEX.IO\""
 ethereum = [
     "0x1f973b233f5ebb1e5d7cfe51b9ae4a32415a3a08",
     "0xc9f5296eb3ac266c94568d790b6e91eba7d76a11",
+]
+
+[[group]]
+entity = "ChainUp"
+category = "wallet_service"
+role = "known as \"ChainUp\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x3cdd1c7ad1550bcb0dc82d53a97c5919da673e5d",
+    "0x6b71dcaa3fb9a4901491b748074a314dad9e980b",
+    "0xb983562984465912a7798c20d8997ffb6092a01d",
+    "0xe942f0e5a0bbb02726f20611e7c16b42d579c7dd",
+]
+arbitrum = [
+    "0x3cdd1c7ad1550bcb0dc82d53a97c5919da673e5d",
+    "0x6b71dcaa3fb9a4901491b748074a314dad9e980b",
+    "0xb983562984465912a7798c20d8997ffb6092a01d",
+    "0xe942f0e5a0bbb02726f20611e7c16b42d579c7dd",
+]
+optimism = [
+    "0x3cdd1c7ad1550bcb0dc82d53a97c5919da673e5d",
+    "0x6b71dcaa3fb9a4901491b748074a314dad9e980b",
+    "0xb983562984465912a7798c20d8997ffb6092a01d",
+    "0xe942f0e5a0bbb02726f20611e7c16b42d579c7dd",
+]
+base = [
+    "0x3cdd1c7ad1550bcb0dc82d53a97c5919da673e5d",
+    "0x6b71dcaa3fb9a4901491b748074a314dad9e980b",
+    "0xb983562984465912a7798c20d8997ffb6092a01d",
+    "0xe942f0e5a0bbb02726f20611e7c16b42d579c7dd",
+]
+
+[[group]]
+entity = "ChainUp"
+category = "wallet_service"
+role = "known as \"ChainUp: Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x10ee46c16be0fcfd506f3eed301254e4bc434ff1",
+    "0x1cd9ef04c7833f4e3182bf49fb806f75bb674152",
+    "0x1f8f16a29251fa399d89e1005e3f95427bf5b1de",
+    "0x5f77a4c9f962349ac2aaec4459594031d1829af8",
+    "0x6b45921e693ac503a03f5e46f793aff877698fdc",
+    "0xe17338bd00bf71d16953d4a00f1e02c42823f25c",
+]
+arbitrum = [
+    "0x10ee46c16be0fcfd506f3eed301254e4bc434ff1",
+    "0x1cd9ef04c7833f4e3182bf49fb806f75bb674152",
+    "0x1f8f16a29251fa399d89e1005e3f95427bf5b1de",
+    "0x5f77a4c9f962349ac2aaec4459594031d1829af8",
+    "0x6b45921e693ac503a03f5e46f793aff877698fdc",
+    "0xe17338bd00bf71d16953d4a00f1e02c42823f25c",
+]
+optimism = [
+    "0x10ee46c16be0fcfd506f3eed301254e4bc434ff1",
+    "0x1cd9ef04c7833f4e3182bf49fb806f75bb674152",
+    "0x1f8f16a29251fa399d89e1005e3f95427bf5b1de",
+    "0x5f77a4c9f962349ac2aaec4459594031d1829af8",
+    "0x6b45921e693ac503a03f5e46f793aff877698fdc",
+    "0xe17338bd00bf71d16953d4a00f1e02c42823f25c",
+]
+base = [
+    "0x10ee46c16be0fcfd506f3eed301254e4bc434ff1",
+    "0x1cd9ef04c7833f4e3182bf49fb806f75bb674152",
+    "0x1f8f16a29251fa399d89e1005e3f95427bf5b1de",
+    "0x5f77a4c9f962349ac2aaec4459594031d1829af8",
+    "0x6b45921e693ac503a03f5e46f793aff877698fdc",
+    "0xe17338bd00bf71d16953d4a00f1e02c42823f25c",
 ]
 
 [[group]]
@@ -29754,6 +30269,29 @@ ethereum = [
 ]
 
 [[group]]
+entity = "CloudBet.com"
+category = "gambling"
+role = "known as \"Cloudbet: Hot Wallet\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0xe6ba08ebcf791eb7b3622fc90a69882d37701752",
+]
+optimism = [
+    "0xe6ba08ebcf791eb7b3622fc90a69882d37701752",
+]
+base = [
+    "0xe6ba08ebcf791eb7b3622fc90a69882d37701752",
+]
+
+[[group]]
+entity = "CloudBet.com"
+category = "gambling"
+role = "known as \"Cloudbet: Hot Wallet\""
+ethereum = [
+    "0xe6ba08ebcf791eb7b3622fc90a69882d37701752",
+]
+
+[[group]]
 entity = "Cobinhood"
 role = "known as \"Cobinhood: Deposit Funder\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -29854,6 +30392,21 @@ base = [
 [[group]]
 entity = "Cobo"
 category = "wallet_service"
+role = "known as \"Cobo: Custody\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0xb9711550ec6dc977f26b73809a2d6791c0f0e9c8",
+]
+optimism = [
+    "0xb9711550ec6dc977f26b73809a2d6791c0f0e9c8",
+]
+base = [
+    "0xb9711550ec6dc977f26b73809a2d6791c0f0e9c8",
+]
+
+[[group]]
+entity = "Cobo"
+category = "wallet_service"
 role = "known as \"Cobo: Deposit Funder\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
 arbitrum = [
@@ -29872,6 +30425,14 @@ category = "wallet_service"
 role = "known as \"Cobo\""
 ethereum = [
     "0xaf850683a03af068d2870bfd1c7852980e754ee8",
+]
+
+[[group]]
+entity = "Cobo"
+category = "wallet_service"
+role = "known as \"Cobo: Custody\""
+ethereum = [
+    "0xb9711550ec6dc977f26b73809a2d6791c0f0e9c8",
 ]
 
 [[group]]
@@ -30496,6 +31057,35 @@ base = [
 
 [[group]]
 entity = "Coinbase"
+role = "known as \"Coinbase: Cold Migration\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0x0af5035a8dff53f5a89bfc083fdec94c7332ad7a",
+    "0x0bf5ec06f44e9aa068732b1c203f007855a5eed8",
+    "0x38024b883c72f23d6d6c1f3f869034e849e8b121",
+    "0x6aac5e7c12d3c9259cff8e10b5bbdb1064c382a5",
+    "0x829e3c7781a6ac8cd864cd8437a664ec07da75a8",
+    "0xf0eefa46ee509eb8fab42f62917db8a93432e2ef",
+]
+optimism = [
+    "0x0af5035a8dff53f5a89bfc083fdec94c7332ad7a",
+    "0x0bf5ec06f44e9aa068732b1c203f007855a5eed8",
+    "0x38024b883c72f23d6d6c1f3f869034e849e8b121",
+    "0x6aac5e7c12d3c9259cff8e10b5bbdb1064c382a5",
+    "0x829e3c7781a6ac8cd864cd8437a664ec07da75a8",
+    "0xf0eefa46ee509eb8fab42f62917db8a93432e2ef",
+]
+base = [
+    "0x0af5035a8dff53f5a89bfc083fdec94c7332ad7a",
+    "0x0bf5ec06f44e9aa068732b1c203f007855a5eed8",
+    "0x38024b883c72f23d6d6c1f3f869034e849e8b121",
+    "0x6aac5e7c12d3c9259cff8e10b5bbdb1064c382a5",
+    "0x829e3c7781a6ac8cd864cd8437a664ec07da75a8",
+    "0xf0eefa46ee509eb8fab42f62917db8a93432e2ef",
+]
+
+[[group]]
+entity = "Coinbase"
 role = "known as \"Coinbase: GRT Hot\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
 arbitrum = [
@@ -30683,6 +31273,18 @@ role = "known as \"Coinbase: AAVE Hot\""
 ethereum = [
     "0x75590f473d2a7b377c1ba991790900f28532f329",
     "0xa7927364e94e162102e7cf2447e33e01fc629e68",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "known as \"Coinbase: Cold Migration\""
+ethereum = [
+    "0x0af5035a8dff53f5a89bfc083fdec94c7332ad7a",
+    "0x0bf5ec06f44e9aa068732b1c203f007855a5eed8",
+    "0x38024b883c72f23d6d6c1f3f869034e849e8b121",
+    "0x6aac5e7c12d3c9259cff8e10b5bbdb1064c382a5",
+    "0x829e3c7781a6ac8cd864cd8437a664ec07da75a8",
+    "0xf0eefa46ee509eb8fab42f62917db8a93432e2ef",
 ]
 
 [[group]]
@@ -31450,6 +32052,20 @@ base = [
 
 [[group]]
 entity = "Coinbase Prime"
+role = "known as \"Coinbase Prime: Custody Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0xa86309988947559b6e72ef716c5058f479386c0f",
+]
+optimism = [
+    "0xa86309988947559b6e72ef716c5058f479386c0f",
+]
+base = [
+    "0xa86309988947559b6e72ef716c5058f479386c0f",
+]
+
+[[group]]
+entity = "Coinbase Prime"
 role = "known as \"Coinbase Prime: Deposit Funder\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
 arbitrum = [
@@ -31469,6 +32085,13 @@ ethereum = [
     "0x1e7016f7c23859d097668c27b72c170ed7129a10",
     "0xceb69f6342ece283b2f5c9088ff249b5d0ae66ea",
     "0xdfd76bbfeb9eb8322f3696d3567e03f894c40d6c",
+]
+
+[[group]]
+entity = "Coinbase Prime"
+role = "known as \"Coinbase Prime: Custody Deposit Funder\""
+ethereum = [
+    "0xa86309988947559b6e72ef716c5058f479386c0f",
 ]
 
 [[group]]
@@ -31510,6 +32133,23 @@ base = [
     "0x2e771b31e7a2da659f5ec05e3f5bff2eeb382aff",
     "0x3788539703c1e469fe0eb408095e97b0c247042a",
     "0x6a3eb79e1c4023f1610ff046c5dc30f9790d326f",
+]
+
+[[group]]
+entity = "Coincheck"
+role = "known as \"Coincheck Intermediary\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x07a5601921806c07a7688018638e180375250dae",
+]
+arbitrum = [
+    "0x07a5601921806c07a7688018638e180375250dae",
+]
+optimism = [
+    "0x07a5601921806c07a7688018638e180375250dae",
+]
+base = [
+    "0x07a5601921806c07a7688018638e180375250dae",
 ]
 
 [[group]]
@@ -31708,6 +32348,23 @@ ethereum = [
     "0xf250ee103b8e4c5b9825a270e5c70ea0c113c854",
     "0xf25d1d2507ce1f956f5bab45ad2341e3c0db6d3c",
     "0xf809c975efad2bc33e21b5972db765a6230e956a",
+]
+
+[[group]]
+entity = "CoinEgg"
+role = "known as \"CoinEgg\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x93f36930f94fbb5afc5fb506d3f7abb9179a4e4e",
+]
+arbitrum = [
+    "0x93f36930f94fbb5afc5fb506d3f7abb9179a4e4e",
+]
+optimism = [
+    "0x93f36930f94fbb5afc5fb506d3f7abb9179a4e4e",
+]
+base = [
+    "0x93f36930f94fbb5afc5fb506d3f7abb9179a4e4e",
 ]
 
 [[group]]
@@ -31942,6 +32599,29 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Coinify"
+category = "payment_processor"
+role = "known as \"Coinify\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0x86d3e894b5cdb6a80afffd35ed348868fb98dd3f",
+]
+optimism = [
+    "0x86d3e894b5cdb6a80afffd35ed348868fb98dd3f",
+]
+base = [
+    "0x86d3e894b5cdb6a80afffd35ed348868fb98dd3f",
+]
+
+[[group]]
+entity = "Coinify"
+category = "payment_processor"
+role = "known as \"Coinify\""
+ethereum = [
+    "0x86d3e894b5cdb6a80afffd35ed348868fb98dd3f",
+]
+
+[[group]]
 entity = "Coinjar"
 role = "known as \"Coinjar\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -32126,6 +32806,23 @@ base = [
 ]
 
 [[group]]
+entity = "CoinPort"
+role = "known as \"CoinPort: Hot Wallet\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xfce919e9a781b66b3cf91a9f021ae2ef104d9256",
+]
+arbitrum = [
+    "0xfce919e9a781b66b3cf91a9f021ae2ef104d9256",
+]
+optimism = [
+    "0xfce919e9a781b66b3cf91a9f021ae2ef104d9256",
+]
+base = [
+    "0xfce919e9a781b66b3cf91a9f021ae2ef104d9256",
+]
+
+[[group]]
 entity = "Coins.ph"
 role = "known as \"Coins.ph: Deposit Funder\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -32183,6 +32880,24 @@ ethereum = [
     "0x21dd5c13925407e5bcec3f27ab11a355a9dafbe3",
     "0x252c8bbef63101ebca22c27951175c6b33c86b07",
     "0x75987b9edb5463ce1a3a857e11671424600927a4",
+]
+
+[[group]]
+entity = "CoinsPaid"
+category = "payment_processor"
+role = "known as \"CoinsPaid Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x11e67e7fb64265d1cc815c4f16049187029bae56",
+]
+arbitrum = [
+    "0x11e67e7fb64265d1cc815c4f16049187029bae56",
+]
+optimism = [
+    "0x11e67e7fb64265d1cc815c4f16049187029bae56",
+]
+base = [
+    "0x11e67e7fb64265d1cc815c4f16049187029bae56",
 ]
 
 [[group]]
@@ -33026,6 +33741,23 @@ ethereum = [
 
 [[group]]
 entity = "COSS"
+role = "known as \"COSS Exchange Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x38c939ecd144788a50aae1db7eb17d35ffe16eb0",
+]
+arbitrum = [
+    "0x38c939ecd144788a50aae1db7eb17d35ffe16eb0",
+]
+optimism = [
+    "0x38c939ecd144788a50aae1db7eb17d35ffe16eb0",
+]
+base = [
+    "0x38c939ecd144788a50aae1db7eb17d35ffe16eb0",
+]
+
+[[group]]
+entity = "COSS"
 role = "known as \"COSS\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
 arbitrum = [
@@ -33043,6 +33775,44 @@ entity = "COSS"
 role = "known as \"COSS\""
 ethereum = [
     "0x6fa0a717c1073402a963e38ac8cb0d52c271b36e",
+]
+
+[[group]]
+entity = "Cryptal"
+role = "known as \"Cryptal: Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x1a0324046933dda97f0296fccff033966278b532",
+    "0xf3294a05fe37673b96c6ff166afe50cdd6b33391",
+]
+arbitrum = [
+    "0x1a0324046933dda97f0296fccff033966278b532",
+    "0xf3294a05fe37673b96c6ff166afe50cdd6b33391",
+]
+optimism = [
+    "0x1a0324046933dda97f0296fccff033966278b532",
+    "0xf3294a05fe37673b96c6ff166afe50cdd6b33391",
+]
+base = [
+    "0x1a0324046933dda97f0296fccff033966278b532",
+    "0xf3294a05fe37673b96c6ff166afe50cdd6b33391",
+]
+
+[[group]]
+entity = "Cryptal"
+role = "known as \"Cryptal: Hot Wallet\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xa046fdd5dd224ba5498f7821a757c4b67622db2b",
+]
+arbitrum = [
+    "0xa046fdd5dd224ba5498f7821a757c4b67622db2b",
+]
+optimism = [
+    "0xa046fdd5dd224ba5498f7821a757c4b67622db2b",
+]
+base = [
+    "0xa046fdd5dd224ba5498f7821a757c4b67622db2b",
 ]
 
 [[group]]
@@ -33464,6 +34234,67 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Digital Surge"
+role = "known as \"Digital Surge\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0xfb75b231c307738ce506c242babad2fd2e77b0bf",
+]
+optimism = [
+    "0xfb75b231c307738ce506c242babad2fd2e77b0bf",
+]
+base = [
+    "0xfb75b231c307738ce506c242babad2fd2e77b0bf",
+]
+
+[[group]]
+entity = "Digital Surge"
+role = "known as \"Digital Surge\""
+ethereum = [
+    "0xfb75b231c307738ce506c242babad2fd2e77b0bf",
+]
+
+[[group]]
+entity = "Duelbits"
+category = "gambling"
+role = "known as \"Duelbits\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x3e97ae61ceda35b857b05e6b579c54abd5568c36",
+    "0xbcbe7e6751dac9331530d937db1c28e41cd8dfa0",
+]
+arbitrum = [
+    "0x3e97ae61ceda35b857b05e6b579c54abd5568c36",
+    "0xbcbe7e6751dac9331530d937db1c28e41cd8dfa0",
+]
+optimism = [
+    "0x3e97ae61ceda35b857b05e6b579c54abd5568c36",
+    "0xbcbe7e6751dac9331530d937db1c28e41cd8dfa0",
+]
+base = [
+    "0x3e97ae61ceda35b857b05e6b579c54abd5568c36",
+    "0xbcbe7e6751dac9331530d937db1c28e41cd8dfa0",
+]
+
+[[group]]
+entity = "Duelbits"
+category = "gambling"
+role = "known as \"Old Duelbits\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x4e80744fa23cec76e1621ce0dfaceb4b1d532e12",
+]
+arbitrum = [
+    "0x4e80744fa23cec76e1621ce0dfaceb4b1d532e12",
+]
+optimism = [
+    "0x4e80744fa23cec76e1621ce0dfaceb4b1d532e12",
+]
+base = [
+    "0x4e80744fa23cec76e1621ce0dfaceb4b1d532e12",
+]
+
+[[group]]
 entity = "eToro"
 role = "known as \"eToro\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -33494,6 +34325,24 @@ base = [
     "0x77fb357f55bef5a70d30663955f8c9f35794df0e",
     "0x8cf23cd535a240eb0ab8667d24eedbd9eccd5cba",
     "0xbb0424ed909293701e95cca03cbf1274918d7c09",
+]
+
+[[group]]
+entity = "eXch"
+category = "swap_service"
+role = "known as \"eXch.sc\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x1681d536b8a47c01d7ea07f0d80a2eb10e7ce842",
+]
+arbitrum = [
+    "0x1681d536b8a47c01d7ea07f0d80a2eb10e7ce842",
+]
+optimism = [
+    "0x1681d536b8a47c01d7ea07f0d80a2eb10e7ce842",
+]
+base = [
+    "0x1681d536b8a47c01d7ea07f0d80a2eb10e7ce842",
 ]
 
 [[group]]
@@ -33547,6 +34396,23 @@ base = [
     "0xc179fbddc946694d11185d4e15dbba5fd0adac0a",
     "0xf51c4c6672add72588b521b02c10687bdecff5c9",
     "0xfff52a282c215aed0c4c71786d85519bbcc86464",
+]
+
+[[group]]
+entity = "Exmo"
+role = "known as \"EXMO.me\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x12227dfe5363cbe55919e230653810de0ff317e2",
+]
+arbitrum = [
+    "0x12227dfe5363cbe55919e230653810de0ff317e2",
+]
+optimism = [
+    "0x12227dfe5363cbe55919e230653810de0ff317e2",
+]
+base = [
+    "0x12227dfe5363cbe55919e230653810de0ff317e2",
 ]
 
 [[group]]
@@ -33641,6 +34507,27 @@ base = [
 ]
 
 [[group]]
+entity = "Finxflo"
+role = "known as \"Finxflo\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x7c63a3f37d3d18e29a683b8769964a98b056b542",
+    "0xa31e062155b3387aeef9a476e162b0b4af298935",
+]
+arbitrum = [
+    "0x7c63a3f37d3d18e29a683b8769964a98b056b542",
+    "0xa31e062155b3387aeef9a476e162b0b4af298935",
+]
+optimism = [
+    "0x7c63a3f37d3d18e29a683b8769964a98b056b542",
+    "0xa31e062155b3387aeef9a476e162b0b4af298935",
+]
+base = [
+    "0x7c63a3f37d3d18e29a683b8769964a98b056b542",
+    "0xa31e062155b3387aeef9a476e162b0b4af298935",
+]
+
+[[group]]
 entity = "Firi"
 role = "known as \"Firi\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -33685,6 +34572,23 @@ optimism = [
 base = [
     "0x6c344a0bbf8ef7af72c141c7eda129af4a71a9b5",
     "0xf5cbd91eabd71dab7343f56abe03250bd0c2fff4",
+]
+
+[[group]]
+entity = "Flata.Exchange"
+role = "known as \"Flata Exchange: Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xc517dfacbee5dfa82feefb5ca29a2bb40b2d4faa",
+]
+arbitrum = [
+    "0xc517dfacbee5dfa82feefb5ca29a2bb40b2d4faa",
+]
+optimism = [
+    "0xc517dfacbee5dfa82feefb5ca29a2bb40b2d4faa",
+]
+base = [
+    "0xc517dfacbee5dfa82feefb5ca29a2bb40b2d4faa",
 ]
 
 [[group]]
@@ -33929,6 +34833,23 @@ ethereum = [
 ]
 
 [[group]]
+entity = "GGBTC.com"
+role = "known as \"GGBTC.com: Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x35c049d01b3782eff7fcf8c5770d891cc5a03561",
+]
+arbitrum = [
+    "0x35c049d01b3782eff7fcf8c5770d891cc5a03561",
+]
+optimism = [
+    "0x35c049d01b3782eff7fcf8c5770d891cc5a03561",
+]
+base = [
+    "0x35c049d01b3782eff7fcf8c5770d891cc5a03561",
+]
+
+[[group]]
 entity = "GMO Coin"
 role = "known as \"GMO Coin\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -34001,6 +34922,23 @@ optimism = [
 base = [
     "0x84c609976c73c38cdd36895cc998e1ac95734e4e",
     "0xf3aa1c53030d3fbf5b9d28f94d51bded37bdcf40",
+]
+
+[[group]]
+entity = "Graviex"
+role = "known as \"Graviex\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xc1a012e58ad5a229e4a7051e07bc5bdf2ecb91a2",
+]
+arbitrum = [
+    "0xc1a012e58ad5a229e4a7051e07bc5bdf2ecb91a2",
+]
+optimism = [
+    "0xc1a012e58ad5a229e4a7051e07bc5bdf2ecb91a2",
+]
+base = [
+    "0xc1a012e58ad5a229e4a7051e07bc5bdf2ecb91a2",
 ]
 
 [[group]]
@@ -35217,6 +36155,31 @@ ethereum = [
 ]
 
 [[group]]
+entity = "IndoEx LTD"
+role = "known as \"IndoEx LTD\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xb081886da8d77fff190dca39528ce1cea6151096",
+    "0xc43f9c2f2b61f3dec87e6c3f0f33c150a6526ace",
+    "0xda793ac155a2af190015f7393b2a36afc94b7ecf",
+]
+arbitrum = [
+    "0xb081886da8d77fff190dca39528ce1cea6151096",
+    "0xc43f9c2f2b61f3dec87e6c3f0f33c150a6526ace",
+    "0xda793ac155a2af190015f7393b2a36afc94b7ecf",
+]
+optimism = [
+    "0xb081886da8d77fff190dca39528ce1cea6151096",
+    "0xc43f9c2f2b61f3dec87e6c3f0f33c150a6526ace",
+    "0xda793ac155a2af190015f7393b2a36afc94b7ecf",
+]
+base = [
+    "0xb081886da8d77fff190dca39528ce1cea6151096",
+    "0xc43f9c2f2b61f3dec87e6c3f0f33c150a6526ace",
+    "0xda793ac155a2af190015f7393b2a36afc94b7ecf",
+]
+
+[[group]]
 entity = "JPEX"
 role = "known as \"JPEX\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -35256,6 +36219,23 @@ base = [
 
 [[group]]
 entity = "JPEX"
+role = "known as \"JPEX: Deposits\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x50c85e5587d5611cf5cdfba23640bc18b3571665",
+]
+arbitrum = [
+    "0x50c85e5587d5611cf5cdfba23640bc18b3571665",
+]
+optimism = [
+    "0x50c85e5587d5611cf5cdfba23640bc18b3571665",
+]
+base = [
+    "0x50c85e5587d5611cf5cdfba23640bc18b3571665",
+]
+
+[[group]]
+entity = "JPEX"
 role = "known as \"JPEX: Withdrawals\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
 ethereum = [
@@ -35269,6 +36249,29 @@ optimism = [
 ]
 base = [
     "0x9528043b8fc2a68380f1583c389a94dcd50d085e",
+]
+
+[[group]]
+entity = "Juno"
+category = "wallet_service"
+role = "known as \"Juno\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0x88880809d6345119ccabe8a9015e4b1309456990",
+]
+optimism = [
+    "0x88880809d6345119ccabe8a9015e4b1309456990",
+]
+base = [
+    "0x88880809d6345119ccabe8a9015e4b1309456990",
+]
+
+[[group]]
+entity = "Juno"
+category = "wallet_service"
+role = "known as \"Juno\""
+ethereum = [
+    "0x88880809d6345119ccabe8a9015e4b1309456990",
 ]
 
 [[group]]
@@ -37288,6 +38291,24 @@ base = [
 ]
 
 [[group]]
+entity = "Mercuryo"
+category = "payment_processor"
+role = "known as \"mercuryo\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x8c8d7c46219d9205f056f28fee5950ad564d7465",
+]
+arbitrum = [
+    "0x8c8d7c46219d9205f056f28fee5950ad564d7465",
+]
+optimism = [
+    "0x8c8d7c46219d9205f056f28fee5950ad564d7465",
+]
+base = [
+    "0x8c8d7c46219d9205f056f28fee5950ad564d7465",
+]
+
+[[group]]
 entity = "MEXC"
 role = "known as \"MEXC\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -37419,6 +38440,23 @@ optimism = [
 ]
 base = [
     "0x8216874887415e2650d12d53ff53516f04a74fd7",
+]
+
+[[group]]
+entity = "MultiBank Group"
+role = "known as \"MultiBank Group\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xc21ae7af41c4dfeeb7eca07df573288523076b60",
+]
+arbitrum = [
+    "0xc21ae7af41c4dfeeb7eca07df573288523076b60",
+]
+optimism = [
+    "0xc21ae7af41c4dfeeb7eca07df573288523076b60",
+]
+base = [
+    "0xc21ae7af41c4dfeeb7eca07df573288523076b60",
 ]
 
 [[group]]
@@ -37898,6 +38936,23 @@ base = [
 ]
 
 [[group]]
+entity = "OKCoin"
+role = "known as \"Okcoin\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xa0bf58e0593a866f93d34db6525433bad484d9da",
+]
+arbitrum = [
+    "0xa0bf58e0593a866f93d34db6525433bad484d9da",
+]
+optimism = [
+    "0xa0bf58e0593a866f93d34db6525433bad484d9da",
+]
+base = [
+    "0xa0bf58e0593a866f93d34db6525433bad484d9da",
+]
+
+[[group]]
 entity = "OKX"
 role = "known as \"OKX\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -38255,6 +39310,41 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Oobit"
+category = "wallet_service"
+role = "known as \"Oobit\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0x65fb180c8bfaa811e9b2e3d2fa60ef27c15f8732",
+    "0xa8ee70f68fffaae3cb8475112409adb9282f3246",
+    "0xbf2ebf6c701068ccf046644315ff7417c879bd8a",
+    "0xf6be265fa72148dfb64106247d21bb15ce650e5e",
+]
+optimism = [
+    "0x65fb180c8bfaa811e9b2e3d2fa60ef27c15f8732",
+    "0xa8ee70f68fffaae3cb8475112409adb9282f3246",
+    "0xbf2ebf6c701068ccf046644315ff7417c879bd8a",
+    "0xf6be265fa72148dfb64106247d21bb15ce650e5e",
+]
+base = [
+    "0x65fb180c8bfaa811e9b2e3d2fa60ef27c15f8732",
+    "0xa8ee70f68fffaae3cb8475112409adb9282f3246",
+    "0xbf2ebf6c701068ccf046644315ff7417c879bd8a",
+    "0xf6be265fa72148dfb64106247d21bb15ce650e5e",
+]
+
+[[group]]
+entity = "Oobit"
+category = "wallet_service"
+role = "known as \"Oobit\""
+ethereum = [
+    "0x65fb180c8bfaa811e9b2e3d2fa60ef27c15f8732",
+    "0xa8ee70f68fffaae3cb8475112409adb9282f3246",
+    "0xbf2ebf6c701068ccf046644315ff7417c879bd8a",
+    "0xf6be265fa72148dfb64106247d21bb15ce650e5e",
+]
+
+[[group]]
 entity = "OPNX"
 role = "known as \"OPNX\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -38290,6 +39380,57 @@ optimism = [
 ]
 base = [
     "0x2335919e01fa45744815290ee255dc0c066c47d3",
+]
+
+[[group]]
+entity = "Orionx"
+role = "known as \"Orionx\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xafda8eba0ac933661f45b41a438840dc07df1761",
+]
+arbitrum = [
+    "0xafda8eba0ac933661f45b41a438840dc07df1761",
+]
+optimism = [
+    "0xafda8eba0ac933661f45b41a438840dc07df1761",
+]
+base = [
+    "0xafda8eba0ac933661f45b41a438840dc07df1761",
+]
+
+[[group]]
+entity = "OTCBTC"
+role = "known as \"OTCBTC\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xa0dd51ac3c8f92f0b4620fa09a239f1c30cb8fef",
+]
+arbitrum = [
+    "0xa0dd51ac3c8f92f0b4620fa09a239f1c30cb8fef",
+]
+optimism = [
+    "0xa0dd51ac3c8f92f0b4620fa09a239f1c30cb8fef",
+]
+base = [
+    "0xa0dd51ac3c8f92f0b4620fa09a239f1c30cb8fef",
+]
+
+[[group]]
+entity = "OX.FUN"
+role = "known as \"OX.FUN: Hot Wallet\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x9bcc2d75189695d7c924ef1a17447b9875a3a6c7",
+]
+arbitrum = [
+    "0x9bcc2d75189695d7c924ef1a17447b9875a3a6c7",
+]
+optimism = [
+    "0x9bcc2d75189695d7c924ef1a17447b9875a3a6c7",
+]
+base = [
+    "0x9bcc2d75189695d7c924ef1a17447b9875a3a6c7",
 ]
 
 [[group]]
@@ -38448,6 +39589,23 @@ category = "wallet_service"
 role = "known as \"Paxos: Deposit Funder\""
 ethereum = [
     "0x8a89e016750479dc1d7ad32ecffcecd76e118697",
+]
+
+[[group]]
+entity = "Paybis"
+role = "known as \"PAYBIS\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xd65e0cbd31977b2e0e23c8330c8b5f020818fc91",
+]
+arbitrum = [
+    "0xd65e0cbd31977b2e0e23c8330c8b5f020818fc91",
+]
+optimism = [
+    "0xd65e0cbd31977b2e0e23c8330c8b5f020818fc91",
+]
+base = [
+    "0xd65e0cbd31977b2e0e23c8330c8b5f020818fc91",
 ]
 
 [[group]]
@@ -38711,6 +39869,23 @@ base = [
 ]
 
 [[group]]
+entity = "QMall"
+role = "known as \"QMall\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xd3e5b815843c31f621f2253c836b34f84debfe29",
+]
+arbitrum = [
+    "0xd3e5b815843c31f621f2253c836b34f84debfe29",
+]
+optimism = [
+    "0xd3e5b815843c31f621f2253c836b34f84debfe29",
+]
+base = [
+    "0xd3e5b815843c31f621f2253c836b34f84debfe29",
+]
+
+[[group]]
 entity = "QuadrigaCX"
 role = "known as \"QuadrigaCX\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -38725,6 +39900,59 @@ optimism = [
 ]
 base = [
     "0x5b5b69f4e0add2df5d2176d7dbd20b4897bc7ec4",
+]
+
+[[group]]
+entity = "Ramp Network"
+category = "payment_processor"
+role = "known as \"Ramp Network\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x98db3a41bf8bf4ded2c92a84ec0705689ddeef8b",
+]
+arbitrum = [
+    "0x98db3a41bf8bf4ded2c92a84ec0705689ddeef8b",
+]
+optimism = [
+    "0x98db3a41bf8bf4ded2c92a84ec0705689ddeef8b",
+]
+base = [
+    "0x98db3a41bf8bf4ded2c92a84ec0705689ddeef8b",
+]
+
+[[group]]
+entity = "Ramp Network"
+category = "payment_processor"
+role = "known as \"Ramp Network US\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x8a37f0290ae85d08522d2a605617e76128fd0712",
+]
+arbitrum = [
+    "0x8a37f0290ae85d08522d2a605617e76128fd0712",
+]
+optimism = [
+    "0x8a37f0290ae85d08522d2a605617e76128fd0712",
+]
+base = [
+    "0x8a37f0290ae85d08522d2a605617e76128fd0712",
+]
+
+[[group]]
+entity = "Reku"
+role = "known as \"Reku\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xcc0061c5025e1173c6ab08d56af429e3ba3037fd",
+]
+arbitrum = [
+    "0xcc0061c5025e1173c6ab08d56af429e3ba3037fd",
+]
+optimism = [
+    "0xcc0061c5025e1173c6ab08d56af429e3ba3037fd",
+]
+base = [
+    "0xcc0061c5025e1173c6ab08d56af429e3ba3037fd",
 ]
 
 [[group]]
@@ -38943,6 +40171,27 @@ base = [
 
 [[group]]
 entity = "Robinhood"
+role = "known as \"Robinhood Deprecated\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x4a5b84fb4c7666692c49f2e11664710aa4d0d2a0",
+    "0xa0116a92a032d17a9ce431eabe75c5b5f29e2d5e",
+]
+arbitrum = [
+    "0x4a5b84fb4c7666692c49f2e11664710aa4d0d2a0",
+    "0xa0116a92a032d17a9ce431eabe75c5b5f29e2d5e",
+]
+optimism = [
+    "0x4a5b84fb4c7666692c49f2e11664710aa4d0d2a0",
+    "0xa0116a92a032d17a9ce431eabe75c5b5f29e2d5e",
+]
+base = [
+    "0x4a5b84fb4c7666692c49f2e11664710aa4d0d2a0",
+    "0xa0116a92a032d17a9ce431eabe75c5b5f29e2d5e",
+]
+
+[[group]]
+entity = "Robinhood"
 role = "known as \"Robinhood: Deposit Funder\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
 ethereum = [
@@ -38960,6 +40209,42 @@ optimism = [
 base = [
     "0x7222de11e132c6f315789eeb5c0182cabd4a9530",
     "0x97972fa6d980aa9b93d1b584541055840302de05",
+]
+
+[[group]]
+entity = "Rollbit"
+category = "gambling"
+role = "known as \"Rollbit: Hot Wallet\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xcbd6832ebc203e49e2b771897067fce3c58575ac",
+]
+arbitrum = [
+    "0xcbd6832ebc203e49e2b771897067fce3c58575ac",
+]
+optimism = [
+    "0xcbd6832ebc203e49e2b771897067fce3c58575ac",
+]
+base = [
+    "0xcbd6832ebc203e49e2b771897067fce3c58575ac",
+]
+
+[[group]]
+entity = "Roobet"
+category = "gambling"
+role = "known as \"Roobet\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x9ebe47c83c996e5cbbe44c423d7f20db19defc39",
+]
+arbitrum = [
+    "0x9ebe47c83c996e5cbbe44c423d7f20db19defc39",
+]
+optimism = [
+    "0x9ebe47c83c996e5cbbe44c423d7f20db19defc39",
+]
+base = [
+    "0x9ebe47c83c996e5cbbe44c423d7f20db19defc39",
 ]
 
 [[group]]
@@ -39336,6 +40621,24 @@ base = [
 ]
 
 [[group]]
+entity = "Simplex"
+category = "payment_processor"
+role = "known as \"Simplex\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x77300c71071eca35cb673a0b7571b2907deb77c7",
+]
+arbitrum = [
+    "0x77300c71071eca35cb673a0b7571b2907deb77c7",
+]
+optimism = [
+    "0x77300c71071eca35cb673a0b7571b2907deb77c7",
+]
+base = [
+    "0x77300c71071eca35cb673a0b7571b2907deb77c7",
+]
+
+[[group]]
 entity = "SouthXchange"
 role = "known as \"SouthXchange\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -39350,6 +40653,69 @@ optimism = [
 ]
 base = [
     "0x82d22ae34b1872b6eb729dee820469b9d52ec479",
+]
+
+[[group]]
+entity = "Stake.com"
+category = "gambling"
+role = "known as \"Stake.com\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x0392b64b8bfda184f0a72ce37d73dc7df978c4f7",
+    "0x6e29f75b0350fd0e85ee34a21ef94767b0186996",
+    "0x787b8840100d9baadd7463f4a73b5ba73b00c6ca",
+    "0xa29148c2a656e5ddc68acb95626d6b64a1131c06",
+    "0xb04c0eb29c72cebc467b9d4944d29116fa02c44a",
+    "0xbbc43c282b2f829176f4fc3802436d8fad3413f3",
+    "0xdf1fc5523f2e5ea4f6dac2eaed3263953a391b0c",
+    "0xf598b81ef8c7b52a7f2a89253436e72ec6dc871f",
+]
+arbitrum = [
+    "0x0392b64b8bfda184f0a72ce37d73dc7df978c4f7",
+    "0x6e29f75b0350fd0e85ee34a21ef94767b0186996",
+    "0x787b8840100d9baadd7463f4a73b5ba73b00c6ca",
+    "0xa29148c2a656e5ddc68acb95626d6b64a1131c06",
+    "0xb04c0eb29c72cebc467b9d4944d29116fa02c44a",
+    "0xbbc43c282b2f829176f4fc3802436d8fad3413f3",
+    "0xdf1fc5523f2e5ea4f6dac2eaed3263953a391b0c",
+    "0xf598b81ef8c7b52a7f2a89253436e72ec6dc871f",
+]
+optimism = [
+    "0x0392b64b8bfda184f0a72ce37d73dc7df978c4f7",
+    "0x6e29f75b0350fd0e85ee34a21ef94767b0186996",
+    "0x787b8840100d9baadd7463f4a73b5ba73b00c6ca",
+    "0xa29148c2a656e5ddc68acb95626d6b64a1131c06",
+    "0xb04c0eb29c72cebc467b9d4944d29116fa02c44a",
+    "0xbbc43c282b2f829176f4fc3802436d8fad3413f3",
+    "0xdf1fc5523f2e5ea4f6dac2eaed3263953a391b0c",
+    "0xf598b81ef8c7b52a7f2a89253436e72ec6dc871f",
+]
+base = [
+    "0x0392b64b8bfda184f0a72ce37d73dc7df978c4f7",
+    "0x6e29f75b0350fd0e85ee34a21ef94767b0186996",
+    "0x787b8840100d9baadd7463f4a73b5ba73b00c6ca",
+    "0xa29148c2a656e5ddc68acb95626d6b64a1131c06",
+    "0xb04c0eb29c72cebc467b9d4944d29116fa02c44a",
+    "0xbbc43c282b2f829176f4fc3802436d8fad3413f3",
+    "0xdf1fc5523f2e5ea4f6dac2eaed3263953a391b0c",
+    "0xf598b81ef8c7b52a7f2a89253436e72ec6dc871f",
+]
+
+[[group]]
+entity = "Steam Exchange"
+role = "known as \"Steam Exchange\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x0542df7dacc8716653df3fd9f991520aa2f2d0bc",
+]
+arbitrum = [
+    "0x0542df7dacc8716653df3fd9f991520aa2f2d0bc",
+]
+optimism = [
+    "0x0542df7dacc8716653df3fd9f991520aa2f2d0bc",
+]
+base = [
+    "0x0542df7dacc8716653df3fd9f991520aa2f2d0bc",
 ]
 
 [[group]]
@@ -39520,6 +40886,68 @@ base = [
 ]
 
 [[group]]
+entity = "TigerGaming"
+category = "gambling"
+role = "known as \"TigerGaming\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x2f19e5c3c66c44e6405d4c200fe064ece9bc253a",
+    "0x41292153e7f5e78c3b7382d59e742b92461cbc70",
+    "0xd86e3a116bc98a354253dea47ffd36e86b1a1bc2",
+]
+arbitrum = [
+    "0x2f19e5c3c66c44e6405d4c200fe064ece9bc253a",
+    "0x41292153e7f5e78c3b7382d59e742b92461cbc70",
+    "0xd86e3a116bc98a354253dea47ffd36e86b1a1bc2",
+]
+optimism = [
+    "0x2f19e5c3c66c44e6405d4c200fe064ece9bc253a",
+    "0x41292153e7f5e78c3b7382d59e742b92461cbc70",
+    "0xd86e3a116bc98a354253dea47ffd36e86b1a1bc2",
+]
+base = [
+    "0x2f19e5c3c66c44e6405d4c200fe064ece9bc253a",
+    "0x41292153e7f5e78c3b7382d59e742b92461cbc70",
+    "0xd86e3a116bc98a354253dea47ffd36e86b1a1bc2",
+]
+
+[[group]]
+entity = "TigerGaming"
+category = "gambling"
+role = "known as \"TigerGaming: Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xe21d837cd1437305632ac1660a94c64b1ecd3151",
+]
+arbitrum = [
+    "0xe21d837cd1437305632ac1660a94c64b1ecd3151",
+]
+optimism = [
+    "0xe21d837cd1437305632ac1660a94c64b1ecd3151",
+]
+base = [
+    "0xe21d837cd1437305632ac1660a94c64b1ecd3151",
+]
+
+[[group]]
+entity = "TigerGaming"
+category = "gambling"
+role = "known as \"TigerGaming: Hot Wallet\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xa35723947d25bdcf0714f19be9bd9779b293128d",
+]
+arbitrum = [
+    "0xa35723947d25bdcf0714f19be9bd9779b293128d",
+]
+optimism = [
+    "0xa35723947d25bdcf0714f19be9bd9779b293128d",
+]
+base = [
+    "0xa35723947d25bdcf0714f19be9bd9779b293128d",
+]
+
+[[group]]
 entity = "Tokenize Xchange"
 role = "known as \"Tokenize Xchange\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -39653,6 +41081,40 @@ category = "payment_processor"
 role = "known as \"Transak\""
 ethereum = [
     "0x3cadbeb58cb5162439908eda08df0a305b016da8",
+]
+
+[[group]]
+entity = "Txbit"
+role = "known as \"Txbit\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x53edc98cb6c21dfcddaf7f91ebf39789b93e2ac6",
+]
+arbitrum = [
+    "0x53edc98cb6c21dfcddaf7f91ebf39789b93e2ac6",
+]
+optimism = [
+    "0x53edc98cb6c21dfcddaf7f91ebf39789b93e2ac6",
+]
+base = [
+    "0x53edc98cb6c21dfcddaf7f91ebf39789b93e2ac6",
+]
+
+[[group]]
+entity = "Uex"
+role = "known as \"UEX: Deposit Funder\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0xa78976995ae1a5670f6fac64a8a3e802fdcf1208",
+]
+arbitrum = [
+    "0xa78976995ae1a5670f6fac64a8a3e802fdcf1208",
+]
+optimism = [
+    "0xa78976995ae1a5670f6fac64a8a3e802fdcf1208",
+]
+base = [
+    "0xa78976995ae1a5670f6fac64a8a3e802fdcf1208",
 ]
 
 [[group]]
@@ -40096,6 +41558,23 @@ base = [
 ]
 
 [[group]]
+entity = "WEX"
+role = "known as \"WEX Exchange\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x38bb8a02ef1edebcca370f178f2974417ed95f12",
+]
+arbitrum = [
+    "0x38bb8a02ef1edebcca370f178f2974417ed95f12",
+]
+optimism = [
+    "0x38bb8a02ef1edebcca370f178f2974417ed95f12",
+]
+base = [
+    "0x38bb8a02ef1edebcca370f178f2974417ed95f12",
+]
+
+[[group]]
 entity = "WhiteBIT"
 role = "known as \"WhiteBIT\" on another chain; the same key holds it here"
 caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
@@ -40174,6 +41653,29 @@ optimism = [
 ]
 base = [
     "0x4b8bd5ad437d43babd20bbd618f73e3f50d9475f",
+]
+
+[[group]]
+entity = "wolf.bet"
+category = "gambling"
+role = "known as \"wolf.bet\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+arbitrum = [
+    "0x7a7f78a2af5aef01a889e8713083ab77dcc9fc9b",
+]
+optimism = [
+    "0x7a7f78a2af5aef01a889e8713083ab77dcc9fc9b",
+]
+base = [
+    "0x7a7f78a2af5aef01a889e8713083ab77dcc9fc9b",
+]
+
+[[group]]
+entity = "wolf.bet"
+category = "gambling"
+role = "known as \"wolf.bet\""
+ethereum = [
+    "0x7a7f78a2af5aef01a889e8713083ab77dcc9fc9b",
 ]
 
 [[group]]
@@ -40368,6 +41870,93 @@ optimism = [
 ]
 base = [
     "0x8c240d98e179a9e283a2394e5969a2eea95ca810",
+]
+
+[[group]]
+entity = "YouBank"
+role = "known as \"YouBank\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x3bf5a62ccd5ea7a0f56ef5e42616a0d5fec3fa95",
+    "0x82817c5528f8593e9e88a6a583bf5e77326bdb55",
+    "0x8fa7e42e4ac6c1d876c99018bb4a210e7bb7564c",
+    "0xad2ef235e673a23dab2cdd1ea834509aa6ea8beb",
+    "0xc5821fed609beb4943aed9ccf7fd20f93c8743e2",
+    "0xc8f1df1b67f5e151d7dee0738d50c6152c36bffb",
+    "0xd2349d84187580c73f1c77669f6f409dc425c3a3",
+    "0xd2762efea5b803b8e87aa62049794355bb5f74f3",
+    "0xd894a19cf72e2ef2ef6a0b51a2fcb36ecb733a01",
+    "0xf509accd096a82ef2562d316669d0aa4b60f3796",
+]
+arbitrum = [
+    "0x3bf5a62ccd5ea7a0f56ef5e42616a0d5fec3fa95",
+    "0x82817c5528f8593e9e88a6a583bf5e77326bdb55",
+    "0x8fa7e42e4ac6c1d876c99018bb4a210e7bb7564c",
+    "0xad2ef235e673a23dab2cdd1ea834509aa6ea8beb",
+    "0xc5821fed609beb4943aed9ccf7fd20f93c8743e2",
+    "0xc8f1df1b67f5e151d7dee0738d50c6152c36bffb",
+    "0xd2349d84187580c73f1c77669f6f409dc425c3a3",
+    "0xd2762efea5b803b8e87aa62049794355bb5f74f3",
+    "0xd894a19cf72e2ef2ef6a0b51a2fcb36ecb733a01",
+    "0xf509accd096a82ef2562d316669d0aa4b60f3796",
+]
+optimism = [
+    "0x3bf5a62ccd5ea7a0f56ef5e42616a0d5fec3fa95",
+    "0x82817c5528f8593e9e88a6a583bf5e77326bdb55",
+    "0x8fa7e42e4ac6c1d876c99018bb4a210e7bb7564c",
+    "0xad2ef235e673a23dab2cdd1ea834509aa6ea8beb",
+    "0xc5821fed609beb4943aed9ccf7fd20f93c8743e2",
+    "0xc8f1df1b67f5e151d7dee0738d50c6152c36bffb",
+    "0xd2349d84187580c73f1c77669f6f409dc425c3a3",
+    "0xd2762efea5b803b8e87aa62049794355bb5f74f3",
+    "0xd894a19cf72e2ef2ef6a0b51a2fcb36ecb733a01",
+    "0xf509accd096a82ef2562d316669d0aa4b60f3796",
+]
+base = [
+    "0x3bf5a62ccd5ea7a0f56ef5e42616a0d5fec3fa95",
+    "0x82817c5528f8593e9e88a6a583bf5e77326bdb55",
+    "0x8fa7e42e4ac6c1d876c99018bb4a210e7bb7564c",
+    "0xad2ef235e673a23dab2cdd1ea834509aa6ea8beb",
+    "0xc5821fed609beb4943aed9ccf7fd20f93c8743e2",
+    "0xc8f1df1b67f5e151d7dee0738d50c6152c36bffb",
+    "0xd2349d84187580c73f1c77669f6f409dc425c3a3",
+    "0xd2762efea5b803b8e87aa62049794355bb5f74f3",
+    "0xd894a19cf72e2ef2ef6a0b51a2fcb36ecb733a01",
+    "0xf509accd096a82ef2562d316669d0aa4b60f3796",
+]
+
+[[group]]
+entity = "YouBank"
+role = "known as \"YouBank: Deposits\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x683b8615d6099a71941cd693c151ef7c0573fb44",
+]
+arbitrum = [
+    "0x683b8615d6099a71941cd693c151ef7c0573fb44",
+]
+optimism = [
+    "0x683b8615d6099a71941cd693c151ef7c0573fb44",
+]
+base = [
+    "0x683b8615d6099a71941cd693c151ef7c0573fb44",
+]
+
+[[group]]
+entity = "YouBank"
+role = "known as \"YouBank: Withdrawals\" on another chain; the same key holds it here"
+caution = "Named by what is known of the same address on another chain: it is an ordinary account, so one key holds it on both. The service has not confirmed that this address is its own. The name may be out of date."
+ethereum = [
+    "0x938534b724e7ea82da66f22eed82dd75bb486194",
+]
+arbitrum = [
+    "0x938534b724e7ea82da66f22eed82dd75bb486194",
+]
+optimism = [
+    "0x938534b724e7ea82da66f22eed82dd75bb486194",
+]
+base = [
+    "0x938534b724e7ea82da66f22eed82dd75bb486194",
 ]
 
 [[group]]

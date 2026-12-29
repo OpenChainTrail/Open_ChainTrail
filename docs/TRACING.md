@@ -438,7 +438,7 @@ after it are allocations. A swap paid out to another address ends at the contrac
 
 ### 4.4 Bridge deposits and withdrawals
 A deposit into a labelled bridge is matched to the bridge's own record in the same transaction: same bridge, asset, amount and
-depositor, never by amount and time across transactions. Where two records could be meant, none is chosen. The recipient and amount are facts. The arrival is read
+depositor, never by amount and time across transactions. Where two records could be meant, or one record could be of two payments, none is chosen. The recipient and amount are facts. The arrival is read
 for OP Mainnet, Base, Arbitrum One ether and Circle's CCTP, and withdrawals to Ethereum are followed to their finalization.
 [Exactly](tracing/HEURISTICS_ACCOUNTS.md#44-bridge-deposits-and-withdrawals).
 

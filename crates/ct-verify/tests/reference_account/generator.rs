@@ -533,6 +533,9 @@ pub fn fixed_cases() -> Vec<Case> {
         route_tie_case(),
         poison_tie_case(),
         match_amount_case(),
+        two_payments_case([30, 70], Direction::Backward),
+        two_payments_case([50, 50], Direction::Backward),
+        two_payments_case([30, 70], Direction::Forward),
         rest_mixing_case(),
         hop_lead_dropped_case(false),
         hop_lead_dropped_case(true),
@@ -810,7 +813,7 @@ fn poison_tie_case() -> Case {
 /// Rule 5 (mutation "second matching pass ignores the amount"): Tron token histories number an
 /// address's own transfers per transaction, so X's payment of 100 to S (X's third transfer)
 /// matches S's history only in the second pass, where S's earlier transfer of 10 from X in the
-/// same transaction is passed over for being less than the traced inflow.
+/// same transaction is passed over for being of another amount.
 fn match_amount_case() -> Case {
     let chain = Chain::Tron;
     let (mut b, mut rng) = fixed_builder(chain, true, 5);
@@ -835,6 +838,39 @@ fn match_amount_case() -> Case {
     let mut c = fixed("rule 5, the second pass's amount", b, seed, x, cfg);
     c.ordinals = true;
     c
+}
+
+/// Rules 5 and 10 step 5: X pays S twice in one Tron transaction, after another transfer, so the
+/// lookup numbers the payments 1 and 2 and the histories 0 and 1. X had `amounts` from C and
+/// from D before. Each payment is an outgoing (incoming) transfer of its own: of its amount, and
+/// of two alike, not the same one twice.
+fn two_payments_case(amounts: [u128; 2], direction: Direction) -> Case {
+    let chain = Chain::Tron;
+    let (mut b, mut rng) = fixed_builder(chain, true, 5);
+    let a = |n| address(chain, n);
+    let (c, d, x, y, s, z) = (a(0xC), a(0xD), a(0x10), a(0x11), a(0x5), a(0x2A));
+    payments(
+        &mut b,
+        &mut rng,
+        &[(&c, &x, amounts[0]), (&d, &x, amounts[1])],
+    );
+    b.block += 1;
+    let seed = b.tx(
+        &mut rng,
+        &x,
+        &[
+            (y.clone(), c.clone(), 5),
+            (x.clone(), s.clone(), amounts[0]),
+            (x.clone(), s.clone(), amounts[1]),
+        ],
+        true,
+    );
+    payments(&mut b, &mut rng, &[(&s, &z, amounts[0] + amounts[1])]);
+    let cfg = config(direction, AllocationRule::Fifo, 4);
+    let name = format!("rules 5 and 10, two payments of {amounts:?} in one, {direction:?}");
+    let mut case = fixed(&name, b, seed, s, cfg);
+    case.ordinals = true;
+    case
 }
 
 /// §6 funds at rest (mutation "funds-at-rest mixing point from the first inflow"): K's first
@@ -3881,7 +3917,7 @@ fn deposit_tx(
         _ => None,
     };
     match kind {
-        // Named records: one, identical twins, or two that differ.
+        // Named records: one (for one transfer or two), identical twins, or two that differ.
         0..=5 => {
             motifs.push("named".into());
             let (amount, fee) = named_fee(rng);
@@ -3908,6 +3944,10 @@ fn deposit_tx(
                     id: format!("{}", rng.below(1000)),
                     message: None,
                 });
+            }
+            if kind == 3 && r.index % 2 == 0 {
+                // Two transfers of the sender and one record.
+                moves.push((payer.clone(), br1.clone(), x.clone(), k));
             }
             recs.push(r.clone());
             if kind >= 4 {

@@ -30,12 +30,19 @@ pub(super) struct Colour {
 }
 
 impl Colour {
-    /// Whether `other` is a sighting of the same transfer (TRACING.md §4.5, "same transfer").
+    /// Whether `other` is a sighting of the same transfer (TRACING.md §4.5, "same transfer"). A
+    /// transaction lookup and an address history can disagree on `tx_index` (token transfer
+    /// lists do not say where a transaction sits in its block), so a transfer is known by its
+    /// transaction, block and index within it, by the address on its other side (TronGrid's
+    /// TRC-20 lists number each address's own transfers in a transaction, so two senders'
+    /// payments to one address can both be index 0 in their senders' histories) and by its
+    /// amount (an index of the lookup can be another transfer's in a history).
     pub(super) fn same_transfer(&self, other: &Colour) -> bool {
-        same_transfer(
-            (&self.pos, &self.tx_hash, self.from.as_ref()),
-            (&other.pos, &other.tx_hash, other.from.as_ref()),
-        )
+        self.tx_hash == other.tx_hash
+            && self.pos.block_height == other.pos.block_height
+            && self.pos.index == other.pos.index
+            && self.from == other.from
+            && self.transfer == other.transfer
     }
 
     /// Whether `other` is this transfer numbered by another source: one sighting from the
@@ -67,58 +74,47 @@ impl Colour {
     }
 }
 
-/// Whether two sightings (position, transaction, other side) are the same transfer. A
-/// transaction lookup and an address history can disagree on `tx_index` (token transfer lists
-/// do not say where a transaction sits in its block), so a transfer is known by its
-/// transaction, block and index within it, and by the address on its other side: TronGrid's
-/// TRC-20 lists number each address's own transfers in a transaction, so two senders' payments
-/// to one address can both be index 0 in their senders' histories.
-pub(super) fn same_transfer(
-    (a, a_hash, a_side): (&ChainPosition, &str, Option<&Address>),
-    (b, b_hash, b_side): (&ChainPosition, &str, Option<&Address>),
-) -> bool {
-    a_hash == b_hash && a.block_height == b.block_height && a.index == b.index && a_side == b_side
-}
-
-/// The history event that is the transfer seen elsewhere as (`tx_hash`, `pos`) with
-/// `counterparty` (the sender of an inflow, the recipient of an outflow): the same position
-/// if the history has it, else the first event of the same transaction with the same
-/// counterparty and at least `amount` not in `taken`. Sources do not always number a
-/// transaction's transfers alike (TronGrid's TRC-20 lists count an address's own transfers,
-/// its transaction lookup counts event logs; Tronscan lists them in its own order).
-pub(super) fn find_event(
+/// Which history event each traced transfer is: its inflows (`inflow`) or its outflows. First by
+/// position (block and index), then without it, each in the order given and each event at most
+/// once; `event_of` keeps the matches made before. A transfer is only ever an event of its own
+/// transaction, other side and amount: sources do not always number a transaction's transfers
+/// alike (TronGrid's TRC-20 lists count an address's own transfers, its transaction lookup counts
+/// event logs; Tronscan lists them in its own order), so an equal index alone may be another
+/// transfer's. Two transfers of one transaction with the same sides and amount cannot be told
+/// apart, but they are two.
+pub(super) fn match_events(
     history: &[HEvent],
     inflow: bool,
-    tx_hash: &str,
-    pos: &ChainPosition,
-    counterparty: Option<&Address>,
-    amount: u128,
-    taken: &[bool],
-) -> Option<usize> {
-    pub(super) fn side(e: &HEvent, inflow: bool) -> Option<&Address> {
-        match &e.kind {
-            HKind::In(from) if inflow => Some(from),
-            HKind::Out(to) if !inflow => Some(to),
-            _ => None,
+    traced: &[Colour],
+    event_of: &mut [Option<usize>],
+) {
+    let mut taken = vec![false; history.len()];
+    for i in event_of.iter().flatten() {
+        taken[*i] = true;
+    }
+    for by_position in [true, false] {
+        for (c, found) in traced.iter().zip(event_of.iter_mut()) {
+            if found.is_some() {
+                continue;
+            }
+            *found = history.iter().enumerate().position(|(i, e)| {
+                let side = match &e.kind {
+                    HKind::In(from) if inflow => from,
+                    HKind::Out(to) if !inflow => to,
+                    _ => return false,
+                };
+                !taken[i]
+                    && e.tx_hash == c.tx_hash
+                    && Some(side) == c.from.as_ref()
+                    && e.amount == c.transfer
+                    && (!by_position
+                        || (e.pos.block_height, e.pos.index) == (c.pos.block_height, c.pos.index))
+            });
+            if let Some(i) = *found {
+                taken[i] = true;
+            }
         }
     }
-    history
-        .iter()
-        .position(|e| {
-            side(e, inflow).is_some()
-                && same_transfer(
-                    (&e.pos, &e.tx_hash, side(e, inflow)),
-                    (pos, tx_hash, counterparty),
-                )
-        })
-        .or_else(|| {
-            history.iter().enumerate().position(|(i, e)| {
-                e.tx_hash == tx_hash
-                    && !taken.get(i).copied().unwrap_or(false)
-                    && e.amount >= amount
-                    && side(e, inflow).is_some_and(|c| Some(c) == counterparty)
-            })
-        })
 }
 
 /// Whether the traced inflow `c`'s transfer is in the history: an incoming transfer of its
@@ -244,6 +240,9 @@ pub(super) struct KeyState {
     /// the order they are traced back in, never depend on a hash map's order). One entry per
     /// transfer.
     pub(super) targets: BTreeMap<Spot, Colour>,
+    /// Backward: the history event each target was found to be, kept so that a target reached
+    /// later never takes one already traced back.
+    pub(super) outflows: HashMap<Spot, usize>,
     /// Backward: a contract (not a contract wallet) that ended as an endpoint: every step
     /// tests its traced payments not yet handled for a swap output, traced back through what
     /// the recipients gave for them (so the result never depends on which payment reached it
@@ -277,6 +276,7 @@ impl KeyState {
             over: 0,
             parked_lead: None,
             targets: BTreeMap::new(),
+            outflows: HashMap::new(),
             swap: false,
             unread_swap: None,
         }
