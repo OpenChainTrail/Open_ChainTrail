@@ -59,6 +59,8 @@ struct Coin {
 
 #[derive(Deserialize, Default)]
 struct Stages {
+    inbound_confirmation_counted: Option<Completed>,
+    inbound_finalised: Option<Completed>,
     swap_status: Option<Pending>,
     outbound_signed: Option<Completed>,
 }
@@ -140,8 +142,16 @@ fn record(asked: &str, status: Status) -> Result<Option<SwapRecord>> {
         });
     }
     let planned = status.planned_out_txs.map_or(0, |p| p.len());
-    let pending = status.stages.swap_status.is_some_and(|s| s.pending)
-        || status.stages.outbound_signed.is_some_and(|s| !s.completed)
+    let stages = status.stages;
+    // A large payment is swapped only once its confirmations are counted: nothing is planned
+    // before that.
+    let open = [
+        stages.inbound_confirmation_counted,
+        stages.inbound_finalised,
+        stages.outbound_signed,
+    ];
+    let pending = stages.swap_status.is_some_and(|s| s.pending)
+        || open.into_iter().flatten().any(|s| !s.completed)
         || planned > outs.len();
     Ok(Some(SwapRecord {
         deposit: SwapLeg {
@@ -310,5 +320,13 @@ mod tests {
             r#"{{"tx":{{"id":"{id}","chain":"BTC","coins":[{{"asset":"BTC.BTC","amount":"1"}}]}},"planned_out_txs":[{{}}]}}"#
         );
         assert!(parse(&planned).unwrap().unwrap().pending);
+        // Seen, but its confirmations not counted yet: nothing is planned so far.
+        for (counted, finalised) in [(false, false), (true, false), (true, true)] {
+            let early = format!(
+                r#"{{"tx":{{"id":"{id}","chain":"BTC","coins":[{{"asset":"BTC.BTC","amount":"1"}}]}},"stages":{{"inbound_observed":{{"completed":true}},"inbound_confirmation_counted":{{"completed":{counted}}},"inbound_finalised":{{"completed":{finalised}}}}}}}"#
+            );
+            let r = parse(&early).unwrap().unwrap();
+            assert_eq!(r.pending, !finalised, "{early}");
+        }
     }
 }
