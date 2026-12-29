@@ -142,7 +142,7 @@ export function carriedOver(start: CaseAbout, own: CaseAbout | null | undefined)
   return (start.name !== "" && start.name !== (own?.name ?? "")) || (start.reference !== "" && start.reference !== (own?.reference ?? ""));
 }
 
-/** The traces whose "Report to hand over" already asked for the details (given or skipped):
+/** The handover reports (by their check's key) that already asked for the details (given or skipped):
  * asked once for a trace while the app runs, never again. */
 const asked = new Set<string>();
 
@@ -152,18 +152,17 @@ export function asksAboutFirst(key: string, about: CaseAbout | null | undefined)
   return !asked.has(key) && aboutEmpty(about);
 }
 
-/** The details were asked for on the trace `key` (kept or skipped). */
+/** The details were asked for by the report `key` (kept or skipped). */
 export function aboutAsked(key: string): void {
   asked.add(key);
 }
 
-/** Traces whose handover report was asked for without them ("Skip"). */
+/** Traces (`traceKey`) whose handover report was asked for without them ("Skip"). */
 const skipped = new Set<string>();
 
 /** "Skip: make the report without them": the handover report of the trace `key` leaves them all out, the case's
  * own name and reference too, until details are given. */
 export function aboutSkipped(key: string): void {
-  asked.add(key);
   skipped.add(key);
 }
 

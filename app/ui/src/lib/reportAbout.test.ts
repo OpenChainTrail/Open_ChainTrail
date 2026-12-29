@@ -131,7 +131,6 @@ describe("asking for the details before the handover report, and carrying them i
     const ofCase = { ...EMPTY_ABOUT, name: "The case's own", reference: "REF-1" };
     expect(handoverAbout("trace-1", ofCase)).toBe(ofCase);
     aboutSkipped("trace-1");
-    expect(asksAboutFirst("trace-1", null)).toBe(false);
     expect(handoverAbout("trace-1", ofCase)).toBeNull();
     expect(handoverAbout("trace-2", ofCase)).toBe(ofCase);
     // What happened was said since, on the case's page or in the form: printed, with the rest.
