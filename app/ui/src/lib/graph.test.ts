@@ -408,6 +408,26 @@ describe("a group that holds more than the route beside it", () => {
     expect(smallerThanGroup(t, d, lead)).toBe(formatShare(t.leads[lead]!.equiv, t.shareBase));
     expect(smallerThanGroup(t, d, null)).toBeNull();
   });
+
+  it("says that a name several ends share is a weak label's, and keeps those apart from surer ones", () => {
+    const captions = (confidence: (i: number) => "low" | "medium") => {
+      const group = [...display(true).groups.values()].find((g) => g.kind === "group" && g.members.length >= 6)!;
+      const ends = new Map(group.members.map((m, i) => [m, confidence(i)]));
+      const nodes = t.graph.nodes.map((n) => {
+        const c = ends.get(n.id);
+        return c && n.lead ? { ...n, address: n.id, entity: "Example Exchange", category: "exchange" as const, confidence: c, lead: { ...n.lead, kind: "endpoint" as const, category: "exchange" as const, claim: { kind: "attribution" as const, source: "example", confidence: c, as_of: null, url: null } } } : n;
+      });
+      const labelsSeen = nodes.flatMap((n) => (ends.has(n.id) ? [{ address: n.address, entity: "Example Exchange", category: "exchange", claim: { kind: "attribution", source: "example", confidence: ends.get(n.id), as_of: null, url: null } }] : []));
+      const labelled = { ...t, labelsSeen, graph: { ...t.graph, nodes } } as unknown as typeof t;
+      const d = buildDisplay(labelled, { minShareBp: 0, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set(), main: path, mainOnly: true });
+      return d.elements.map((e) => String(e.data.label ?? "").split("\n")[0]!).filter((x) => x.includes("× Example")).sort();
+    };
+    const [all] = captions(() => "medium");
+    const n = Number(all!.split(" ")[0]);
+    expect(all).toBe(`${n} × Example Exchange`);
+    expect(captions(() => "low")).toEqual([`${n} × Example Exchange (Low)`]);
+    expect(captions((i) => (i < 3 ? "low" : "medium"))).toEqual(["3 × Example Exchange (Low)", `${n - 3} × Example Exchange`].sort());
+  });
 });
 
 it("a contract no label names has a kind and a colour of its own, not a swap's and not a busy wallet's", () => {

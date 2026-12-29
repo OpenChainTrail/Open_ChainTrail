@@ -21,6 +21,7 @@ describe("a busy end that is a swap network's vault", () => {
     const node = t.graph.nodes.find((n) => n.address === end.address)!;
     expect(node.category).toBe("bridge");
     expect(node.entity).toBe("Likely THORChain (bridge): vault");
+    expect(node.label).toBe("Likely THORChain (bridge)");
     expect(node.lead?.title).toBe("Likely THORChain (bridge): vault");
     expect(storyAnswer(t).headline).toMatch(/reached an address likely one of “THORChain”, a bridge \(inferred\)/);
     expect(storyAnswer(t).headline).not.toMatch(/busy wallet/i);

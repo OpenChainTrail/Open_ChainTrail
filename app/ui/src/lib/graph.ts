@@ -23,7 +23,7 @@ import { CROSS_SHORT, type CrossStatus } from "./cross";
 import { distinctShortIds, formatShare, formatUnitsShort, formatUtcDate, parseUnits, shareBasisPoints, shortId } from "./format";
 import { LABELLED_GLYPH, glyphSvg, glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, drawnStyle, nodeStyleKey } from "./meaning";
-import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, isAtStart, namedByWeak, nodeAmountText, seedAmountAt, toTrace, weakLabelled } from "./model";
+import { type MAsset, type MEdge, type MNode, type Trace, type WeakNames, assetKey, groupByAsset, isAtStart, namedByWeak, nodeAmountText, seedAmountAt, toTrace, weakLabelled } from "./model";
 import { clipName, drawnName, shortLabel, traceNames } from "./names";
 import { MARK_COLOURS, type MarkColour } from "./workspace";
 import { nodeSpoken } from "./spoken";
@@ -560,6 +560,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     tie();
   }
 
+  const weak = weakLabelled(t);
   if (o.simplify) {
     // 2. Group leaf branches: same parent, same kind, many of them.
     for (const [parent, out] of children) {
@@ -569,8 +570,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         const n = byId.get(c);
         if (!n || n.seed || nodeOf.has(c) || o.keep.has(c) || children.has(c) || (parents.get(c)?.length ?? 0) !== 1) continue;
         // Beside the main route alone, ends that read the same are one point; those a label names
-        // only with others of that name.
-        const key = mainOnly && n.entity && n.category !== "unknown_service" ? `${nodeStyleKey(n)} ${n.entity}` : nodeStyleKey(n);
+        // only with others of that name, known as surely.
+        const key = mainOnly && n.entity && n.category !== "unknown_service" ? `${nodeStyleKey(n)} ${n.entity}${namedByWeak(weak, n) ? " low" : ""}` : nodeStyleKey(n);
         (leaves.get(key) ?? leaves.set(key, []).get(key)!).push(e);
       }
       for (const [key, list] of leaves) {
@@ -661,7 +662,6 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
       }),
   );
   const traceName = traceNames(t);
-  const weak = weakLabelled(t);
   // In a large graph what is off the main routes is drawn quietly where it is seen whole.
   const mainOnes = t.graph.nodes.length > LARGE_GRAPH_NODES ? mainRoutes(t) : null;
   const quiet = (id: string) => mainOnes !== null && !mainOnes.has(id);
@@ -767,7 +767,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
           : g.kind === "bundle"
             ? `+${g.members.length} ${t.chain === "bitcoin" ? "addresses" : "points"}`
             : mainOnly
-              ? stackName(g.members.map((m) => byId.get(m)!), g.styleKey)
+              ? stackName(g.members.map((m) => byId.get(m)!), g.styleKey, weak)
               : `${g.members.length} more: ${NODE_STYLES[g.styleKey].name.toLowerCase()}`;
     const inside = [g.ends ? `${g.ends} ${g.ends === 1 ? "end" : "ends"}` : "", g.labelled ? `${g.labelled} with a label` : ""].filter(Boolean).join(", ");
     elements.push({
@@ -1102,10 +1102,10 @@ export function smallerThanGroup(t: Trace, d: Display, lead: number | null): str
 }
 
 /** What several ends drawn as one point are, in the words each of them has on its own. */
-function stackName(members: readonly MNode[], key: NodeStyleKey): string {
+function stackName(members: readonly MNode[], key: NodeStyleKey, weak: WeakNames): string {
   const n = members.length;
   const first = members[0]!;
-  if (first.entity && first.category !== "unknown_service") return `${n} × ${clipName(shortLabel(first.entity))}`;
+  if (first.entity && first.category !== "unknown_service") return `${n} × ${drawnName(shortLabel(first.entity), namedByWeak(weak, first))}`;
   if (key === "unidentified")
     return members.every((m) => m.label.startsWith("Likely service")) ? `${n} likely services` : `${n} unidentified services`;
   if (key === "busy") {

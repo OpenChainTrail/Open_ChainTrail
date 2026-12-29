@@ -672,7 +672,7 @@ export function fromBtc(view: TraceView): Trace {
     kind: n.kind,
     address: n.address,
     txid: n.txid,
-    label: calledLabel(r.seed, n) ?? busyName(n) ?? n.label,
+    label: vaultAt(n.address)?.title.split(": ")[0] ?? calledLabel(r.seed, n) ?? busyName(n) ?? n.label,
     seed: n.seed,
     hop: n.hop,
     entity: vaultAt(n.address)?.title ?? (busyName(n) ? leads[n.lead!.index]!.title : n.entity),
