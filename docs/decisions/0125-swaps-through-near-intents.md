@@ -106,5 +106,5 @@ taken in order from a fixed time on Bitcoin, Ethereum, Arbitrum One, Base and Tr
 - In the engine `change_to_service` in `ct-trace/src/btc.rs`, tests `ct-trace/tests/btc_change_address.rs`.
 - Demo traces `app/ui/fixtures/synthetic-{btc,eth}_trace_near_intents.json`, written by
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service swaps`; `e2e/swaps.e2e.mjs`.
-- The names of the service's wallets, its change address among them, are label data (`service-published-wallets.toml`). Without
+- The names of the service's wallets, its change address among them, are label data (`list-127.toml`). Without
   them the note is still found by the published wallets; the engine's rule needs the label.

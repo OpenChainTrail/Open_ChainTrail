@@ -899,7 +899,7 @@ pub const OKX_TRON: &str = "okx-tron.json.gz";
 
 /// The built-in set of OKX's customer deposit addresses on Tron (ADR-0062), from the
 /// repository root.
-pub const OKX_TRON_SET: &str = "data/labels/sets/okx-deposits.tron.bin";
+pub const OKX_TRON_SET: &str = "data/labels/sets/list-114-001.bin";
 
 /// USDT on Tron: the asset the set's rows held when OKX listed them.
 pub const TRON_USDT: &str = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";

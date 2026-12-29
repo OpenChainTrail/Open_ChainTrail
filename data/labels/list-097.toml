@@ -1,0 +1,44 @@
+[pack]
+id = "list-097"
+title = "Labels, list-097"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-06-26"
+category = "defi"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "JustLend"
+tron = [
+    "TBEKggwqFkrc4KckQVR9BLucAmQugafEZf",
+    "TD5SdLw5scR6mXgyMK2xKrFJpauDjpKqrW",
+    "TDA1mWPyAjTRATMGA55UTswGAHhV2itEXR",
+    "TE2RzoSV3wFK99w6J9UnnZ4vLfXYoxvRwP",
+    "TEqiF5JbhDPD77yjEfnEMncGRZNDt2uogD",
+    "TFpPyDCKvNFgos3g3WVsAqMrdqhB81JXHE",
+    "TGBr8uh9jBVHJhhkwSJvQN2ZAKzVkxDmno",
+    "TGjYzgCyPobsNS9n6WcbdLVR9dH7mWqFx7",
+    "TJQ9rbVe9ei3nNtyGgBL22Fuu2xYjZaLAQ",
+    "TKFRELGGoRgiayhwJTNNLqCNjFoLBh3Mnf",
+    "TL5x9MtSnDy537FXKx53yAaHRRNdg9TkkA",
+    "TLHASseQymmpGQdfAyNjkMXFTJh8nzR2x2",
+    "TLeEu311Cbw63BcmMHDgDLu7fnk9fqGcqT",
+    "TMz7vmyqoq4WKDiztrZpjAZPnzE9XgXaK4",
+    "TNSBA6KvSvMoTqQcEgpVK7VhHT3z7wifxy",
+    "TPXDpkg9e3eZzxqxAUyke9S4z4pGJBJw9e",
+    "TR7BUFRQeq1w5jAZf1FKx85SHuX6PfMqsV",
+    "TRWNvb15NmfNKNLhQpxefFz7cNjrYjEw7x",
+    "TRg6MnpsFXc82ymUPgf5qbj59ibxiEDWvv",
+    "TSXv71Fy5XdL3Rh2QfBoUu3NAaM4sMif8R",
+    "TU2MJ5Veik1LRAgjeSzEdvmDYx7mefJZvd",
+    "TU3kjFuhtEo42tsCBtfYUAZxoqQ4yuSLQ5",
+    "TUY54PVeH6WCcYCd6ZXXoBDsHytN9V5PXt",
+    "TUaUHU9Dy8x5yNi1pKnFYqHWojot61Jfto",
+    "TVyvpmaVmz25z2GaXBDDjzLZi5iR5dBzGd",
+    "TWBxQMb6RD3qmkXUXpNwVCYbL8SHNreru6",
+    "TWQhCXaWz4eHK4Kd1ErSDHjMFPoPc9czts",
+    "TX7kybeP6UwTBRHLNPYmswFESHfyjm9bAS",
+    "TXJgMdjVX5dKiQaUi9QobwNxtSQaFqccvd",
+    "TXk9LnTnLN7oH96H3sKxJayMxLxR9M4ZD6",
+]

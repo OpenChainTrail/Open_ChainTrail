@@ -19,7 +19,7 @@ describe("bridge exits", () => {
       exit({
         status: "recorded",
         destination: "Polygon PoS bridge",
-        destination_claim: { kind: "attribution", source: "polygon-bridge", confidence: "high", as_of: null },
+        destination_claim: { kind: "attribution", source: "list-119", confidence: "high", as_of: null },
         deposit: {
           index: 585,
           protocol: "polygon_pos",
@@ -42,7 +42,7 @@ describe("bridge exits", () => {
     const recorded: MBridgeExit["outcome"] = {
       status: "recorded",
       destination: "Base (canonical bridge, OP Stack)",
-      destination_claim: { kind: "attribution", source: "base-bridge", confidence: "high", as_of: null },
+      destination_claim: { kind: "attribution", source: "list-006", confidence: "high", as_of: null },
       deposit: {
         index: 633,
         protocol: "op_stack",
@@ -85,7 +85,7 @@ describe("bridge exits", () => {
       ...exit({
         status: "recorded",
         destination: "OP Mainnet (canonical bridge, OP Stack)",
-        destination_claim: { kind: "attribution", source: "op-stack-l2-bridges", confidence: "high", as_of: null },
+        destination_claim: { kind: "attribution", source: "list-116", confidence: "high", as_of: null },
         deposit: {
           index: 49,
           protocol: "op_stack",
@@ -124,7 +124,7 @@ describe("bridge exits", () => {
         exit({
           status: "recorded",
           destination: "Arbitrum One",
-          destination_claim: { kind: "attribution", source: "arbitrum-bridge", confidence: "high", as_of: null },
+          destination_claim: { kind: "attribution", source: "list-003", confidence: "high", as_of: null },
           deposit: {
             index: 43,
             protocol,
@@ -152,7 +152,7 @@ describe("bridge exits", () => {
         exit({
           status: "recorded",
           destination: "ZKsync (canonical bridge)",
-          destination_claim: { kind: "attribution", source: "zksync-bridge", confidence: "high", as_of: null },
+          destination_claim: { kind: "attribution", source: "list-154", confidence: "high", as_of: null },
           deposit: {
             index: 148,
             protocol: "zksync",
@@ -192,7 +192,7 @@ describe("bridge exits", () => {
         ...exit({
           status: "recorded",
           destination: "Hop Protocol (bridge)",
-          destination_claim: { kind: "attribution", source: "hop-bridge", confidence: "high", as_of: null },
+          destination_claim: { kind: "attribution", source: "list-096", confidence: "high", as_of: null },
           deposit: {
             index: 394,
             protocol: "hop",
@@ -235,7 +235,7 @@ describe("bridge exits", () => {
       ...exit({
         status: "recorded",
         destination: "Hop Protocol (bridge)",
-        destination_claim: { kind: "attribution", source: "hop-bridge", confidence: "high", as_of: null },
+        destination_claim: { kind: "attribution", source: "list-096", confidence: "high", as_of: null },
         deposit: {
           index: 1053,
           protocol: "hop_cctp",
@@ -268,7 +268,7 @@ describe("bridge exits", () => {
         ...exit({
           status: "recorded",
           destination: "Synapse (bridge)",
-          destination_claim: { kind: "attribution", source: "synapse-bridge", confidence: "high", as_of: null },
+          destination_claim: { kind: "attribution", source: "list-135", confidence: "high", as_of: null },
           deposit: {
             index: 177,
             protocol,

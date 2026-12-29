@@ -1,0 +1,650 @@
+[pack]
+id = "list-025"
+title = "Labels, list-025"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-14"
+category = "exchange"
+confidence = "medium"
+basis = "third_party"
+caution = "The exchange has not confirmed the address. Its funds were seen going only to the exchange's own wallets."
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000106"
+ethereum = [
+    "0x848c23684c817a8c4351ab903cb33b30fc8fa761",
+    "0xc8121243a24b110a369bd15ced93d1ed1339b608",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000107"
+bitcoin = [
+    "14PvBiXJ2GYLS99uaHHmzpF3P4ZSiUNS4x",
+    "1A3VcxK9npSwBqQChhAZBFHnw9ofex4AG6",
+    "1JQtrMuv8YBfUyXuNfxVKSEzdCmBWArymu",
+    "1Pg5yMpRbNxphB7ypYNJvHD8DLkT1AfaoD",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000108"
+ethereum = [
+    "0x192cf96bdd66e5b6ffad7c1a6250fa66a40681c9",
+    "0x250e8ac97e54b7f92a0428fa1f5cb78a03053624",
+    "0x37b8804e7752afd06a932ce7a76516d2e7ceec89",
+    "0xa1c1ec2243fcff4f61681f79c69451f2fa6ebf82",
+    "0xa1dd1d2b9af00e93db3593096441425e9d9a83da",
+    "0xd4e295af4ca1662485bbef448c7773e27cf54158",
+    "0xea49d4d99e9de3acdce8ba59a903f1ce9e8323d8",
+    "0xea5331f5f39c6e3801e4fd63d99e75b2a527d032",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "document-00000108"
+ethereum = [
+    "0x590de531c5d172e0e2b982c47823ec2fc632ee42",
+    "0x625871ac5bd95d753bc6119fb701be0c436a7032",
+    "0x8bc175a0da8a7900049d3a0180cab4e1c8166d68",
+    "0xaa8062bde8f8f114626515d4c0f5fa65712476be",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "document-00000109"
+tron = [
+    "TCeLkTvsCb6Tz2ik7xng1YoT9BYdcVxHnr",
+    "THGTenLmvqWycGLGtgRvX4wURiHQeDvNps",
+    "TJGebBJfUAgs4NUManaRFGQRpoLEwYPj2o",
+    "TSLj5S3KAfvK8mDtDBisZvWDGUbKUDR16v",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000109"
+tron = [
+    "TLB95AHgDtns5cohFKicTsE2zpFqcbzMM7",
+    "TTTkoMc9VuVKTGFQJPxF5pS2f1XV5u5QHJ",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "medium"
+role = "deposit address of a KuCoin customer account"
+source = "document-00000109"
+tron = [
+    "TDGGk3yNwo9uEmL69zmdwJwUYaCozZMQuD",
+    "TUijurbvTKwCpYzEi3TnC62gRLGCxn7q6T",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000110"
+ethereum = [
+    "0x376795c8b53b69a712f1024cf8537f980eb3bcbf",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000111"
+ethereum = [
+    "0x3e771b4aae63a8ff4d6e748b217a478c9e3fd0fc",
+    "0xbdb99397306d5ed439a866a1196c2878ffd30af0",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000112"
+tron = [
+    "TAysk5TZcvW216qiJUPR92nnbsTfoSfusW",
+    "TGj8Be7yWKS1W34MWANG2Vzv6tFfX8csNi",
+    "THzHQN9MYQJHT7HEnUnrsA7h3QTbVsUpH1",
+    "TLDLSWGJ7GM7x8fBTNR1qMKqTnr1dxqSq2",
+    "TNRFemLi5CGccMffZz594bh1hR7TFVu7fL",
+    "TNaxq8MPxiZRokmcpq6M445sc37Dn6wN65",
+    "TNgnTuDwxuEKPk4fjSYCBSuU96NXoyZfPd",
+    "TVmjtVYSLEZU5TLgYQpKwqsJyJe3himdza",
+    "TYoBp6UwPbnHKDYir5FV8hPeKzKiUsdStg",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "document-00000112"
+tron = [
+    "TAFpHLK7vyzcRtXiq3XL6Jod2Ek4mcUtog",
+    "TFSqLpTUa8s6iLGEu44kMkdrQ1ftorVycw",
+    "TKU9CiVVMM1MAqzbf9e3b6RheDneoaCDHY",
+    "TKWVK8hmf6pd3MLwT1q8pBeRG67GrXrnC5",
+    "TPR9DD3iPj5hWow9FxuyPFnnh9AKkXMZoR",
+    "TSTCgcNxyGBqhWrHpCwNtrgqjBfGecw1DT",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "document-00000113"
+ethereum = [
+    "0x3ab6d1588d101615eab14c198a97c590e6c741d9",
+    "0x4a2808ad0fe3f089c5a58cc403e1471d642378df",
+    "0xe3ce584ff3b055ac75580f514dceeeea4e663741",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000114"
+bitcoin = [
+    "124aLd55F9Fz314BqWqbmtpQqpsjX8N78t",
+    "17Zrpz9c4A4GnQT93oCiuHKRhucxQYjncT",
+    "1BdAZqoEcDsDWgDoro3ehAuudZqEMU7bWU",
+    "1Bv5njyBqFwPTGuEeUav7sig4aNgna7jzH",
+    "1DML6c39gTnv2JxAfvzpgTFBATuusPYTi4",
+    "1EgdnPaY6aP5GqsTvMUqkARV3UM11uiHz1",
+    "1Fqh8FJhcbQsPy8tR7SqTHM4mJGW6Mmc4p",
+    "1GetmRcZ5Wyj9RURquPRFSf6r6zm5yRs6F",
+    "1GpCQo5z9zaPNWBKhmC4TPkmZTXsJwvZQu",
+    "1GqKn9BtTx9AkcSaztKK4Ps7cp5FLdyht3",
+    "1HaFBZvUSnaE7UGSpXcMWgsBzbqfYWWPbc",
+    "1KHWBhpEt3byP4CVwL7Aa6vysEUvokRgME",
+    "1Ko8QS2oBz1gJaCbtYMuDtkezZo2a8vZCY",
+    "1LArmCe82visDjDeKXq3xxCWGmFMW8f3Sz",
+    "1LL4DoZP9vfEsw4VRqvx4M9CcE2qWFKYph",
+    "1NDGw2Jw672eLMyFKgUaNENiPZyzL5ugwA",
+    "1NKqixzearqYuk16TQm5N72c8pRWRF45k6",
+    "1NNC1t8quVLQz9dn2ZGQqZAsZV5dFEYEPe",
+    "1NPucuRcuYcMVHdrr24Sfufm67zFsqQe76",
+    "1NkFXyXcaYKqnuc3EC5JB1CnvHjQYH1x5",
+    "1rBg2NYbkDNZ6jUr4cQ5UiCS9o4AasS86",
+    "bc1q0lfwx3d7hnuttnmn8mzcegjda4avmq8sdxujey",
+    "bc1qa76elp38ah2ex5g99jny3vrw67ygw86pmllaf7",
+    "bc1qe44ldnk6z0cpzmr0ynj02wg7kh9882q6cre4hf",
+    "bc1qt73y0anphywgrf570twd0htekatr435d9xf5mt",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "medium"
+role = "deposit address of a KuCoin customer account"
+source = "document-00000114"
+bitcoin = [
+    "34dZCgZbVeBNwLGmm54JvxCEFgyGpXEzvE",
+    "36ax878r2HGm8zSab7zkTe3dAqMs6NwZ3t",
+    "37iHsvnJCkMmwTrUmyRLY6ffRZ2HsVdREo",
+    "38mtv2P85GLKLBQ99b9vk3MQ8vorVJ1TBB",
+    "3QW6AtjtvCsrR65gdgTVe3fmLjyMpuSmzi",
+    "3QjUrVVw6bazaGPJxDQDhfSsxomyX7GfuE",
+]
+
+[[group]]
+entity = "Crypto.com"
+confidence = "medium"
+role = "deposit address of a Crypto.com customer account"
+source = "document-00000114"
+bitcoin = [
+    "31xNHjtC4NNAADU34YUUCeMWfjnW3Q4yTm",
+    "331m4U634kvZSnHuDsfP7ic5PyCSW2yEru",
+    "39cUnKwrRCPF7NqSRiAwF6x5Mk6nWywMDg",
+    "3M3ofuj8Lop3PiesythsB8seBWPii5qBiQ",
+]
+
+[[group]]
+entity = "Bybit"
+confidence = "medium"
+role = "deposit address of a Bybit customer account"
+source = "document-00000114"
+bitcoin = [
+    "1Ge56URyncDsKj6SEPQApRFbyETwUmhvja",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000115"
+bitcoin = [
+    "12cMVBVvWSBzy8B9fMjKzvGaqTmnbDaBUh",
+    "13QyoAH1bzbcw17fYd9u4wJwJYTmzjPkp9",
+    "14REMzz1JFjRsyZQ6zEcPkKt8QbFkuSsvJ",
+    "15bb8PA9ENHGNBuaFnSz6uu5r57mPgZAA9",
+    "16UGrXmjfa1EK1xTh6WGQkpym3B3C51rAR",
+    "17zNwRifH5cRkxdjbsPDVWcCbBztxdaxro",
+    "193HdjriM1hGVS9w74vZmZzNb9WA81x5HB",
+    "19PedDt74bzRDFkMV5XnoW3Fg8yw38J1jy",
+    "19ahKJrUwRSk3J85mwSTsGinUVtUpP2y2H",
+    "1ASNZz2dTiya1sQY1fqHbUdadZiERmzvLd",
+    "1BN77fYFjZvLwWAGf5szbLUaeJXMawZb8X",
+    "1Czs7WkpzNCENedq1ej6TxU25W9vWAJ1bR",
+    "1DfxHcXj1nTSJzLLRNeDbP9v1aCyWUAsVY",
+    "1E1pCDfyhA82kjMbzNTn1HzRFEgn1Nahoy",
+    "1FwzvF2cTFyUKczDP1NU2ubSnyCwdnu5Fa",
+    "1FyL2e9mFyCgW4cDNNqKgPzy9KYeCgB5TB",
+    "1GejPWi1ua7o8ZhCkcKrCY1f3CwFWBS8sj",
+    "1HXcR4SHXJseAXhW32PwCm2Ec8UQunpWJm",
+    "1Hrkp9RFvimVwrkowpxFYhSPHCQ3vVHbHL",
+    "1JCtjGpjD3ukejXvB21X5jDcWfwP8gr7Rx",
+    "1JLBsoYGKci8cZe9q7gqKtRjt6JeRDzmqi",
+    "1LYDi7trvgcCggFD5PQAJUADfaGuyT452e",
+    "1MFN4wgbYz7U7YYxVfYDdRtw3gZUVrMTM9",
+    "1MHWVkgEV9ML5q7aHaeEnEhGX4SWkPFGw1",
+    "1MTjtfJ9XHtRoDtbbhqTfNxPP1fkbnYTrk",
+    "1MjSucCt5JAvbFJS1gqQAufr8CNmZ9u6k8",
+    "1Mw7UU1FNM61dLXAAgoPGFX7mRCfdKego1",
+    "1PZBV6iBBvWDnLeAEDmTMLjXSsHa8CM5iQ",
+    "bc1qavcfvk9y724sgrkgm0ejqhxgznm2msnt42z22l",
+    "bc1qeenlxvlh6zfc2ypdwwh2l0jxyn3pudz6mreq6f",
+    "bc1qr2ua9l0vqjlcrvlz5uagwhprxapru2j80crel4",
+    "bc1qrnzj9d8ds32j2hwcwryd8hljv9m8ytjvsglq0j",
+    "bc1qsfgpwrk4zcqs4u4s0pv0h6rk2hm8jr0s7txv7p",
+    "bc1qt2kpgcj0kjz9jhwgxx27fzu2s3cg6eva284e7d",
+]
+
+[[group]]
+entity = "Bybit"
+confidence = "medium"
+role = "deposit address of a Bybit customer account"
+source = "document-00000115"
+bitcoin = [
+    "1CWfNbyJGQHhA76bx1WCPqmsvku13J7Vrj",
+    "1GyUJhkPeF5GSRETyfJEPeFteNa497HUHC",
+    "1Kv16XrafsF4wrNPqrx8FvvoWAXX9sAeMS",
+    "1NQPijBEkzy2EdXeNJrpUUt5XcKarC51hG",
+    "1yUCRHrJrhVKn2JcVNCNay8P45P2LhkuM",
+]
+
+[[group]]
+entity = "Crypto.com"
+confidence = "medium"
+role = "deposit address of a Crypto.com customer account"
+source = "document-00000115"
+bitcoin = [
+    "31wtSYJjeHLbSzGaeGdmgxCmqcZ1TWs8rs",
+    "32xfiqHDjhX9ewnq2Akjy7CTEKgEiV62RK",
+    "39RxM2VtB6ZFr9McnJMHiw4zr9pERd73By",
+    "3B6BtFZdhy1HF2ResZSaQwSwAemVNMNr93",
+    "3DhVWfxEYgbiFUQniVipeY4tYQA5DhQzdr",
+    "3DtH5SJ1x5ZU221gcvsYj3Mfps5R8RBdm3",
+    "3E1QLQM87yK7feSVoWsjJakoRXVTRo9QSY",
+    "3GDm97cZCT2LC9z7T3Ys7UorZ3bcck4YX4",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "medium"
+role = "deposit address of a KuCoin customer account"
+source = "document-00000115"
+bitcoin = [
+    "35GVURsX7RzA86fvxG9oxPMdxaNQdMJf6U",
+    "3E4RVPvhVJXHsXALNKXqQhNc36aeUD11fj",
+    "3G87L4CSZ3Dc89sN87Gqa6M4493fp8abys",
+    "3KHqhpTRU3uX3Y1kvUXUQjRn3okA67AD61",
+    "3LBmgrRp2pymTmvdU5f5XkBUYQDkdPQAF6",
+    "3Lr1TH2uokP6CfMZd95LRRWCtbyQqj72Td",
+    "3MKGKmJa9FJx3Dd7oXFvYxMF8iWPkLMtJB",
+    "3Q7vFxrx1wagJnHUZCD8toewPNFjZxGSyP",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "document-00000115"
+bitcoin = [
+    "32f5UKn3pv7HUWTtU9W9bAunkP23crwRKq",
+    "3LkBUA2ye5kTMwHNkmzwhpENXdQhMcX1np",
+    "3PKAmdanxjuVVqRpfZBxPPfDdN4BqgV85k",
+    "3PVJs9TqQQrvkizQzPVwx1fzgZPGhseHYV",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000116"
+bitcoin = [
+    "12bjYoRBE8MNsGjYBg6SfqvPtZSE85h9XK",
+    "12uzjFU2WzBDkZ7KHAYimHm2qmVvLHAZPL",
+    "131FEBYGncNh5Sdua53MsnZ2yhPyPJb2vy",
+    "137FEPm4wq6kgTnohvKov4G9phfFpjiT6Z",
+    "13Jkb6vfRH5PB9as6r1BhiWhBK8JY3L4xc",
+    "13RRa4hhSzSUYEShNtnvQebp9NNMFySciA",
+    "13THyMvwn3owFzYnhhd7Tdqj8ae2uipbvC",
+    "13axp61YgLgvdzoxo8q7V3QjjfhptDy2DL",
+    "13cCPNnxGm4wmrF6FxojpLcw1kX2Y61KYS",
+    "14EJvTSEjzYaFwC786RjiuKbF6SYuBZLF1",
+    "14J3FZexD6Y4RKP23e1TMaiCuygas6VRbz",
+    "14L1G1mGukbeSvbGn4opwF8w2JigCbF9R4",
+    "14PYVk94MYBReU3DSKfJnYDbENZhjmzhac",
+    "14V3ZJa9mWMAVhKnHuqW8L1XgvqG6266VW",
+    "14bbsKsUwyvWMPLcW6jmRibWisTBHC17vK",
+    "14e8MJpnADZNZRH8SJHeWBuCn5UHoT5Xmn",
+    "14jwskjT4QZQK4DjrHUv5iXHAtcu81SQqi",
+    "14kbVm6cWgJEy51DJv1MJLxazesNa3wLzW",
+    "14yP6FiaD8Qjsiw9urfPeojRXzdrD3pZZD",
+    "14zE898ob5VZjm8v4fhTjdZi5NJKBbWxaT",
+    "14zxdhoWRSictHWA3TiKkYDa7QENjcNy56",
+    "15PR9tC9Z3Xsbx9hYftteLyLVRFL1ABjef",
+    "15THgtZaufosZXPgjAnBV6CEFNBKuGu27R",
+    "15WvV2xkDagLQTY2sRaZhk9u4WJYftVpN2",
+    "15aScArjVU2PYGGjRCQJcHqWNo454gzSSm",
+    "15mSdTAKLiSrHyLdkp6PxiNEkHvgwRHqUb",
+    "15neuQdigDWnwM6negT7KW81NTBtzRh3Sf",
+    "15osQGvBauGkTXYQ9pPoHsoPoMw1tGT6jW",
+    "15qpXzzaNR1jg1EKEKJ4jVZG33LYXYLFnP",
+    "15u6qDoKRjgWLsiCoUwWEjNUVwwEqQrr7M",
+    "15zxZcoLFwQYvhLeFXVmvrQf9hwMiVWY4K",
+    "16KNzdzLva4oamdBipn3RCCWkvWmdebej7",
+    "16WwV132Un5LLF3ArHAWJzUnHhvk53bCin",
+    "16r1tSNj6C233eShSoJo5HFNroxi4JhMj7",
+    "16rKiDUChcLK57pB4JqKTCWoYG2CgPPHcP",
+    "16rvHeQ1jBrktkruKxs6cyVuzGNeLJkZ1t",
+    "179NSTvUxKc7KbkTxtZURNHHnTQz6otPnY",
+    "17FineFsrCA7smZxrSYfmaqbCkGuXch978",
+    "17qU391m3ZP7K2bVkaaXui7HQzSdryVhrA",
+    "186Eo84sbD8wp5kfw5qyhZkmse3nYYRTBh",
+    "189BVyHJbzeFRwKvoFen5a67rxjWynhdGm",
+    "18CLiL1ZCVcwimgEsduRFUMkVBmbvPgrHz",
+    "18Y8JrqLTGpb7cD4cYA3DwhBpvJTeeWe4v",
+    "18gJG7VoRAVeA58DWnQSju8AxbJQcQhRRj",
+    "18iYYeQYqBKRsNhkQ2vKSZEgcg192uG1qp",
+    "18uSwy7WSWVboxaeBtGT6NvJp9rj5nmN5z",
+    "197NFcVYGDpk5GwY8CobzU6jaxGjLtuZeJ",
+    "19F18vsj5o6F5A3LyFdyuW6fR48uicsFgj",
+    "19G421qEEuCM6WNU1Y2iyodqea7i4SqUUH",
+    "19HcNHG8SeMEyYYzZVzLhsh5F1J1rrRGUj",
+    "19SAoZa7bQc4JBK3BqEn2tcUXRSsmH4p4y",
+    "19da1hWCdHsbKJVF8Nbzc57boNqvq6US5J",
+    "19jGxDDbxup5Jk7jcvqaBkp36YRKtUZm7",
+    "19uVDR9UDS2R94ayu8TyKVJDfFhtnpMDzM",
+    "1A8VejqhLnuwDCNGaVcoYqNdeY3FpZ8Wmd",
+    "1AJscYPQjXUF1L2amsRSf9c6eBAb2pXgNd",
+    "1ARaBnsgNPeq7pAfyT3au9HQnDSdrYDB5G",
+    "1AgSFRAkFdShWMGDnwsuxjuQSpWzM33b4R",
+    "1AizGkpx8KWkHPbQb9udpUvWuLWP4oK44f",
+    "1AmhgbP6ZZ3fsQ25X6rzzbyytfwtSPsjy7",
+    "1AuZkPGTXdx88cZSbnAQn49Sb8G3KiQitp",
+    "1B2S693qGPRWcqmKQ78tnMJB2s75CTGi5k",
+    "1B2XkrwtJ8bZNVsabEtkhgUKbD8WcJRG1i",
+    "1BQsXaGnvSbV53hzFuyoHhfa87sZ9Jdz8r",
+    "1BVv68jBj772tm327uBnHBKauKFeE91vUV",
+    "1BjyNK1U8Qe4hdco8imV42WCDQLF8aHSqT",
+    "1BnptNFaqrpqfAxJrVHxjJFLxgEiW5MeHD",
+    "1C7Cfyjcbe4e9g1sKDoxokbqKDCp3NnmFS",
+    "1CVwhsZdtT6UnyVL81EEtuiZkpMzCuubkf",
+    "1CatS3QbnDCiXoP4GSmPUS7fP3FK2p1jeD",
+    "1Chj56jvN6uyKZeRiQLLRvhst4xQe8yoyK",
+    "1Cm2H2yDfezBsLKvhqj57yGpNjxrzy8gEQ",
+    "1DMaTU5yJNTwt8jTKPRvkNMQ1jYVfu8EEz",
+    "1DU8BKiDveiXTHxoiyichGxge56Ry7ntrw",
+    "1DWrEYubyNsLFjRUJNLbjNRTSLZSKAe2cC",
+    "1Do8471UDMX7MUVwkWvMP3ENzAHpcx4oax",
+    "1EcDNyXGZgNXGic9H7cYCPKitbC8pHugT3",
+    "1EjhKhrD2wdEKztcLHkrb62KLoVEC189NM",
+    "1EnM2D1apznAqCvA7WNeF49MTwebntoNcb",
+    "1Etyk1akiGZJMNj4FKNk25cR2FRw57L1d7",
+    "1FBDnfvx8y3QfXGE3sWQJyQRZZpK6QuE3r",
+    "1FWF62bRF5de4L5t2zhiVFpWmEAa2Hk553",
+    "1FrTkomitUMri2Q1WMX6u6CWjEysB5zGLL",
+    "1FzZvT44i1Efaxr4oBRZTaRBQD6FHHrgP3",
+    "1FzgcdYLYufQah3y3ZaGGhxoWyd3P4jQde",
+    "1G6iFgdic8vwtdL8z2eTHo5tG2N1fNrxRa",
+    "1GMK44MseqHyDAvF4gFwCfNHvA5EN8zAUp",
+    "1GULn33MEhpf9bcypb3irukM3ULiRT49Ji",
+    "1Gn55YUDJaWC2boJNx688u2v9iS9a8umL",
+    "1Go8bbC8dH3wVzkimxx7FqJPBWzQCuDpEz",
+    "1H1FvhdZhT5rKWZAq9WZMYD4Di9HduhHRN",
+    "1H6UbGq1AFgyTPPnsrucEwhfFaxBnWfeaG",
+    "1HAXCn7ntcfKAM2L4i4smLyQM744itD511",
+    "1HTNuxFpdYQmEEARQbsS9hkuSv5PAxftgB",
+    "1HWf8Z9vDMngSEKz9aMJmN9i67i9Tu9uVk",
+    "1HkB6kZr12nb5YDjapdPbffZAEeN1GvVy1",
+    "1Hp73DniHpKhtgZkwUDMU4jpEdGps3J6Vi",
+    "1JeABy2aBGpN5pDKiYDM6dcTnTvzTp2FvY",
+    "1JkXLyYjg1cnaFhBPymp91LpsbKLVoPQrw",
+    "1JkgUzx4cpKWGkQuYqG5aVVubzmuChJFUX",
+    "1KDHfiP9WGHrFj3uN4H9HUCE1Jy62YsPKA",
+    "1KSeKu2mB8i2YzcHfKmyA7m4dxVhKdufmU",
+    "1KYtdyq4PkbW535mRo3fpthAiWjpD2rjVj",
+    "1Kj8PDFxTGFKTpDqB6gR112hroEAPrxdEm",
+    "1KxBRnPSt6Y5SRCdXNCTTDSLHtf11wuB3R",
+    "1LAy3TsQa3Hhxep2s8oToPj4DR5fbRQWJp",
+    "1ME6LePJNv9ygFhEwHTc46wsxsaiVCT9GN",
+    "1MaWK3nMkMVjwDuggsCxZZWpYyhZ7Cufgx",
+    "1McJw87duSJ4kFRcJ5PXihRHvaLnjs74iz",
+    "1MiqXzc51sTdzxwzxADhhLciRqEuUwsXfo",
+    "1Mn7MW7EnGqScSRSupPJ4cTwJWHytdv32N",
+    "1MovN1eqFcnBqyY1zeMYx51XC7BfDdBjok",
+    "1MvjdJdpRBKYzcSqQWMnptkcWhPUB96R1C",
+    "1NCP5u2cLSTKQf1S3VyM3bHWUvn3HGBdy1",
+    "1NEPKDp5EHtQzAMjYZTLRqK4buBDpFo6gQ",
+    "1NHURaJNSZ13SRTsxm5szu7pFwoRcGQ1p5",
+    "1NMGfbSnHEErXGSA5dfybK5549xqDXc5au",
+    "1NNqk3Nrfr3qQZ6YnpPdmWppceAQtFT9SL",
+    "1NPA5FXcoS4QZjq5kYASuXNxWHa9kViUZG",
+    "1NgESuJgpUGPA8aDJUTUuBsiqPTR1GDztY",
+    "1NkXfN4FhYY71GhEN8hNuztQkNDMGprKnQ",
+    "1NxRuoTADkANJNUqUYF6p3NMPv33hXQzhM",
+    "1NzKZu8QbSvWo3BLWV2vBBF6WDtdrov7mC",
+    "1P3PztGRCoRC7ekgnFs6dJVSWvSoSdHbgu",
+    "1PU9ALe6yejQYzyfsf1YZNCWLzjHVeHL1c",
+    "1Pc2YGK9h5P297gpBPgYBfBLjxTkhPeJhd",
+    "1PsMTWNVz4QWwFEjngAG227ZRjAnokBQrR",
+    "1QmSQvyvd8vma6zeK4jeRZVmXsNzkEyb3",
+    "1REQuvQ1JgVRu6nF7KpssDcqhpj6DfnE1",
+    "1RnkijwsssW1nhL7wtNqu5GV9AZwQYHpu",
+    "1VJAMKFMhL8KjyunjcFGT9BfWbk7ZwNAH",
+    "1jX36ZGmoghCow1uZJjue6aLzCqsNygCN",
+    "1uTQ1VQxFX4etn3Z4K6LkGBXncMUbd3aV",
+    "bc1q0lwyllgyn7mf2540xaxm4w97324uhhcxl5a8n9",
+    "bc1q2r063ljwkla6m2ccfggmjlns2grttau3nzf0c5",
+    "bc1q4yz8z4v78h44y8jh2wxuv58kvwq43gamhyys2u",
+    "bc1q6jzy53zpel7j6gw7kwrspn9ksva48e974mhehn",
+    "bc1q6vcc40zkwna3jlwcch88vww62rlxjwqlplssj7",
+    "bc1q9s34ggngpj9l0w425amplgvvgx9pfpuv54k397",
+    "bc1qard04dd8c2drftc26fre35x08sn5vkresak0kn",
+    "bc1qdh64czk0rzp22kwu8s7fzudqtzsxcp9r6ch3x7",
+    "bc1qenmafdr0nxhldy43uukn2c0vvlaxdecgwv3mua",
+    "bc1qf0y735m2k7hulcqdfdmhzkm7lvwqn03apd7k34",
+    "bc1qg34ga6ptma5gpr9rz37pqt5dtak6d8vqnkdset",
+    "bc1qhnrt6gyytpuuh70w8xvuzdnyhslutckz8qz3tc",
+    "bc1qj57u8ve842lj30292475z26ld0gqr8y6fqz736",
+    "bc1ql932zr2qx6wrrpn7lwelsx6uumjj35jrld42q0",
+    "bc1qldgzmsgapth720zuzaxztjr6cty8ajl9ejpljd",
+    "bc1qmvmtjqz7efhcmqg0utnpkskry5cht9wpw3vg9f",
+    "bc1qpj5wcky5jlnn8vndlsg7t9gqcnh3khsp0ply2f",
+    "bc1qq66pn0lr2cqzz7pvcmk7j8k3sm5lvypjku925d",
+    "bc1quefnep4am2c5gkascekrglm0a92rjpnktquqkd",
+    "bc1qver7qjy20agrvv7er6sejftv5wnw5n9c92jfva",
+    "bc1qvpxgkh0whxfs2w5p6ates79ux9gxqzhzy7j5mt",
+    "bc1qvzyzzy36s5xqsn54hq2jkuam3dpfkzww458m93",
+    "bc1qw257anq6djvj26csd7nsr355586gq3m3pq46ar",
+    "bc1qwpv2mefq7hw77ar83cg5cqxw5wa0ec63t3rwy6",
+    "bc1qx37rvxvydjq960t0qr6gn7rssrz66ggsldd63c",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000117"
+bitcoin = [
+    "1Jyby6ogzA2Hwjv5WXbM6UwQd3mpqoJWA9",
+]
+
+[[group]]
+entity = "Bybit"
+confidence = "medium"
+role = "deposit address of a Bybit customer account"
+source = "document-00000117"
+bitcoin = [
+    "1Dd94orzQymc742qFn8ipFe2nzoTi8fBqt",
+    "1DviNS8REg82HkPHmphT9qheTKvg2rMS8k",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "medium"
+role = "deposit address of a KuCoin customer account"
+source = "document-00000117"
+bitcoin = [
+    "34L9fFcTXS6fPeFWjgxbx8oKhMdgnRTVMS",
+    "352vVevi96bJQtEvmDjxk8JK3J5Tz4k54Y",
+    "35bQ6piwbFQ8XJTL8wu7M37wyU5XjhEVaz",
+    "3AM76bneSpj29WpkHswhG794Xg218UCYMK",
+    "3AjbsngfWfdprcPTdpdtCQz1LgcKK4VEb1",
+    "3Ar4k7iFdT9vbv4aJaKf6xSTT9B1qbn23t",
+    "3CNu8P5Qru1nrPNwewvxBiVLQC1krf4326",
+    "3DyyZHRWMBpgrukBzUT3CmkSoWcVSAhW2h",
+    "3EhppvDSNM5HeHoRdwWWSeee9tAsD2JnEJ",
+    "3MfrTQ9kDRzexvCtxia864bohZFZDgEEYX",
+]
+
+[[group]]
+entity = "Bybit"
+confidence = "medium"
+role = "deposit address of a Bybit customer account"
+source = "document-00000118"
+bitcoin = [
+    "139FnPg6JukcPXRPY797GGJEX7jmfkFPrx",
+    "14WU3RGWyHAVR9Hmwx1fb9EYrci1Qdr75x",
+    "17pse2ngCPppRNy9ybKiXryq2ZGmQNFGB2",
+    "1D1BU1VYLAboSD8nXBowm8yr6zHeNfD6it",
+    "1Gxf3sbsbJJ6SkCCjSx3TmNBpbj9uUD2WY",
+    "1QDpDtXUyCEbHQ1q9Uyre4jrQPBs5maDC9",
+]
+
+[[group]]
+entity = "Crypto.com"
+confidence = "medium"
+role = "deposit address of a Crypto.com customer account"
+source = "document-00000118"
+bitcoin = [
+    "31rctJL9Qcu2VAPr66Vm8A8fRXpQ6RzihA",
+    "31uUmW4hcD92qMFyRwXnMD4rkVgh2YRKvS",
+    "38EU8ikW7GuXZHWLeNFxFKXYTZKA21bNBE",
+    "3NbgDd3YbT9u5neAg79j3WwTdPH4HMucDt",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "medium"
+role = "deposit address of a KuCoin customer account"
+source = "document-00000118"
+bitcoin = [
+    "32UbitpLqmZx3FBHkuwLzvj6AWBPdY5QzD",
+    "34bVMauDFsMA49Ec3y3M9EtezzLRDG4epX",
+    "37UY3MbzCdQDHA2U5c8H1tSs9YNjQ8hXj6",
+    "398ZKVXzNL7uEgi4jLqpbyvPwBDAZDwhH2",
+    "3A9qE8CK1tJxsaUDyuPVFHv9WP1LnnnR7u",
+    "3CPcHAn6QgJEmVLYjk17bPH69aATMD47BM",
+    "3GVLTUfnSdEhDwdyUWq1ie4GKTaoYorgv4",
+    "3Gxnwi2RbTgnupo32VL78agtyBqjxaE4PL",
+    "3K5waFEMkrofJNH6DRpkZCnY6mhp1VPwHE",
+    "3N64qvFCQkqxPyRkoJnZY9kgzFDVMVLPjz",
+    "3NyujPWy1jrA57AwbE4XY1R2zYg8HdRt1x",
+    "3QRv9CmeaffTZrcVxHbAYU8XuuUbwCzJLG",
+    "3QSuFkFpqpZoLUTFsg5dcvp9TpS8FUZWHM",
+    "bc1qea83puefkjnzxeuxmaa6a7zan0mv2jy52dxsyg",
+    "bc1qf8mf299um9e85vq6d7zl5mqj5vyeze8p5rltez",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "document-00000118"
+bitcoin = [
+    "3DYocmNtiDbF6hsQ6SyL1dEFLewXjHego7",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000119"
+bitcoin = [
+    "16gWSWQ8nJ6QiiuCj8Ya9ADVZVD4LRRQyy",
+    "1JYByGQYMHzRMSpha7f3bT6V2qv1NVkNVj",
+]
+ethereum = [
+    "0x8bd3596bd1d0e4484ff29df420399b6e9197e3f4",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "document-00000119"
+ethereum = [
+    "0x5d8814d1268d70d89c2ee8cdf9e14ff64902fce6",
+    "0xda22870e0bd87133250fbc319476e278d7af93c2",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000120"
+ethereum = [
+    "0x092f5058225a78081c82b3db11266d8a9fdf6120",
+    "0x0e9f2c611ff5c9a498250f78d70b57b806cd08a3",
+    "0x10af437eb75b22109e4f5784f521e0d2f5efbfd8",
+    "0x1159358600450c9934ad1125e9f45eb17f7daaf2",
+    "0x13d73ff373cb142853c95c8aa44dedb4ffa67598",
+    "0x15a206e9764a72b21e3bc7c1609fe3cfb1d6263c",
+    "0x2ad1b500b9977ba0e65795ae988895b0f2c8bed1",
+    "0x3ae2fbaecd968eea9dcf019d2ede3c07f55c08df",
+    "0x417da0190ecfc333650a2a81671de42c518b2f80",
+    "0x582f31cc4561e55ccd56edfcf1d6895b41d7ad66",
+    "0x5d2e8d5b7c4b743f1bc51b2d5c5f977426c1905d",
+    "0x5db92e2d9e52792bb4727a419594b2b2b9ca1600",
+    "0x7e05a3f7324c2ee4c3a230d7d3f06bd16f309d82",
+    "0x817630bb8d7ca0007ab06ac71c0354f47d4f74c9",
+    "0x865c078abacb78c5c44424326692d5c74c002fe1",
+    "0x9153a3a2e9335cc405aa0e58cb8d000617ae1f41",
+    "0x91da52c4b93ce3a38d6f72934e74e649a869efed",
+    "0x94ad2d0d43a3f1754298cb4dc0422ff54af481f8",
+    "0xa1fdce8770ee45ef8af48884adcb3f127b68c3f0",
+    "0xa4a7858908e2a990e9e6d16bd06f4c583c05640f",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "document-00000121"
+ethereum = [
+    "0x70e8fbf7fa9873f7e0a71b967d9f64a4e7a989f6",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000121"
+bitcoin = [
+    "bc1qa3vru9fuktdlwv7mg4r6a857rl7r5kx37m947m",
+]

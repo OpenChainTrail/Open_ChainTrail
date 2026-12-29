@@ -39,8 +39,8 @@ not used: no new host, no key, and every fact can be checked.
 6. **The independent check** (`ct-verify/src/account/eth/cctp.rs`, its own decoder, on Infura): the burn from the
    receipt; the mint's record, message, fee, recipient and amount; that a burn the trace read says what the message
    says; and for version 2, by `eth_getLogs` on the burn's chain, that only one such burn exists.
-7. **Labels.** `circle-cctp.toml` names the contracts from Circle's documentation; the minter and transmitter of each
-   were read from its messenger on the chain. L2BEAT's two entries for them were removed.
+7. **Labels.** `list-014.toml` names the contracts from Circle's documentation; the minter and transmitter of each
+   were read from its messenger on the chain.
 
 ## Checked on
 Four real transfers on 2026-12-23, one from each chain, through LI.FI, an unnamed contract, Socket and CCTP itself: each

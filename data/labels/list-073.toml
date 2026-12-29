@@ -1,0 +1,18 @@
+[pack]
+id = "list-073"
+title = "Labels, list-073"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2021-11-12"
+category = "scam"
+confidence = "medium"
+basis = "third_party"
+caution = "Thought to belong to the Electrum phishing attack. It has not been verified, and it says nothing about who controls the address."
+
+[[group]]
+entity = "Electrum phishing"
+bitcoin = [
+    "14MVEf1X4Qmrpxx6oASqzYzJQZUwwG7Fb5",
+    "bc1q92md7868uun8vplp9te0vaecmxyc5rrphdyvxg",
+    "bc1qhsrl6ywvwx44zycz2tylpexza4xvtqkv6d903q",
+]

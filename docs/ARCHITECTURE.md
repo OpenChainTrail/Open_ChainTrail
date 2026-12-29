@@ -84,17 +84,15 @@ seed amount. `rules.rs` describes the rule behind every verdict
 provider and transaction builders; `tests/golden` holds recorded public cases.
 
 **`ct-labels`** reads label packs (TOML, embedded from `data/labels` at build time), builds the lookup
-index, and imports OFAC's list. Every label carries its source and basis; a pack or group can carry a
-caution saying what the label does not establish (ADR-0044). The source is kept here and never shown: the UI takes it
-out of every answer (`app/ui/src/lib/quiet.ts`), `ct-service/src/quiet.rs` out of the facts file and the command line (ADR-0170). A list too long for a pack file is an
+index, and imports OFAC's list. A pack or group can carry a caution
+saying what the label does not establish. Lists are known by a number (`list-007`); where the names come from is kept with the
+project's own records (ADR-0171), and nothing about it is shown (`app/ui/src/lib/quiet.ts`, ADR-0170). A list too long for a pack file is an
 address set: sorted fixed-width records (one address form per Bitcoin set) in `data/labels/sets`, stated in
 its pack with a count and a digest (ADR-0062), written by `build.rs` in a compact form (Elias-Fano over each
 record's first 8 bytes, `src/compact/encode.rs`, ADR-0087) into one data file, `chaintrail-address-sets.bin`,
 installed beside the program (`src/compact/file.rs`; found, checked against the digests built in and memory-mapped
-by `src/sets_file.rs`, ADR-0092) and searched in place there (`src/compact.rs`). Tools in `tools/` regenerate the packs
-from their sources (Python 3.11 or newer for `tomllib`; PyYAML for `import_graphsense.py`, listed in
-`tools/requirements.txt`; `pdftotext` from poppler-utils for the court, OFAC-date and forfeiture
-importers); `data/label-candidates` holds packs waiting for a person to read them.
+by `src/sets_file.rs`, ADR-0092) and searched in place there (`src/compact.rs`). The lists arrive on the branch
+`labels/incoming` and go in by a pull request that `label-take.yml` opens.
 
 **`ct-service`** is `AppService`, one method per UI command. `views.rs` is the contract with the UI.
 Its commands sit by kind in `btc.rs`, `accounts.rs`, `case_commands.rs` and `label_commands.rs`.
@@ -156,8 +154,8 @@ source and confidence, and each has its decision record.
 |---|---|---|---|
 | A company's key in a shared-signature Bitcoin address names it | `ct-heuristics/src/btc/company_key.rs` | `ct-trace/src/btc/keys.rs` | ADR-0132 |
 | One key on several chains carries a label across | `ct-heuristics/src/one_key.rs` | `ct-trace/src/same_key.rs` | ADR-0133 |
-| Ethereum deposit contracts named by their code | `data/labels/deposit-contracts.toml` | `ct-trace/src/account/deposit_code.rs` | ADR-0127 |
-| A payment known by the address its change comes back to | `data/labels/change-addresses.toml` | `change_to_service` in `ct-trace/src/btc.rs` | ADR-0149 |
+| Ethereum deposit contracts named by their code | `data/labels/list-033.toml` | `ct-trace/src/account/deposit_code.rs` | ADR-0127 |
+| A payment known by the address its change comes back to | `data/labels/list-013.toml` | `change_to_service` in `ct-trace/src/btc.rs` | ADR-0149 |
 | A wallet that pays many people in batches | `ct-heuristics/src/btc/batch_chain.rs` | `ct-trace/src/btc/batches.rs` | ADR-0156 |
 | A swap network's vault known by its own notes | `ct-heuristics/src/btc/swap_vault.rs` | `ct-service/src/swap_vault.rs` | ADR-0148 |
 | Swaps through THORChain, NEAR Intents and Bridgers, from their public records | `ct-core/src/{swap,intents,bridgers}.rs`, `ct-heuristics/src/bridgers.rs` | `ct-service/src/swaps.rs`, `swaps/` | ADR-0104, 0125, 0147 |

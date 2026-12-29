@@ -1,0 +1,43 @@
+[pack]
+id = "list-081"
+title = "Labels, list-081"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2022-11-16"
+category = "exchange"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "Huobi (HTX)"
+bitcoin = [
+    "12qTdZHx6f77aQ74CPCZGSY47VaRwYjVD8",
+    "143gLvWYUojXaWZRrxquRKpVNTkhmr415B",
+    "14XKsv8tT6tt8P8mfDQZgNF8wtN5erNu5D",
+]
+ethereum = [
+    "0x0511509a39377f1c6c78db4330fbfcc16d8a602f",
+    "0x1205e4f0d2f02262e667fd72f95a68913b4f7462",
+    "0x18709e89bd403f470088abdacebe86cc60dda12e",
+    "0x30741289523c2e4d2a62c7d6722686d14e723851",
+    "0x5c985e89dde482efe97ea9f1950ad149eb73829b",
+    "0xa929022c9107643515f5c777ce9a910f0d1e490c",
+    "0xc589b275e60dda57ad7e117c6dd837ab524a5666",
+    "0xcac725bef4f114f728cbcfd744a731c2a463c3fc",
+    "0xe4818f8fde0c977a01da4fa467365b8bf22b071e",
+]
+tron = [
+    "TAuUCiH4JVNBZmDnEDZkXEUXDARdGpXTmX",
+    "TCQQjfccKdMi4CnPAzmZW5TALH4HbwceVb",
+    "TCiRCBNFrL6bFKWL94yWQi5hNMGNp1Nu27",
+    "TDToUxX8sH4z6moQpK3ZLAN24eupu2ivA4",
+    "TF2fmSbg5HAD34KPUH7WtWCxxvgXHohzYM",
+    "TGn1uvntAVntT1pG8o7qoKkbViiYfeg6Gj",
+    "THZovMcKoZaV9zzFTWteQYd2f3NEvnzxAM",
+    "TKgD8Qnx9Zw3DNvG6o83PkufnMbtEXis4T",
+    "TNaRAoLUyYEV2uF7GUrzSjRQTU8v5ZJ5VR",
+    "TRSXRWudzfzY4jH7AaMowdMNUXDkHisbcd",
+    "TUJGLHo3rq4EAUY1LHRhNkHPX8qmrv9WFs",
+    "TYh6mgoMNZTCsgpYHBz7gttEfrQmDMABub",
+    "TZ1SsapyhKNWaVLca6P2qgVzkHTdk6nkXa",
+]

@@ -24,7 +24,7 @@ const LIMIT: Duration = Duration::from_secs(120);
 /// The stored trace, put into the folder by whoever starts the check: a `TraceView` as the app
 /// saves one (the repository's `app/ui/fixtures/btc_trace_forward.json`).
 const TRACE: &str = "trace.json";
-/// An address that only the file of address sets names (`okx-deposits`, first of its Ethereum
+/// An address that only the file of address sets names (`list-114`, first of its Ethereum
 /// part): that it is found shows the file was installed, read and searched.
 const IN_THE_SETS: &str = "0x00038b73e7322d7f4ad657060082530193092941";
 

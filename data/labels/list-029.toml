@@ -1,0 +1,17 @@
+[pack]
+id = "list-029"
+title = "Labels, list-029"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-02-26"
+category = "dex"
+confidence = "high"
+
+[[group]]
+entity = "Curve"
+ethereum = [
+    "0x16c6521dff6bab339122a0fe25a9116693265353",
+    "0x45312ea0eff7e09c83cbe249fa1d7598c4c8cd4e",
+    "0x56c526b0159a258887e0d79ec3a80dfb940d0cd7",
+    "0xdfef1725ab767f165171709c6d1e1a6247425fe0",
+]

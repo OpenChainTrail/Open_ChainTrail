@@ -18,6 +18,10 @@ on:
         description: "Publish although more than a quarter of the labels is gone, on purpose"
         type: boolean
         default: false
+      allow_gone:
+        description: "Publish although whole lists are gone, on purpose (they got new names)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -73,10 +77,11 @@ jobs:
         if: steps.plan.outputs.new == 'true'
         env:
           ALLOW_SHRINK: ${{ inputs.allow_shrink && 'yes' || '' }}
+          ALLOW_GONE: ${{ inputs.allow_gone && 'yes' || '' }}
         run: |
           cargo build --locked -p ct-service --example check_label_file
           python3 -B tools/publish_labels.py check "$RUNNER_TEMP/labels" \
-            --program target/debug/examples/check_label_file ${ALLOW_SHRINK:+--allow-shrink}
+            --program target/debug/examples/check_label_file ${ALLOW_SHRINK:+--allow-shrink} ${ALLOW_GONE:+--allow-gone}
 
   publish:
     name: sign it and publish it

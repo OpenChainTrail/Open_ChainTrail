@@ -20,7 +20,7 @@ const label = (pack: string, entity: string): LabelView => ({
 
 describe("removing the user's own label", () => {
   it("offers only the user's own labels, each name once", () => {
-    const labels = [label("gs-bitfinex-reserves", "Bitfinex"), label(USER_PACK, "Mine"), label(USER_PACK, "Mine"), label(USER_PACK, "Other")];
+    const labels = [label("list-056", "Bitfinex"), label(USER_PACK, "Mine"), label(USER_PACK, "Mine"), label(USER_PACK, "Other")];
     expect(ownLabelNames(labels)).toEqual(["Mine", "Other"]);
     expect(ownLabelNames([label("ofac-sdn", "SANCTIONED")])).toEqual([]);
   });

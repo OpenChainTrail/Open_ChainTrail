@@ -90,14 +90,14 @@ fn no_ledger() -> NearLedger {
 fn labels(chain: &str, addresses: &[&str]) -> LabelIndex {
     let list: Vec<String> = addresses.iter().map(|a| format!("\"{a}\"")).collect();
     let text = format!(
-        "[pack]\nid = \"thorchain\"\ntitle = \"THORChain\"\nsource = \"https://example.org\"\nlicence = \"test\"\n\
+        "[pack]\nid = \"synthetic-demo\"\ntitle = \"THORChain\"\nsource = \"https://example.org\"\nlicence = \"test\"\n\
          category = \"bridge\"\nconfidence = \"high\"\n\n[[group]]\nentity = \"THORChain\"\n\
          role = \"vault address\"\n{chain} = [{}]\n",
         list.join(", ")
     );
     let mut index = LabelIndex::new();
     index
-        .add_pack_text(&text, "thorchain.toml", "test")
+        .add_pack_text(&text, "synthetic-demo.toml", "test")
         .unwrap();
     index
 }

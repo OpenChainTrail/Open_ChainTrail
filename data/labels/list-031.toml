@@ -1,0 +1,858 @@
+[pack]
+id = "list-031"
+title = "Labels, list-031"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-27"
+category = "hack"
+confidence = "low"
+basis = "third_party"
+caution = "The sender of an attack transaction. Some senders are front-running bots, or returned the funds."
+
+[[group]]
+entity = "SmartMesh exploiter (2018-04)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xd6a09bdb29e1eafa92a30373c44b09e2e2e0651e",
+]
+
+[[group]]
+entity = "SpankChain exploiter (2018-10)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xcf267ea3f1ebae3c29fea0a3253f94f3122c2199",
+]
+
+[[group]]
+entity = "bzx exploiter (2020-09)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xd1c0f1316140d6bf1a9e2eea8a227dad151f69b7",
+]
+
+[[group]]
+entity = "Popsicle exploiter (2021-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xf9e3d08196f76f5078882d98941b71c0884bea52",
+]
+
+[[group]]
+entity = "Circle exploiter (2022-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xdfdea277f6b44270bcb804997d1e6cc4ad8407db",
+]
+
+[[group]]
+entity = "MEVbot 0x28d9 exploiter (2022-12)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xb61e7f192a9ad5d11e2452f53d0ddf91b58239dc",
+]
+
+[[group]]
+entity = "ERC20TokenBank exploiter (2023-05)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xc0ffeebabe5d496b2dde509f9fa189c25cf29671",
+]
+
+[[group]]
+entity = "CompounderFinance exploiter (2023-06)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x0e816b0d0a66252c72af822d3e0773a2676f3278",
+]
+
+[[group]]
+entity = "Contract 0x7657 exploiter (2023-06)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x015d0b51d0a65ad11cf4425de2ec86a7b320db3f",
+]
+
+[[group]]
+entity = "MIMSpell exploiter (2023-06)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x9d4fd681aacbc49d79c6405c9aa70d1afd5accf3",
+]
+
+[[group]]
+entity = "Pawnfi exploiter (2023-06)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x8f7370d5d461559f24b83ba675b4c7e2fdb514cc",
+]
+
+[[group]]
+entity = "Sturdy exploiter (2023-06)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x1e8419e724d51e87f78e222d935fbbdeb631a08b",
+]
+
+[[group]]
+entity = "Themis exploiter (2023-06)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0xdb73eb484e7dea3785520d750eabef50a9b9ab33",
+]
+
+[[group]]
+entity = "VINU exploiter (2023-06)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x9748c8540a5f752ba747f1203ac13dae789033de",
+]
+
+[[group]]
+entity = "ArcadiaFi exploiter (2023-07)"
+role = "sent the attack transaction"
+optimism = [
+    "0xd3641c912a6a4c30338787e3c464420b561a9467",
+]
+
+[[group]]
+entity = "AzukiDAO exploiter (2023-07)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x85d231c204b82915c909a05847cca8557164c75e",
+]
+
+[[group]]
+entity = "Bao exploiter (2023-07)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x00693a01221a5e93fb872637e3a9391ef5f48300",
+]
+
+[[group]]
+entity = "Civfund exploiter (2023-07)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xc0ccff0b981b419e6e47560c3659c5f0b00e4985",
+]
+
+[[group]]
+entity = "CIVNFT exploiter (2023-07)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xbf9df575670c739d9bf1424d4913e7244ed3ff66",
+]
+
+[[group]]
+entity = "Conic exploiter (2023-07)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x8d67db0b205e32a5dd96145f022fa18aae7dc8aa",
+]
+
+[[group]]
+entity = "Conic02 exploiter (2023-07)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xb6369f59fc24117b16742c9dfe064894d03b3b80",
+]
+
+[[group]]
+entity = "Curve exploiter (2023-07)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x6ec21d1868743a44318c3c259a6d4953f9978538",
+    "0xb752def3a1fded45d6c4b9f4a8f18e645b41b324",
+]
+
+[[group]]
+entity = "RodeoFinance exploiter (2023-07)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0x2f3788f2396127061c46fc07bd0fcb91faace328",
+]
+
+[[group]]
+entity = "Balancer exploiter (2023-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xed187f37e5ad87d5b3b2624c01de56c5862b7a9b",
+]
+
+[[group]]
+entity = "BTC20 exploiter (2023-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x6ce9fa08f139f5e48bc607845e57efe9aa34c9f6",
+]
+
+[[group]]
+entity = "CurveBurner exploiter (2023-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xccc526e2433db1eebb9cbf6acd7f03a19408278c",
+]
+
+[[group]]
+entity = "EarningFram exploiter (2023-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xee4b3dd20902fa3539706f25005fa51d3b7bdf1b",
+]
+
+[[group]]
+entity = "EHIVE exploiter (2023-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x0195448a9c4adeaf27002c6051c949f3c3234bb5",
+]
+
+[[group]]
+entity = "Exactly exploiter (2023-08)"
+role = "sent the attack transaction"
+optimism = [
+    "0x3747dbbcb5c07786a4c59883e473a2e38f571af9",
+]
+
+[[group]]
+entity = "Leetswap exploiter (2023-08)"
+role = "sent the attack transaction"
+base = [
+    "0x705f736145bb9d4a4a186f4595907b60815085c3",
+]
+
+[[group]]
+entity = "Uwerx exploiter (2023-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x6057a831d43c395198a10cf2d7d6d6a063b1fce4",
+]
+
+[[group]]
+entity = "Zunami exploiter (2023-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x5f4c21c9bb73c8b4a296cc256c0cde324db146df",
+]
+
+[[group]]
+entity = "CEXISWAP exploiter (2023-09)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x060c169c4517d52c4be9a1dd53e41a3328d16f04",
+]
+
+[[group]]
+entity = "DAppSocial exploiter (2023-09)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x7d9bc45a9abda926a7ce63f78759dbfa9ed72e26",
+]
+
+[[group]]
+entity = "uniclyNFT exploiter (2023-09)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x92cfcb70b2591ceb1e3c6d90e21e8154e7d29832",
+]
+
+[[group]]
+entity = "WAX exploiter (2023-09)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xdab93063da80ce5cc9ec57cc224c359cf03ff84f",
+]
+
+[[group]]
+entity = "Astrid exploiter (2023-10)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x792ec27874e1f614e757a1ae49d00ef5b2c73959",
+]
+
+[[group]]
+entity = "BelugaDex exploiter (2023-10)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0x4843e00ef4c9f9f6e6ae8d7b0a787f1c60050b01",
+]
+
+[[group]]
+entity = "DePayRouter exploiter (2023-10)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x7f284235aef122215c46656163f39212ffa77ed9",
+]
+
+[[group]]
+entity = "ETF exploiter (2023-10)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xfbc369359ab4a0455ad1ac71ff5077b78af5d965",
+]
+
+[[group]]
+entity = "Hopelend exploiter (2023-10)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xa8bbb3742f299b183190a9b079f1c0db8924145b",
+]
+
+[[group]]
+entity = "kTAF exploiter (2023-10)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x9b99d7ce9e39c68ab93348fd31fd4c99f79e4b19",
+]
+
+[[group]]
+entity = "pSeudoEth exploiter (2023-10)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xea75aec151f968b8de3789ca201a2a3a7faeefba",
+]
+
+[[group]]
+entity = "MahaLend exploiter (2023-11)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x0ec330df28ae6106a774d0add3e540ea8d226e3b",
+]
+
+[[group]]
+entity = "Raft exploiter (2023-11)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xc1f2b71a502b551a65eee9c96318afdd5fd439fa",
+]
+
+[[group]]
+entity = "GoodCompound exploiter (2023-12)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xdfab184bc668f16c1cb949228068588106924569",
+]
+
+[[group]]
+entity = "SocketGateway exploiter (2024-01)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x50df5a2217588772471b84adbbe4194a2ed39066",
+]
+
+[[group]]
+entity = "WiseLending02 exploiter (2024-01)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xb90cf1d740b206b6d80854bc525e609dc42b45dc",
+]
+
+[[group]]
+entity = "DeezNutz404 exploiter (2024-02)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xd215ffaf0f85fb6f93f11e49bd6175ad58af0dfd",
+]
+
+[[group]]
+entity = "GAIN exploiter (2024-02)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x0000000f95c09138dfea7d9bcf3478fc2e13dcab",
+]
+
+[[group]]
+entity = "ParticleTrade exploiter (2024-02)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x2c903f97ea69b393ea03e7fab8d64d722b3f5559",
+]
+
+[[group]]
+entity = "RuggedArt exploiter (2024-02)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x9733303117504c146a4e22261f2685ddb79780ef",
+]
+
+[[group]]
+entity = "Juice exploiter (2024-03)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x3fa19214705bc82ce4b898205157472a79d026be",
+]
+
+[[group]]
+entity = "Woofi exploiter (2024-03)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0x9961190b258897bca7a12b8f37f415e689d281c4",
+]
+
+[[group]]
+entity = "HedgeyFinance exploiter (2024-04)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xded2b1a426e1b7d415a40bcad44e98f47181dda2",
+]
+
+[[group]]
+entity = "PikeFinance exploiter (2024-04)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x19066f7431df29a0910d287c8822936bb7d89e23",
+]
+
+[[group]]
+entity = "Rico exploiter (2024-04)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0xc91cb089084f0126458a1938b794aa73b9f9189d",
+]
+
+[[group]]
+entity = "Yield exploiter (2024-04)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0x1abe06f451e2d569b3e9123baf33b51f68878656",
+]
+
+[[group]]
+entity = "GFOX exploiter (2024-05)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xfce19f8f823759b5867ef9a5055a376f20c5e454",
+]
+
+[[group]]
+entity = "PATTON exploiter (2024-05)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xace654c7f31a87088dbe11ea00c7bced90001337",
+]
+
+[[group]]
+entity = "PredyFinance exploiter (2024-05)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0x76b02ab483482740248e2ab38b5a879a31c6d008",
+]
+
+[[group]]
+entity = "TSURU exploiter (2024-05)"
+role = "sent the attack transaction"
+base = [
+    "0x7a5eb99c993f4c075c222f9327abc7426cfae386",
+]
+
+[[group]]
+entity = "AAVE Repay Adapter exploiter (2024-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x6ea83f23795f55434c38ba67fcc428aec0c296dc",
+]
+
+[[group]]
+entity = "VOW exploiter (2024-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x48de6bf9e301946b0a32b053804c61dc5f00c0c3",
+]
+
+[[group]]
+entity = "YodlRouter exploiter (2024-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xedee6379fe90bd9b85d8d0b767d4a6deb0dc9dcf",
+]
+
+[[group]]
+entity = "Bedrock DeFi exploiter (2024-09)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x2bfb373017349820dda2da8230e6b66739be9f96",
+]
+
+[[group]]
+entity = "OnyxDAO exploiter (2024-09)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x680910cf5fc9969a25fd57e7896a14ff1e55f36b",
+]
+
+[[group]]
+entity = "PLN exploiter (2024-09)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x67404bcd629e920100c594d62f3678340f40d95a",
+]
+
+[[group]]
+entity = "Pythia exploiter (2024-09)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xd861e6f1760d014d6ee6428cf7f7d732563c74c0",
+]
+
+[[group]]
+entity = "Shezmu exploiter (2024-09)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xa3a64255484ad65158af0f9d96b5577f79901a1d",
+]
+
+[[group]]
+entity = "unverified 03f9 exploiter (2024-09)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xf073a21f0d68adacfff34d5b8df04550c944e348",
+]
+
+[[group]]
+entity = "CompoundFork exploit exploiter (2024-10)"
+role = "sent the attack transaction"
+base = [
+    "0x81d5187c8346073b648f2d44b9e269509513aae2",
+]
+
+[[group]]
+entity = "Erc20transfer exploiter (2024-10)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xfde0d1575ed8e06fbf36256bcdfa1f359281455a",
+]
+
+[[group]]
+entity = "FireToken exploiter (2024-10)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x81f48a87ec44208c691f870b9d400d9c13111e2e",
+]
+
+[[group]]
+entity = "LavaLending exploiter (2024-10)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0x8a0dfb61cad29168e1067f6b23553035d83fcfb2",
+]
+
+[[group]]
+entity = "MorphoBlue exploiter (2024-10)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x02dbe46169fdf6555f2a125eee3dce49703b13f5",
+]
+
+[[group]]
+entity = "CoW exploiter (2024-11)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x00bad13fa32e0000e35b8517e19986b93f000034",
+]
+
+[[group]]
+entity = "DeltaPrime exploiter (2024-11)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0xb87881637b5c8e6885c51ab7d895e53fa7d7c567",
+]
+
+[[group]]
+entity = "MainnetSettler exploiter (2024-11)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x3a38877312d1125d2391663cba9f7190953bf2d9",
+]
+
+[[group]]
+entity = "vETH exploiter (2024-11)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x713d2b652e5f2a86233c57af5341db42a5559dd1",
+]
+
+[[group]]
+entity = "Bizness exploiter (2024-12)"
+role = "sent the attack transaction"
+base = [
+    "0x3cc1edd8a25c912fcb51d7e61893e737c48cd98d",
+]
+
+[[group]]
+entity = "CloberDEX exploiter (2024-12)"
+role = "sent the attack transaction"
+base = [
+    "0x012fc6377f1c5ccf6e29967bce52e3629aaa6025",
+]
+
+[[group]]
+entity = "Moonhacker exploiter (2024-12)"
+role = "sent the attack transaction"
+optimism = [
+    "0x36491840ebcf040413003df9fb65b6bc9a181f52",
+]
+
+[[group]]
+entity = "IdolsNFT exploiter (2025-01)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xe546480138d50bb841b204691c39cc514858d101",
+]
+
+[[group]]
+entity = "LAURAToken exploiter (2025-01)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x25869347f7993c50410a9b9b9c48f37d79e12a36",
+]
+
+[[group]]
+entity = "ODOS exploiter (2025-01)"
+role = "sent the attack transaction"
+base = [
+    "0x4015d786e33c1842c3e4d27792098e4a3612fc0e",
+]
+
+[[group]]
+entity = "Unilend exploiter (2025-01)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x55f5f8058816d5376df310770ca3a2e294089c33",
+]
+
+[[group]]
+entity = "DUCKVADER exploiter (2025-03)"
+role = "sent the attack transaction"
+base = [
+    "0x2383a550e40a61b41a89da6b91d8a4a2452270d0",
+]
+
+[[group]]
+entity = "OneInchFusionV1SettlementHack.sol exploiter (2025-03)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xa7264a43a57ca17012148c46adbc15a5f951766e",
+]
+
+[[group]]
+entity = "SBRToken exploiter (2025-03)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x7a6488348a7626c10e35df9ae0a2ad916a56a952",
+]
+
+[[group]]
+entity = "ImpermaxV3 exploiter (2025-04)"
+role = "sent the attack transaction"
+base = [
+    "0xe3223f7e3343c2c8079f261d59ee1e513086c7c3",
+]
+
+[[group]]
+entity = "Nalakuvara LotteryTicket50 exploiter (2025-05)"
+role = "sent the attack transaction"
+base = [
+    "0x3026c464d3bd6ef0ced0d49e80f171b58176ce32",
+]
+
+[[group]]
+entity = "RICE exploiter (2025-05)"
+role = "sent the attack transaction"
+base = [
+    "0x2a49c6fd18bd111d51c4fffa6559be1d950b8eff",
+]
+
+[[group]]
+entity = "UsualMoney exploiter (2025-05)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x2ae2f691642bb18cd8deb13a378a0f95a9fee933",
+]
+
+[[group]]
+entity = "GradientMakerPool exploiter (2025-06)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x1234567a98230550894bf93e2346a8bc5c3b36e3",
+]
+
+[[group]]
+entity = "MetaPool exploiter (2025-06)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x48f1d0f5831eb6e544f8cbde777b527b87a1be98",
+]
+
+[[group]]
+entity = "ResupplyFi exploiter (2025-06)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x6d9f6e900ac2ce6770fd9f04f98b7b0fc355e2ea",
+]
+
+[[group]]
+entity = "Stead exploiter (2025-06)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0x5fb0b8584b34e56e386941a65dbe455ad43c5a23",
+]
+
+[[group]]
+entity = "0x8d2e exploiter (2025-08)"
+role = "sent the attack transaction"
+base = [
+    "0x4efd5f0749b1b91afdcd2ecf464210db733150e0",
+]
+
+[[group]]
+entity = "0xf340 exploiter (2025-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xda97a086fc74b20c88bd71e12e365027e9ec2d24",
+]
+
+[[group]]
+entity = "coinbase exploiter (2025-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xc31a49d1c4c652af57cefdef248f3c55b801c649",
+]
+
+[[group]]
+entity = "EverValueCoin exploiter (2025-08)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0xaa06fde501a82ce1c0365273684247a736885daf",
+]
+
+[[group]]
+entity = "Hexotic exploiter (2025-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x07185a9e74f8dceb7d6487400e4009ff76d1af46",
+]
+
+[[group]]
+entity = "SizeCredit exploiter (2025-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xa7e9b982b0e19a399bc737ca5346ef0ef12046da",
+]
+
+[[group]]
+entity = "MIMSpell3 exploiter (2025-10)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x1aaade3e9062d124b7deb0ed6ddc7055efa7354d",
+]
+
+[[group]]
+entity = "Truebit exploiter (2026-01)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x6c8ec8f14be7c01672d31cfa5f2cefeab2562b50",
+]
+
+[[group]]
+entity = "Ekubo exploiter (2026-05)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xa911ff351b143634dbc5af3e204ea074583a83e3",
+]
+
+[[group]]
+entity = "FractalProtocol exploiter (2026-05)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0xe2acec13c6d1aaca584f827a22f2e4a02131e39a",
+]
+
+[[group]]
+entity = "MAPProtocol exploiter (2026-05)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x40592025392bd7d7463711c6e82ed34241b64279",
+]
+
+[[group]]
+entity = "MureDistribution exploiter (2026-05)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x08096e9ae70d7c5f2707b203a7801b75d1412156",
+]
+
+[[group]]
+entity = "Renegade exploiter (2026-05)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0x777253f28adc29645152b7b41be5c772a9657777",
+]
+
+[[group]]
+entity = "SEAToken exploiter (2026-05)"
+role = "sent the attack transaction"
+arbitrum = [
+    "0x352173fabf0e67e1cb1fcdf15474d0477d5d3674",
+]
+
+[[group]]
+entity = "VerusBridge exploiter (2026-05)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x5abb91b9c01a5ed3ae762d32b236595b459d5777",
+]
+
+[[group]]
+entity = "ReflexerGEB exploiter (2026-08)"
+role = "sent the attack transaction"
+ethereum = [
+    "0xb929c7215c0ec8ebad5fbf73b1da63bccfff1896",
+]
+
+[[group]]
+entity = "SliceFundsModule exploiter (2026-10)"
+role = "sent the attack transaction"
+base = [
+    "0xc34572ebb26b9a4c54854aae8d2347108e8c892f",
+]
+
+[[group]]
+entity = "DadUSDC exploiter (2026-12)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x4f1d752bd716c498f7ea3fd404001c8888ac1de2",
+]
+
+[[group]]
+entity = "DAGrow exploiter (2026-12)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x7200780678421898143049e9719f0400169e380e",
+]
+
+[[group]]
+entity = "Flashstake exploiter (2026-12)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x7732fea01aaeb93018e4297738b7574b7657f610",
+]
+
+[[group]]
+entity = "Jarvis exploiter (2026-12)"
+role = "sent the attack transaction"
+base = [
+    "0xfe2aacc1d25133e2461496b742b64cf9eae4e66f",
+]
+
+[[group]]
+entity = "LYNFI exploiter (2026-12)"
+role = "sent the attack transaction"
+ethereum = [
+    "0x33c69dc86dd4c94a4aad694dfee54e9d3012c123",
+]
+
+[[group]]
+entity = "SynFutures exploiter (2026-12)"
+role = "sent the attack transaction"
+base = [
+    "0x1cff623a8828038e7a57da40f07429705231d52d",
+]

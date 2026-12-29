@@ -207,8 +207,8 @@ fn read_pages(path: &str) -> BTreeMap<String, Spend> {
 
 /// The list a pack rests on: two copies of one list are one source.
 fn source(pack: &str) -> &str {
-    if pack.contains("walletexplorer") {
-        "walletexplorer"
+    if ["list-094", "list-149", "list-150"].contains(&pack) {
+        "list-094"
     } else {
         pack
     }
@@ -216,7 +216,7 @@ fn source(pack: &str) -> &str {
 
 /// A pack that rests on shared spends, whoever made it: it cannot confirm a shared spend.
 fn from_shared_spends(r: &LabelRecord) -> bool {
-    r.basis == Some(Basis::Derived) || r.pack_id.starts_with("ledger-wallets")
+    r.basis == Some(Basis::Derived) || ["list-101", "list-102"].contains(&r.pack_id.as_str())
 }
 
 /// The second rule: whose is an address spent together with one the transaction pays back to?

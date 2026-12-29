@@ -95,7 +95,7 @@ mod tests {
             .unwrap(),
             addresses: 100,
             named: 90,
-            source: "company-keys".into(),
+            source: "list-017".into(),
             as_of: None,
         }
     }

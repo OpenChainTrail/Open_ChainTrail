@@ -1,0 +1,16 @@
+[pack]
+id = "list-095"
+title = "Labels, list-095"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2022-05-17"
+category = "mixer"
+confidence = "medium"
+basis = "research"
+
+[[group]]
+entity = "Wasabi Wallet CoinJoin coordinator (fee address)"
+bitcoin = [
+    "bc1qa24tsgchvuxsaccp8vrnkfd85hrcpafg20kmjw",
+    "bc1qs604c7jv6amk4cxqlnvuxv26hv3e48cds4m0ew",
+]

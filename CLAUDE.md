@@ -35,8 +35,6 @@ next session can continue without re-deriving context.
 - `docs/decisions/0035-short-traces-and-error-rates.md` – the short-trace set (sampled seeds, admission, the
   reference implementation) and the measured error rates; their rules are fixed: change them only with a new
   version of the set
-- `docs/LEGAL_REVIEW.md` – legal-risk review (API terms, label licences and wording, disclaimers): open items and
-  their status; update it when a fix lands
 - `docs/decisions/0036-investigation-workspace.md` + `docs/UX_AUDIT.md` – UX work (ROADMAP Phase 6): what is
   taken from the owner's UX specification, in which stages, and what is not adopted
 
@@ -123,59 +121,20 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `CT_WRITE_ERROR_RATES=1`, ADR-0035 B)
 - `crates/ct-cli` – `chaintrail` binary
 - `crates/ct-labels` – label packs (TOML; a pack's `basis` and a group's `role`, `listed_from`, `listed_to`, ADR-0044; a pack's or group's `caution`, what the label does not establish, shown beside it by `CautionTag` in `components/bits.tsx` and first in a trace's label note; UI wording `lib/labelBasis.ts`), index, OFAC importer; `build.rs` embeds `data/labels/*.toml` and writes every address set in a compact form (ADR-0087: Elias-Fano over each record's first 8 bytes, written by `src/compact/encode.rs`, searched in place by `src/compact.rs`; the files in `data/labels/sets` stay as they are; `examples/set_lookup.rs` times lookups, `-- --check` the file's check) into one data file, `chaintrail-address-sets.bin` in the build's output folder (ADR-0092: format `src/compact/file.rs`; `src/sets_file.rs` finds it in the folder the program names, beside the program or where it was built, checks its SHA-256 digests compiled in at start, on other threads while the packs parse, and memory-maps it, the one `unsafe` call; the desktop shell's `build.rs` links it into `app/src-tauri/gen/address-sets/` for `tauri.conf.json`'s resources and `main.rs` names the resource folder; the workflows check the installers carry it)
-- `data/labels` – built-in label packs + `SOURCES.md` (generated)
-- `tools/import_graphsense.py` – regenerates `gs-*.toml` packs from a GraphSense checkout
-- `tools/import_exchanges.py` – regenerates the `ex-*.toml` packs from the exchanges' own reserve lists
-  (ADR-0044: `basis = "entity_published"`, history kept with `listed_from`/`listed_to`; tested by
-  `tools/test_import_exchanges.py` on `tools/fixtures/exchanges`); `docs/LABEL_SOURCES.md` is the register of
-  every label source looked at (add a found source there, with its status); `tools/import_registry.py`
-  regenerates `ledger-clear-signing.toml` (contracts with the name and owner their registry entry states); `tools/import_wbtc.py`
-  regenerates `wbtc-custody.toml` (read from the ledger, never from wbtc.network: its terms forbid it); `tools/import_l2beat.py`
-  regenerates `l2beat-escrows.toml` (rollups' and app chains' bridge escrows as L2BEAT lists them, a third party's); `tools/import_pools.py`
-  regenerates `mining-pools.toml` (Bitcoin pools' payout addresses from bitcoin-data/mining-pools); `tools/import_coinbase_pools.py`
-  writes `mining-pools-chain.toml` (every block's coinbase read, matched against those pools' tags); `tools/import_romiti.py`
-  regenerates `romiti-mining-pools-2019.toml` (the authors' CC BY 4.0 Zenodo release; never the unlicensed GitHub copy); `tools/import_thorchain.py`
-  regenerates `thorchain.toml` and `mayachain.toml` (vault addresses and routers from a node of each network, earlier vaults kept
-  with their dates); `tools/import_bridge_apis.py` regenerates `relay.toml`, `meson.toml`, `rhino.toml`, `debridge.toml` and `wanchain.toml` (addresses the services state through
-  their own interfaces or documentation; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_tronscan_tags.py` regenerates `tronscan-tags.toml` (Tronscan's public name tags of services that hold customers' funds, from its holder lists and address search; Medium, third party, ADR-0101); `tools/import_etherscan_tags.py` regenerates `etherscan-tags.toml` (Etherscan's name tags of exchange and service wallets and of customers' deposit addresses, from the open copy dawsbot/eth-labels, no request; ADR-0101 point 7; a wallet tag on another chain's page taken for Ethereum where a node says the address is an account that has signed there, the answers kept in `tools/fixtures/etherscan_tags/ethereum-accounts.json`, and such accounts named on the three rollups too, ADR-0103 and its addendum); `tools/import_cospend_published.py` regenerates `cospend-published-wallets.toml` (Bitcoin addresses spent in one transaction together with an address an exchange publishes itself, read from mempool.space; the project's match, Medium, measured in every run by the inputs that already carry a label, ADR-0102); `tools/import_swept_into.py` regenerates `swept-into-wallets.toml` (Bitcoin addresses that labelled addresses of one exchange are emptied into, whole, in three or more transactions, read from mempool.space; the project's match, Medium, measured in every run by the addresses found that already carry a label, ADR-0109); `tools/import_swept_together.py` writes `swept-together-deposits.toml` and its sets from the same saved pages, no request (the other addresses a single-output transaction spends with labelled addresses of one exchange, where two such labels meet; the project's match, Medium, ADR-0112); `tools/import_deposit_contracts.py` writes `deposit-contracts.toml` from the linking study's count of contract codes, no request (ADR-0127); `tools/import_company_keys.py` writes `company-keys.toml` the same way (ADR-0132: `[[key]]` rows, keys a company puts into all its shared-signature Bitcoin addresses, which name nobody); `tools/import_ledger_wallets.py` writes `ledger-wallets.toml`, `ledger-wallets-reported.toml` and their sets from the export of the whole-ledger study, no request (services' Bitcoin wallets as a grouping of every shared spend of the ledger finds them, each built in as a short list of its addresses; the project's match or, in the second pack, a third party's name said as that party's, Medium at most, ADR-0135; `tools/import_tron_deposits.py` writes `tron-deposit-addresses.toml`, its `-reported` twin and their sets from the linking study's export, no request (deposit addresses on Tron named by who lends them energy or pays their fees, ADR-0137; `matched-company-wallets.toml` and its twin are the same study's company wallets, kept by hand); `named-wallets.toml`, `named-wallets-reported.toml` and `service-published-wallets.toml` are kept by hand: wallets named one by one, each group with what its name rests on); `tools/import_shapeshift.py` regenerates `shapeshift-dao-treasury.toml` (the ShapeShift DAO's treasury addresses from its app's own source; a DAO's treasury, never worded as the old exchange); `tools/import_oss_directory.py` regenerates `oss-directory.toml` (addresses open-source projects file in OSS Directory; Low, never an end, ADR-0063); `tools/import_shapeshift_deposits.py` regenerates `shapeshift-deposits-2019.toml` (ShapeShift's Bitcoin deposit addresses of 2019 and 2020 as a research paper's data set matched them; Medium, third party; its `--check` is the ledger sample kept in `tools/fixtures/shapeshift_deposits/ledger-sample.json`, ADR-0111); `tools/import_defillama_cex.py` regenerates `defillama-cex-wallets.toml` (the wallets DefiLlama lists for each exchange, read from a clone of its adapters repository as text, never run; Medium, third party, measured in every run by the addresses another pack also names, ADR-0110); `tools/import_codatta.py` regenerates `codatta-sample.toml` (the named services of Codatta's public 10,000-row sample; no source per name, so Low, never an end; the rule for every source that cannot be checked, ADR-0063 addendum of 2026-12-22); `tools/import_address_sets.py` adds to the address sets (ADR-0062: lists too long for a pack file, a pack's `[[set]]` naming a file of sorted 20-byte records in `data/labels/sets`, written by `build.rs` in its compact form (ADR-0087) into the data file installed with the program (ADR-0092) and searched in place by `LabelIndex`; `okx-deposits`, OKX's customer deposit addresses, never removes; `--graphsense <checkout>` writes `bitmex-reserves`, `sextortion-spam` and `samourai-coinjoin-users`, Bitcoin sets of one address form each; `--walletexplorer DIR [--fetch]` writes `walletexplorer-wallets`, every address of every wallet WalletExplorer.com's front page names, from the site's CSV export, each kept as its first 8 bytes (`key_bytes`, ADR-0062 point 9), ADR-0063 addenda; `--walletexplorer-groups DIR [--fetch]` writes `walletexplorer-published-groups`, the wallets that site groups without a name, named where one holds three addresses one exchange publishes itself and no other service's, the project's match, Medium, ADR-0107); `tools/import_uk_sanctions.py`
-  regenerates `uk-sanctions.toml` (addresses in the free text of UK designations); `tools/import_ofac_dates.py` gives each
-  address of `ofac-sdn.toml` its `listed_from`, the day OFAC's yearly change file first prints it (run after `labels update-ofac`); `tools/import_eu_sanctions.py`
-  the same for the EU's consolidated list (`eu-sanctions.toml`); `tools/import_forfeiture_notices.py` adds to
-  `forfeiture-notices.toml` the addresses in forfeiture.gov's running notices (never removes; no names kept)
-- `tools/refresh_labels.py` + `.github/workflows/label-refresh.yml` – the weekly label refresh (ADR-0106): runs the
-  import tools as they are, puts a source back that fails or shrinks, `labels/weekly` merges on green (`label-merge.yml`,
-  opened with the owner's secret `LABELS_PR_TOKEN` so its checks start), `labels/weekly-review` waits for a reader; a new import tool gets a line in its `SOURCES` or `LEFT_OUT` (tests `tools/test_refresh_labels.py`);
-  `docs/MOST_WANTED.md` is written by `ct-verify/examples/most_wanted.rs` (`-- --write`; notes on wallets already looked
-  into in `examples/most_wanted/notes.toml`; `wbtc-custody`, the official packs, `l2beat-escrows` and `oss-directory` keep what their source
-  dropped, dated, only through this tool: refresh them with `--only ID`, not by the import tool alone; half of each sampled set held out so `named_ends` stays an honest measure)
-- `tools/look_up_wallets.py` + `.github/workflows/wallet-look-ups.yml` – the weekly look-up of the most wanted unnamed wallets
-  (ADR-0168): the list `data/wanted-wallets.tsv`, the sources and their limits in the tool's `SOURCES` (a new one needs the owner's
-  yes and a measured sample), names proposed in a draft from `labels/look-ups` and read first, turned-down ones in
-  `data/look-ups-left-out.tsv`; sources marked `held` (their terms forbid passing content on) are leads: only by `--only`, never in the job,
-  their finds never in the repository; off unless the repository variable `WALLET_LOOKUPS` is `on`; tests `tools/test_look_up_wallets.py`
+- `data/labels` – built-in label lists + `CREDITS.md`
+- **Where names come from is not in this repository (ADR-0171).** The project's records (sources, dates, terms, evidence, the tools that read the
+  lists and their tests, the weekly read and look-ups) are in a private repository of the project; labels are changed there and arrive here on
+  the branch `labels/incoming`, which `label-take.yml` turns into the pull request `labels/weekly` (`label-merge.yml` merges it on green). Never
+  write a source of a name into this repository, a commit, a pull request or a job's log; a list is said by its number (`list-007`; `ofac-sdn`,
+  `eu-sanctions` and `uk-sanctions` keep their ids), a court document by its own (`document-…`). Never edit `data/labels`,
+  `data/label-corrections.toml` or `data/linked-services.toml` here by hand: the next arrival would undo it. Credits a licence asks for are in
+  `data/labels/CREDITS.md`, which `tools/third_party_notices.py` puts into the notices. Texts that name ADR-0008, 0044, 0052, 0063, 0078, 0091,
+  0101 to 0103, 0106, 0107, 0109 to 0112, 0135, 0137, 0168 or 0169 mean records kept there
+- `docs/MOST_WANTED.md` is written by `ct-verify/examples/most_wanted.rs` (`-- --write`; notes on wallets already looked into in
+  `examples/most_wanted/notes.toml`, without a source's name; half of each sampled set held out so `named_ends` stays an honest measure)
 - `tools/save_sideshift_swaps.py` + `.github/workflows/sideshift-swaps.yml` – SideShift's public list of swaps saved
   before it is gone, on the branch `data/sideshift-swaps` that only this job writes, one commit a day, holes in
   `periods.csv` (ADR-0128; tests `tools/test_save_sideshift_swaps.py` run the workflow's own shell)
-- What a label says to a reader (ADR-0169): its `entity`, `role` and `caution` never name a source; `tools/plain_words.py` rewrites them after ANY import tool or
-  hand edit (`python3 -B tools/plain_words.py data/labels`; `--check`), keeps the source's words in `note` and in a comment, and holds every wording in one table; the refresh calls it
-- `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
-  free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty since
-  2026-12-18: the owner had every held-back set built in, each with its source and a caution, weak ones Low so they never
-  end a trace, ADR-0063; `court-order-deposits-unconfirmed.toml` is one of them, the confirmed ones are
-  `court-order-deposits.toml`, ADR-0044 addendum of 2026-12-14; before that, 2026-12-13: the owner approved the first six sets, now built in with a caution each; the court packs
-  `court-*.toml` and `fbi-notices.toml` are written by hand from the documents named in each group (`court-exchange-statements.toml`
-  an exchange's own statement of its wallets in a court record, `entity_published`, Medium, dated, ADR-0078); `kucoin-rollup-wallets-2022.toml` is written by hand the same way from KuCoin's own wallet list of 2022 (its rows on Arbitrum One and OP Mainnet, the chain read from the post's block heights and checked by the balance there), and addresses
-  a case caption names without stating a crime have the category `forfeiture`, not an endpoint);
-  `tools/import_incidents.py` writes `defihacklabs-attackers.toml` (attackers kept only as the sender of the
-  attack transaction named, read from a node); `tools/import_thefts.py` writes `tayvano-thefts.toml` from one
-  researcher's public theft notes (theft roles only, named by date, never by victim) and
-  `tayvano-service-deposits.toml`, the addresses those notes call a named service's deposit address;
-  `tools/import_exchange_incidents.py` writes `exchange-incident-wallets.toml` (ADR-0091: the wallets that paid the
-  address an exchange's own theft notice names, Medium, `derived`, until the notice's date; one entry per notice in
-  the tool, the ledger's answers saved in `tools/fixtures/exchange_incidents`)
-- `tools/import_official.py` – regenerates Ethereum/rollup/Tron packs from official protocol sources
-  (DEX, bridge, mixer contracts, the rollups' own bridge contracts; USDT issuer from the ledger); `tools/label_addresses.py` is
-  their shared address checks (EIP-55, Base58Check)
 - `crates/ct-service` – `AppService`: every UI command (by kind in `btc.rs`, `accounts.rs`, `case_commands.rs`, `label_commands.rs`; tests in `tests/`); `views.rs` is the UI contract; `busy_start.rs` says when a forward account trace's start address is itself a busy wallet (ADR-0066: from the summary the trace read, an inference under the trace's own rule, no lead changed; UI `lib/busyStart.ts`, `components/BusyStart.tsx`, first in the Story and the reports; `historyLimit` in `lib/meaning.ts` words a history past the trace's limit as a limit); `label_notes.rs` what the label data says beside a trace (the start's label, which the engine never looks up backward, sanctions labels' listing dates, and every label the trace shows with its own record, basis and caution, ADR-0083: UI `labelRecord` and `traceLabels` in `lib/model.ts`; display only, UI `lib/labelNotes.ts`, `components/LabelNotes.tsx`); `cases.rs` keeps
   case files (ADR-0013) in `<app data>/cases`, with findings and bookmarks in `cases/memory.rs` (the finding form's simple way at Standard, "What happened, in your words", `lib/findingForm.ts`, ADR-0068), the
   activity log in `cases/activity.rs`, an import read into typed records with each trace kept as received text and every
@@ -291,9 +250,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   and `alchemy/cctp.rs` (the mint found on the other chain, repeated burns); `ct-trace/src/account/passed_on.rs` a burn by
   the contract a lead ends at, read after the trace and reapplied by `remake.rs`; checked by `ct-verify`'s
   `account/eth/cctp.rs` and `arrivals.rs`; UI `bridgedAmount`, `sentAcross` and `continueRoute` in `lib/cross.ts`; demo
-  traces `fixtures/{eth,arb}_trace_cctp.json`, `lib/cctp.test.ts`, `e2e/swaps.e2e.mjs`; labels `circle-cctp.toml`
+  traces `fixtures/{eth,arb}_trace_cctp.json`, `lib/cctp.test.ts`, `e2e/swaps.e2e.mjs`; labels `list-014.toml`
 - An end on Tron whose fees one company's wallet pays (ADR-0150, TRACING.md §4.13, `service.fee_payer`): the rule `ct-heuristics/src/fee_payer.rs`, the list
-  `energy-lenders.toml` (`[[lender]]` rows that name nobody, `LabelIndex::fee_lender`; `tools/import_energy_lenders.py`), the page
+  `list-035.toml` (`[[lender]]` rows that name nobody, `LabelIndex::fee_lender`), the page
   `AccountProvider::fee_page` (`trongrid/loans.rs`), the note `ct-service/src/fee_payer.rs` (`AccountTraceView::fee_payer`; dropped where `pays_into` names
   another), its loan kept as `AccountRecording::fee_loans` and checked by `ct-verify`'s `account/check/loans.rs`; UI `lib/feePayer.ts`,
   `components/FeePayer.tsx`, `feePayerBlocks` in `lib/report.ts`; the demo's `fixtures/synthetic-tron_trace_fee_payer.json` is written by
@@ -334,8 +293,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the address's own label), the keys' rows recorded in `Recording::keys`; checked by `ct-verify/src/btc/keys.rs`; UI
   `lib/keyName.ts`, `components/KeyName.tsx`; the demo's `fixtures/synthetic-btc_{trace,address}_company_key.json` are
   written by `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service company_key`; `e2e/names.e2e.mjs`
-- A company's payment known by where its change comes back (ADR-0149, TRACING.md §2): the pack `change-addresses.toml` (`[[change]]` rows, which name
-  nobody; `tools/import_change_addresses.py` from `tools/fixtures/change_addresses/counts.json`), the words the index adds to the label's note
+- A company's payment known by where its change comes back (ADR-0149, TRACING.md §2): the pack `list-013.toml` (`[[change]]` rows, which name
+  nobody), the words the index adds to the label's note
   (`ct_core::entity::CHANGE_COMES_BACK`), the engine's stricter reading in `change_to_service` (`ct-trace/src/btc.rs`); `ct-verify/tests/built_in_change_address.rs`
 - Linked companies (ADR-0151): the hand-written list `data/linked-services.toml` (a row needs a source; names as the packs spell them), `links_of` in
   `ct-labels/src/links.rs`, `LabelView::links`; UI `lib/links.ts`, `LinkedCompanies` in `components/bits.tsx`; it changes no name, share or confidence; read again monthly
@@ -489,7 +448,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   error-rate row needs its wording there), `components/Tested.tsx` in the Why box, `accuracyBlocks` in reports
 - A round share instead of change (ADR-0144, TRACING.md §3.2): the sign `ct-heuristics/src/btc/split.rs`, said beside a forward Bitcoin trace
   by `ct-service/src/splits.rs` (`TraceView::splits`) only where a label names a crime; UI `SplitRole` in `lib/model.ts`, `splitWords` in
-  `lib/meaning.ts`. How far labels can be checked: `docs/tracing/LABEL_AGREEMENT.md`, counted by `ct-labels/examples/label_agreement.rs`.
+  `lib/meaning.ts`.
   How a name is confirmed: `lib/namedBy.ts`, `NameFromView`; a single end before a sum of scraps: `endBeforeScraps` in `lib/story.ts` (ADR-0145)
 - Where a trace stops and what comes next (2026-12-23): `lib/goOn.ts` "Follow it further" and "Read all of its
   movements" (the same trace, higher limits; the demo says it cannot), `stoppedAtStart` and `BusyStartNote.large` in
@@ -579,65 +538,6 @@ CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo test -p ct-verif
 # record an account golden case: … trace … --no-labels --record crates/ct-trace/tests/golden/account/<case>.json
 cargo run -p ct-cli -- labels lookup <addr> [--chain C] | labels packs | labels add <addr> [--chain C] ... | labels remove <addr> [--chain C] --entity NAME | labels update | labels update-ofac   # a 0x address: lookup asks every EVM chain without --chain, add needs it (labels are per chain)
 cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchange NAME [--save]   # ADR-0050: who paid the user's own withdrawal, saved as their label of that exchange (Ethereum: the Alchemy key saved in Settings)
-# regenerate built-in OFAC snapshot: labels update-ofac --file SDN.XML --out data/labels/ofac-sdn.toml
-#   then date each address from OFAC's yearly change files (download commands in the tool's first lines; needs pdftotext):
-#   python3 -B tools/import_ofac_dates.py <folder of sdnnewYY.pdf> data/labels && python3 -B tools/test_import_ofac_dates.py
-# regenerate GraphSense packs: python3 -B tools/import_graphsense.py <graphsense-tagpacks checkout> data/labels
-# regenerate Israel's seizure orders and Elliptic's theft list (live, two requests; ADR-0168): python3 -B tools/import_israel_elliptic.py data/labels [--only israel|elliptic] && python3 -B tools/test_import_israel_elliptic.py
-# regenerate exchange packs (live, one request per source, a pause between; a failed source keeps its pack):
-#   python3 -B tools/import_exchanges.py data/labels [--only binance,okx] [--save DIR | --from DIR] [--allow-shrink]
-#   python3 -B tools/import_exchanges.py data/labels --only htx --replay DIR   # an exchange's earlier files, saved as <YYYY-MM-DD>.<file>, read oldest first so retired wallets keep their dates (ADR-0078)
-#   python3 -B tools/test_import_exchanges.py && python3 -B tools/test_import_registry.py
-# regenerate the WBTC custody pack (bitcoin deposit addresses the custodian set on the WBTC Factory contract, by calls):
-#   python3 -B tools/import_wbtc.py data/labels [--eth-rpc URL] && python3 -B tools/test_import_wbtc.py
-# regenerate the bridge-escrow pack from L2BEAT's project files (clone command in the tool's first lines):
-#   python3 -B tools/import_l2beat.py <clone of l2beat/l2beat> data/labels --check-chain [--eth-rpc URL] [--rpc CHAIN=URL]
-# regenerate the THORChain and Maya packs (live, two requests each; run often, vaults change every few days): python3 -B tools/import_thorchain.py data/labels [--network thorchain|maya] [--node URL]
-# regenerate the Relay, Meson, rhino.fi, deBridge and Wanchain packs (live, one request each): python3 -B tools/import_bridge_apis.py data/labels [--only relay,meson,rhino,debridge,wanchain]
-# regenerate the UK sanctions pack: curl -L -o UK.xml https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml && python3 -B tools/import_uk_sanctions.py UK.xml data/labels
-# regenerate the EU sanctions pack (2026-12-19: the download redirected to EU Login; see docs/LABEL_SOURCES.md for the check by the acts): curl -L -o eu.xml "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw" && python3 -B tools/import_eu_sanctions.py eu.xml data/labels
-# exchange wallets from the exchanges' own theft notices (live, public Ethereum nodes, a pause between requests; ADR-0091):
-#   python3 -B tools/import_exchange_incidents.py data/labels [--eth-rpc URL] [--save FILE | --from FILE] && python3 -B tools/test_import_exchange_incidents.py
-# add this week's official forfeiture notices (live, eight PDFs with a pause; needs pdftotext): python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
-# add the newest OKX file's deposit addresses to the built-in set (live, two requests, about 110 MB; before a release, not more often: each run adds about 11 MB to the repository):
-#   python3 -B tools/import_address_sets.py data/labels [--save DIR | --from DIR] && python3 -B tools/test_import_address_sets.py
-#   python3 -B tools/import_address_sets.py data/labels --prune   # drop from the sets every address a pack lists (before a release; until then it may be in both under one name, ADR-0062 addendum)
-#   python3 -B tools/import_address_sets.py data/labels --graphsense <clone of graphsense/graphsense-tagpacks>   # BitMEX's 2022 reserve file, the sextortion and Samourai sets, no request
-#   python3 -B tools/import_address_sets.py data/labels --walletexplorer DIR --fetch   # every wallet WalletExplorer names, one request a wallet, 15 s apart (~380 requests, ~1.7 GB, two hours, resumable; into an empty DIR to refresh, before a release only: each refresh adds ~306 MB)
-#   python3 -B tools/import_address_sets.py data/labels --walletexplorer-groups DIR --fetch   # which unnamed WalletExplorer wallet each exchange-published Bitcoin address is in (one request an address, 6 s apart, ~2.5 h the first time, resumable), then the exports of the wallets taken (ADR-0107); before a release at most
-# regenerate the OSS Directory pack (no request): python3 -B tools/import_oss_directory.py <clone of opensource-observer/oss-directory> data/labels && python3 -B tools/test_import_oss_directory.py
-# regenerate the Codatta sample pack (download line in the tool's first lines; a fixed file of 2025-12-08): python3 -B tools/import_codatta.py Crypto-Address-Annotation-10K.csv data/labels --as-of 2025-12-08 && python3 -B tools/test_import_codatta.py
-# regenerate the ShapeShift deposit pack (no request without --check; clone command in the tool's first lines): python3 -B tools/import_shapeshift_deposits.py <clone of blocksecteam/bitcoinmixing> data/labels && python3 -B tools/test_import_shapeshift_deposits.py
-# regenerate the DefiLlama exchange-wallet pack (no request; clone commands in the tool's first lines): python3 -B tools/import_defillama_cex.py <clone of DefiLlama/DefiLlama-Adapters> data/labels && python3 -B tools/test_import_defillama_cex.py
-# regenerate the JustLend pack (live, one request; or give a saved contracts.json): python3 -B tools/import_justlend.py data/labels [contracts.json]
-# regenerate the Tronscan tag pack (live, about 600 requests at a pause with CT_TRONSCAN_KEY, resumable; --from DIR makes it again from the saved answers; before a release at most):
-#   python3 -B tools/import_tronscan_tags.py data/labels --fetch DIR [--unclassified] && python3 -B tools/test_import_tronscan_tags.py
-# regenerate the 2026 Etherscan tag pack (no request; `--check-chain [--eth-rpc URL]` reads from a node the code and nonce of other-chain tagged addresses the saved file lacks, ADR-0103): python3 -B tools/import_etherscan_tags.py <clone of dawsbot/eth-labels> data/labels && python3 -B tools/test_import_etherscan_tags.py
-# regenerate the pack of exchange wallets spent with published addresses (live, about 630 requests to mempool.space at a pause, resumable; --from DIR makes it again from the saved file; before a release at most):
-#   python3 -B tools/import_cospend_published.py data/labels --fetch DIR [--limit N] && python3 -B tools/test_import_cospend_published.py
-# regenerate the pack of wallets that exchanges' labelled addresses are swept into (live, about 1,330 requests to mempool.space at a pause, resumable; --from DIR makes it again from the saved file; before a release at most):
-#   python3 -B tools/import_swept_into.py data/labels --fetch DIR [--limit N] && python3 -B tools/test_import_swept_into.py
-# then, with no request, the addresses emptied together with those labelled addresses (ADR-0112; a few minutes):
-#   python3 -B tools/import_swept_together.py data/labels --from DIR && python3 -B tools/test_import_swept_together.py
-# the codes of deposit contracts on Ethereum (no request; the two files are the linking study's count, ADR-0127):
-#   python3 -B tools/import_deposit_contracts.py families.json families-unnamed.json tools/fixtures/deposit_contracts/seen-since.json data/labels --as-of 2026-12-22 && python3 -B tools/test_import_deposit_contracts.py
-# the keys companies put into shared-signature Bitcoin addresses (no request; the file is the linking study's count, ADR-0132):
-#   python3 -B tools/import_company_keys.py company-keys.json data/labels --as-of 2026-12-24 && python3 -B tools/test_import_company_keys.py
-# write the list of wallets that pay one company's fees again from the linking study's table (no request; ADR-0150): python3 -B tools/import_energy_lenders.py lenders-judged-again.json data/labels && python3 -B tools/test_import_energy_lenders.py
-# the addresses companies' change comes back to (no request; the counts are in the repository, ADR-0149):
-#   python3 -B tools/import_change_addresses.py tools/fixtures/change_addresses/counts.json data/labels --as-of 2026-12-26 && python3 -B tools/test_import_change_addresses.py
-# write the whole-ledger packs again from the study's export (no request; ADR-0135): python3 -B tools/import_ledger_wallets.py EXPORT data/labels && python3 -B tools/test_import_ledger_wallets.py
-# write the Tron deposit packs again from the linking study's export (no request; ADR-0137): python3 -B tools/import_tron_deposits.py EXPORT data/labels && python3 -B tools/test_import_tron_deposits.py
-# regenerate the ShapeShift DAO treasury pack (no request without --check-chain; clone commands in the tool's first lines): python3 -B tools/import_shapeshift.py <clone of shapeshift/web> data/labels [--check-chain] && python3 -B tools/test_import_shapeshift.py
-# regenerate the mining-pool pack (payout addresses no other pack labels): python3 -B tools/import_pools.py <clone of bitcoin-data/mining-pools> data/labels
-# mining pools read from the chain (live, ~65,000 requests to mempool.space at a pause, resumable; parts may run apart and be joined):
-#   python3 -B tools/import_coinbase_pools.py read DIR [--from H --to H] && python3 -B tools/import_coinbase_pools.py check DIR && python3 -B tools/import_coinbase_pools.py build DIR[,DIR2…] <clone> data/labels
-# the 2019 mining-pool set (CC BY 4.0, credited): download line in tools/import_romiti.py, then python3 -B tools/import_romiti.py miners.json data/labels
-# regenerate the clear-signing registry pack (contracts named by their projects, category set per project in the tool):
-#   python3 -B tools/import_registry.py <clone of LedgerHQ/clear-signing-erc7730-registry> data/labels --check-chain [--rpc CHAIN=URL]
-# regenerate official packs: python3 -B tools/import_official.py <dir of source clones> data/labels --check-chain
-#   (prints the clone commands for missing sources; --check-chain needs network; add
-#   --eth-rpc URL and --rpc CHAIN=URL where publicnode is not reachable, and --only ID,ID to check just new packs)
 cargo run -p ct-service --example synthetic_ui_fixtures -- app/ui/fixtures   # synthetic Ethereum/Tron UI fixtures
 CT_UPDATE_RULES=1 cargo test -p ct-trace rules   # regenerate app/ui/src/lib/rules.json from ct_trace::rules
 CT_UPDATE_THRESHOLDS=1 cargo test -p ct-trace thresholds   # rewrite TRACING.md's threshold table from the constants (a new constant needs a row in crates/ct-trace/src/thresholds.rs)
@@ -691,5 +591,4 @@ Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is
 - UI: amounts are integer base units (sats; wei/sun/token units as decimal strings), formatted with the
   BigInt helpers in `app/ui/src/lib/format.ts` (`formatUnits`); never present an inference or label as a
   fact (use `describeClaim`, `Basis`; account amounts after mixing or a swap are allocations, `isAllocated`).
-- Label data: only sources allowed by ADR-0008; never scrape explorer label pages. Add the
-  pack to the allowlist in `tools/import_graphsense.py` or document the source in SOURCES.md.
+- Label data is changed in the project's private records only (ADR-0171); never scrape explorer label pages.

@@ -1,0 +1,23 @@
+[pack]
+id = "list-012"
+title = "Labels, list-012"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-21"
+category = "bridge"
+confidence = "high"
+
+[[group]]
+entity = "Chainlink CCIP (bridge)"
+ethereum = [
+    "0x80226fc0ee2b096224eeac085bb9a8cba1146f7d",
+]
+arbitrum = [
+    "0x141fa059441e0ca23ce184b6a78bafd2a517dde8",
+]
+optimism = [
+    "0x3206695cae29952f4b0c22a169725a865bc8ce0f",
+]
+base = [
+    "0x881e3a65b4d4a04dd529061dd0071cf975f58bcd",
+]

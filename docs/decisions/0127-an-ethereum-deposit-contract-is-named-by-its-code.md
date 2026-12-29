@@ -10,7 +10,7 @@ pass marks were written down before the data it was judged on was opened.
 
 ## Decision
 1. **A list of codes, not of addresses.** A label pack may hold `[[code]]` rows: a code's hash, the wallet that most contracts with it pay, how many contracts have it and how
-   many of those were seen paying. `deposit-contracts.toml` has 154. They need no address set: 5.7 million contracts are known by 38 rows.
+   many of those were seen paying. `list-033.toml` has 154. They need no address set: 5.7 million contracts are known by 38 rows.
 2. **The list names nobody.** A contract is named by the label of the wallet its kind pays. A new label for that wallet names all of its contracts, and a label withdrawn
    takes the name away. 116 codes pay a wallet no label names yet; a trace that ends there says "Likely service: deposit address", as it does for any other sweep.
 3. **Which codes.** At least 5 contracts seen paying (USDT, USDC, DAI or WETH, on one day of each month of 2023 to 2025), 95% or more of those one company, and 99% of those that paid any

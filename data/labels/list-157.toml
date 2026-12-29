@@ -1,0 +1,29 @@
+[pack]
+id = "list-157"
+title = "Labels, list-157"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-28"
+category = "exchange"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "Hotcoin"
+role = "Protection Fund wallet"
+listed_from = "2026-12-28"
+bitcoin = [
+    "bc1q570ktnjvshsmjp6lq2c75saasrvxn25waa5h37d3mqkjsgplnjxsa5xz2s",
+    "bc1qjjsu6ma2j2rnpre2lcn5nd04pqe94y3us9hen3hatyrxr0kuyp9sjdvdam",
+    "bc1quh392cj4un3j7kpduzl8csu44e75p0dc7e8epk",
+]
+ethereum = [
+    "0x5b5627c9686c5744534c8aa7d9c312da88794b8e",
+    "0xb5e4d21240e9356cafc3a1261d10383f62dfc24e",
+]
+tron = [
+    "THon6M5ieLQRKQ4RvCQeUTsUXkgfmL7HhK",
+    "TQ462aQGdVTQ4YYME9AK9QD4osYsnrSX53",
+    "TQKtpJMrqYZ8Jr5bxJein24o7STnwvC4TS",
+    "TWCPAP1Jwc7eBqS7TdWNiy2MEsgfWXqqPu",
+]

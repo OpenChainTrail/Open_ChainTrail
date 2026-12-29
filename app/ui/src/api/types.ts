@@ -112,8 +112,7 @@ export interface LabelView {
   listed_to: string | null;
   /** What the label does not establish, in the source's terms; shown as a warning beside it. */
   caution?: string | null;
-  /** The third party whose grouping of addresses into wallets gave the name
-   * ("WalletExplorer.com"); absent for every other label. */
+  /** Said where the name is a group's: addresses put into one wallet, the group named; absent for every other label. */
   named_by?: string | null;
   /** Companies that have to do with the one named (ADR-0151); absent for most. */
   links?: CompanyLinkView[];

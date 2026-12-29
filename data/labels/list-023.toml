@@ -1,0 +1,715 @@
+[pack]
+id = "list-023"
+title = "Labels, list-023"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-13"
+category = "exchange"
+confidence = "medium"
+basis = "official_act"
+caution = "The exchange has not confirmed the address. That it is the exchange's is an allegation, not a finding."
+
+[[group]]
+entity = "Coinbase"
+confidence = "medium"
+role = "deposit address of a Coinbase customer account"
+source = "document-00000069"
+bitcoin = [
+    "34h67hqnsxKH6LiLUgka26qiw26XwX22uh",
+    "3731CFeSHdCRRMkCErfNXaHyYAXa4cniys",
+    "3GMtZsgmFE9xNPpVqoEJ9wcU6nNSXyDhGN",
+    "3JLacy2QS7EUL91jG4grtZfnwEvPkkeUTy",
+    "3JrvBjXrachwbHM8zs33TQHQQ8n3Pp9Tm9",
+    "3KyRNuqEX7YKkVzMiqcLXBRxMsRH85kDLh",
+    "3PjAAy6dx78A6oLuRHjDv72c1ZrNKMqhrj",
+    "3PpqSkPSrmyRrmz1NEwPbtHsLeiDrqN1GW",
+    "3Qhf6QpJ532ekX6h1va8euxmSDSzXMMXPN",
+]
+
+[[group]]
+entity = "Coinbase"
+confidence = "medium"
+basis = "derived"
+role = "sending wallet of a Coinbase withdrawal (inferred from the ledger)"
+caution = "OpenChainTrail's own match, from the transactions on the ledger. The exchange has not confirmed the address."
+source = "document-00000070"
+bitcoin = [
+    "12JD56Xk5ew788q8Utz1GJ9bKjmKgWYd3M",
+    "1E4RchYvVzZuDCXZWKHquyHyJnohyCpd43",
+    "1EE3LhYLe1YLrEZATB2sJKfcq1R97KzPvG",
+    "1UDjdMZCJpHr6KG5iAUSoRCX4L2RYrSBq",
+    "3Aq1xjpJs1nZdN1776Ka8sVJYnA52ibmLG",
+    "3HT1MVQzBbphZzESS5e36E68XqycDu8xEr",
+    "3KhZwBDLMwyuonXorSbTqvCUofsBwJHTK5",
+    "3Nh28N8opLNWU62Hgc3QSjcsvSF3bUpULv",
+    "bc1qcvrxrarptp4kataqpnccfkp3fs72tjlch2lu0l",
+    "bc1qg3jslmkgpc6lj29h98vck0qmpdd68jhzu7rdn7",
+    "bc1qjtp3675cqerw2qs49r9ekfw45m4xc80p87zuwv",
+    "bc1qk3fumygv36qldt4fkxfd0cv6cwse2lq5hg77fy",
+    "bc1qk4gpjpj7rg7zpegdd6ap8t4why484d6vkz3aha",
+    "bc1qlnwduec8wnyajs8df3vmt0kv7ff9zqddjtufzc",
+    "bc1qufct4nfp5d7263exxfl4gel69r2nfyfhzd4tvc",
+    "bc1qutgsen3e4mq5ve7e4fx2vl30ktqrj3u79ne6tf",
+]
+
+[[group]]
+entity = "Kraken"
+confidence = "medium"
+basis = "derived"
+role = "sending wallet of a Kraken withdrawal (inferred from the ledger)"
+caution = "OpenChainTrail's own match, from the transactions on the ledger. The exchange has not confirmed the address."
+source = "document-00000051"
+bitcoin = [
+    "31qiu61grE2ZBNjn5Sm4Z5eUoZ5QMMuQ4p",
+    "32AXxbrV7REKy8uRr9HLNaw4D8TxBMsEN4",
+    "32ahG3149xV224uLXEBacHXut2ZAiMxn19",
+    "33GymCAMXWCLikBgCtfQPGkCrMjtNfwGdG",
+    "33dX9fXCgkQ9ypYiPbmWGbN4CEmF6ELzyH",
+    "33oiM5K6FZGx283BZd3KdGduQjHRnULdv2",
+    "34o5EMq9ZBTC8GYtW6DUTZUqy789EoHQJo",
+    "35SEhfPk7ThJtQSDEqgPJUEDoNjwjj6x76",
+    "36D31awEabHvCj2o4w8eVcZ5rPa6D2RWL4",
+    "36VngmRUKEnoDQnhFMyESHpcJFa5wKZAPW",
+    "36XBUBmiuANd9NimAQHsoz1ZU1WQ2S9hu9",
+    "377AMFr7TWubnXRmMxE3ffgcZTyg5NzLcC",
+    "37kEqtUtByjPiPDeZyHWRkSMGsci2L4b4m",
+    "39BSb3whMy5p3jR9B2fqjChsSv3mrGuViv",
+    "39Ngx1ZF5DANmUrCpWZjASLN2mkM6nRQmH",
+    "39uddf6W5BJWyBD62ppWjH9w5CPFzsWkCY",
+    "39z6BWwx2rZBDZwwRG1PF9GgdA3BabGgJZ",
+    "3AGGS8CJDTyM9Abegx52acHur5P1jEv4nB",
+    "3CVQuRpFMnDV71ABpXNg9yhUpgsWL1L8y6",
+    "3D3ovfeRRT2QiCjktTtT4XiNb1zXLFaHuf",
+    "3D4LFYcYj9LnhgTsywY5CbKvH2Hz5DeD58",
+    "3DCJ6H6XhmzF7JGxc5WReJ7tpU5S284rdX",
+    "3EvgUWwCMTPAQxyUakvmowRjT143uyNaYM",
+    "3FJNjtwUTMuGmnhtPxmMEUv7NMXiEypyes",
+    "3FL8i4ZFNbCJ2ncWabsQHqHrirfttLrnjB",
+    "3HcEUguUZ4vyyMAPWDPUDjLqz882jXwMfV",
+    "3HrAeCXmwqxtBLSDp7oJg23pv5TgEz6EJm",
+    "3JwtdrLy8d5yWPJdoj3WE61irGPGzFzxqw",
+    "3K8SgvsRfjdkfp3ponvn3aDdhdxdqGdc6M",
+    "3PFSud6euVyyyB2BsqyLEkyqPUtv5t9btX",
+    "bc1q0kysh7qq9chkvcse9f74ugflhjap49hjq8p5z7gzrydqemfehdxspldmwu",
+    "bc1q29xjhas5q7u895aymtpufs0yty0kmazkyywn4j0qa4gxfwvt8vfq903um6",
+    "bc1q7rle0u7ve7mmkracktavdmwpkjg8swgf24jqn0eyg54p0hr9rjtqrhuwvw",
+    "bc1qcwdv43r2j4ctn64yl8lz9glswqfp3gmsf33cc4ymfw3smjrtt7jqsdac05",
+    "bc1qk6e7e9kufyslplvwa5p0fd4t7yvayt3d9e0ajaqn3yfzhgy8nd4qlvcjzd",
+]
+
+[[group]]
+entity = "Crypto.com"
+confidence = "low"
+basis = "derived"
+role = "sending wallet of a Crypto.com withdrawal (inferred, matched by amount)"
+caution = "OpenChainTrail's own match, from the transactions on the ledger. The exchange has not confirmed the address."
+source = "document-00000051"
+bitcoin = [
+    "bc1q7cyrfmck2ffu2ud3rn5l5a8yv6f0chkp0zpemf",
+]
+
+[[group]]
+entity = "Strike"
+confidence = "medium"
+role = "sending address of a Strike withdrawal"
+source = "document-00000051"
+bitcoin = [
+    "bc1qdrv8tacv0feev4pd5aja7z3hqf3qa5a2vazctl",
+    "bc1qwgpy4eh9dj3dlczcwvq6j53kdhhmg0n9qkfnhz",
+    "bc1qy6a3rrw9enmj6ywngdtwm26kun8ss4eavd9kv5",
+]
+
+[[group]]
+entity = "Nexo"
+confidence = "medium"
+role = "deposit address of a Nexo customer account"
+source = "document-00000071"
+bitcoin = [
+    "3PXnvqFD7VehoeG1qa4xuQ89bL49kWVA3g",
+]
+ethereum = [
+    "0x9b46ca799a1a005168e33a16a03376166209cd86",
+]
+
+[[group]]
+entity = "Gemini"
+confidence = "low"
+basis = "derived"
+role = "sending wallet of a Gemini withdrawal (inferred, matched by amount)"
+caution = "OpenChainTrail's own match, from the transactions on the ledger. The exchange has not confirmed the address."
+source = "document-00000072"
+bitcoin = [
+    "17SFMbL2YkKiQjAmsM2h5BLiRH48cJTFW8",
+    "1BU9FByzh6caBpJuG2eUGz5PDHWfbsNRHd",
+    "1FotjypmXiWLdS8ee3r544EcntGRyKivvQ",
+    "bc1q2ap9k4uxs6r76ztn0xyrx974pyc4tvthapy69c",
+    "bc1q3846r5zdywpn05a0ceas9vy5n3c2fwnfmauds9",
+    "bc1q3qq425rs0urtjv730vxgrxya3yq2tl3s8n2e34",
+    "bc1qe2nue2tcwc3ut9709244nps05s8edphjgysxmz",
+    "bc1qfv0rugdpq4cy6av5c9u20sq6vkndnw9fsjf5ye",
+    "bc1qj4q8rnccnehnvwax3dvm7qfuwx3r99ge8w9hw8",
+    "bc1qjl747pnhm0xu9d9ywz5ryy36vcscw3agv0ql47",
+    "bc1qnvmkx9f5yd40xmrjdkvxht83rl9ncpecvq09p9",
+    "bc1quq29mutxkgxmjfdr7ayj3zd9ad0ld5mrhh89l2",
+    "bc1qvt6zm85shqht6hrxuxyz2dnfqeahcknltngw5t",
+    "bc1qzsqzf3gk42zh4m32kuuqg6clpq8xhz8dcnh0pq",
+]
+
+[[group]]
+entity = "Robinhood"
+confidence = "low"
+basis = "derived"
+role = "sending wallet of Robinhood withdrawals (inferred, matched by amount)"
+caution = "OpenChainTrail's own match, from the transactions on the ledger. The exchange has not confirmed the address."
+source = "document-00000044"
+bitcoin = [
+    "bc1qprdf80adfz7aekh5nejjfrp3jksc8r929svpxk",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000031"
+tron = [
+    "TKmyTRdBaKXviN5MCJHD7nvfmoSTQ6zzmS",
+    "TYZwCibn8uH1jr9c7i9Vc46mPoGpS9cvsz",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000073"
+bitcoin = [
+    "1JNX6cTgSgGCdnzuvQfcbUox2KyPK9BMEa",
+]
+ethereum = [
+    "0xa442bfdd153987485ee9ec8825cea4fabfa72ea4",
+]
+
+[[group]]
+entity = "Crypto.com"
+confidence = "medium"
+basis = "derived"
+role = "sending wallet of Crypto.com withdrawals (read from the ledger)"
+caution = "OpenChainTrail's own match, from the transactions on the ledger. The exchange has not confirmed the address."
+source = "document-00000074"
+ethereum = [
+    "0x46340b20830761efd32832a74d7169b29feb9758",
+]
+
+[[group]]
+entity = "Kraken"
+confidence = "medium"
+basis = "derived"
+role = "sending wallets of Kraken withdrawals (read from the ledger)"
+caution = "OpenChainTrail's own match, from the transactions on the ledger. The exchange has not confirmed the address."
+source = "document-00000075"
+ethereum = [
+    "0x267be1c1d684f78cb4f6a176c4911b741e4ffdc0",
+    "0x89e51fa8ca5d66cd220baed62ed01e8951aa7c40",
+]
+
+[[group]]
+entity = "Coinbase"
+confidence = "medium"
+basis = "derived"
+role = "wallet that pays out Coinbase withdrawals (read from the ledger)"
+caution = "OpenChainTrail's own match, from the transactions on the ledger. The exchange has not confirmed the address."
+source = "document-00000076"
+ethereum = [
+    "0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43",
+]
+
+[[group]]
+entity = "Coinbase"
+confidence = "medium"
+basis = "derived"
+role = "address that submits Coinbase's batched withdrawal transactions (read from the ledger)"
+caution = "OpenChainTrail's own match, from the transactions on the ledger. The exchange has not confirmed the address."
+source = "document-00000076"
+ethereum = [
+    "0x7830c87c02e56aff27fa8ab1241711331fa86f43",
+]
+
+[[group]]
+entity = "Coinbase"
+confidence = "low"
+basis = "derived"
+role = "sending wallets of Coinbase withdrawals in 2022 (read from the ledger, one or two transfers each)"
+caution = "OpenChainTrail's own match, from the transactions on the ledger. The exchange has not confirmed the address."
+source = "document-00000077"
+ethereum = [
+    "0x3cd751e6b0078be393132286c442345e5dc49699",
+    "0x503828976d22510aad0201ac7ec88293211d23da",
+    "0xb5d85cbf7cb3ee0d56b3bb207d5fc4b82f43f511",
+    "0xddfabcdc4d8ffc6d5beaf154f18b778f892a0740",
+]
+
+[[group]]
+entity = "Kraken"
+confidence = "medium"
+role = "deposit address of a Kraken customer account"
+source = "document-00000078"
+tron = [
+    "TWbkrDKpYG14ZhvoP5GjHfJyFyg9pbStjg",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000078"
+ethereum = [
+    "0x61b7fb34a12b7018cd57dfdfa091710f18d32cba",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000079"
+tron = [
+    "TWvjuAwsYCe31DfyrXaKFJFmphH1DnPqEp",
+]
+
+[[group]]
+entity = "MEXC"
+confidence = "medium"
+role = "deposit address of a MEXC customer account"
+source = "document-00000079"
+bitcoin = [
+    "3AKmJhinQLBnZtMtVtcbYVAqCeug3S5CLQ",
+]
+
+[[group]]
+entity = "HTX"
+confidence = "medium"
+role = "deposit address of an HTX customer account"
+source = "document-00000080"
+bitcoin = [
+    "1Cps7qMcWbN9kta9nCXwd4xTQJFBMc8QdA",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000081"
+bitcoin = [
+    "15Du1C3aH1rkY31tahbXBTAHu5yft9mtLH",
+    "1D2YuTTvSbjsjvtGFoZyv54WGRhWrU9Bun",
+    "bc1qzh80c799tc9c8qa6a7xq580c5dpvg73qeu9kdy",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000082"
+bitcoin = [
+    "1B3LCA8TZEac8o5nJt46ECY3mxDWsxHkR1",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000042"
+bitcoin = [
+    "1DXmVoKLEXDjCWqwBwmSVzs17WJN3uvaeW",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of an OKX customer account"
+source = "document-00000083"
+ethereum = [
+    "0x436ea26964c6dec3ba65f1195cba9e584d2a1973",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account (read from the ledger)"
+source = "document-00000084"
+bitcoin = [
+    "1GxfNHSZYu6PvRmURHy98FsQYT6EU4BxxG",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account (read from the ledger)"
+source = "document-00000070"
+bitcoin = [
+    "1FUWzwzKq7G7Q2FTNvxNQYmJFxAmcHKb1S",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "low"
+role = "deposit address of a Binance customer account"
+source = "document-00000085"
+bitcoin = [
+    "bc1qux8j0yytm0rt87p7sa4x997de8kfdqynanykxm",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "low"
+role = "deposit address of an OKX customer account"
+source = "document-00000086"
+ethereum = [
+    "0x2729a03f2374c48f9f51eed65c3bd1f5cda106e1",
+]
+
+[[group]]
+entity = "Kraken"
+confidence = "medium"
+basis = "derived"
+role = "wallet that paid out Kraken withdrawals on Tron in late 2024 (matched by amounts and dates)"
+caution = "OpenChainTrail's own match, from the transactions on the ledger. The exchange has not confirmed the address."
+source = "document-00000087"
+tron = [
+    "TTd9qHyjqiUkfTxe3gotbuTMpjU8LEbpkN",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000088"
+bitcoin = [
+    "19Wn1g6uQTXHYwLJGqEsJTKVejtqHdaz9p",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000089"
+bitcoin = [
+    "1NZkurTP6QmBfYxF1orGetVTotwfPS2z6m",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000090"
+bitcoin = [
+    "1HmwxAQPW79irGDwBtUppVnLGFxy4YVVCh",
+]
+
+[[group]]
+entity = "Bitget"
+confidence = "medium"
+role = "deposit address of a Bitget customer account"
+source = "document-00000090"
+bitcoin = [
+    "16L4vRF1NpYZVtjZNccLmetURt3naCAaAa",
+]
+
+[[group]]
+entity = "Coinbase"
+confidence = "medium"
+role = "deposit address of a Coinbase customer account"
+source = "document-00000091"
+bitcoin = [
+    "3Ch7ohWTMnaKU3LVoYCzGeTqPTmcGWFjZd",
+]
+
+[[group]]
+entity = "Coinbase"
+confidence = "low"
+role = "deposit address of a Coinbase customer account"
+caution = "The exchange has not confirmed the address, and the name rests on one sign only."
+source = "document-00000091"
+bitcoin = [
+    "3FYHVkni6y8wB7kzo5VRCF9TAv6AFzyM2A",
+    "3M2iWbsn8vLghno35JQ8W4ATHqJxUhp1BU",
+]
+
+[[group]]
+entity = "Binance US"
+confidence = "medium"
+role = "deposit address of a Binance US customer account"
+source = "document-00000072"
+bitcoin = [
+    "1FcGG22A9awagBbP5s3CGvS1C2DRYTQhLy",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000092"
+bitcoin = [
+    "1nYyc25uYH8vGABe27gZDTv9iMPhiqMQ4",
+]
+ethereum = [
+    "0x80d0430c69864b1d9f058daa98688351be498831",
+]
+tron = [
+    "TBJJJGgNBs8tFNEMMMfTAF6BiYAftSGdMT",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "low"
+role = "deposit address of a KuCoin customer account"
+caution = "The exchange has not confirmed the address, and the name rests on one sign only."
+source = "document-00000092"
+bitcoin = [
+    "36M8t7mozCsWUB5H5ACpVEQswqBNeG899C",
+    "3DqutLtu1Z8t8ih5qwxLTSxNsrrfX85ADV",
+    "3KYL1jDixS149bheiRPBRAbnLSbt6J9fVB",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of an OKX customer account"
+source = "document-00000093"
+ethereum = [
+    "0x029b12327a9b5b1964d3da841a376c9934d5bbf4",
+    "0x3d60b144585958fcf0887ec7f3e0fa9eaeacb82a",
+    "0x6f7b333af41dffe89c10820243327a71d1926b0f",
+    "0x7f2de657ab21f269ea8e37eea1a9245af6d2e669",
+    "0xb7306f55e4832b3e687784784cd163519084c0dc",
+]
+
+[[group]]
+entity = "MEXC"
+confidence = "medium"
+role = "deposit address of a MEXC customer account"
+source = "document-00000094"
+bitcoin = [
+    "3JF1vVxH8ZoReNrmaRbQXrvgJyszQoEefN",
+    "3K5GR5XkeusbY28QfFWB9S6sDZJbgQZKT6",
+]
+ethereum = [
+    "0x9e627bb47ca34f85ed05b6d7978b70e5c2d21ce6",
+    "0xe3cc3affb10b83bbc405ad9d0b7870e7b4e1e1f7",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000094"
+bitcoin = [
+    "1KDVni5ocXL9gbAZXmjDHvaowAYZeaa8xE",
+]
+
+[[group]]
+entity = "Paxful"
+confidence = "medium"
+role = "deposit address of a Paxful customer account"
+source = "document-00000094"
+bitcoin = [
+    "32D4pk4nkiaY4NMpeJi47drz9cNCwdmbqw",
+    "3QGWYbm8qpLpqSCMZp3RWipqa8Rwymc2ni",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "deposit address of a Huobi (HTX) customer account"
+source = "document-00000095"
+ethereum = [
+    "0x05e98039cf0a01a602b05bf2d1e4421d79f58096",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000095"
+ethereum = [
+    "0xb7eb7513356f393cc9be056d57f186bb8e6c045b",
+]
+tron = [
+    "TEAUg83rLm8JsttvBYvu4SKPMuQaXQYmE4",
+    "TFsG7i3i66cSUFfjPsUkRBJPJFSg3Vm455",
+    "TTBpsGTJ31oUnBnP9KeGeZAPMfyv1MmAHf",
+]
+
+[[group]]
+entity = "Kraken"
+confidence = "medium"
+role = "deposit address of a Kraken customer account"
+source = "document-00000095"
+tron = [
+    "TA4KrrnpytSobDr6hxzE8YurxqcP5AiPCj",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000096"
+bitcoin = [
+    "121zQnNT5737caaUT38eKdRw9dRCQ5sSty",
+    "1JjHkQTzDLNZXttgghCvricfs2aUPrSBxJ",
+    "bc1qmr4lp274f28958cm94lql62hn33tv394aexx89",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000097"
+bitcoin = [
+    "15MLeAwdGdVYenYwiSC3hiM7oFpFdgNwEx",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000098"
+bitcoin = [
+    "19ZNArZZqEUQ72MkK8xwWwKPsFjkuAyHhH",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "document-00000099"
+bitcoin = [
+    "1LdEvfQGAY4stVWpCo4ynMt1NUVDbY7JZG",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of an OKX customer account"
+source = "document-00000100"
+ethereum = [
+    "0x030b665fadcc611d7887c38f3d0142300cde94d8",
+]
+
+[[group]]
+entity = "Garantex"
+confidence = "medium"
+role = "deposit address of a Garantex customer account"
+source = "document-00000101"
+bitcoin = [
+    "34rUFahPUsubX2ibZ4YYC2imY7yduDhvDB",
+]
+
+[[group]]
+entity = "Garantex"
+confidence = "medium"
+role = "operating wallet of the exchange"
+caution = "Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union. That this address is one of its operating wallets is an allegation, not a judgment."
+source = "document-00000101"
+ethereum = [
+    "0x0c5bf6e284858d96d2fd6fb0d1b40347bfbeaea8",
+    "0x126104f444ac5daef35439796049a0cbe9b1973d",
+    "0x3ee372edf20782b16f8af94ec08e8d78ac00eb5c",
+    "0x40d66b4328c835d0e5ad4751469f15d9085f0d24",
+    "0x480c437379e34dba27db7fbec6ee971990e1f3ae",
+    "0x6614503a5a050c7d324731f57a35993e14c19e37",
+    "0x94087a5d6156f3ec9f00900e34378543713015a7",
+    "0x997300928a3592736ab87a31bc2c473c79bf46d0",
+    "0xa1aa49a68bc57ecf1f455eade17395933ab0f9cd",
+    "0xa3e73034a583dffd0a17d4b01ada679d6de6bb39",
+    "0xa93d78cacca9b56e48bc20524a117c7519d713b7",
+    "0xa9c71d9074b5a8c915cbc9078befdff0cb8e4480",
+    "0xb09323411bbc6a2e3b03c2f4017ec196748dd59c",
+    "0xb271036d95b205a26bae5cb2d4eb922c000903a2",
+    "0xbaa9c186a898c70fa70786aaf02f669f17ed327b",
+    "0xc0488fb68d9094e37e6498e44069b3490a14d43f",
+    "0xcb33a016022dc4d025306927024c52598aa0a384",
+    "0xcb5de9175721050c5a5cffb6851af1b6dd081eaf",
+    "0xd0c66ad3e0277a182833ecc051e4cc4aa723bd8e",
+    "0xd9d8b1d2337d6a63208e23019aa02cad369e1ff1",
+    "0xe3a03672443cc48e9c5c0f667357734d4902551e",
+    "0xe94f8337d6f739caa173bcb7fad2c11f89f5951b",
+    "0xeb28ae1bc8b9ef953355f288c8a31d6d9f6d9b4f",
+    "0xf12757e7f375347a2dd27a25c772b97df64d8a17",
+    "0xf34ef00a2183cd762542f2885c123129f7a561ba",
+    "0xf6a25fccf12320873555104465862f0d6e7d57d1",
+]
+tron = [
+    "TAabrsoK8Y2ANB8SJsEDbCus6Ha59fxGhc",
+    "TAcR7zTMEFuEqd3PQGqe2RrnhsaPsyXi3w",
+    "TAhZqWiwnHfsQ4aaHMNC4rNEYXgauCE75z",
+    "TAueuMLKN2qfvFzMZ8ukziH7vkmoKgpSNB",
+    "TB525xGAW9BUfyLA87mDD1AbD1MPwypeHx",
+    "TB5tyKz6Cpq6nCJdRPtzXTTGK3Pa7BYqCb",
+    "TBkuXtEFTxwQmowPzbY29XDAh7JBDyPWHy",
+    "TC4jieJwuzbKeKVA4GBtd3ucz6LdGvWTSo",
+    "TCgduHb2WN23TDdhu5GSuEEhbjHJqu394o",
+    "TCjVabHyMwx52FvCa748DRomZovEBMqBPd",
+    "TDEsXLMmxSvX1js3xYCzLA6giDS78BN3Gb",
+    "TDYEA5iFMgfAewqM6NhxXkY3AhE5odUchV",
+    "TDcDKetTpuJbeX7vqmvidKG8Nma5vQrpFR",
+    "TDtNVrHfDAcRPxcRcWC7vi4TcfAFfTjjHi",
+    "TDubMv5NMkVTPTLwF81KXPtaXv2ehM9rsh",
+    "TEBetd7ppKYESDWfiPbdJxC59MMibh8LJr",
+    "TES4TCD5FMCgoajcURmiW1RVB9a1xwSPj2",
+    "TEe7mhDCAduzWUXsxscyQqUV7AQooSTckL",
+    "TEeQpqRKY4BguEL6x6pcfGrdQuhJe8mAvK",
+    "TF2nnB49qGHX1pDecgwhBttYga4UFzvUEb",
+    "TFSs1G4sNF3Ak3FmP1uXi3ZVtgqWZLGQJq",
+    "TFpWAB7UceaW33RjZLxV2YgKC3nmNs2LAn",
+    "TGGgCca1NoCbSXt1dNtKjXmVqqXnwrYkaK",
+    "TGTmZQMVeBnmDJYdS6yQmGnT3VsDi589Ux",
+    "TH1vegjjZhHtr7R9qBJ6HmrSzUnUj51rTM",
+    "TH6o96B1WAokEtMyEMzBYwtYsiEEtwyxQc",
+    "THajyUuFx9DY2ruQTgsdLkm3S8x5meiEZL",
+    "TJ3QjW1rSQRF3ktfDE7DpsfAS67T24GLjU",
+    "TJGBCviPKtaTdY1Nk7S7TGHVBNjRAdFM8f",
+    "TJoVnZtL8wJkiFYM8wNuv97rGzPWfHyomj",
+    "TKoiYr3xYWD3L9DqNFmnc6WNjRp9uE8XP2",
+    "TL1EGyHiNSPAWktmgb8kNavSCfzQg8aSDP",
+    "TL2Ts8CiBNNzcqkqQfYZAnj8ADLGtxF13J",
+    "TLeLLfqe8dz2oQYgKXsiEFJAU3Xf4egoKN",
+    "TMMXbo8F5EaPtVYe8EubE5wCqzWroxtVsY",
+    "TMSVCJYBCB5GUkP4TR8ja1MkGwAYRuDxuM",
+    "TMSwSMnXXjHPoRM2Q2aJCowZYTi6pSseSJ",
+    "TMZrs19p2kAAv85VvnM4JvP2Wh1cAAJdzA",
+    "TMkHn2fVE9nFUSSbyi7Mbdz54SAJZjwSYD",
+    "TP4aXfmDkdFp81gK97TXaErCwJsZi8ks3q",
+    "TQ5X3YsTi1NzSD23qUj5mcUcJPbfYteGGD",
+    "TQm4TzqWy2tbYX5wZ8i4AcPydCn5XHwPS5",
+    "TREG13XC5PC6tYtnghvuuiyDqDqvsWydAL",
+    "TRM6bdcy61hVwZKZWqHnSR1qhTCnPn1b65",
+    "TRov5UwFfJ7XNYyBypkHLvFS2xoPxGa18K",
+    "TS6HNGuhFSrUZ4WGyrCtMfwgJe62BXvSEG",
+    "TSxFYzM1S4YDoYFaGXEFyBSW7XSc7bXNN2",
+    "TTfMJsMGJRvkx4BfpyfRzosGW73W5dNN6w",
+    "TTiWBGQ5Y1M789aiskFhreTTQ3zfZrnQrT",
+    "TU7NLrBfY9T8RW37ncoo1UTjoK56ZJmzke",
+    "TUCUYfWvGDxxNPv2YFpLzDAKEGfiURU1h9",
+    "TUJVwbw5Z7btGu7wsJWHaKJzJfn5wRahpR",
+    "TUnKy5TDpVAoozSXQdPyVT4sWbXDM1o4DN",
+    "TV5wHPiGZyAkfwMzLvPoJgMpf9crxvCoLP",
+    "TVCVNxFchrEUPm5dPFt6ApRCHTMJBPWZpc",
+    "TVKc9JKuX64qB3JYBeNJZ9tgPVkdchcctW",
+    "TVu25wmbrFaWpfYmsqxx5gpzQLFgequoaq",
+    "TW7qWg7ENk9oRTw8fXCZpbkAei1w7FSaLb",
+    "TWWn7Vy5ZYEyco676grir3h61qLsW9H6Xx",
+    "TWjqW79SiDFtZDYHwLarubL96EvV8HGwHz",
+    "TWtx6nbGxb8MofjbADXX4i5heaH5eHAUJM",
+    "TXFUjfRdBj5A5MPSCteo7uzJPwHM6FbVdH",
+    "TXwdGQKW3Xsf3y9eMsNySFViJKy1rTBsjG",
+    "TY8nvVKhn2ExTbphJ49RW17ULMKu9hm17n",
+    "TYTjg6VdmnbQbZfaX2pb3qaXW1mUYc7J6L",
+]
+
+[[group]]
+entity = "Paxful"
+confidence = "medium"
+role = "deposit address of a Paxful customer account"
+source = "document-00000102"
+bitcoin = [
+    "3CHNumKbbZwMVEArJME2PNtZWF6kJQ2ahQ",
+]

@@ -1,0 +1,138 @@
+[pack]
+id = "list-134"
+title = "Labels, list-134"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-23"
+category = "exchange"
+confidence = "medium"
+basis = "derived"
+caution = "Inferred: this address was emptied in one transaction together with addresses labelled as this exchange's, into a single output. It is the project's match, not the exchange's statement. Most such addresses are deposit addresses the exchange gave its customers: the exchange holds the coins, the customer is whoever was given the address. If a label the match rests on is wrong, so is this name."
+
+[[set]]
+entity = "Binance"
+file = "list-134-001.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 50665
+sha3_256 = "c14aac7e4923804bdabe4302d9ef54d868cd3d4b57174b9bba10e59e563c87d4"
+
+[[set]]
+entity = "Binance"
+file = "list-134-002.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 21
+sha3_256 = "2e90e54cc9f5e8a5a88a2c136e750b80360149716bc2df1e4a8e89820bdca3a5"
+
+[[set]]
+entity = "Binance"
+file = "list-134-003.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 12308
+sha3_256 = "66b24d70cde2c149607f286e1455f4bb134ea237d1a805e608aeade7b165981b"
+
+[[set]]
+entity = "Bitkub"
+file = "list-134-004.bin"
+chain = "bitcoin"
+form = "p2wsh"
+count = 9
+sha3_256 = "48a1b6cb3a1716578a53ae1767020ea4d328260125d52d22d1e3f47025dd8b2a"
+
+[[set]]
+entity = "Bitstamp"
+file = "list-134-005.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 4
+sha3_256 = "b5fa995fb2de8ffa94b4187ee335d370d1f9089d217917055bd7df1cdadcc291"
+
+[[set]]
+entity = "Bitstamp"
+file = "list-134-006.bin"
+chain = "bitcoin"
+form = "p2wsh"
+count = 24
+sha3_256 = "b3f18b68bd6c0779c57132b4498a15d8e5610c7f774313b6aeca261d50ba2da5"
+
+[[set]]
+entity = "Bybit"
+file = "list-134-007.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 354
+sha3_256 = "83948bf3d8e796691b886b916c72f28600fcbb509a3b074584827ac4fd4a061a"
+
+[[set]]
+entity = "Coinbase"
+file = "list-134-008.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 381
+sha3_256 = "3c63967f33f1f9b3be3a49a77bc258446ba6eb4c4711dfe524306fbe717d1329"
+
+[[set]]
+entity = "Coinbase"
+file = "list-134-009.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 11143
+sha3_256 = "887c83e57b3169924db54fad89ed91306b76d9a86617253824648425ab6f0761"
+
+[[set]]
+entity = "Coinbase"
+file = "list-134-010.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 637
+sha3_256 = "daf1594363947bcad426a4c0e3e641e3357bc14a672f2663760985d5fb605089"
+
+[[set]]
+entity = "Crypto.com"
+file = "list-134-011.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 10323
+sha3_256 = "bc947cd2ceb8b5d963d0f0b3f10dffa752a770bf0827946a4d3e2a3f014a7602"
+
+[[set]]
+entity = "Deribit"
+file = "list-134-012.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 1
+sha3_256 = "b408dbf7c6a500bbf489a04ce9e2e90e4c66abb3634708dabfbbc792ae8d0d1e"
+
+[[set]]
+entity = "Kraken"
+file = "list-134-013.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 2
+sha3_256 = "a112a65083efb0da69a568f70c3713f042c89b3115ff3dde5b167833849b42c5"
+
+[[set]]
+entity = "KuCoin"
+file = "list-134-014.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 16319
+sha3_256 = "66d4d64a6491755a927522dfb9e53501f2e1eb892c6118b5291433b902732356"
+
+[[set]]
+entity = "KuCoin"
+file = "list-134-015.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 485
+sha3_256 = "6fc12be0d01e87fb07c845ab9dc1ef55000db8441685f5895f06101a8e59e899"
+
+[[set]]
+entity = "MEXC"
+file = "list-134-016.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 255
+sha3_256 = "50487efb3f9300f0b80cea3eba17fa5ca468a3265043d24cb68ba9740bbaab00"

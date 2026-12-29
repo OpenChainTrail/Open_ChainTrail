@@ -72,7 +72,7 @@ const t = toTrace(payout as unknown as TraceView);
 
 describe("a name of a grouping of addresses", () => {
   it("is said as a group's name, not confirmed, under the answer, in the Story and in both reports", () => {
-    // Every lead at a WalletExplorer name, made the whole answer: the headline then names them.
+    // Every lead at a group's name, made the whole answer: the headline then names them.
     const leads = t.leads.filter((l) => groupName(t, l));
     expect(leads.length).toBeGreaterThan(1);
     const total = leads.reduce((s, l) => s + l.equiv, 0n);

@@ -155,7 +155,7 @@ fn listed_person(labels: &LabelIndex, a: &Address) -> Option<LabelSeen> {
 }
 
 /// The labels inferred names rest on. The engine writes them into the claim's evidence ("labelled
-/// Shakepay by ledger-wallets-reported …") beside the address that carries each; the record is taken from the
+/// Shakepay by list-101 …") beside the address that carries each; the record is taken from the
 /// label data only where that address has a label of that name from that pack, never from the text alone.
 fn names_from<'a>(
     labels: &LabelIndex,

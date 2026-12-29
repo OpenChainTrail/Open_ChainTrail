@@ -179,7 +179,7 @@ describe("whom to tell", () => {
   it("is not said beside an exchange among the smaller ends either", () => {
     const inPart = toTrace(tronInPart as never);
     const last = inPart.leads.length - 1;
-    const small = { ...inPart.leads[last]!, kind: { kind: "endpoint" as const }, category: "exchange" as const, title: "Reached: Kraken", claim: { kind: "attribution" as const, source: "ex-kraken", confidence: "medium" as const, url: null, as_of: null } };
+    const small = { ...inPart.leads[last]!, kind: { kind: "endpoint" as const }, category: "exchange" as const, title: "Reached: Kraken", claim: { kind: "attribution" as const, source: "list-045", confidence: "medium" as const, url: null, as_of: null } };
     const with1 = { ...inPart, leads: [...inPart.leads.slice(0, last), small as never] };
     expect(storyAnswer(with1).way?.category).not.toBe("exchange");
     expect(whoToTell(with1)).toBeNull();

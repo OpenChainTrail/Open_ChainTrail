@@ -18,7 +18,7 @@ describe("the demo's look-up", () => {
 it("the demo's label look-up names an address as the recorded trace does", async () => {
   vi.stubGlobal("window", { location: { search: "?mock=1", hash: "" } });
   const at = (address: string) => mockCall("label_lookup", { chain: "tron", address });
-  await expect(at("TKmyTRdBaKXviN5MCJHD7nvfmoSTQ6zzmS")).resolves.toMatchObject([{ entity: "Binance", category: "exchange", confidence: "medium", pack: expect.stringMatching(/^court-[0-9a-f]{8}$/) }]);
+  await expect(at("TKmyTRdBaKXviN5MCJHD7nvfmoSTQ6zzmS")).resolves.toMatchObject([{ entity: "Binance", category: "exchange", confidence: "medium", pack: expect.stringMatching(/^label-[0-9a-f]{8}$/) }]);
   await expect(at("TJRabPrwbZy45sbavfcjinPJC18kjpRTv8")).resolves.toEqual([]);
 });
 

@@ -1,0 +1,260 @@
+[pack]
+id = "list-115"
+title = "Labels, list-115"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-17"
+category = "bridge"
+confidence = "high"
+
+[[group]]
+entity = "BOB (canonical bridge, OP Stack)"
+ethereum = [
+    "0x3f6ce1b36e5120bbc59d0cfe8a5ac8b6464ac1f7",
+    "0x5ff93263d5181b2a826f8c51d54bc0da2d20d50a",
+    "0x8adee124447435fe03e3cd24df3f4cae32e65a3e",
+    "0xbfbe28646a1d7847be1b79fbcf0222dd5402b688",
+    "0xe3d981643b806fb8030cdb677d6e60892e547eda",
+]
+
+[[group]]
+entity = "Boba Mainnet (canonical bridge, OP Stack)"
+ethereum = [
+    "0x6d4528d192db72e282265d6092f4b872f9dff69e",
+    "0x7b02d13904d8e6e0f0efaf756ab14cb0ff21ee7e",
+    "0xa6ad22bb0e73def40a24e510cfbc93807d8bf87e",
+    "0xdc1664458d2f0b6090bea60a8793a4e66c2f1c00",
+]
+
+[[group]]
+entity = "Celo (canonical bridge, OP Stack)"
+ethereum = [
+    "0x1ac1181fc4e4f877963680587aeaa2c90d7ebb95",
+    "0x3c519816c5bdc0a0199147594f83fed4f5847f13",
+    "0x9c4955b92f34148dbcfdcd82e9c9ece5cf2badfe",
+    "0xc5c5d157928bdbd2acf6d0777626b6c75a9eaedc",
+]
+
+[[group]]
+entity = "Cyber Mainnet (canonical bridge, OP Stack)"
+ethereum = [
+    "0x12a580c05466eefb2c467c6b115844cdaf55b255",
+    "0x1d59bc9fce6b8e2b1bf86d4777289ffd83d24c99",
+    "0x3c01ebf22e9c111528c1e027d68944edab08dfc9",
+    "0x4f4b716627d2ba0439327ce8b563b4443af47dbd",
+]
+
+[[group]]
+entity = "Ethernity (canonical bridge, OP Stack)"
+ethereum = [
+    "0x00050ae93fbfaf5823a4ae229e4651f7f7a02ffa",
+    "0x226a1e4a3d8e64a9de8423f9344348c179c72cb2",
+    "0x908c324c35ff36f64236a7cda4d50f3003e9c5c3",
+    "0xda29f0b4da6c23f6c1af273945c290c0268c4ea9",
+]
+
+[[group]]
+entity = "Fraxtal (canonical bridge, OP Stack)"
+ethereum = [
+    "0x126bcc31bc076b3d515f60fbc81fdde0b0d542ed",
+    "0x34c0bd5877a5ee7099d0f5688d65f4bb9158bde2",
+    "0x36cb65c1967a0fb0eee11569c51c2f2aa1ca6f6d",
+    "0xa9b5fb84b7aeaf0d51c95db04a76b1d4738d0ec5",
+]
+
+[[group]]
+entity = "Funki (canonical bridge, OP Stack)"
+ethereum = [
+    "0x5c9c7f98ed153a2deaa981eb5c97b31744accf22",
+    "0x8f56a665c376a08b604dd32ee6e88667a6093172",
+    "0x94519dd4ba8ba20aaad14f7c6cd00fa1bb0192e9",
+    "0xa2c1c1a473250094a6244f2bcf6cb51f670ad3ac",
+]
+
+[[group]]
+entity = "HashKey Chain (canonical bridge, OP Stack)"
+ethereum = [
+    "0x2171e6d3b7964fa9654ce41da8a8ffaff2cc70be",
+    "0x899f07862d3a03f70e07b7f01183934b485d2e97",
+    "0xd4c83d93c6fae3e0804b785f9cf465be95449d04",
+    "0xe7aa79b59cac06f9706d896a047feb9d3bda8bd3",
+]
+
+[[group]]
+entity = "Ink (canonical bridge, OP Stack)"
+ethereum = [
+    "0x5d66c1782664115999c47c9fa5cd031f495d3e4f",
+    "0x661235a238b11191211fa95d4dd9e423d521e0be",
+    "0x69d3cf86b2bf1a9e99875b7e2d9b6a84426c171f",
+    "0x88ff1e5b602916615391f55854588efcbb7663f0",
+    "0xbd4abb321138e8eddc399ce64e66451294325a14",
+]
+
+[[group]]
+entity = "Metal L2 (canonical bridge, OP Stack)"
+ethereum = [
+    "0x090720af22392f88d535e004176d8fdee0cfe341",
+    "0x0a47a44f1b2bb753474f8c830322554a96c9934d",
+    "0x3f37abde2c6b5b2ed6f8045787df1ed1e3753956",
+    "0x50d700e97967f9115e3f999bdb263d69f6704680",
+    "0x6d0f65d59b55b0fec5d2d15365154dcadc140bf3",
+]
+
+[[group]]
+entity = "Mode (canonical bridge, OP Stack)"
+ethereum = [
+    "0x2901da832a4d0297ff0691100a8e496626cc626d",
+    "0x5e8ec123a07bfdfbfc1183bc9721cab4afb9e939",
+    "0x735adbbe72226bd52e818e7181953f42e3b0ff21",
+    "0x8b34b14c7c7123459cf3076b8cb929be097d0c07",
+    "0x95bdca6c8edeb69c98bd5bd17660bacef1298a6f",
+]
+
+[[group]]
+entity = "OP Mainnet (canonical bridge, OP Stack)"
+ethereum = [
+    "0x25ace71c97b33cc4729cf772ae268934f7ab5fa1",
+    "0x28cac9a54b762422239bac2698ce7afc72280624",
+    "0x5a7749f83b81b301cab5f48eb8516b986daef23d",
+    "0x99c9fc46f92e8a1c0dec1b1747d010903e884be1",
+    "0xbeb5fc579115071764c7423a4f12edde41f106ed",
+]
+
+[[group]]
+entity = "Orderly Mainnet (canonical bridge, OP Stack)"
+ethereum = [
+    "0x06e8ea261ac5c738cec064554e3895880adb019a",
+    "0x91493a61ab83b62943e6dcaa5475dd330704cc84",
+    "0x934ab59ef14b638653b1c0fef7ab9a72186393dc",
+    "0xc76543a64666d9a073faef4e75f651c88e7dbc08",
+    "0xe07ea0436100918f157df35d01dce5c11b16d1f1",
+]
+
+[[group]]
+entity = "RACE Mainnet (canonical bridge, OP Stack)"
+ethereum = [
+    "0x0485ca8a73682b3d3f5ae98cdca1e5b512e728e9",
+    "0x0f33d824d74180598311b3025095727bea61f219",
+    "0x680969a6c58183987c8126ca4de6b59c6540cd2a",
+    "0xf54b2baef894cff5511a5722acaac0409f2f2d89",
+]
+
+[[group]]
+entity = "Settlus Mainnet (canonical bridge, OP Stack)"
+ethereum = [
+    "0x9bda922e6f1bd53c24f9bcfb88b9638199a82ceb",
+    "0xccfa1f8a93640488e3e1ae90a0edaf44680e9f82",
+    "0xfc1d560eb01443e31b0eb56620703e80e42a7e4e",
+    "0xfd4918e51d1e5aa2195c42654cf769b152c9d9c0",
+]
+
+[[group]]
+entity = "Shape (canonical bridge, OP Stack)"
+ethereum = [
+    "0x2b18602877181c3cb72c687e2a771e123a3788e3",
+    "0x62edd5f4930ea92dca3fb81689bdd9b9d076b57b",
+    "0xe9d3e49b0636016c5fe9eaa2347948d0ba9f15af",
+    "0xeb06ffa16011b5628bab98e29776361c83741dd3",
+]
+
+[[group]]
+entity = "Silent Data Mainnet (canonical bridge, OP Stack)"
+ethereum = [
+    "0x3131b01df2f9ef6f42113090edead5c97612c473",
+    "0x74a3065e6a4ffaa07dac542e28452995f3c32eea",
+    "0xccd285b1ccf1cdab36da995b9fc68870e287694e",
+    "0xe97d73b0079e04f4ea4162b9173604a6213ef158",
+]
+
+[[group]]
+entity = "Soneium (canonical bridge, OP Stack)"
+ethereum = [
+    "0x5933e323be8896dfacd1cd671442f27daa10a053",
+    "0x67b4de6ffa66ef201ea6099a89ca397d56622e31",
+    "0x88e529a6ccd302c948689cd5156c83d4614fae92",
+    "0x9cf951e3f74b644e621b36ca9cea147a78d4c39f",
+    "0xeb9bf100225c214efc3e7c651ebbadcf85177607",
+]
+
+[[group]]
+entity = "Swan Chain Mainnet (canonical bridge, OP Stack)"
+ethereum = [
+    "0x15567c4ffd9109795dff1d9a5233d10aef0738d2",
+    "0x1ccf7e62889e6a93413deafc4e390bd4047bdc32",
+    "0xba50434bc5fcc07406b1bad9ac72a4cdf776db15",
+    "0xed7525946a09056c6aae29941b8323017382050e",
+]
+
+[[group]]
+entity = "Binary Mainnet (canonical bridge, OP Stack)"
+ethereum = [
+    "0x1b396e4dc6ecb0be33cf01c5a34e1a3a7d03c378",
+    "0x5ff88fcf8e9947f45f4caf8ffd5231b5ddf05e0a",
+    "0x807d21e416434ae92c8e5bca4d506781afbba380",
+    "0xd1b30378cbf968e5525e8835219a5726a1e71d10",
+]
+
+[[group]]
+entity = "Unichain (canonical bridge, OP Stack)"
+ethereum = [
+    "0x0bd48f6b86a26d3a217d0fa6ffe2b491b956a7a2",
+    "0x81014f44b0a345033bb2b3b21c7a1a308b35feea",
+    "0x9a3d64e386c18cb1d6d5179a9596a4b5736e98a6",
+    "0xd04d0d87e0bd4d2e50286760a3ef323fea6849cf",
+]
+
+[[group]]
+entity = "Whitechain (canonical bridge, OP Stack)"
+ethereum = [
+    "0x0665f74e013b7fccfda6daf8951baf3c982a3864",
+    "0x589cd6ded71cf4867351e86507a1ce81bde0bc9c",
+    "0x7b854cba91d3b788bc311e2326e203c0f46db3fe",
+    "0x7e954f20f24b7988ea966c4e7880fe6d21dcc2d9",
+    "0x85f1ce8c641bdd333bfffe0ac095a3229a9f73f7",
+]
+
+[[group]]
+entity = "World Chain (canonical bridge, OP Stack)"
+ethereum = [
+    "0x1df436afdb2fbb40f1fe8bed4fc89a0d0990a8e9",
+    "0x470458c91978d2d929704489ad730dc3e3001113",
+    "0xd5ec14a83b7d95be1e2ac12523e2dee12cbeea6c",
+    "0xf931a81d18b1766d15695ffc7c1920a62b7e710a",
+]
+
+[[group]]
+entity = "Zora (canonical bridge, OP Stack)"
+ethereum = [
+    "0x1a0ad011913a150f69f6a19df447a0cfd9551054",
+    "0x3e2ea9b92b7e48a52296fd261dc26fd995284631",
+    "0x83a4521a3573ca87f3a971b169c5a0e1d34481c3",
+    "0xd8ae5d4abb3d69656feff511839dd839a551104c",
+    "0xdc40a14d9abd6f410226f1e6de71ae03441ca506",
+]
+
+[[group]]
+entity = "Lyra Chain (canonical bridge, OP Stack)"
+confidence = "medium"
+listed_to = "2026-11-27"
+ethereum = [
+    "0x5456f02c08e9a018e42c39b351328e5aa864174a",
+    "0x61e44dc0dae6888b5a301887732217d5725b0bff",
+    "0x6cc3268794c5d3e3d9d52adefc748b59d536cb22",
+    "0x85ea9c11cf3d4786027f7fd08f4406b15777e5f8",
+]
+
+[[group]]
+entity = "OP Mainnet (canonical bridge, OP Stack)"
+confidence = "medium"
+listed_to = "2026-11-27"
+ethereum = [
+    "0x322b47ff1fa8d5611f761e3e275c45b71b294d43",
+]
+
+[[group]]
+entity = "Unichain (canonical bridge, OP Stack)"
+confidence = "medium"
+listed_to = "2026-11-27"
+ethereum = [
+    "0x08ba0023ed60c7bd040716dd13c45fa0062df5c5",
+]

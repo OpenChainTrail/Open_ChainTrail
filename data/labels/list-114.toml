@@ -1,0 +1,25 @@
+[pack]
+id = "list-114"
+title = "Labels, list-114"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-03"
+category = "exchange"
+confidence = "high"
+basis = "entity_published"
+
+[[set]]
+entity = "OKX"
+role = "address at OKX (a customer's deposit address, as a rule)"
+file = "list-114-001.bin"
+chain = "tron"
+count = 528090
+sha3_256 = "a6a406af97afa468a42b834d90114a0eb485599f6414962c4b41f38f63ad1771"
+
+[[set]]
+entity = "OKX"
+role = "address at OKX (a customer's deposit address, as a rule)"
+file = "list-114-002.bin"
+chain = "ethereum"
+count = 16551
+sha3_256 = "cb87d6fccb24faffe30f9f686245c95ea62a78a0742aaff4af86f584e2c6a808"

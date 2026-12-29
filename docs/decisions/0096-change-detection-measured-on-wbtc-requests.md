@@ -82,7 +82,7 @@ its deposit addresses and kept that sample out of the repository, so that it sta
 at 16 cases.
 
 1. **A second draw, in the repository.** `deposit-okx-tron`: 150 addresses drawn in hash order
-   (`draw_order("okx-tron", …)`) from the built-in set `okx-deposits.tron.bin` (ADR-0062: the
+   (`draw_order("okx-tron", …)`) from the built-in set `list-114.tron.bin` (ADR-0062: the
    rows of OKX's signed reserve files under 10,000 USDT). ADR-0053's sample is another draw and
    stays where it is: the held-out set is not given up, and the row in the repository is the
    one a later rule change is checked against (ADR-0035 B.5).

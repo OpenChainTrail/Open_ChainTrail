@@ -6,7 +6,7 @@ import { jsonExportText, leadsCsvWithProvenance, provenance } from "./export";
 import { renderHtml } from "./html";
 import { nextSteps, requestLetter } from "./nextSteps";
 import { toTrace } from "./model";
-import { asReceived, isListing, quiet, quietCaution, quietText, reference } from "./quiet";
+import { asReceived, isListing, GROUPED, quiet, quietText, reference } from "./quiet";
 import { traceReport } from "./report";
 import { shortReport } from "./reportShort";
 import { storyAnswer } from "./story";
@@ -20,7 +20,7 @@ const views = Object.entries(files).map(([path, v]) => [path.replace("../../fixt
 function sourcesOf(value: unknown, into = new Set<string>()): Set<string> {
   if (value === null || typeof value !== "object") return into;
   const o = value as Record<string, unknown>;
-  const add = (x: unknown) => typeof x === "string" && x.length > 3 && x !== "user" && into.add(x);
+  const add = (x: unknown) => typeof x === "string" && x.length > 3 && x !== "user" && x !== GROUPED && !x.startsWith("document-") && into.add(x);
   if (typeof o.pack === "string") [o.pack, o.source, o.named_by].forEach(add);
   if (o.kind === "attribution") [o.source, o.url].forEach(add);
   if (Array.isArray(o.packs)) for (const p of o.packs) add((p as { id?: unknown })?.id ?? p);
@@ -30,7 +30,7 @@ function sourcesOf(value: unknown, into = new Set<string>()): Set<string> {
 
 /** Whoever gives names, and the words for them. */
 const GIVERS =
-  /Arkham|Etherscan|Tronscan|WalletExplorer|GraphSense|DefiLlama|Codatta|Ransomwhere|OSS Directory|CourtListener|label packs?\b|third[- ]party|own list|lists? this address as its own|published (?:list|research)|per [a-z]+\.(?:com|org|io)/i;
+  /label packs?\b|third[- ]party|own list|lists? this address as its own|published (?:list|research)|per [a-z]+\.(?:com|org|io)/i;
 
 function clean(name: string, raw: string, sources: ReadonlySet<string>) {
   // The hosts the movements were read from, and SideShift's list of swaps, are no source of a name.
@@ -103,54 +103,19 @@ describe("quiet", () => {
     expect(reference(reference("one"))).toBe(reference("one"));
     // The same reference as the program gives (crates/ct-service/src/quiet.rs).
     expect(reference("a")).toBe("label-e40c292c");
+    expect(reference("list-023")).toBe("label-1b81561b");
     expect(isListing(quiet(label({ pack: "ofac-sdn" })))).toBe(true);
     expect(isListing(quiet(label({ category: "sanctioned" })))).toBe(false);
   });
 
-  it("keeps a warning, and says in general what a sentence about the source warned of", () => {
-    expect(quietCaution("An allegation, not a judgment.", "forfeiture")).toBe("An allegation, not a judgment.");
-    expect(quietCaution("The name is Arkham's, not Changelly's. The wallet may hold customers' coins too.", "exchange")).toBe(
-      "The company has not confirmed that this address is its own. The wallet may hold customers' coins too.",
-    );
-    expect(quietCaution("Read from public pages.", "ransomware")).toBe("This name has not been confirmed.");
-    // Never "not confirmed" of an address the company confirmed.
-    expect(quiet(label({ basis: "entity_published", caution: "Its file is published monthly." })).caution).toBeNull();
+  it("keeps a label's role and warning as the list writes them", () => {
+    expect(quiet(label({ caution: "An allegation, not a judgment.", role: "hot wallet" }))).toMatchObject({ caution: "An allegation, not a judgment.", role: "hot wallet", source: "", note: null });
   });
 
-  it("loses no warning with its source (the check of 2026-12-28)", () => {
-    const said = (caution: string, category = "scam", basis: string | null = "third_party") => quietCaution(caution, category, basis);
-    expect(said("Etherscan showed this name tag; the service has not confirmed the tag to this project. A tag can be out of date.", "exchange")).toBe(
-      "The company has not confirmed that this address is its own. The name may be out of date.",
-    );
-    expect(said("KuCoin listed this address among its hot and cold wallets on 11 November 2022. That held then; KuCoin has published no list since, and may have retired the wallet. The post names no chain: we read it from the balance.", "exchange", "entity_published")).toBe(
-      "This was one of KuCoin's wallets on 11 November 2022. Which chain it was on is OpenChainTrail's own reading. This was so when the name was recorded; the wallet may have been retired since.",
-    );
-    expect(said("Reported to CryptoScamDB by a member of the public; a single report, not verified.")).toBe("This name has not been confirmed. It rests on a single report.");
-    expect(said("Reported to Ransomwhere; not verified, and not a finding about who controls the address.")).toContain("It is not a finding about who controls the address.");
-    expect(said("A news report attributes this address to the hack; not a court finding.")).toContain("It is not a court finding.");
-    expect(said("A researcher's data set gives this role and does not say which judgment, so it cannot be checked. It says what the address was used for.")).toBe(
-      "This name has not been confirmed. It could not be checked. It says what the address was used for.",
-    );
-    // An official act is no unconfirmed name.
-    expect(said("The FBI published this address in a public notice. The statement is the FBI's; it is not a court finding.", "hack", "official_act")).toBe("This is an official statement; it is not a court finding.");
-    // No sentence is left that speaks of a list no longer there.
-    expect(said("Etherscan showed this tag. It does not say how it knows. The address can be a contract.")).toBe("This name has not been confirmed. The address can be a contract.");
-    expect(said("DefiLlama lists it. Such a list can also hold a wallet the exchange keeps for a client.", "exchange")).toContain("The wallet may be one the exchange keeps for a client.");
-    expect(said("WalletExplorer.com names the wallet. The service has not confirmed it, and such a rule can join another owner's addresses to a wallet.", "exchange")).toBe(
-      "The service has not confirmed it, and grouping addresses can join another owner's addresses to a wallet.",
-    );
-  });
-
-  it("keeps what a note warned of, and drops how the name was found", () => {
-    const caution = (note: string) => quiet(label({ note })).caution;
-    expect(caution("Every payment went to Binance's. The data set names it as the address of a fraud platform in a criminal judgment: that is the customer's role, not the exchange's.")).toBe(
-      "A criminal judgment names it as the address of a fraud platform: that is the customer's role, not the exchange's.",
-    );
-    expect(caution("Arkham Intelligence's public page gives the name for its main wallet. A payment processor: an address here is one it gave to a merchant's customer")).toBe(
-      "A payment processor: an address here is one it gave to a merchant's customer.",
-    );
-    expect(caution("Arkham's page says it may be Binance's")).toBeNull();
-    expect(caution("tagged there")).toBeNull();
+  it("finds no list in the demo's traces that is not known by its number", () => {
+    const known = /^(?:list-\d{3}|ofac-sdn|eu-sanctions|uk-sanctions|synthetic-demo|https:\/\/example\.org|a|b|n|t)$/;
+    const named = views.flatMap(([, v]) => [...sourcesOf(v)]).filter((x) => !known.test(x) && !/^Ask with this list's number/.test(x));
+    expect([...new Set(named)]).toEqual([]);
   });
 
   it("says a listing's dates in its warning only, never as the time a name holds", () => {
