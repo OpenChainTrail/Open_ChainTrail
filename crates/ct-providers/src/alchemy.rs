@@ -72,6 +72,9 @@ pub use arrivals::underived_reason;
 pub use cctp::cctp_arrival;
 pub use reads::MAX_BALANCE_TOKENS;
 
+/// What the service answers about an address that is no token (seen live on 2026-12-29).
+const NO_TOKEN: &str = "valid token contract address";
+
 /// Alchemy's Ethereum mainnet host: the key goes only here (and to the rollups' hosts,
 /// [`Network`]).
 pub const ALCHEMY_HOST: &str = "eth-mainnet.g.alchemy.com";
@@ -615,11 +618,18 @@ impl Alchemy {
         let body = json!({"jsonrpc": "2.0", "id": 1, "method": "alchemy_getTokenMetadata",
                           "params": [contract.as_str()]});
         let v = self.post(&body, cost("alchemy_getTokenMetadata")).await?;
-        let asset = if v.get("error").is_some() {
-            // "expected a valid token contract address": not a token.
+        let asset = if let Some(e) = v.get("error") {
+            // Only these words say that it is no token. Any other error says nothing about it:
+            // kept as "no token", it would hide every payment made in it.
+            if !e["message"].as_str().is_some_and(|m| m.contains(NO_TOKEN)) {
+                return Err(self.bad(format!("alchemy_getTokenMetadata: {e}")));
+            }
             None
         } else {
-            let m = &v["result"];
+            let m = v
+                .get("result")
+                .filter(|m| m.is_object())
+                .ok_or_else(|| self.bad("alchemy_getTokenMetadata: an answer without a result"))?;
             m["decimals"]
                 .as_u64()
                 .and_then(|d| u8::try_from(d).ok())

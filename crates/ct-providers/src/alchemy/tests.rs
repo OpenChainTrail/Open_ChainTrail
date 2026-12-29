@@ -3328,6 +3328,53 @@ async fn an_answer_that_is_no_object_is_an_error() {
     }
 }
 
+/// Only the service's words for "not a token" are kept as that. Any other error, or an answer
+/// without a result, is an error and asked again: kept, it hid all of a token's payments.
+/// The first two answers are the service's own, read live on 2026-12-29.
+#[tokio::test]
+async fn a_token_that_could_not_be_read_is_not_taken_for_no_token() {
+    struct Says(Mutex<Vec<&'static str>>);
+    #[async_trait]
+    impl Transport for Says {
+        async fn get_text(&self, _: &str, url: &str) -> Result<String> {
+            panic!("nothing is read by GET: {url}")
+        }
+        async fn post_json_text_bearer(
+            &self,
+            _: &str,
+            _: &str,
+            _: &str,
+            _: &str,
+        ) -> Result<String> {
+            Ok(self.0.lock().unwrap().remove(0).into())
+        }
+    }
+    const TOKEN: &str = r#"{"jsonrpc":"2.0","id":1,"result":{"decimals":6,"symbol":"USDT"}}"#;
+    let reader = |first| {
+        let key = key_source(Some("made-up-key".into()));
+        let says = Says(Mutex::new(vec![first, TOKEN]));
+        Alchemy::with_transport("a", "https://a.example", key, Arc::new(says)).unpaced()
+    };
+    let usdt = eth("0xdac17f958d2ee523a2206206994597c13d831ec7");
+    for no_token in [
+        r#"{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params: expected a valid token contract address."}}"#,
+        r#"{"jsonrpc":"2.0","id":1,"result":{"decimals":null,"logo":null,"name":"","symbol":""}}"#,
+    ] {
+        let a = reader(no_token);
+        assert_eq!(a.asset_of(&usdt).await.unwrap(), None);
+        assert_eq!(a.asset_of(&usdt).await.unwrap(), None, "asked only once");
+    }
+    for unread in [
+        r#"{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"Internal error"}}"#,
+        r#"{"jsonrpc":"2.0","id":1}"#,
+        r#"{"jsonrpc":"2.0","id":1,"result":null}"#,
+    ] {
+        let a = reader(unread);
+        assert!(a.asset_of(&usdt).await.is_err(), "{unread}");
+        assert_eq!(a.asset_of(&usdt).await.unwrap().unwrap().decimals, 6);
+    }
+}
+
 /// Answers every token's name and decimals after a moment, and notes how many were asked for
 /// at once and how often.
 struct SlowNames {
