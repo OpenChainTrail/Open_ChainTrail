@@ -153,6 +153,78 @@ fn outs(v: &SwapView) -> &[SwapOutView] {
     }
 }
 
+/// A chain whose list of payments takes longer than the ledger is given.
+struct Slow(MemoryAccount);
+
+#[async_trait]
+impl AccountProvider for Slow {
+    fn name(&self) -> &str {
+        self.0.name()
+    }
+    fn chain(&self) -> Chain {
+        self.0.chain()
+    }
+    async fn tip_height(&self) -> ct_providers::Result<u64> {
+        self.0.tip_height().await
+    }
+    async fn account(&self, a: &Address) -> ct_providers::Result<ct_core::AccountSummary> {
+        self.0.account(a).await
+    }
+    async fn history(
+        &self,
+        a: &Address,
+        t: Option<&Address>,
+        c: Option<&str>,
+    ) -> ct_providers::Result<ct_core::HistoryPage> {
+        self.0.history(a, t, c).await
+    }
+    async fn tx(&self, h: &str) -> ct_providers::Result<ct_core::AccountTx> {
+        self.0.tx(h).await
+    }
+    async fn recent(
+        &self,
+        a: &Address,
+        c: Option<&str>,
+    ) -> ct_providers::Result<ct_core::HistoryPage> {
+        self.0.recent(a, c).await
+    }
+    async fn payments_between(
+        &self,
+        asked: &PaymentsAsked,
+    ) -> ct_providers::Result<ct_providers::Payments> {
+        tokio::time::sleep(LEDGER_TIME + Duration::from_secs(1)).await;
+        self.0.payments_between(asked).await
+    }
+}
+
+/// The saved answers, each after a moment.
+struct Soon(Saved);
+
+#[async_trait]
+impl Transport for Soon {
+    async fn get_text(&self, n: &str, url: &str) -> ct_providers::Result<String> {
+        self.0.get_text(n, url).await
+    }
+    async fn post_json_text(&self, n: &str, url: &str, b: &str) -> ct_providers::Result<String> {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        self.0.post_json_text(n, url, b).await
+    }
+}
+
+/// What one payment's chain takes is not the ledger's time: the next payment is still read.
+#[tokio::test(start_paused = true)]
+async fn a_slow_chain_leaves_the_ledger_its_time_for_the_next_payment() {
+    let slow = MemoryAccount::new([account_tx("tron-99c04b74")]).with_chain(Chain::Tron);
+    let two = vec![paid_in_usdt(), paid_in_usdt()];
+    let notes = said(Soon(Saved("to_tron")), two, &[], vec![Box::new(Slow(slow))]).await;
+    assert!(matches!(outs(&notes[0])[0].shown, SwapSeen::Paid { .. }));
+    // The second is on record too; its chain had no time left, and that is what is said.
+    let SwapSeen::NotRead { reason } = &outs(&notes[1])[0].shown else {
+        panic!("{notes:?}")
+    };
+    assert_eq!(reason, "Tron did not answer in time");
+}
+
 #[tokio::test]
 async fn usdt_gathered_by_the_service_is_followed_to_its_payment_on_tron() {
     let chain = MemoryAccount::new([account_tx("eth-e82da1bd"), account_tx("eth-7ddde843")]);
@@ -259,6 +331,24 @@ async fn a_trace_that_stops_at_the_address_made_for_the_payment_asks_about_that_
     assert_eq!(found[0].id, PAID_IN);
     assert_eq!(found[0].paid.address, eth(MADE_FOR_IT));
     assert_eq!(found[0].from, [sender]);
+    // Another transfer of the same transaction to it is a payment of its own; the same one followed in two
+    // parts is one.
+    let mut two = report.clone();
+    let mut other = two.flows[0].clone();
+    other.tx_hash = PAID_IN.into();
+    other.from = found[0].from[0].clone();
+    other.to = eth(MADE_FOR_IT);
+    (other.transfer_amount, other.amount) = (50, 20);
+    two.flows.push(other.clone());
+    other.amount = 30;
+    two.flows.push(other);
+    let all = account_payments(&labels, &two);
+    let mut amounts: Vec<_> = all.iter().map(|p| (p.paid.whole, p.paid.traced)).collect();
+    amounts.sort_unstable();
+    assert_eq!(
+        amounts,
+        [(50, 50), (found[0].paid.whole, found[0].paid.traced)]
+    );
     // Backward, nothing is looked for.
     let mut back = report.clone();
     back.direction = Direction::Backward;
