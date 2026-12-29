@@ -74,3 +74,10 @@ payments held out for `named_ends`, so that count stays an honest measure (ADR-0
 ## Consequences
 
 - A name that a source gives between two releases reaches the program within a week or two, instead of at the next release.
+
+## Addendum of 2026-12-28: 188 more wallets on the list
+
+The list grew from 664 to 852: accounts on Ethereum that 30 or more people paid in two days of a quarter, that took money since
+December 2025 and that no label names. The two lists rank by different measures, so the new ones stand between the older
+ones, one after every two, best first in each. Nothing else changed: the limits per run are the same, so the lower half is
+seen a little less often.
