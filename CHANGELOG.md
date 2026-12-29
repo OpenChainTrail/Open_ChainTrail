@@ -387,6 +387,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - Address pages show each movement with its date over its transaction, and no table is wider than its card.
 
 **Checks**
+- "Verify facts" on Ethereum and Tron now also reports a payment that a transaction made and the trace left out, and says "not verified" when no
+  second source gives a transaction's fee, sender or time (ADR-0174).
 - Names are measured over whole traces: payments whose receiver a court paper names, followed as the app follows them, with the
   right, wrong and missing names listed in [NAMES.md](docs/tracing/NAMES.md) (ADR-0154).
 - Every installer is installed and opened by the build itself on Windows, macOS and Linux before it can be released (ADR-0157).

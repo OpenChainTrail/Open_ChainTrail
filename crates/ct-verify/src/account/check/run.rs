@@ -1,6 +1,6 @@
 //! One run of the checker: what it has found, how far it is, and what it asks for again.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use ct_providers::TransfersPast;
@@ -57,6 +57,8 @@ pub(super) struct AskedFor {
 /// The sources a run asks, and what it compares them with.
 pub(super) struct Asked<'a> {
     pub(super) histories: &'a [History],
+    /// Every token the trace holds a transfer or a history of.
+    pub(super) tokens: &'a BTreeSet<String>,
     /// For transactions, addresses and balances.
     pub(super) fact_sources: &'a [&'a dyn FactSource],
     /// For whole histories.

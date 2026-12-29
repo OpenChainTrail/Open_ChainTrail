@@ -1,11 +1,13 @@
 //! What the trace's data says about each transaction, taken from every sighting of it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ct_core::{AccountTx, FeePayment, Transfer, TransferKind, UnaddressedNative};
 use ct_trace::account::testing::AccountRecording;
 
 use crate::account::facts::UnaddressedFact;
+
+use super::histories::History;
 
 /// What the trace's data says about one transaction.
 #[derive(Default)]
@@ -143,6 +145,19 @@ pub(super) fn claims_of(rec: &AccountRecording) -> BTreeMap<String, Claim<'_>> {
         }
     }
     claims
+}
+
+/// Every token the trace holds a transfer or a history of, by its contract: one whose decimals
+/// its reader could read.
+pub(super) fn tokens_of(
+    claims: &BTreeMap<String, Claim<'_>>,
+    read: &[History],
+) -> BTreeSet<String> {
+    let moved = claims.values().flat_map(|c| &c.transfers);
+    moved
+        .filter_map(|t| t.asset.contract.as_ref().map(ToString::to_string))
+        .chain(read.iter().filter_map(|h| h.token.clone()))
+        .collect()
 }
 
 /// The block a claim names first (a transfer's, a fee's, a movement's, or the transaction's).
