@@ -118,6 +118,13 @@ try {
   await page.getByRole("heading", { name: "Only weak links: nothing here shows one owner." }).waitFor({ timeout: 10000 });
   check(/no tested sign that proves one owner/.test(await text(".connect-answer")) && /chain=ethereum/.test(page.url()), "on Ethereum it lists dealings and joins nobody");
   if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect-eth.png"), fullPage: true });
+  // A link to another chain, opened in the same window: the choice is the link's, and Back sets it back.
+  const meant = page.locator('[data-field="chain"]');
+  const ofEthereum = page.url();
+  await page.goto(ofEthereum.replace("chain=ethereum", "chain=base"));
+  const onBase = await meant.inputValue();
+  await page.goto(ofEthereum);
+  check(onBase === "base" && (await meant.inputValue()) === "ethereum", `the chain chosen is the one the link names (${onBase})`);
 
   // Tron wallets are answered about Tron wallets, in the demo too.
   await page.locator(".connect-form textarea").fill("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t\nTXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf");
