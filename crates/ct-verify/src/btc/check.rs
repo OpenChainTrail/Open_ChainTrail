@@ -1032,8 +1032,14 @@ impl Verifier<'_> {
             Fact::Spends { txid, claimed } => {
                 self.check_outspends(txid, claimed, recorded, tips).await
             }
-            Fact::Shown { output, claimed } => {
-                let o = self.check_shown(output, claimed, recorded, tips).await;
+            Fact::Shown {
+                output,
+                claimed,
+                spender_checked,
+            } => {
+                let o = self
+                    .check_shown(output, claimed, recorded, spender_checked, tips)
+                    .await;
                 vec![(output.to_string(), o)]
             }
             Fact::Counts { address, summary } => {
@@ -1212,13 +1218,14 @@ impl Verifier<'_> {
     }
 
     /// Where one output went, as the spending transaction showed it: proved from that
-    /// transaction's own bytes where the trace read it (its block is checked with it), else
-    /// against every source's list of the output's spends.
+    /// transaction's own bytes where the trace read it and this check proves it with its block,
+    /// else against every source's list of the output's spends.
     async fn check_shown(
         &mut self,
         output: &str,
         claimed: &OutputSpend,
         recorded: &BTreeMap<String, UtxoTx>,
+        spender_checked: bool,
         tips: Tips,
     ) -> Outcome {
         let parsed = output
@@ -1235,13 +1242,18 @@ impl Verifier<'_> {
                     by.txid
                 ));
             }
-            return match self.raw(&by.txid).await {
-                Ok(raw) => match raw.inputs.get(vin as usize) {
-                    Some(i) if i.prev_txid == txid && i.prev_vout == vout => Outcome::Proved,
-                    _ => Outcome::Wrong(format!("{} input {vin} does not spend {output}", by.txid)),
-                },
-                Err(e) => Outcome::Unchecked(format!("spending transaction: {e}")),
-            };
+            if spender_checked {
+                return match self.raw(&by.txid).await {
+                    Ok(raw) => match raw.inputs.get(vin as usize) {
+                        Some(i) if i.prev_txid == txid && i.prev_vout == vout => Outcome::Proved,
+                        _ => Outcome::Wrong(format!(
+                            "{} input {vin} does not spend {output}",
+                            by.txid
+                        )),
+                    },
+                    Err(e) => Outcome::Unchecked(format!("spending transaction: {e}")),
+                };
+            }
         }
         let mut now: Vec<Spend> = Vec::new();
         for (at, s) in self.sources.iter().enumerate() {
