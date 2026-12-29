@@ -143,7 +143,7 @@ export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField>
     if (f.share !== undefined || f.mixed !== undefined)
       return bad(`more-${rows[0]!.index}`, "A trace continued from an earlier one starts from one output: remove the added payments, or start a new trace.");
     if (rows.length + 1 > MAX_STARTS) return bad(`more-${rows[MAX_STARTS - 1]!.index}`, `A trace takes at most ${MAX_STARTS} payments: remove ${rows.length + 1 - MAX_STARTS}.`);
-    const seen = new Set([`${txid.toLowerCase()}|${f.vout.trim()}|${f.to.trim()}`]);
+    const seen = new Set([`${txid.toLowerCase()}|${f.vout.trim() ? String(Number(f.vout.trim())) : ""}|${f.to.trim()}`]);
     for (const { row, index } of rows) {
       const n = `Payment ${index + 2}`;
       const at = `more-${index}` as const;
@@ -154,7 +154,7 @@ export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField>
       if (!vout && !to) return bad(at, `${n}: say which payment of the transaction is meant, its payment number or the address it paid.`);
       if (vout && (!/^\d+$/.test(vout) || Number(vout) > 4_294_967_295)) return bad(at, `${n}: the payment number must be a whole number (0, 1, 2…).`);
       if (to && looksLikeAccountAddress(to)) return bad(at, `${n}: that is ${chainOf(to).split(":")[0]}, not a Bitcoin one.`);
-      const key = `${id.toLowerCase()}|${vout}|${to}`;
+      const key = `${id.toLowerCase()}|${vout ? String(Number(vout)) : ""}|${to}`;
       if (seen.has(key)) return bad(at, `${n} is in the list twice: each payment can start the trace once.`);
       seen.add(key);
       more.push({ txid: id, vout: vout ? Number(vout) : null, to: to || null });
