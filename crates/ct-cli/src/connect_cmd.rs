@@ -289,6 +289,12 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
             )?,
         }
     }
+    print_limits(&mut out, v)?;
+    Ok(out)
+}
+
+/// What was not read, and so can hold a link that is not said.
+fn print_limits(out: &mut String, v: &ConnectView) -> Result<()> {
     for a in v.addresses.iter().filter(|a| !a.whole) {
         if v.chain != Chain::Bitcoin && a.read == 0 {
             writeln!(
@@ -321,7 +327,7 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
             if v.not_looked_at == 1 { "was" } else { "were" }
         )?;
     }
-    Ok(out)
+    Ok(())
 }
 
 #[cfg(test)]

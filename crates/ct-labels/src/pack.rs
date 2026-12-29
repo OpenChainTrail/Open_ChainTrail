@@ -981,8 +981,7 @@ tron = ["TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"]
         assert!(PackFile::parse(&set, "mine.toml").is_ok());
         assert!(PackFile::parse(&format!("{set}prefix = 4\n"), "mine.toml").is_err());
         // Rows that hold counts and no name, as they are in the built-in packs.
-        let key =
-            format!("keys = []\nneeds = 1\nof = 2\nnamed_by = \"x\"\naddresses = 1\nnamed = 1\n");
+        let key = "keys = []\nneeds = 1\nof = 2\nnamed_by = \"x\"\naddresses = 1\nnamed = 1\n";
         for (table, row) in [
             (
                 "lender",
@@ -992,7 +991,7 @@ tron = ["TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"]
                 "change",
                 "address = \"x\"\npaid = 1\nleft_over = 1\npaid_back = 1\nnamed = 1\n",
             ),
-            ("key", key.as_str()),
+            ("key", key),
         ] {
             let text = format!("{SAMPLE}\n[[{table}]]\n{row}withdrawn = true\n");
             let e = PackFile::parse(&text, "mine.toml").unwrap_err().to_string();
