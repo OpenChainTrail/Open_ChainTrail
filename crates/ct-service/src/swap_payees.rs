@@ -9,6 +9,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use ct_core::{AccountTx, Address, Asset, Claim, EntityCategory, LabelLookup};
+use ct_trace::account::allocate::mul_div;
 use ct_trace::account::{AccountFlow, AccountLead, AccountTraceReport};
 use ct_trace::{Direction, LeadKind};
 
@@ -120,7 +121,15 @@ pub(crate) fn found(
             if !v.leads.contains(&(i as u32)) {
                 v.leads.push(i as u32);
             }
-            if v.paid.iter().any(|p| p.tx_hash == f.tx_hash) {
+            // The part of the payment that stands for `f`'s traced part of what was given for it.
+            let share = match f.transfer_amount {
+                0 => 0,
+                whole => mul_div(paid, f.amount.min(whole), whole),
+            };
+            if let Some(p) = v.paid.iter_mut().find(|p| p.tx_hash == f.tx_hash) {
+                // Another part of the same payment, which the trace followed on another way.
+                p.share = p.share.saturating_add(share).min(p.amount);
+                *stands_for = stands_for.saturating_add(f.seed_equivalent);
                 continue;
             }
             *stands_for = stands_for.saturating_add(f.seed_equivalent);
@@ -129,10 +138,7 @@ pub(crate) fn found(
                 tx_hash: f.tx_hash.clone(),
                 time: f.time,
                 amount: paid,
-                share: paid
-                    .checked_mul(f.amount)
-                    .and_then(|n| n.checked_div(f.transfer_amount))
-                    .unwrap_or(0),
+                share,
             });
         }
     }

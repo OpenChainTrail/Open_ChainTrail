@@ -656,7 +656,7 @@ fn traced_part(paid: u128, d: &Deposit) -> u128 {
     if d.traced >= d.whole || d.whole == 0 {
         return paid;
     }
-    paid.checked_mul(d.traced).map_or(0, |p| p / d.whole)
+    ct_trace::account::allocate::mul_div(paid, d.traced, d.whole)
 }
 
 fn said(

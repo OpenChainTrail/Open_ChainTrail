@@ -59,6 +59,44 @@ fn the_other_coin_of_a_swap_is_followed_to_who_got_it() {
     assert_eq!(kept["swap_payees"], now, "CT_WRITE_UI_FIXTURES=1 writes it");
 }
 
+/// Amounts of coins with 18 decimals, and a payment the trace followed in two parts.
+#[test]
+fn the_traced_share_holds_for_amounts_of_any_size_and_in_parts() {
+    let v = view();
+    let whole = found(&ct_trace::NoLabels, &v.report, &txs());
+    let by = 10u128.pow(12);
+    let mut big = v.report.clone();
+    for f in &mut big.flows {
+        (f.amount, f.transfer_amount) = (f.amount * by, f.transfer_amount * by);
+    }
+    let mut paid = txs();
+    for t in paid.values_mut().flat_map(|t| &mut t.transfers) {
+        t.amount.raw *= by;
+    }
+    let grown = found(&ct_trace::NoLabels, &big, &paid);
+    assert_eq!(grown.len(), whole.len());
+    for (g, w) in grown.iter().zip(&whole) {
+        for (g, w) in g.paid.iter().zip(&w.paid) {
+            assert_eq!(g.share / by, w.share);
+        }
+    }
+    let mut parts = v.report.clone();
+    for i in 0..parts.flows.len() {
+        let mut rest = parts.flows[i].clone();
+        rest.amount /= 2;
+        parts.flows[i].amount -= rest.amount;
+        parts.flows.push(rest);
+    }
+    for (p, w) in found(&ct_trace::NoLabels, &parts, &txs())
+        .iter()
+        .zip(&whole)
+    {
+        for (p, w) in p.paid.iter().zip(&w.paid) {
+            assert!(w.share - p.share <= 1, "{} {}", p.share, w.share);
+        }
+    }
+}
+
 #[test]
 fn a_backward_trace_and_an_unread_transaction_say_nothing() {
     let mut v = view();
