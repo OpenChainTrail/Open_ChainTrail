@@ -21,6 +21,7 @@ use ct_heuristics::account::{
     ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM, DEPOSIT_CODE_MEDIUM_PAYING,
     DEPOSIT_CODE_MIN_PAYING, DEPOSIT_CODE_SAME_SERVICE_PERCENT, DEPOSIT_HIGH_SENDERS,
     DEPOSIT_HIGH_SWEEPS, DEPOSIT_MAX_UNLABELLED_COLLECTORS, SWEEP_LEFTOVER_PER_MILLE,
+    SWEEP_RESERVE_MOST, SWEEP_RESERVE_STEP,
 };
 use ct_heuristics::btc::batch_chain::*;
 use ct_heuristics::btc::change::{
@@ -913,6 +914,13 @@ fn amounts_and_accounts() -> Vec<Rule> {
                     "Every payment it made in the asset went to one wallet and left at most {}% of the payment \
                      behind, and it received from at least one other address.",
                     pct(SWEEP_LEFTOVER_PER_MILLE as f64 / 10.0)
+                ),
+                format!(
+                    "Ether paid to a wallet with a label may leave more, at most {} ETH, when what stays is a whole \
+                     multiple of {} ETH to the last unit and at least one payment that did so was not a round sum \
+                     itself: an exchange's automatic sweeps keep such a reserve for fees. Then at most Medium.",
+                    SWEEP_RESERVE_MOST as f64 / 1e18,
+                    SWEEP_RESERVE_STEP as f64 / 1e18
                 ),
                 "The wallet it pays is a custodial service by label (exchange, token issuer, swap service, \
                  payment processor, wallet service, gambling, darknet market, sanctioned, unidentified \

@@ -683,6 +683,18 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "4.1"
                 ),
                 row!(
+                    "Deposit address: ether a sweep may leave for later fees, a whole multiple of",
+                    SWEEP_RESERVE_STEP,
+                    |v| format!("{} ETH", v as f64 / 1e18),
+                    "4.1"
+                ),
+                row!(
+                    "Deposit address: ether left for later fees, at most",
+                    SWEEP_RESERVE_MOST,
+                    |v| format!("{} ETH", v as f64 / 1e18),
+                    "4.1"
+                ),
+                row!(
                     "Deposit address, High: sweeps, at least",
                     DEPOSIT_HIGH_SWEEPS,
                     "4.1"

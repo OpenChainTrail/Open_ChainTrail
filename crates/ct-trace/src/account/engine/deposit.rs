@@ -4,6 +4,26 @@
 
 use super::*;
 
+/// A history as the sweep test reads it. A fee stands first in its transaction (`rank`); here it
+/// comes after the transaction's last movement, so that what a payment left is told before it.
+fn moves_of(history: &[HEvent]) -> Vec<Move<'_>> {
+    let mut moves = Vec::with_capacity(history.len());
+    let mut fee: Option<(&str, u128)> = None;
+    for e in history {
+        if let Some((_, amount)) = fee.take_if(|(tx, _)| *tx != e.tx_hash) {
+            moves.push(Move::Fee { amount });
+        }
+        let amount = e.amount;
+        match &e.kind {
+            HKind::In(from) => moves.push(Move::In { from, amount }),
+            HKind::Out(to) => moves.push(Move::Out { to, amount }),
+            HKind::Fee => fee = Some((&e.tx_hash, amount)),
+        }
+    }
+    moves.extend(fee.map(|(_, amount)| Move::Fee { amount }));
+    moves
+}
+
 impl AccountTracer<'_> {
     /// The deposit-address pattern (TRACING.md §4.5 rule 15): everything forwarded to one busy
     /// or labelled wallet, or, with labels, to a few wallets of one labelled service.
@@ -21,25 +41,18 @@ impl AccountTracer<'_> {
                 recipients.push(to.clone());
             }
         }
-        let moves: Vec<Move<'_>> = history
-            .iter()
-            .filter_map(|e| match &e.kind {
-                HKind::In(from) => Some(Move::In {
-                    from,
-                    amount: e.amount,
-                }),
-                HKind::Out(to) => Some(Move::Out {
-                    to,
-                    amount: e.amount,
-                }),
-                HKind::Fee => None,
-            })
-            .collect();
+        let moves = moves_of(history);
         match recipients.as_slice() {
             [] => None,
             [dest] => self.deposit_one(key, &moves, dest.clone()).await,
             _ => self.deposit_several(key, history, &moves, recipients).await,
         }
+    }
+
+    /// Whether rule 15's reserve test applies: ether on Ethereum, the one coin it was measured
+    /// on (ADR-0173).
+    fn keeps_reserves(&self, key: &Key) -> bool {
+        key.1.is_none() && self.provider.chain() == ct_core::Chain::Ethereum
     }
 
     /// Rule 15 with one collecting wallet.
@@ -65,7 +78,8 @@ impl AccountTracer<'_> {
         } else {
             self.service_wallet(&dest).await
         };
-        let mut p = deposit_pattern(moves, |d| *d == dest && busy)?;
+        let reserve = labelled && self.keeps_reserves(key);
+        let mut p = deposit_pattern(moves, reserve, |d| *d == dest && busy)?;
         // Gas funding: a token deposit address gets its first native coin (to pay the sweep's
         // fee) from the service; from the collecting wallet itself, the link is strong.
         if key.1.is_some()
@@ -198,7 +212,9 @@ impl AccountTracer<'_> {
             return None;
         }
         let collectors: Vec<&Address> = recipients.iter().collect();
-        let (sweeps, outside) = sweep_test(moves, &collectors)?;
+        let reserve = unlabelled.is_empty() && self.keeps_reserves(key);
+        let found = sweep_test(moves, &collectors, reserve)?;
+        let (sweeps, outside) = (found.sweeps, found.outside);
         if sweeps == 0 || outside == 0 {
             return None;
         }
@@ -237,7 +253,8 @@ impl AccountTracer<'_> {
             }
             moved = Some((u.clone(), after));
         }
-        let mut confidence = if sweeps >= DEPOSIT_HIGH_SWEEPS && outside >= DEPOSIT_HIGH_SENDERS {
+        let high = sweeps >= DEPOSIT_HIGH_SWEEPS && outside >= DEPOSIT_HIGH_SENDERS;
+        let mut confidence = if high && found.reserves.is_empty() {
             Confidence::High
         } else {
             Confidence::Medium
@@ -254,6 +271,7 @@ impl AccountTracer<'_> {
             ),
             format!("it received from {outside} other address(es)"),
         ];
+        evidence.extend(found.reserve_evidence());
         match &funder {
             Some(f) if from_collector => {
                 evidence.push(format!("its first {native} (for fees) came from {f} too"));

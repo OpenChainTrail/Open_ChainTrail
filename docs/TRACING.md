@@ -199,6 +199,8 @@ writes this table from the code and fails when a constant has no row here.
 | Busy wallet, Medium: transactions or token transfers, at least | 1,000 | `ACCOUNT_SERVICE_MEDIUM` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Busy wallet, High: transactions or token transfers, at least | 10,000 | `ACCOUNT_SERVICE_HIGH` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Deposit address: left behind by a sweep, at most | 1% | `SWEEP_LEFTOVER_PER_MILLE` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
+| Deposit address: ether a sweep may leave for later fees, a whole multiple of | 0.0001 ETH | `SWEEP_RESERVE_STEP` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
+| Deposit address: ether left for later fees, at most | 0.05 ETH | `SWEEP_RESERVE_MOST` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
 | Deposit address, High: sweeps, at least | 3 | `DEPOSIT_HIGH_SWEEPS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
 | Deposit address, High: senders, at least | 2 | `DEPOSIT_HIGH_SENDERS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
 | Deposit address: collecting wallets without a label, at most | 1 | `DEPOSIT_MAX_UNLABELLED_COLLECTORS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
@@ -1403,6 +1405,13 @@ senders, or when a token deposit address got its first native coin (to pay the s
 from the collecting wallet itself (gas funding, §4.2; the funder is listed as evidence
 either way). The lead is at the deposit address, named from the destination's label when it
 has one ("Likely Exchange X: deposit address").
+
+**Ether left for later fees (ADR-0173).** Several exchanges do not empty a deposit address of ether: their sweep leaves a
+round sum there, exact to the last wei (Binance mostly 0.002 ETH), often more than 1% of the deposit. On Ethereum, where
+the wallet paid is labelled, a payment that leaves a whole number of ten-thousandths of an ether (`SWEEP_RESERVE_STEP`), at
+most 0.05 (`SWEEP_RESERVE_MOST`), counts as a sweep too, if at least one payment did so with a sum that is not round itself:
+a person types round sums, and does not work out the one that leaves a round rest. Medium at most, and the evidence says what
+was left.
 
 Two refinements (ADR-0053), with labels only. **Several collecting wallets:** exchanges move
 to new hot wallets and collect into more than one, so a deposit address may sweep to several

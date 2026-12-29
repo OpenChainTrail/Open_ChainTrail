@@ -3066,6 +3066,12 @@ pub fn checked_fixed_cases() -> Vec<Case> {
         deposit_case(DepositKind::MovedInterleaved),
         deposit_case(DepositKind::MovedUntied),
         deposit_case(DepositKind::FeePayerHint),
+        reserve_case(ReserveKind::Kept),
+        reserve_case(ReserveKind::OneOver),
+        reserve_case(ReserveKind::RoundPayment),
+        reserve_case(ReserveKind::NoLabel),
+        reserve_case(ReserveKind::ManySweeps),
+        reserve_case(ReserveKind::TwoCollectors),
         bridge_join_case(),
         unlisted_budget_case(99),
         unlisted_budget_case(100),
@@ -3408,6 +3414,113 @@ fn deposit_case(kind: DepositKind) -> Case {
         DepositKind::FeePayerHint => case.labels = Some(BTreeMap::from([beta(&g)])),
         _ => {}
     }
+    case
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum ReserveKind {
+    /// One sweep of ether that leaves 0.002 to the wei before its fee: a deposit address
+    /// (mutation "a reserve looked at after the payment's fee").
+    Kept,
+    /// One wei more left: not one (mutation "any small leftover is a reserve").
+    OneOver,
+    /// 0.06 in, 0.05 out: round sums leave a round one, so nothing is shown (mutation "round
+    /// payments alone show a reserve").
+    RoundPayment,
+    /// As `Kept`, the collector busy without a label: not one (mutation "a reserve at a
+    /// collector without a label").
+    NoLabel,
+    /// Three such sweeps from three senders: Medium (mutation "a reading with a reserve keeps
+    /// High").
+    ManySweeps,
+    /// The second sweep to another wallet with the same label (step 1b).
+    TwoCollectors,
+}
+
+/// Rule 15 step 3a: an ether deposit address D whose sweeps to C keep a reserve.
+fn reserve_case(kind: ReserveKind) -> Case {
+    const MILLI: u128 = 1_000_000_000_000_000;
+    let chain = Chain::Ethereum;
+    let native = Assets::new(chain).native;
+    let mut rng = Rng::new(80 + kind as u64);
+    let mut b = Multi::new(chain, 100);
+    let a = |n| address(chain, n);
+    let (f, s, d, c, c2) = (a(0xF), a(0x5), a(0x4000), a(COLLECTOR), a(0x4100));
+    let paid_in = match kind {
+        ReserveKind::RoundPayment => 60 * MILLI,
+        _ => 54_222_084_953_828_976,
+    };
+    let left = match kind {
+        ReserveKind::OneOver => 2 * MILLI + 1,
+        ReserveKind::RoundPayment => 10 * MILLI,
+        _ => 2 * MILLI,
+    };
+    let fee = 35_327_853_855;
+    let seed = b.tx(
+        &mut rng,
+        &f,
+        &[(f.clone(), s.clone(), native.clone(), paid_in)],
+        0,
+    );
+    b.block += 1;
+    b.tx(
+        &mut rng,
+        &s,
+        &[(s.clone(), d.clone(), native.clone(), paid_in)],
+        0,
+    );
+    b.block += 1;
+    b.tx(
+        &mut rng,
+        &d,
+        &[(d.clone(), c.clone(), native.clone(), paid_in - left)],
+        fee,
+    );
+    let later: Vec<(Address, &Address)> = match kind {
+        ReserveKind::ManySweeps => vec![(a(0x7), &c), (a(0x8), &c)],
+        ReserveKind::TwoCollectors => vec![(a(0x7), &c2)],
+        _ => Vec::new(),
+    };
+    for (from, to) in later {
+        b.block += 1;
+        b.tx(
+            &mut rng,
+            &from,
+            &[(from.clone(), d.clone(), native.clone(), 70 * MILLI + 1)],
+            0,
+        );
+        b.block += 1;
+        b.tx(
+            &mut rng,
+            &d,
+            &[(d.clone(), to.clone(), native.clone(), 70 * MILLI + 1 - fee)],
+            fee,
+        );
+    }
+    let busy = FactPatch {
+        extra_txs: 5_000,
+        ..Default::default()
+    };
+    let mut case = checked_fixed(
+        &format!("rule 15 step 3a, a reserve: {kind:?}"),
+        b,
+        seed,
+        s,
+        None,
+        checked_config(Direction::Forward, AllocationRule::ProRata, 4),
+        BTreeMap::from([(c.clone(), busy)]),
+    );
+    let beta = |x: &Address| {
+        let kind = EntityCategory::Exchange;
+        (
+            x.clone(),
+            fixed_label(x, "Beta Exchange", kind, Confidence::High),
+        )
+    };
+    case.labels = Some(match kind {
+        ReserveKind::NoLabel => BTreeMap::new(),
+        _ => BTreeMap::from([beta(&c), beta(&c2)]),
+    });
     case
 }
 

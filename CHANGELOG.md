@@ -17,6 +17,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
   payments (ADR-0175).
 - An Ethereum or Tron address that paid out more than its history shows coming in is no longer called a deposit address: part of its history is
   missing, so nothing shows that it passed everything on.
+- Ether deposit addresses of Binance, Binance US, Bybit and others that keep an exact round sum back for fees are recognised, at most
+  Medium, and the evidence says what was kept (ADR-0173).
 - The built-in names are known by a list's number only: where each comes from is kept with the project's own records, and
   the credits that licences ask for are in the notices (ADR-0171).
 - The warnings beside a name are shorter, and a trace that reaches two US forfeiture cases tells them apart (ADR-0169).
