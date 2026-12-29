@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.3",
-    "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible-mono": "^6.0.0",
     "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
     "@pdf-lib/fontkit": "1.1.1",
     "@tauri-apps/api": "^2.13.0",
