@@ -6,20 +6,36 @@ name: Label take
 #
 # What arrives is only looked at, never run. LABELS_PR_TOKEN may open pull requests in this repository and
 # nothing else: GitHub holds the checks of a pull request opened with a job's own token until a person starts them.
+# The environment with that key is for main only, and a push to labels/incoming runs as that branch. So the arrival
+# holds no key and only starts this workflow again on main, which reads the branch for itself.
 on:
   push:
     branches: [labels/incoming]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: label-take
+  group: label-take-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
+  arrived:
+    name: start the job on main
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/workflows/label-take.yml/dispatches" -f ref=main
+
   propose:
     name: open the pull request
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -35,11 +51,12 @@ jobs:
           fetch-depth: 0
           filter: blob:none
       - name: Only label data, and how much
-        env:
-          SENT: ${{ github.sha }}
+        id: sent
         run: |
           set -euo pipefail
-          git fetch --quiet origin "$SENT"
+          git fetch --quiet origin labels/incoming
+          SENT=$(git rev-parse FETCH_HEAD)
+          echo "commit=$SENT" >> "$GITHUB_OUTPUT"
           if git diff --name-only "HEAD...$SENT" \
               | grep -vE '^data/(labels/((list-[0-9]{3,}|(ofac-sdn|eu-sanctions|uk-sanctions))\.toml|CREDITS\.md|sets/list-[0-9]{3,}-[0-9]{3,}\.bin)|label-corrections\.toml|linked-services\.toml)$'; then
             echo "::error::the branch changes files that are not label data"
@@ -56,7 +73,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_TOKEN: ${{ secrets.LABELS_PR_TOKEN }}
-          SENT: ${{ github.sha }}
+          SENT: ${{ steps.sent.outputs.commit }}
           BOT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
           set -euo pipefail
