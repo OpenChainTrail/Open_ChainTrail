@@ -73,6 +73,8 @@ export interface VerificationRecord {
   gaps: number;
   /** The person stopped it before it finished. */
   stopped?: boolean;
+  /** It was of less than every fact, whatever it found. */
+  scope?: "answer" | "payment";
 }
 
 /** What is known about the checks of the case's saved traces. */
@@ -128,11 +130,11 @@ export function verificationRecord(e: ActivityView): VerificationRecord | null {
             : d.passed
               ? "passed"
               : "incomplete";
-  return { at: when, outcome, wrong, unverified, gaps, ...(d.stopped === true ? { stopped: true } : {}) };
+  return { at: when, outcome, wrong, unverified, gaps, ...(d.stopped === true ? { stopped: true } : {}), ...(quick ? { scope: quick } : {}) };
 }
 
-/** How much a check that found nothing wrong covered: of the payment, of the answer, of more. */
-const covers = (r: VerificationRecord): number => (r.outcome === "payment" ? 0 : r.outcome === "answer" ? 1 : 2);
+/** How much a check covered: of the payment, of the answer, of more. */
+const covers = (r: VerificationRecord): number => (r.scope === "payment" ? 0 : r.scope === "answer" ? 1 : 2);
 
 /** The latest check among a saved trace's activity entries (any order); null when none. One that
  * was stopped, or of the answer's facts only, and found nothing wrong does not take the place of a
