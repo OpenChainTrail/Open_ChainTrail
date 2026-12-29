@@ -760,12 +760,14 @@ fn customer_deposit(r: &LabelRecord) -> bool {
 }
 
 /// Sort key: strongest confidence, then sanctions (most important to surface), then the
-/// user's own labels, then what the entity itself publishes (ADR-0044), then load order.
-fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool, bool) {
+/// user's own labels, then a listed organisation before a listed person (it stops a trace, whichever
+/// list was loaded last), then what the entity itself publishes (ADR-0044), then load order.
+fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool, bool, bool) {
     (
         std::cmp::Reverse(r.confidence),
         r.category != EntityCategory::Sanctioned,
         r.pack_id != USER_PACK_ID,
+        listed_person(r),
         r.basis != Some(Basis::EntityPublished),
     )
 }
@@ -892,6 +894,28 @@ mod tests {
             assert_eq!(index.lookup(&a).unwrap().entity, "A PERSON");
             assert!(index.listed_customer(&a).is_none());
         }
+    }
+
+    /// An address two sanctions lists give, one for an organisation and one for a person, goes by the
+    /// organisation whichever list was loaded last: a trace stops there also after a list was fetched again.
+    #[test]
+    fn a_listed_organisation_comes_before_a_listed_person_in_any_order() {
+        const A: &str = "17UVSMegvrzfobKC82dHXpZLtLcqzW9stF";
+        let a = Address::parse(Chain::Bitcoin, A).unwrap();
+        let mut index = LabelIndex::new();
+        let mut add = |id: &str, entity: &str, note: &str| {
+            let text = format!(
+                "[pack]\nid = \"{id}\"\ntitle = \"T\"\nsource = \"https://example.org\"\nlicence = \"CC0-1.0\"\n\
+                 category = \"sanctioned\"\nconfidence = \"high\"\n\n[[group]]\nentity = \"{entity}\"\n{note}bitcoin = [\"{A}\"]\n"
+            );
+            index.add_pack_text(&text, id, BUILT_IN).unwrap();
+            index.lookup(&a).unwrap().entity
+        };
+        let person = "note = \"On this list; Individual\"\n";
+        assert_eq!(add("list-b", "A PERSON", person), "A PERSON");
+        assert_eq!(add("list-a", "AN ORGANISATION", ""), "AN ORGANISATION");
+        assert_eq!(add("list-b", "A PERSON", person), "AN ORGANISATION");
+        assert_eq!(add("list-a", "AN ORGANISATION", ""), "AN ORGANISATION");
     }
 
     /// The built-in packs hold such addresses, on all three chains.
