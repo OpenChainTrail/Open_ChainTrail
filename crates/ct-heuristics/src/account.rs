@@ -103,13 +103,30 @@ pub fn deposit_code_confidence(family: &CodeFamily) -> Confidence {
 /// One movement of an address's history of one asset, as the deposit check sees it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Move<'a> {
-    In { from: &'a Address, amount: u128 },
-    Out { to: &'a Address, amount: u128 },
+    In {
+        from: &'a Address,
+        amount: u128,
+    },
+    Out {
+        to: &'a Address,
+        amount: u128,
+    },
+    /// A fee the address paid, after the last movement of its transaction. Only the reserve
+    /// test looks at it.
+    Fee {
+        amount: u128,
+    },
 }
 
 /// A forwarded balance may leave this much behind (per mille of the payment) and still
 /// count as "everything": deposit sweeps of the native coin keep a little for fees.
 pub const SWEEP_LEFTOVER_PER_MILLE: u128 = 10;
+/// Ether an exchange's own sweeps leave at a deposit address for later fees is a whole number
+/// of ten-thousandths, to the last wei (ADR-0173): the balance before the payment, less the
+/// payment, is a multiple of this. In wei.
+pub const SWEEP_RESERVE_STEP: u128 = 100_000_000_000_000;
+/// The most such a reserve may be, in wei (0.05 ether).
+pub const SWEEP_RESERVE_MOST: u128 = 500 * SWEEP_RESERVE_STEP;
 /// Sweeps and distinct senders for a High deposit-address reading.
 pub const DEPOSIT_HIGH_SWEEPS: usize = 3;
 pub const DEPOSIT_HIGH_SENDERS: usize = 2;
@@ -132,14 +149,57 @@ pub struct DepositPattern {
 /// to, or from, before any list named it).
 pub const DEPOSIT_MAX_UNLABELLED_COLLECTORS: usize = 1;
 
+/// The most a sweep of `amount` may leave behind: `SWEEP_LEFTOVER_PER_MILLE` of it, rounded
+/// down, exact for every `u128` (the product alone could pass `u128::MAX`).
+fn sweep_leftover_most(amount: u128) -> u128 {
+    amount / 1_000 * SWEEP_LEFTOVER_PER_MILLE + amount % 1_000 * SWEEP_LEFTOVER_PER_MILLE / 1_000
+}
+
+/// What the sweep test found on a history in which every payment is a sweep.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Sweeps {
+    pub sweeps: usize,
+    /// Distinct senders that are none of the collecting wallets.
+    pub outside: usize,
+    /// What the payments that are sweeps only by the reserve test left behind, in order.
+    pub reserves: Vec<u128>,
+}
+
+impl Sweeps {
+    /// The evidence sentence for the reserves, where there are any.
+    pub fn reserve_evidence(&self) -> Option<String> {
+        let mut amounts: Vec<String> = Vec::new();
+        for r in &self.reserves {
+            let n = r / SWEEP_RESERVE_STEP;
+            let a = format!("0.{n:04}").trim_end_matches('0').to_string() + " ETH";
+            if !amounts.contains(&a) {
+                amounts.push(a);
+            }
+        }
+        (!amounts.is_empty()).then(|| {
+            format!(
+                "{} of these payments left an exact round amount there for later fees ({}), as an exchange's automatic sweeps do",
+                self.reserves.len(),
+                amounts.join(", ")
+            )
+        })
+    }
+}
+
 /// The sweep test (TRACING.md §4.5 rule 15 step 3) on an address's history of one asset
 /// (oldest first): every payment goes to one of `collectors` and leaves at most
-/// `SWEEP_LEFTOVER_PER_MILLE` of itself behind. Returns the sweeps and the distinct senders
-/// that are none of the collectors, or `None` when a payment is not a sweep (or goes
-/// elsewhere, or the balance would pass `u128::MAX`).
-pub fn sweep_test(history: &[Move<'_>], collectors: &[&Address]) -> Option<(usize, usize)> {
+/// `SWEEP_LEFTOVER_PER_MILLE` of itself behind. With `reserve` (ether, collectors that are
+/// labelled) a payment may instead leave an exact round reserve, when at least one payment of
+/// a sum that is not round itself did (ADR-0173). `None` when a payment is not a sweep (or goes
+/// elsewhere, or is more than the history shows was there, or the balance would pass
+/// `u128::MAX`).
+pub fn sweep_test(history: &[Move<'_>], collectors: &[&Address], reserve: bool) -> Option<Sweeps> {
     let mut balance: u128 = 0;
-    let mut sweeps = 0usize;
+    // The balance less the fees paid, while the history adds up to one.
+    let mut net: Option<u128> = reserve.then_some(0);
+    let mut found = Sweeps::default();
+    // A payment of a sum that is not round left a round one: nobody types that.
+    let mut exact = false;
     let mut senders: Vec<&Address> = Vec::new();
     for m in history {
         match m {
@@ -147,33 +207,47 @@ pub fn sweep_test(history: &[Move<'_>], collectors: &[&Address]) -> Option<(usiz
                 // Checked: a history whose amounts add up past u128::MAX (spam tokens near
                 // 2^128) cannot be judged, so it shows no pattern.
                 balance = balance.checked_add(*amount)?;
+                net = net.map(|n| n + amount);
                 if !senders.contains(from) {
                     senders.push(from);
                 }
             }
+            Move::Fee { amount } => net = net.and_then(|n| n.checked_sub(*amount)),
             Move::Out { to, amount } => {
                 if !collectors.contains(to) {
                     return None;
                 }
-                let left = balance.saturating_sub(*amount);
-                if left.saturating_mul(1_000) > amount.saturating_mul(SWEEP_LEFTOVER_PER_MILLE) {
-                    return None;
+                // More paid out than the history shows coming in: part of it is not there to
+                // read, so nothing says what the payment left behind.
+                let left = balance.checked_sub(*amount)?;
+                net = net.and_then(|n| n.checked_sub(*amount));
+                let kept = net.filter(|n| {
+                    *n > 0 && *n <= SWEEP_RESERVE_MOST && n.is_multiple_of(SWEEP_RESERVE_STEP)
+                });
+                exact |= kept.is_some() && !amount.is_multiple_of(SWEEP_RESERVE_STEP);
+                if left > sweep_leftover_most(*amount) {
+                    found.reserves.push(kept?);
                 }
                 balance = left;
-                sweeps += 1;
+                found.sweeps += 1;
             }
         }
     }
+    if !found.reserves.is_empty() && !exact {
+        return None;
+    }
     // Funds came from someone other than the collecting wallets.
-    let outside = senders.iter().filter(|s| !collectors.contains(s)).count();
-    Some((sweeps, outside))
+    found.outside = senders.iter().filter(|s| !collectors.contains(s)).count();
+    Some(found)
 }
 
 /// Checks the deposit-address pattern on an address's history of one asset (oldest first).
 /// `destination_is_service` says whether the common destination is a busy or labelled
-/// service wallet; without that the pattern is only an owner emptying their wallet.
+/// service wallet; without that the pattern is only an owner emptying their wallet. `reserve`
+/// as in [`sweep_test`].
 pub fn deposit_pattern(
     history: &[Move<'_>],
+    reserve: bool,
     destination_is_service: impl Fn(&Address) -> bool,
 ) -> Option<DepositPattern> {
     let mut destination: Option<&Address> = None;
@@ -187,27 +261,31 @@ pub fn deposit_pattern(
         }
     }
     let destination = destination?;
-    let (sweeps, outside) = sweep_test(history, &[destination])?;
+    let found = sweep_test(history, &[destination], reserve)?;
+    let (sweeps, outside) = (found.sweeps, found.outside);
     if sweeps == 0 || outside == 0 || !destination_is_service(destination) {
         return None;
     }
-    let confidence = if sweeps >= DEPOSIT_HIGH_SWEEPS && outside >= DEPOSIT_HIGH_SENDERS {
+    let high = sweeps >= DEPOSIT_HIGH_SWEEPS && outside >= DEPOSIT_HIGH_SENDERS;
+    let confidence = if high && found.reserves.is_empty() {
         Confidence::High
     } else {
         Confidence::Medium
     };
+    let mut evidence = vec![
+        format!(
+            "every payment from this address ({sweeps}) forwarded its whole balance to {destination}"
+        ),
+        format!("it received from {outside} other address(es)"),
+        format!("{destination} is a busy or labelled service wallet"),
+    ];
+    evidence.extend(found.reserve_evidence());
     Some(DepositPattern {
         destination: destination.clone(),
         sweeps,
         senders: outside,
         confidence,
-        evidence: vec![
-            format!(
-                "every payment from this address ({sweeps}) forwarded its whole balance to {destination}"
-            ),
-            format!("it received from {outside} other address(es)"),
-            format!("{destination} is a busy or labelled service wallet"),
-        ],
+        evidence,
     })
 }
 
@@ -337,7 +415,7 @@ mod tests {
                 amount: 500,
             },
         ];
-        let p = deposit_pattern(&h, busy).unwrap();
+        let p = deposit_pattern(&h, false, busy).unwrap();
         assert_eq!(
             (p.sweeps, p.senders, p.confidence),
             (1, 1, Confidence::Medium)
@@ -370,7 +448,7 @@ mod tests {
             },
         ];
         assert_eq!(
-            deposit_pattern(&h, busy).unwrap().confidence,
+            deposit_pattern(&h, false, busy).unwrap().confidence,
             Confidence::High
         );
         // Keeps a part: not a sweep.
@@ -384,7 +462,7 @@ mod tests {
                 amount: 400,
             },
         ];
-        assert!(deposit_pattern(&h, busy).is_none());
+        assert!(deposit_pattern(&h, false, busy).is_none());
         // Pays two places: an ordinary wallet.
         let h = [
             Move::In {
@@ -400,7 +478,7 @@ mod tests {
                 amount: 250,
             },
         ];
-        assert!(deposit_pattern(&h, busy).is_none());
+        assert!(deposit_pattern(&h, false, busy).is_none());
         // Forwards everything, but to a quiet wallet: an owner moving funds.
         let h = [
             Move::In {
@@ -412,7 +490,7 @@ mod tests {
                 amount: 500,
             },
         ];
-        assert!(deposit_pattern(&h, busy).is_none());
+        assert!(deposit_pattern(&h, false, busy).is_none());
         // A little left for fees still counts as everything (1%).
         let h = [
             Move::In {
@@ -424,7 +502,7 @@ mod tests {
                 amount: 995,
             },
         ];
-        assert!(deposit_pattern(&h, busy).is_some());
+        assert!(deposit_pattern(&h, false, busy).is_some());
     }
 
     #[test]
@@ -442,7 +520,7 @@ mod tests {
                     amount: sent,
                 },
             ];
-            deposit_pattern(&h, busy).is_some()
+            deposit_pattern(&h, false, busy).is_some()
         };
         // What stays behind may be up to `SWEEP_LEFTOVER_PER_MILLE` of what was sent on:
         // exactly that much is still a sweep, one unit more is not.
@@ -460,15 +538,17 @@ mod tests {
                 amount: 500,
             },
         ];
-        assert!(deposit_pattern(&h, busy).is_none());
-        assert_eq!(sweep_test(&h, &[&hot]), Some((1, 0)));
+        assert!(deposit_pattern(&h, false, busy).is_none());
+        let found = sweep_test(&h, &[&hot], false).unwrap();
+        assert_eq!((found.sweeps, found.outside), (1, 0));
         // Received and never sent on: no pattern.
         let h = [Move::In {
             from: &user,
             amount: 500,
         }];
-        assert!(deposit_pattern(&h, busy).is_none());
-        assert_eq!(sweep_test(&h, &[&hot]), Some((0, 1)));
+        assert!(deposit_pattern(&h, false, busy).is_none());
+        let found = sweep_test(&h, &[&hot], false).unwrap();
+        assert_eq!((found.sweeps, found.outside), (0, 1));
         // High needs both: three sweeps of one sender's deposits stay Medium, and so do two
         // sweeps from two senders.
         let (user2, mut h) = (a(2), Vec::new());
@@ -479,7 +559,7 @@ mod tests {
             });
             h.push(Move::Out { to: &hot, amount });
         }
-        let p = deposit_pattern(&h, busy).unwrap();
+        let p = deposit_pattern(&h, false, busy).unwrap();
         assert_eq!(
             (p.sweeps, p.senders, p.confidence),
             (3, 1, Confidence::Medium)
@@ -502,11 +582,114 @@ mod tests {
                 amount: 70,
             },
         ];
-        let p = deposit_pattern(&h, busy).unwrap();
+        let p = deposit_pattern(&h, false, busy).unwrap();
         assert_eq!(
             (p.sweeps, p.senders, p.confidence),
             (2, 2, Confidence::Medium)
         );
+    }
+
+    fn paid_in_then_out(amount_in: u128, amount_out: u128) -> Option<(usize, usize)> {
+        let (user, hot) = (a(1), a(3));
+        let h = [
+            Move::In {
+                from: &user,
+                amount: amount_in,
+            },
+            Move::Out {
+                to: &hot,
+                amount: amount_out,
+            },
+        ];
+        sweep_test(&h, &[&hot], false).map(|s| (s.sweeps, s.outside))
+    }
+
+    #[test]
+    fn a_payment_of_more_than_came_in_is_no_sweep() {
+        assert_eq!(paid_in_then_out(10, 100), None);
+        assert_eq!(paid_in_then_out(99, 100), None);
+        assert_eq!(paid_in_then_out(100, 100), Some((1, 1)));
+    }
+
+    #[test]
+    fn the_most_a_sweep_may_leave_is_exact_at_any_size() {
+        // 1% of the payment and not a unit more, small amounts rounded down.
+        assert_eq!(paid_in_then_out(1_010, 1_000), Some((1, 1)));
+        assert_eq!(paid_in_then_out(1_011, 1_000), None);
+        assert_eq!(paid_in_then_out(100, 99), None);
+        assert_eq!(paid_in_then_out(202, 199), None);
+        assert_eq!(paid_in_then_out(200, 199), Some((1, 1)));
+        // Amounts whose thousandfold passes u128::MAX.
+        let max = u128::MAX;
+        assert_eq!(paid_in_then_out(max / 4 * 3, max / 2), None);
+        let paid = max / 2;
+        assert_eq!(paid_in_then_out(paid + paid / 100, paid), Some((1, 1)));
+        assert_eq!(paid_in_then_out(paid + paid / 100 + 1, paid), None);
+    }
+
+    /// One sender's payments in (positive), payments out (negative) and their fees, in wei.
+    fn reserve_test(moves: &[(i128, u128)], reserve: bool) -> Option<Sweeps> {
+        let (user, hot) = (a(1), a(3));
+        let mut h = Vec::new();
+        for &(sum, fee) in moves {
+            let amount = sum.unsigned_abs();
+            h.push(if sum > 0 {
+                Move::In {
+                    from: &user,
+                    amount,
+                }
+            } else {
+                Move::Out { to: &hot, amount }
+            });
+            h.push(Move::Fee { amount: fee });
+        }
+        sweep_test(&h, &[&hot], reserve)
+    }
+
+    #[test]
+    fn a_sweep_may_leave_an_exact_round_reserve() {
+        const MILLI: i128 = 10 * SWEEP_RESERVE_STEP as i128;
+        // 0.0542… in, all but 0.002 out, 0.00004 of it gone in the fee; then a second deposit.
+        let (first, fee) = (54_222_084_953_828_976, 35_327_853_855);
+        let second = 70_000_000_000_000_001;
+        let one = [(first, 0), (-(first - 2 * MILLI), fee)];
+        let two = [one[0], one[1], (second, 0), (-(second - fee as i128), fee)];
+        let found = reserve_test(&two, true).unwrap();
+        assert_eq!((found.sweeps, found.outside), (2, 1));
+        assert_eq!(found.reserves, [20 * SWEEP_RESERVE_STEP; 2]);
+        assert_eq!(
+            found.reserve_evidence().unwrap(),
+            "2 of these payments left an exact round amount there for later fees (0.002 ETH), as an exchange's automatic sweeps do"
+        );
+        // Only where it is asked for.
+        assert_eq!(reserve_test(&one, false), None);
+        // A wei more or less is no reserve, nor is one above the most.
+        for left in [2 * MILLI - 1, 2 * MILLI + 1, 51 * MILLI] {
+            assert_eq!(reserve_test(&[(first, 0), (left - first, fee)], true), None);
+        }
+        assert!(reserve_test(&[(first, 0), (50 * MILLI - first, fee)], true).is_some());
+        // Round sums in and out leave a round sum too, and anyone may type them.
+        let typed = [(60 * MILLI, 0), (-50 * MILLI, fee)];
+        assert_eq!(reserve_test(&typed, true), None);
+        // Unless another payment shows that the sweeps are automatic.
+        let both = [
+            one[0],
+            one[1],
+            (60 * MILLI + fee as i128, 0),
+            (-50 * MILLI, fee),
+        ];
+        assert_eq!(
+            reserve_test(&both, true).unwrap().reserves,
+            [20 * SWEEP_RESERVE_STEP, 120 * SWEEP_RESERVE_STEP]
+        );
+        // Fees above what is left: the history lacks something, so no reserve is read.
+        let short = [
+            (first, 0),
+            (-(first - 2 * MILLI), 30 * SWEEP_RESERVE_STEP),
+            (second, 0),
+            (-(second - 2 * MILLI), 0),
+        ];
+        assert_eq!(reserve_test(&short, true), None);
     }
 
     #[test]
@@ -528,6 +711,6 @@ mod tests {
                 amount: u128::MAX,
             },
         ];
-        assert!(deposit_pattern(&h, busy).is_none());
+        assert!(deposit_pattern(&h, false, busy).is_none());
     }
 }

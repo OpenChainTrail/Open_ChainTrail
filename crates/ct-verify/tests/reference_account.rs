@@ -294,6 +294,9 @@ const RULES: &[&str] = &[
     "deposit.gas_other",
     "deposit.gas_none",
     "deposit.balance_past_max",
+    "deposit.overdrawn",
+    "deposit.reserve",
+    "deposit.reserve_not_shown",
     "sum.stopped",
     // Swaps (rules 16 to 18) and keys in several assets.
     "key.second_asset",

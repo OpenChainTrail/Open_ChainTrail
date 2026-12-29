@@ -542,3 +542,147 @@ async fn sources_that_disagree_on_a_contract_are_neither_agreement_nor_a_wrong_f
     let (severity, detail) = said(true, true).await;
     assert_eq!(severity, Severity::Mismatch, "{detail}");
 }
+
+/// A transaction read whole states every movement in it: one the source reads and it lacks is
+/// wrong, though it touches no address whose history the trace read (nothing else names it).
+#[tokio::test]
+async fn a_transaction_read_whole_must_hold_every_move_the_source_reads() {
+    let token = |to: &str, n: u128| transfer(TransferKind::Token, C, to, Some(TOKEN), n);
+    let paid = vec![native(A, B, 500), token(A, 7)];
+    let rec = recording(paid.clone());
+    let with = |more: &[Transfer]| facts(&[paid.as_slice(), more].concat());
+    for (extra, named) in [
+        (native(C, B, 5), format!("native {C} → {B} 5")),
+        (
+            transfer(TransferKind::Internal, C, B, None, 5),
+            format!("internal {C} → {B} 5"),
+        ),
+        (token(B, 5), format!("token {C} → {B} 5 of {TOKEN}")),
+        // The same move once more than the trace's reading holds it.
+        (token(A, 7), format!("token {C} → {A} 7 of {TOKEN}")),
+    ] {
+        let v = verify(&rec, with(std::slice::from_ref(&extra))).await;
+        let w = wrong(&v).unwrap_or_else(|| panic!("not caught: {named} {:#?}", v.findings));
+        assert!(
+            w.contains(&format!("the trace's reading of it lacks {named}")),
+            "{w}"
+        );
+    }
+    // A move of nothing is not listed by the reader, and is not asked of it.
+    let v = verify(&rec, with(&[token(B, 0)])).await;
+    assert!(agreed(&v), "{:#?}", v.findings);
+}
+
+/// Known only from a history, a transaction is known in part: what else it moved, between
+/// addresses the trace never read, is no fact of the trace's.
+#[tokio::test]
+async fn a_transaction_known_from_a_history_alone_is_not_asked_for_its_other_moves() {
+    let paid = vec![native(A, B, 500)];
+    let mut rec = recording(paid.clone());
+    rec.txs.clear();
+    let v = verify(&rec, facts(&[native(A, B, 500), native(C, B, 5)])).await;
+    assert!(agreed(&v), "{:#?}", v.findings);
+}
+
+/// The readers leave out tokens whose decimals cannot be read (spam, mostly). One the trace
+/// holds nowhere is said, and is not wrong.
+#[tokio::test]
+async fn a_token_the_trace_holds_nowhere_is_said_not_wrong() {
+    let paid = vec![native(A, B, 500)];
+    let spam = transfer(TransferKind::Token, C, B, Some(OTHER_TOKEN), 5);
+    let v = verify(&recording(paid.clone()), facts(&[paid[0].clone(), spam])).await;
+    assert!(agreed(&v), "{:#?}", v.findings);
+    assert!(
+        v.findings.iter().any(|f| f.severity == Severity::Note
+            && f.subject == hash()
+            && f.detail.contains(OTHER_TOKEN)),
+        "{:#?}",
+        v.findings
+    );
+}
+
+/// Where the trace's source lists no ether moved by contracts, the transaction says so
+/// itself: such a move is not asked of it, any other is.
+#[tokio::test]
+async fn internal_moves_are_not_asked_where_the_traces_source_lists_none() {
+    let paid = vec![native(A, B, 500)];
+    let mut rec = recording(paid.clone());
+    rec.txs.get_mut(&hash()).unwrap().internal_unlisted = true;
+    let internal = transfer(TransferKind::Internal, C, B, None, 5);
+    let v = verify(&rec, facts(&[paid[0].clone(), internal])).await;
+    assert!(agreed(&v), "{:#?}", v.findings);
+    // An OP Stack deposit's mint is read from the transaction itself, never unlisted.
+    const ZERO: &str = "0x0000000000000000000000000000000000000000";
+    let mint = transfer(TransferKind::Internal, ZERO, B, None, 5);
+    let v = verify(&rec, facts(&[paid[0].clone(), mint])).await;
+    assert!(wrong(&v).is_some(), "{:#?}", v.findings);
+}
+
+/// A sender, fee or time the source does not give was not compared: the transaction is not
+/// verified, and says which.
+#[tokio::test]
+async fn a_sender_fee_or_time_no_source_gives_is_not_verified() {
+    let paid = vec![native(A, B, 500)];
+    let whole = recording(paid.clone());
+    let mut listed = whole.clone();
+    listed.txs.clear();
+    type Left = (fn(&mut TxFacts), &'static str);
+    let cases: [Left; 3] = [
+        (|f| f.from = None, "its sender"),
+        (|f| f.fee = None, "its fee"),
+        (|f| f.time = None, "its time"),
+    ];
+    for (change, named) in cases {
+        for rec in [&whole, &listed] {
+            let mut f = facts(&paid);
+            change(&mut f);
+            let v = verify(rec, f).await;
+            assert_eq!(
+                (v.transactions.agreed, v.transactions.unverified),
+                (0, 1),
+                "{named}: {:#?}",
+                v.findings
+            );
+            let said = |f: &ct_verify::Finding| {
+                f.severity == Severity::Unverified && f.detail.contains(named)
+            };
+            assert!(v.findings.iter().any(said), "{named}: {:#?}", v.findings);
+        }
+    }
+    // Known from the receiver's side only, it states no sender and no fee: neither is asked.
+    let mut received = listed.clone();
+    received.history.values_mut().next().unwrap().fees.clear();
+    let page = received.history.remove(&format!("{A}||")).unwrap();
+    received.history.insert(format!("{B}||"), page);
+    let mut f = facts(&paid);
+    (f.from, f.fee) = (None, None);
+    let v = verify(&received, f).await;
+    assert!(agreed(&v), "{:#?}", v.findings);
+}
+
+/// What moved through something that is not an address is stated by a history, and a
+/// transaction read whole has no place for it: it is asked of the owner's history where the
+/// trace read that, and of nothing else.
+#[tokio::test]
+async fn a_movement_without_an_address_is_asked_of_its_owners_history_only() {
+    let paid = vec![native(A, B, 500)];
+    let rec = recording(paid.clone());
+    let read = |owner: &str| {
+        let mut f = facts(&paid);
+        f.unaddressed = Some(vec![UnaddressedFact {
+            owner: owner.into(),
+            inflow: true,
+            amount: 7,
+        }]);
+        f
+    };
+    let v = verify(&rec, read(C)).await;
+    assert!(agreed(&v), "{:#?}", v.findings);
+    let w = wrong(&verify(&rec, read(A)).await).expect("caught");
+    assert!(
+        w.contains(&format!(
+            "the native history of {A} read by the trace lacks"
+        )),
+        "{w}"
+    );
+}

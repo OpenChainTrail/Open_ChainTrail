@@ -57,8 +57,8 @@ is one to three lines; the detail belongs in a decision record. CI refuses this 
 - [ ] A payment that goes straight to a labelled deposit address: end the trace there by that label alone, on every chain.
       Now Bitcoin asks for three other labelled addresses in a sweep, and Ethereum and Tron follow one step on (ADR-0165);
       a wider rule, so it needs its own measurement and the owner's yes
-- [ ] Rule 15 on ether: a sweep that leaves a fixed fee reserve fails the 1% test (36 of 37 tagged Binance deposit
-      addresses missed); a change needs its own measurement and decision record (ADR-0101 point 7)
+- [ ] Rule 15 on ether, what ADR-0173 leaves: Bitget's sweeps in runs, small deposits whose fee is over 1%, and wallets that emptied
+      themselves once into a labelled gambling or swap service, read as its deposit address
 
 ## Phase 3: Desktop app
 

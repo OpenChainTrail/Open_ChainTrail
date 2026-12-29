@@ -176,3 +176,5 @@ Accepted unless the line says otherwise.
 | [0170](0170-names-never-say-where-they-come-from.md) | A name never says where it comes from |
 | [0171](0171-where-names-come-from-is-kept-apart.md) | Where names come from is kept apart, in the project's own records |
 | [0172](0172-api-keys-in-the-system-keychain.md) | API keys in the operating system's keychain |
+| [0173](0173-a-sweep-of-ether-may-leave-an-exact-reserve.md) | A sweep of ether may leave an exact round sum for later fees |
+| [0174](0174-a-transaction-read-whole-is-checked-whole.md) | "Verify facts" checks a transaction the trace read whole for every move in it |

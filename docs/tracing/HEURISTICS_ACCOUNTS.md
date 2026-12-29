@@ -113,6 +113,13 @@ from the collecting wallet itself (gas funding, §4.2; the funder is listed as e
 either way). The lead is at the deposit address, named from the destination's label when it
 has one ("Likely Exchange X: deposit address").
 
+**Ether left for later fees (ADR-0173).** Several exchanges do not empty a deposit address of ether: their sweep leaves a
+round sum there, exact to the last wei (Binance mostly 0.002 ETH), often more than 1% of the deposit. On Ethereum, where
+the wallet paid is labelled, a payment that leaves a whole number of ten-thousandths of an ether (`SWEEP_RESERVE_STEP`), at
+most 0.05 (`SWEEP_RESERVE_MOST`), counts as a sweep too, if at least one payment did so with a sum that is not round itself:
+a person types round sums, and does not work out the one that leaves a round rest. Medium at most, and the evidence says what
+was left.
+
 Two refinements (ADR-0053), with labels only. **Several collecting wallets:** exchanges move
 to new hot wallets and collect into more than one, so a deposit address may sweep to several
 wallets when every labelled one names the same service and at most

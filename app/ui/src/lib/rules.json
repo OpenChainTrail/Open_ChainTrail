@@ -357,6 +357,7 @@
       "section": "4.1",
       "thresholds": [
         "Every payment it made in the asset went to one wallet and left at most 1% of the payment behind, and it received from at least one other address.",
+        "Ether paid to a wallet with a label may leave more, at most 0.05 ETH, when what stays is a whole multiple of 0.0001 ETH to the last unit and at least one payment that did so was not a round sum itself: an exchange's automatic sweeps keep such a reserve for fees. Then at most Medium.",
         "The wallet it pays is a custodial service by label (exchange, token issuer, swap service, payment processor, wallet service, gambling, darknet market, sanctioned, unidentified service), or busy and not a contract. Always paying a DEX pool, bridge, DeFi protocol or mixer is swapping or bridging, not depositing.",
         "Medium; High with 3 or more sweeps from 2 or more senders, or, for a token, when the address's first native coin (to pay the fee) came from the collecting wallet itself (gas funding). Named from the collecting wallet's label when it has one; the confidence is then the lower of the two.",
         "With labels: payments to several wallets still count when every labelled one names the same service and at most 1 has no label. That one must be busy, paid wholly before or wholly after the labelled ones (the service moved wallets), and the service must have paid this address's first native coin for fees; then at most Medium.",

@@ -142,6 +142,8 @@ writes this table from the code and fails when a constant has no row here.
 | Busy wallet, Medium: transactions or token transfers, at least | 1,000 | `ACCOUNT_SERVICE_MEDIUM` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Busy wallet, High: transactions or token transfers, at least | 10,000 | `ACCOUNT_SERVICE_HIGH` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Deposit address: left behind by a sweep, at most | 1% | `SWEEP_LEFTOVER_PER_MILLE` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
+| Deposit address: ether a sweep may leave for later fees, a whole multiple of | 0.0001 ETH | `SWEEP_RESERVE_STEP` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
+| Deposit address: ether left for later fees, at most | 0.05 ETH | `SWEEP_RESERVE_MOST` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
 | Deposit address, High: sweeps, at least | 3 | `DEPOSIT_HIGH_SWEEPS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
 | Deposit address, High: senders, at least | 2 | `DEPOSIT_HIGH_SENDERS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
 | Deposit address: collecting wallets without a label, at most | 1 | `DEPOSIT_MAX_UNLABELLED_COLLECTORS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
@@ -417,8 +419,8 @@ addresses, and where tokens are issued or destroyed. Arbitrum One, OP Mainnet an
 
 ### 4.1 Deposit-address detection
 An address that receives from others and sends everything (at most 1% left) to one custodial or busy wallet is a deposit address at that
-service: Medium; High with 3 or more sweeps from 2 or more senders, or where the collecting wallet paid its first fee money. The end is at the
-deposit address. [Exactly](tracing/HEURISTICS_ACCOUNTS.md#41-deposit-address-detection).
+service: Medium; High with 3 or more sweeps from 2 or more senders, or where the collecting wallet paid its first fee money. On Ethereum a labelled service's
+sweep may also leave an exact round sum for later fees, at most 0.05 ETH (ADR-0173; Medium at most). The end is at the deposit address. [Exactly](tracing/HEURISTICS_ACCOUNTS.md#41-deposit-address-detection).
 
 ### 4.1a Deposit contracts known by their code
 Services make all their customers' deposit contracts on Ethereum with one code. A contract with a listed code is a deposit
