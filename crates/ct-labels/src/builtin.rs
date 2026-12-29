@@ -54,6 +54,43 @@ pub(crate) fn small_pack() -> (&'static str, &'static str) {
 mod tests {
     use super::*;
 
+    /// A trace keeps the record of every label it shows, and a case file keeps the trace: so
+    /// nothing in a built-in list may say where a name comes from (ADR-0171).
+    #[test]
+    fn no_built_in_list_says_where_a_name_comes_from() {
+        let numbered = |s: &str, start: &str| {
+            s.strip_prefix(start)
+                .is_some_and(|n| n.len() >= 3 && n.bytes().all(|b| b.is_ascii_digit()))
+        };
+        for (file, text) in BUILTIN {
+            for line in text.lines() {
+                // A scam's own page is its name in a few places.
+                let name = line.starts_with("entity = ");
+                assert!(name || !line.contains("://"), "{file}: {line}");
+                let said = |key: &str| {
+                    line.strip_prefix(key)
+                        .and_then(|v| v.strip_prefix(" = \""))
+                        .and_then(|v| v.strip_suffix('"'))
+                };
+                if let Some(id) = said("id") {
+                    let known = ["ofac-sdn", "eu-sanctions", "uk-sanctions"].contains(&id);
+                    assert!(known || numbered(id, "list-"), "{file}: {line}");
+                }
+                if let Some(source) = said("source") {
+                    let asked = source == "Ask with this list's number and the address";
+                    assert!(asked || numbered(source, "document-"), "{file}: {line}");
+                }
+                if let Some(note) = said("note") {
+                    let kept = ["On this list; Individual", "On this list; change address"];
+                    assert!(kept.contains(&note), "{file}: {line}");
+                }
+                for gone in ["publisher", "description", "via"] {
+                    assert!(said(gone).is_none(), "{file}: {line}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn every_built_in_pack_is_valid() {
         let index = crate::LabelIndex::with_builtin().unwrap();

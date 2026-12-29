@@ -113,7 +113,7 @@ describe("quiet", () => {
   });
 
   it("finds no list in the demo's traces that is not known by its number", () => {
-    const known = /^(?:list-\d{3}|ofac-sdn|eu-sanctions|uk-sanctions|synthetic-demo|a|b|n|t)$/;
+    const known = /^(?:list-\d{3}|ofac-sdn|eu-sanctions|uk-sanctions|synthetic-demo|https:\/\/example\.org|a|b|n|t)$/;
     const named = views.flatMap(([, v]) => [...sourcesOf(v)]).filter((x) => !known.test(x) && !/^Ask with this list's number/.test(x));
     expect([...new Set(named)]).toEqual([]);
   });
