@@ -1,18 +1,20 @@
 # Tests for planted bugs in format.ts
 
 - **Branch:** `copilot/format-edges`
-- **State:** in progress by Copilot
+- **State:** ready for review
 - **Updated:** 2026-12-29
 - **Asked for by:** issue 323
 
 ## Done
-No implementation work yet.
+Added `app/ui/src/lib/formatEdges.test.ts` for negative share boundaries, distinct id grouping,
+trace seed forms, CSV separator formulas and extraction boundaries. Existing format tests already
+cover the `parseUnits` cases and repeated CSV/share cases.
 
 ## Next step
-Add `app/ui/src/lib/formatEdges.test.ts` using mutation-edge cases from issue 285, and record any listed mutations that make no result differ.
+None. Ready for review.
 
 ## Checks
-Not run.
+Passed: `npm ci`, `npm run licences`, `npm run lint`, `npm test` (2961 tests), and `npm run build`.
 
 ## Open questions
 None.
