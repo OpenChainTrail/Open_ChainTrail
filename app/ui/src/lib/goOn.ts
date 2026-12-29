@@ -45,6 +45,7 @@ export function goOn(t: Trace, here: Route): GoOn | null {
   const equiv = leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
   if (t.shareBase <= 0n || equiv * 100n < t.shareBase * GO_ON_PERCENT) return null;
   const reasons = new Set(leads.map((i) => (t.leads[i]!.kind.kind === "unexplored" ? (t.leads[i]!.kind as { stop: { reason: string } }).stop.reason : "")));
+  if (t.config.maxHops >= MOST.hops && reasons.has("hop_limit") && !reasons.has("budget")) return null;
   const steps = t.config.maxHops;
   const more = reasons.has("hop_limit") ? raised(steps, DEFAULT_MAX_HOPS, MOST.hops) : steps;
   const btc = here.page === "trace";
