@@ -34,7 +34,12 @@ asks the freeze list's second source (listed below under an address page's freez
   (so a result you did not save is still there when you start the app again), in the app's data folder. On Linux and macOS the
   app makes that folder, and each folder and file it creates in it, readable by your user account
   only; on Windows it sits in your own profile.
-- Your API keys (Alchemy, Infura, TronGrid, Tronscan, FastNEAR), in plain text in `settings.json` in the same folder.
+- Your API keys (Alchemy, Infura, TronGrid, Tronscan, FastNEAR), in your operating system's keychain: Windows Credential
+  Manager, the macOS Keychain, or your desktop's keyring on Linux. It keeps them encrypted for your user account; another
+  program you run under that account may still be able to ask for them. Where no keychain can be used (a Linux without a
+  desktop, or one that does not open), they are in plain text in `settings.json` in the same folder, and Settings says so
+  beside each key. Keys an earlier version saved there move into the keychain at the next start.
+  Uninstalling the app leaves the keychain's entry ("OpenChainTrail") where it is: remove the keys in Settings first.
   A key is sent only to its own provider; the app shows no more of it than its last two characters, and it is never written to logs,
   or put in an export or report.
 - Reports and exports you make (PDF, HTML, Excel, CSV, JSON, PNG) are written where you save

@@ -17,6 +17,7 @@ pub mod fault;
 mod fee_payer;
 mod freezes;
 mod fsutil;
+pub mod keychain;
 mod label_commands;
 mod label_notes;
 pub mod label_update;
@@ -77,6 +78,9 @@ pub struct ServiceConfig {
     pub cases: Option<PathBuf>,
     /// The settings file; `None` uses `settings.json` in the app's data folder.
     pub settings: Option<PathBuf>,
+    /// The keychain the API keys are kept in (ADR-0172): [`keychain::system`] in the programs a
+    /// person runs; `None` keeps them in the settings file.
+    pub keychain: Option<Arc<dyn keychain::Keychain>>,
     /// The log file the desktop app writes (`chaintrail.log`), emptied by "Forget my data";
     /// `None` when logs go elsewhere (the CLI writes them to the terminal).
     pub log_file: Option<PathBuf>,
@@ -285,7 +289,12 @@ impl AppService {
             .clone()
             .or_else(|| Some(ct_store::app_data_dir()?.join("cases")))
             .map(cases::CaseStore::new);
-        let settings = settings::SettingsStore::new(settings_path(&config));
+        let settings =
+            settings::SettingsStore::with_keychain(settings_path(&config), config.keychain.clone());
+        // Keys an earlier version saved in the file; where that fails they stay, and Settings says so.
+        if let Err(e) = settings.move_keys() {
+            tracing::warn!("saved API keys were not moved into the keychain: {e}");
+        }
         let saved = settings.load();
         let alchemy_key = Arc::new(RwLock::new(saved.alchemy_key));
         let host_keys = ct_providers::HostKeys::default();

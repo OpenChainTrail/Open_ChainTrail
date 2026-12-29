@@ -399,6 +399,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - "Stop" answers at once, and a check stopped half-way never replaces one that finished (ADR-0093).
 
 **Privacy and safety**
+- Your API keys are kept in your system's keychain (Windows Credential Manager, the macOS Keychain, the desktop's keyring on Linux) instead of a plain
+  text file. Keys you saved before move there by themselves; where no keychain can be used, Settings says so (ADR-0172).
 - A case that was deleted no longer leaves its name on the start page, a case's notes go into a trace's report only if you tick it, and opening
   somebody else's saved trace looks up no address until you press a button.
 - A `socks5://` proxy looks up host names itself, as `socks5h://` does, so no lookup goes around it.
