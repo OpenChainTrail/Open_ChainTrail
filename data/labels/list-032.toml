@@ -3,7 +3,7 @@ id = "list-032"
 title = "Labels, list-032"
 source = "Ask with this list's number and the address"
 licence = "Addresses and names of services (facts); required credits are in the third-party notices"
-as_of = "2026-12-27"
+as_of = "2026-12-28"
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -860,17 +860,26 @@ entity = "Bitvavo"
 role = "wallet of the exchange"
 bitcoin = [
     "37biYvTEcBVMoR1NGkPTGvHUuLTrzcLpiv",
+    "bc1q0yaydt6sagjp824ckhp78dztge0ykmmn2vqhfs",
     "bc1q2mxgw09mcc6ypupkmlgk3jtkwfye6vlq7da5v2",
+    "bc1q3nver666d28gqspk28mdzq62j375tka46v2ws6",
     "bc1q4pykf62w0qarhekwtj6kguwgt0a34dcwnmnjkg",
     "bc1q4w2krmj2hdy0lvd4s7am28uc9m07xe4k09ssz2",
     "bc1q50yfyplglam9830u4yk2tm6fq236fwfls5eu2z",
+    "bc1q5al47829m5g05eg00qet7csrcgda2f9ec5rkpw",
+    "bc1q73um3swypfg3pzxutp2cz35kf9hyqz39fyyljl",
     "bc1q7h3zhfqa64zm06f3xplaw8ul6389gkhksf8nnj",
     "bc1q9hsph3w7ttjfatp2pnqjqrzxqdtna5pdu57pd2",
     "bc1qdwtwp2mqjzrqhjz836eeuksj4t7m3kh3lt5qhj",
     "bc1qfpeps3wcmzk422hvm5jeq5lelnqlzznjwyfy69",
     "bc1qksqpyzu95ht96ldgyamrhghrfq4uz764hz4dqq",
+    "bc1qkzeaf5vm39x68jax534p9thh6le9gm4p4e4uxt",
+    "bc1qlcqpxnjzwjnz4vylcu4ykzsqvqex6vk0h2gukt",
     "bc1qm78vqumq0k6dmxy6ed0nwt0pmhpwpywpaly9s7",
+    "bc1qqeuv0nevz85uj9cdkdtkfa8avj2avgcnu7qqq8",
     "bc1qrd7t2sl5rdfke32qcryyep6r78vyq703mvggq7",
+    "bc1qu07requ5mqnum8cnea46gd9uk35ypky6xvcq9y",
+    "bc1qurwy2cygts5umylmh40v7w89na6crczd3pek4j",
     "bc1qvsn7duudjjey96lju20fle2jzd6auzmc6cxmy7",
     "bc1qyna5zfcvdptuz69jylpdprslu2cv8hlwgaz9d3",
     "bc1qzz6wf3x8ekphaq9dncw0z69qz4mzmmwfxvqlrq",
@@ -1524,13 +1533,11 @@ bitcoin = [
 ]
 ethereum = [
     "0x10b620f9720c0c6460484a81c59a6297fa48f817",
-    "0x5b5627c9686c5744534c8aa7d9c312da88794b8e",
     "0xbb916e1e722f69d9fdfe6805f3dedd51353f8e55",
     "0xce648a7c1dd3dabc9cd2f87c93986a98608f1eef",
 ]
 tron = [
     "TDVBTADNXp7PuLLXdHyLn1v96Q2Kx1GKYE",
-    "TQ462aQGdVTQ4YYME9AK9QD4osYsnrSX53",
     "TXNUMHHvazAEPyjECzAqVrnCwJV559ijYv",
 ]
 arbitrum = [
@@ -2955,6 +2962,7 @@ role = "wallet of the exchange"
 bitcoin = [
     "39rotuMW6jxjPrZ3Fn7DJJkPZZstWZh6ck",
     "3PiGxVdpMjWSsH8X8BypdwcsmPW5cmE4Ta",
+    "bc1qczuvn0a58h57k7hzjef86fp5c3l0s27vrynzme",
     "bc1qw6mntl39vdtle2fczl8dzds43x02z556yp3249",
 ]
 ethereum = [
