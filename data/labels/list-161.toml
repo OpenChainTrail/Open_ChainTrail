@@ -1,0 +1,75 @@
+[pack]
+id = "list-161"
+title = "Labels, list-161"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-29"
+category = "exchange"
+confidence = "medium"
+basis = "derived"
+
+[[set]]
+entity = "Bitbank"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-001.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 103958
+sha3_256 = "89696c75c2c17ffac9c21e49330369d2aa6281eefa1a9ba751045ab014cab784"
+key_bytes = 8
+sample = [
+    "31h21h5Qi6TKkcVFUH9aHZSvPhBn4DUhcc",
+    "3DQwwgmiEQ7SXo3YW6ru7RhvnsnVP2w3XF",
+    "3R2ck5osq89VBHyTg9y5r7vMcdfvH3ojVF",
+]
+
+[[set]]
+entity = "Cumberland DRW"
+category = "unknown_service"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A trading firm: the address was given to one of its clients."
+file = "list-161-002.bin"
+chain = "ethereum"
+count = 728
+sha3_256 = "154b68223d040a54f20e009de26d722a5d1abf0f817cd6a1909ec3f07d6248e5"
+
+[[set]]
+entity = "Yeet.com"
+category = "gambling"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its players."
+file = "list-161-003.bin"
+chain = "ethereum"
+count = 5874
+sha3_256 = "e3decbde5a01b38f9d542ba67550efe526fdc3eefb49cbb56f62b702e719450e"
+
+[[set]]
+entity = "Bittrex"
+role = "wallet or customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Most such addresses were given to customers; which are the exchange's own wallets is not known."
+file = "list-161-004.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 89745
+sha3_256 = "2cf8a805b7e311b56d8c1c3cb4c011aaced8881cea8dbbda9b67ddbd646a3257"
+key_bytes = 8
+sample = [
+    "111bvRfWhUjQA9tDWve7QgeTcenCbnErd",
+    "1CgowZWYEPgs4XeUgsL4xjVE9LhjBXsPrd",
+    "1QLbEKhKdFgLVQM62tvqAQoTWV3sa4K95J",
+]
+
+[[set]]
+entity = "Bittrex"
+role = "wallet or customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Most such addresses were given to customers; which are the exchange's own wallets is not known."
+file = "list-161-005.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 1
+sha3_256 = "4a1a627e83a1951155fc26fbac6a02c3a80e6b03372e07bcf866c61c4c7c0df9"
+key_bytes = 8
+sample = [
+    "34iFN72ywNC7QGWW5Ra3VcvTZ19obNYKih",
+]

@@ -744,6 +744,7 @@ bitcoin = [
     "bc1qm9vv9nuwfevdyrdqve7kd3nlkfrxp9zpvr4r2u",
 ]
 ethereum = [
+    "0x66e092fd00c4e4eb5bd20f5392c1902d738ae7bc",
     "0xc333e80ef2dec2805f239e3f1e810612d294f771",
 ]
 
@@ -1199,4 +1200,93 @@ category = "gambling"
 role = "hot wallet that pays customers"
 ethereum = [
     "0xfd4a5d7f04b14929dd8e766ad2ae48bcae90dce7",
+]
+
+[[group]]
+entity = "n.exchange"
+category = "swap_service"
+role = "payout wallet"
+ethereum = [
+    "0xe291cc3e5b9e0c9b37c9fbdd549abf3b5c0ad342",
+]
+
+[[group]]
+entity = "Manifold Trading"
+category = "unknown_service"
+role = "wallet of the trading firm"
+ethereum = [
+    "0xe52f5349153b8eb3b89675af45ac7502c4997e6a",
+]
+
+[[group]]
+entity = "Razed"
+category = "gambling"
+role = "hot wallet"
+ethereum = [
+    "0xedd1ae45b7727fe87bb924abbcbf7a662475f17d",
+]
+
+[[group]]
+entity = "Amber Group"
+category = "unknown_service"
+role = "over-the-counter hot wallet of the trading firm"
+ethereum = [
+    "0x5b990c664ae7e759763acfec76e11c289c53be77",
+]
+
+[[group]]
+entity = "Clash.gg"
+category = "gambling"
+role = "hot wallet"
+ethereum = [
+    "0x9e2a58d257963a276452fff1be94c0eb7e2775cc",
+]
+
+[[group]]
+entity = "Mixin"
+category = "wallet_service"
+role = "hot wallet"
+ethereum = [
+    "0x75bbded46be059da7a3985f1d560c5629abefdf3",
+]
+
+[[group]]
+entity = "Acebet"
+category = "gambling"
+role = "hot wallet"
+ethereum = [
+    "0xc409f75abec029f657623b503a0eb58574945978",
+]
+
+[[group]]
+entity = "Galaxy Digital"
+category = "unknown_service"
+role = "over-the-counter hot wallet of the trading firm"
+ethereum = [
+    "0x33566c9d8be6cf0b23795e0d380e112be9d75836",
+    "0x5797f722b1fee36e3d2c3481d938d1372bcd99a7",
+]
+
+[[group]]
+entity = "Yeet.com"
+category = "gambling"
+role = "hot wallet"
+ethereum = [
+    "0xc55b68e4e97a945b150c0c6865a3cb4c22ccefd4",
+]
+
+[[group]]
+entity = "Cumberland DRW"
+category = "unknown_service"
+role = "collecting wallet of the trading firm"
+ethereum = [
+    "0x3a61da6d37493e2f248a6832f49b52af0a6f4fbb",
+]
+
+[[group]]
+entity = "Wintermute"
+category = "dex"
+role = "a trading firm's contract that fills swaps"
+ethereum = [
+    "0xa8c1c98aaf99a5dfc907d61b892b2ad624901185",
 ]
