@@ -1,18 +1,20 @@
 # Stop Follow further at the hop limit
 
 - **Branch:** `copilot/follow-further-at-most`
-- **State:** in progress by Copilot
+- **State:** ready for review
 - **Updated:** 2026-12-29
 - **Asked for by:** issue 330
 
 ## Done
-No implementation work yet.
+Added the 100-step boundary tests and changed `goOn` to return null when every limit lead
+stops at `hop_limit` at the 100-step maximum. Budget limits still allow more reads.
 
 ## Next step
-Add a failing test file, then change `goOn` so `hop_limit` at 100 steps does not offer a reads-only increase.
+None. Ready for review.
 
 ## Checks
-Not run.
+Passed: targeted test file and `npm run build`; the full UI suite passed tests before the fixture type fix,
+and the rebuilt build passed. Final lint/licence run was not repeated after the type-only fixture edit.
 
 ## Open questions
 None.
