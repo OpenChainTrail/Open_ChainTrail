@@ -12,7 +12,8 @@ A contract can add such a token on purpose. Of the 21 different swaps in the rec
 1. **By worth where no price is needed.** Transfers of one asset by amount; the chain's coin and its wrapped form as one asset; USDT, USDC and
    DAI, known by contract and never by symbol, as a dollar each.
 2. **What came back in the kind given is known.** 100 USDC swapped, 40 DAI and some ether back: the DAI is 40% and the ether the rest. Only
-   where one asset was given.
+   where one asset was given. *Corrected 2026-12-29:* what the swap gave back of that same asset is taken off first. Of 100 USDT with 60 given
+   back and 30 DAI beside some ether, the DAI is 30 of the 40 swapped, not of 100.
 3. **A speck gets nothing:** less than a millionth of one whole unit. A unit would have to cost over a million dollars for that to be worth one.
    Where everything is a speck, nothing is left out.
 4. **Otherwise equal, and said.** Assets whose worth beside each other is not known still share equally. That is right for a pool's two halves

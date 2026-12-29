@@ -36,6 +36,9 @@ pub(super) enum Fact<'r> {
     Shown {
         output: &'r str,
         claimed: &'r OutputSpend,
+        /// That transaction is among the facts checked, its block with it. Not so where a check
+        /// of the answer does not name it.
+        spender_checked: bool,
     },
     /// An address's activity counts.
     Counts {
@@ -191,14 +194,22 @@ pub(super) fn facts<'r>(
             continue;
         }
         let spender = claimed.spending_txid.as_deref().unwrap_or_default();
-        let work = match rec.txs.get(spender) {
-            Some(t) => read.bytes(&t.txid),
-            None => {
-                read.asks.push(Ask::Spends(txid.to_string()));
-                sources
-            }
+        let spender_checked = wants_tx(spender);
+        let own = rec.txs.get(spender);
+        let mut work = 0;
+        if own.is_none() || !spender_checked {
+            read.asks.push(Ask::Spends(txid.to_string()));
+            work += sources;
+        }
+        if let Some(t) = own {
+            work += read.bytes(&t.txid);
+        }
+        let fact = Fact::Shown {
+            output,
+            claimed,
+            spender_checked,
         };
-        add(Fact::Shown { output, claimed }, work);
+        add(fact, work);
     }
     for (address, summary) in rec.summaries.iter().filter(|(a, _)| wants_address(a)) {
         read.asks.push(Ask::Counts(address.clone()));

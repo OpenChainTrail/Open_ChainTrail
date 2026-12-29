@@ -1233,6 +1233,87 @@ async fn a_speck_beside_what_a_swap_paid_out_gets_no_share() {
     }
 }
 
+/// What a swap gave back of the asset it was paid in was not swapped: of 100 dollars, 60 came
+/// back, so 30 of another dollar token are three quarters of the swap, not three tenths.
+#[tokio::test]
+async fn a_swap_that_gives_part_back_is_shared_out_over_what_was_swapped() {
+    let dai = ct_core::Asset {
+        contract: Some(
+            ct_core::Address::parse(
+                ct_core::Chain::Ethereum,
+                "0x6b175474e89094c44da98b954eedeac495271d0f",
+            )
+            .unwrap(),
+        ),
+        ..tok()
+    };
+    let seed = |n, tx| AccountSeed {
+        token: usdc().contract,
+        ..seed_to(n, tx)
+    };
+    let p = MemoryAccount::new([
+        atx(
+            1,
+            100,
+            0,
+            &eth(1),
+            0,
+            &[(eth(1), eth(2), usdc(), 100_000_000)],
+        ),
+        atx(
+            2,
+            101,
+            0,
+            &eth(2),
+            0,
+            &[
+                (eth(2), eth(7), usdc(), 100_000_000),
+                (eth(7), eth(2), usdc(), 60_000_000),
+                (eth(7), eth(2), dai.clone(), 30_000_000),
+                (eth(7), eth(2), ether(), ETH / 100),
+            ],
+        ),
+    ])
+    .with_contract(&eth(7), Some("SwapRouter"));
+    let shares = |r: &AccountTraceReport| -> Vec<(bool, u128)> {
+        let swaps = r.flows.iter().filter(|f| f.role == AccountFlowRole::Swap);
+        let mut out: Vec<_> = swaps
+            .map(|f| (f.asset.contract.is_some(), f.seed_equivalent))
+            .collect();
+        out.sort_unstable();
+        out
+    };
+    let r = run(&p, seed(2, 1), fwd()).await;
+    assert_eq!(shares(&r), [(false, 25_000_000), (true, 75_000_000)]);
+    // Going back: of 100 dollars received 60 were given back, so the 30 bought three quarters.
+    let p = MemoryAccount::new([
+        atx(
+            2,
+            95,
+            0,
+            &eth(1),
+            0,
+            &[
+                (eth(1), eth(7), dai, 30_000_000),
+                (eth(1), eth(7), ether(), ETH / 100),
+                (eth(7), eth(1), usdc(), 100_000_000),
+                (eth(1), eth(7), usdc(), 60_000_000),
+            ],
+        ),
+        atx(
+            3,
+            100,
+            0,
+            &eth(1),
+            0,
+            &[(eth(1), eth(2), usdc(), 40_000_000)],
+        ),
+    ])
+    .with_contract(&eth(7), Some("SwapRouter"));
+    let r = run(&p, seed(2, 3), back()).await;
+    assert_eq!(shares(&r), [(false, 10_000_000), (true, 30_000_000)]);
+}
+
 /// The same going back: a speck given beside the coins of a swap is not where the money came from.
 #[tokio::test]
 async fn a_speck_given_in_a_swap_is_not_traced_back() {

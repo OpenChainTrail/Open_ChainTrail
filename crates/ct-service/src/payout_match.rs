@@ -34,7 +34,7 @@ use ct_trace::rules::{PAYOUT_MATCH_MAX_READS, PAYOUT_MATCH_WAIT_SECS};
 use ct_trace::{Direction, TraceReport};
 
 use crate::error::short_reason;
-use crate::views::{AssetView, PayoutFound, PayoutMatchView};
+use crate::views::{AssetView, ListedPaid, PayoutFound, PayoutMatchView};
 
 mod listed;
 
@@ -771,7 +771,45 @@ pub(crate) async fn notes(
             list_silent,
         });
     }
+    one_for_one(&mut out);
     out
+}
+
+/// One payment out, or one row of a service's list, answers one payment in. Where two payments
+/// of the trace lead to the same one, nothing tells which it is: it is named for neither.
+fn one_for_one(notes: &mut [PayoutMatchView]) {
+    let key = |n: &PayoutMatchView| match &n.found {
+        PayoutFound::Named {
+            tx,
+            recipient,
+            amount,
+            ..
+        }
+        | PayoutFound::Listed {
+            paid:
+                ListedPaid::Found {
+                    tx,
+                    recipient,
+                    amount,
+                    ..
+                },
+            ..
+        } => Some(format!("{tx} {recipient} {amount}")),
+        PayoutFound::Listed {
+            coin,
+            network,
+            amount,
+            created,
+            ..
+        } => Some(format!("{} {coin} {network} {amount} {created}", n.service)),
+        _ => None,
+    };
+    let keys: Vec<Option<String>> = notes.iter().map(key).collect();
+    for (n, k) in notes.iter_mut().zip(&keys) {
+        if k.is_some() && keys.iter().filter(|other| *other == k).count() > 1 {
+            n.found = PayoutFound::Nothing;
+        }
+    }
 }
 
 #[cfg(test)]

@@ -591,7 +591,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     ],
     rules: ["service.fee_payer"],
     see: ["deposit-address", "pays-into", "inference"],
-    words: ["energy lender", "lent this address energy"],
+    words: ["energy lender", "lent this address energy or bandwidth"],
   },
   {
     id: "payout-match",

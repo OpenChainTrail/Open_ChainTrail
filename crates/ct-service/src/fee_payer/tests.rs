@@ -138,6 +138,15 @@ async fn the_studys_pages_say_what_the_study_says() {
         };
         assert_eq!(got, c["say"].as_str().map(|s| (s, level)), "{}", c["id"]);
         if let Some(n) = notes.first() {
+            // A loan may be of bandwidth: the reader does not tell, so the note does not either.
+            let ct_core::Claim::Inference { evidence, .. } = &n.claim else {
+                panic!("{:?}", n.claim)
+            };
+            assert!(
+                evidence[0].contains("lent this address energy or bandwidth in transaction"),
+                "{}",
+                evidence[0]
+            );
             assert_eq!(
                 (n.address.clone(), n.leads.clone()),
                 (end.to_string(), vec![0])

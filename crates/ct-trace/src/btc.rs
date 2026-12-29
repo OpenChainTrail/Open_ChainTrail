@@ -2205,18 +2205,24 @@ impl<'a> Tracer<'a> {
     /// inputs of a non-CoinJoin transaction belong to one wallet) or, for consolidations,
     /// on every address that received the swept funds (weaker: capped at Medium).
     fn name_service(&self, tx: &UtxoTx, check_outputs: bool) -> Option<NamedService> {
-        let best_input = tx
-            .input_addresses()
-            .into_iter()
-            .filter_map(|a| self.label_of(a))
-            .filter(|l| self.stops_at(l))
-            // A sanctioned customer's deposit address does not name the service it is swept by.
-            .max_by_key(|l| {
-                (
-                    l.category != EntityCategory::Sanctioned,
-                    l.claim.confidence(),
-                )
-            });
+        // Where labels of other addresses end the trace at its own start, they name the end too:
+        // the start's own label neither names nor hinders.
+        let at_start = (self.config.direction == Direction::Forward)
+            .then(|| self.start_wallet_named(tx))
+            .flatten();
+        let best_input = at_start.or_else(|| {
+            tx.input_addresses()
+                .into_iter()
+                .filter_map(|a| self.label_of(a))
+                .filter(|l| self.stops_at(l))
+                // A sanctioned customer's deposit address does not name the service it is swept by.
+                .max_by_key(|l| {
+                    (
+                        l.category != EntityCategory::Sanctioned,
+                        l.claim.confidence(),
+                    )
+                })
+        });
         if let Some(label) = best_input {
             let confidence = label.claim.confidence();
             let evidence = vec![

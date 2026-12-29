@@ -338,6 +338,42 @@ async fn a_spend_shown_by_the_spending_transaction_is_proved_from_its_bytes() {
     assert!(mismatch_on(&v, &elsewhere)[0].contains("spent by"));
 }
 
+/// A check of the answer alone proves only the transactions the answer names: the block of a spend by
+/// another one is then compared with the sources, not taken from the trace's own data twice.
+#[tokio::test]
+async fn a_check_of_the_answer_checks_the_block_of_a_spend_by_a_transaction_beside_it() {
+    let mut rec = colonial();
+    let spend = rec.outspends[SEED][1].clone();
+    let by = spend.spending_txid.clone().unwrap();
+    rec.outspends.clear();
+    rec.shown_spends = [(format!("{SEED}:1"), spend)].into();
+    let answer = ct_verify::AnswerFacts {
+        txs: [SEED.to_string()].into(),
+        ..Default::default()
+    };
+    let check = async |rec: &Recording| {
+        let f = Fixtures::open("colonial");
+        let (a, b) = sources(f.clone(), f);
+        let s: [&dyn ProofSource; 2] = [&a, &b];
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        ct_verify::btc::verify_recording_with(rec, None, &s, 0, &mut |_| {}, &stop, Some(&answer))
+            .await
+    };
+    let v = check(&rec).await;
+    assert_eq!(v.spends.proved, 1, "{:#?}", v.findings);
+    // The trace's data names a wrong block, for the spend and for the transaction alike.
+    let height = |b: &mut Option<ct_core::BlockRef>| b.as_mut().unwrap().height += 1;
+    height(&mut rec.txs.get_mut(&by).unwrap().block);
+    height(&mut rec.shown_spends.values_mut().next().unwrap().block);
+    let v = check(&rec).await;
+    let said = mismatch_on(&v, &format!("{SEED}:1"));
+    assert!(
+        said.len() == 1 && said[0].contains("spent in block"),
+        "{:#?}",
+        v.findings
+    );
+}
+
 const COLLECTS: &str = "b0e381d02d966acbcd9224817e3db50b2bc3566e0060db36a6a17ee163152dd7";
 
 /// A transaction the trace only compared with a payment (ADR-0123) is proved from its own bytes

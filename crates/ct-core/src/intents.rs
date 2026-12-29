@@ -125,7 +125,7 @@ pub fn follow_intents(credit: &IntentsCredit, moves: &[IntentsMove], more: bool)
     };
     // Money it held already, or a swap of earlier money still open: what that brings could not
     // be told from what this payment brings.
-    if moves[start].held_before > credit.amount / INTENTS_DUST_PART
+    if held_then(moves, start) > credit.amount / INTENTS_DUST_PART
         || open_swaps(&moves[..start]) > 0
     {
         return IntentsRun::Mixed;
@@ -171,7 +171,7 @@ pub fn follow_intents(credit: &IntentsCredit, moves: &[IntentsMove], more: bool)
                         .iter()
                         .any(|o| !o.incoming && o.tx == m.tx && o.other.is_some());
                     let held_already = !held.contains_key(m.token.as_str())
-                        && m.held_before > m.amount / INTENTS_DUST_PART;
+                        && held_then(moves, i) > m.amount / INTENTS_DUST_PART;
                     if !(settled || in_exchange) || held_already {
                         return IntentsRun::Mixed;
                     }
@@ -230,14 +230,43 @@ fn exchanged(moves: &[IntentsMove], g: usize) -> bool {
         .any(|m| m.incoming && m.other.is_some() && m.tx == moves[g].tx)
 }
 
+/// What the account held of the coin just before movement `i`: the ledger's figure is of the
+/// block's beginning, so what moved in the block since is added.
+fn held_then(moves: &[IntentsMove], i: usize) -> u128 {
+    let m = &moves[i];
+    let since = moves[..i]
+        .iter()
+        .rev()
+        .filter(|o| o.token == m.token)
+        .take_while(|o| (o.at, o.held_before) == (m.at, m.held_before));
+    let (came, went) = since.fold((m.held_before, 0u128), |(came, went), o| {
+        if o.incoming {
+            (came.saturating_add(o.amount), went)
+        } else {
+            (came, went.saturating_add(o.amount))
+        }
+    });
+    came.saturating_sub(went)
+}
+
 /// Whether movement `g` gave a coin to the account that settles swaps and, before movement
-/// `now`, nothing came back from it.
+/// `now`, nothing came back for it: what comes back is for what was given first.
 fn awaited(moves: &[IntentsMove], g: usize, now: usize) -> bool {
-    moves[g].other.as_deref() == Some(INTENTS_SETTLEMENT)
-        && !exchanged(moves, g)
-        && !moves[g + 1..now.max(g + 1)]
-            .iter()
-            .any(|m| m.incoming && m.other == moves[g].other)
+    let given = |i: usize, m: &IntentsMove| {
+        !m.incoming && m.other.as_deref() == Some(INTENTS_SETTLEMENT) && !exchanged(moves, i)
+    };
+    if !given(g, &moves[g]) {
+        return false;
+    }
+    let mut before = 0_usize;
+    for (i, m) in moves[..now.max(g + 1)].iter().enumerate() {
+        if i <= g && given(i, m) {
+            before += 1;
+        } else if m.incoming && m.other.as_deref() == Some(INTENTS_SETTLEMENT) {
+            before = before.saturating_sub(1);
+        }
+    }
+    before > 0
 }
 
 /// Coins given to the account that settles swaps in these movements for which nothing has come

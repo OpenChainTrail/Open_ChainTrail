@@ -435,3 +435,48 @@ fn the_names_a_payment_is_credited_under() {
         }
     }
 }
+
+/// The ledger says what an account held when a block began: a payment that came in before this
+/// one in the same block is in none of its figures, only in the movements.
+#[test]
+fn another_payment_in_the_same_block_is_other_money() {
+    let c = credit("P2", USDT, 20_000_000);
+    let moves = [
+        mv("P1", USDT, 10_000_000, 0, None),
+        mv("P2", USDT, 20_000_000, 0, None),
+        mv("W1", USDT, -10_000_000, 30_000_000, None),
+    ];
+    assert_eq!(follow_intents(&c, &moves, false), IntentsRun::Mixed);
+    // One that had left again before this one came is not in the way.
+    let moves = [
+        mv("P1", USDT, 10_000_000, 0, None),
+        mv("W1", USDT, -10_000_000, 0, None),
+        mv("P2", USDT, 20_000_000, 0, None),
+        mv("W2", USDT, -20_000_000, 20_000_000, None),
+    ];
+    assert_eq!(
+        follow_intents(&c, &moves, false),
+        followed(&[3], &[], false)
+    );
+}
+
+/// Given for a swap in two parts of which one is settled: the other is still out.
+#[test]
+fn a_part_not_settled_yet_is_said_as_pending() {
+    let c = credit("C", USDT, 100_000_000);
+    let mut moves = vec![
+        mv("C", USDT, 100_000_000, 0, None),
+        mv("A", USDT, -50_000_000, 100_000_000, S),
+        mv("B", USDT, -50_000_000, 50_000_000, S),
+        mv("R1", TRON_USDT_TOKEN, 49_000_000, 0, S),
+        mv("W1", TRON_USDT_TOKEN, -49_000_000, 49_000_000, None),
+    ];
+    assert_eq!(follow_intents(&c, &moves, false), followed(&[4], &[], true));
+    assert_eq!(follow_intents(&c, &moves, true), IntentsRun::ReadOn);
+    moves.push(mv("R2", TRON_USDT_TOKEN, 49_000_000, 0, S));
+    moves.push(mv("W2", TRON_USDT_TOKEN, -49_000_000, 49_000_000, None));
+    assert_eq!(
+        follow_intents(&c, &moves, false),
+        followed(&[4, 6], &[], false)
+    );
+}

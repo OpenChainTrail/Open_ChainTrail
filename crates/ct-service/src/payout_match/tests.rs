@@ -246,6 +246,35 @@ async fn a_token_and_a_payment_out_on_the_same_chain_are_matched_too() {
     }
 }
 
+/// One payment out answers one payment in: where two of a trace lead to the same one, by the
+/// service's list or by the arithmetic, it is named for neither.
+#[tokio::test]
+async fn one_payment_out_is_never_named_for_two_payments_in() {
+    let mut found = found_from(ETHER_IN, &LabelIndex::new()).await;
+    let mut second = found[0].clone();
+    second.tx = format!("0x{}", "ab".repeat(32));
+    second.time += 10;
+    found.push(second);
+    let accounts = chains(found[0].time);
+    let row = format!("{ETHER_ROW}USDT,tron,1436.546048");
+    let list = saved(&[&row], "20:00:00");
+    for saved in [Some(&list), None] {
+        let readers = Readers {
+            bitcoin: &MemoryBitcoin::new([]),
+            accounts: &accounts,
+            saved,
+            stopped: &|| false,
+        };
+        let one = notes(&readers, &LabelIndex::new(), found[..1].to_vec(), LATER).await;
+        assert!(!matches!(one[0].found, PayoutFound::Nothing), "{one:?}");
+        let both = notes(&readers, &LabelIndex::new(), found.clone(), LATER).await;
+        assert_eq!(both.len(), 2);
+        for n in &both {
+            assert!(matches!(n.found, PayoutFound::Nothing), "{n:?}");
+        }
+    }
+}
+
 #[tokio::test]
 async fn only_the_traced_part_of_the_payment_out_is_said_to_be_the_traced_money() {
     let mut found = found_from(ETHER_IN, &LabelIndex::new()).await;
@@ -558,7 +587,8 @@ async fn a_list_that_does_not_answer_is_waited_for_once_and_said() {
     assert_eq!(blocked.0.load(Ordering::Relaxed), 1);
     assert_eq!(said.len(), 3);
     for s in said {
-        assert!(matches!(s.found, PayoutFound::Named { .. }), "{s:?}");
+        // One payment out fits all three: it is named for none.
+        assert!(matches!(s.found, PayoutFound::Nothing), "{s:?}");
         assert_eq!(s.list_silent, Some(ListSilent::NotRead));
     }
 }

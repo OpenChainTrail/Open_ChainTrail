@@ -318,7 +318,7 @@ impl AccountTracer<'_> {
             return contract_endpoint(s, Vec::new());
         };
         let sure = code.confidence >= self.config.stop_confidence;
-        let possibly = code.possibly();
+        let possibly = code.possibly(self.config.stop_confidence);
         let mut evidence = code.evidence;
         let (title, category) = match code.label {
             Some(l) if sure => {

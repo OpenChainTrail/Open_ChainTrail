@@ -281,6 +281,29 @@ async fn a_payment_is_named_only_when_one_fits() {
     assert!(two.tx.is_none() && other.tx.is_none() && soon.tx.is_none());
 }
 
+/// Two orders to the same address and one payment out that fits both: it is named for neither.
+#[tokio::test]
+async fn one_payment_out_is_never_named_for_two_payments_in() {
+    let (report, txs) = traced(&paid_in(&order()), (11, 0), Direction::Forward).await;
+    let mut found = payments(&report, &txs);
+    let mut second = found[0].clone();
+    second.paid.tx = txid(13);
+    second.at = second.at.map(|t| t + 3_000);
+    found.push(second);
+    let paid = |n, after| {
+        let (from, to) = (payer(Chain::Tron), on_tron(7));
+        pays(n, &from, &to, usdt(), 3_940_000_000, after)
+    };
+    let v = said(found.clone(), chains(vec![], vec![paid(1, 600)]), LATER).await;
+    for note in &v {
+        let SwapSeen::Unclear { reason } = &out(note).shown else {
+            panic!("{note:?}")
+        };
+        assert!(reason.contains("another payment of this trace"), "{reason}");
+        assert!(out(note).tx.is_none());
+    }
+}
+
 #[tokio::test]
 async fn another_senders_payment_of_the_same_amount_is_not_the_services() {
     let (report, txs) = traced(&paid_in(&order()), (11, 0), Direction::Forward).await;

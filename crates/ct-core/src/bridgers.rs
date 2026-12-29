@@ -121,12 +121,16 @@ fn named(text: &str, coin: &BridgersCoin) -> Option<String> {
     (could_be && of_chain).then(|| text.to_string())
 }
 
+/// The one coin known whose name starts with a digit, which would read as the amount's last.
+const DIGIT_COIN: &str = "1INCH";
+
 /// A payment's note taken apart; `None` for any other text.
 pub fn bridgers_note(memo: &str) -> Option<BridgersNote> {
     if let Some(rest) = memo.strip_prefix("from:") {
         let (what, address) = rest.split_once(':')?;
         let digits = what
-            .find(|c: char| !c.is_ascii_digit() && c != '.')
+            .find(DIGIT_COIN)
+            .or_else(|| what.find(|c: char| !c.is_ascii_digit() && c != '.'))
             .unwrap_or(what.len());
         let (amount, name) = what.split_at(digits);
         let number = amount.starts_with(|c: char| c.is_ascii_digit())
@@ -238,6 +242,16 @@ mod tests {
         assert_eq!(coin.chain, Some(Chain::Tron));
         assert_eq!(decimal_units(&amount, 6), Some(4_100_811_149));
         assert!(bridgers_note(&format!("from:0.0222ETH:{EVM}")).is_some());
+        // A coin whose name starts with a digit: 100 of 1INCH, not 1001 of INCH.
+        for (paid, want) in [("100", "100"), ("0.5", "0.5")] {
+            let Some(BridgersNote::From { amount, coin, .. }) =
+                bridgers_note(&format!("from:{paid}1INCH(ERC20):{EVM}"))
+            else {
+                panic!("{paid}")
+            };
+            assert_eq!((amount.as_str(), coin.symbol.as_str()), (want, "1INCH"));
+        }
+        assert_eq!(bridgers_note(&format!("from:1INCH(ERC20):{EVM}")), None);
     }
 
     #[test]

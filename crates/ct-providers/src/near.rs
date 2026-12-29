@@ -56,6 +56,9 @@ const WITHDRAW_TO: &str = "WITHDRAW_TO:";
 
 /// Rows of one page, the most the index gives.
 const PAGE_ROWS: usize = 100;
+/// Two credits of one payment are written within this long of each other: pages are read on that
+/// far past the first, to see that there is no second.
+const TWIN_WITHIN_SECS: u64 = 600;
 /// Pages of credits looked through for one payment, and of its account's movements.
 const CREDIT_PAGES: usize = 4;
 const ACCOUNT_PAGES: usize = 3;
@@ -578,6 +581,10 @@ impl NearLedger {
             {
                 return Err(bad("a transaction that was not asked for"));
             }
+            let there = |h: &String| got.transactions.iter().any(|t| &t.transaction.hash == h);
+            if !batch.iter().all(there) {
+                return Err(bad("a transaction is missing from the answer"));
+            }
             out.extend(got.transactions);
         }
         Ok(out)
@@ -674,18 +681,24 @@ impl NearLedger {
             "limit": PAGE_ROWS,
         });
         let mut next: Option<String> = None;
-        for _ in 0..CREDIT_PAGES {
+        let mut found: Option<IntentsCredit> = None;
+        // One page more than for the credit itself: for a second one on the page after it.
+        for page in 0..=CREDIT_PAGES {
+            if page == CREDIT_PAGES && found.is_none() {
+                break;
+            }
             let (rows, more) = self.transfers(&query, next.as_deref()).await?;
             let mut same: BTreeMap<String, u64> = BTreeMap::new();
             for r in &rows {
                 if r.signed()? == (paid, true)
                     && let Some(tx) = &r.transaction_id
+                    // Read with the page before.
+                    && found.as_ref().is_none_or(|c| &c.tx != tx)
                 {
                     same.insert(word(tx, "a transaction's name")?, r.at()?);
                 }
             }
             let hashes: Vec<String> = same.keys().cloned().collect();
-            let mut found: Option<IntentsCredit> = None;
             for tx in self.transactions(&hashes).await? {
                 let hash = &tx.transaction.hash;
                 let (true, Some(&at)) = (tx.credits(id, token), same.get(hash)) else {
@@ -703,12 +716,12 @@ impl NearLedger {
                     amount: paid,
                 });
             }
-            if let Some(credit) = found {
-                return Ok(Credit::Found(credit));
-            }
             next = more;
-            if next.is_none() {
-                return Ok(Credit::None);
+            // The rows are in the order of time.
+            let end = rows.last().map(Row::at).transpose()?;
+            let past = |c: &IntentsCredit| end.is_none_or(|e| e.abs_diff(c.at) > TWIN_WITHIN_SECS);
+            if next.is_none() || found.as_ref().is_some_and(past) {
+                return Ok(found.map_or(Credit::None, Credit::Found));
             }
         }
         Ok(Credit::Unclear(TOO_MANY))

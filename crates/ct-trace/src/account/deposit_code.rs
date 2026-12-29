@@ -25,14 +25,18 @@ pub struct DepositCode {
 }
 
 impl DepositCode {
-    /// The name as a possibility, for an end that does not take it.
-    pub(super) fn possibly(&self) -> Option<String> {
+    /// The name as a possibility, for an end that does not take it: a trace that stops at names
+    /// of the confidence `stop`.
+    pub(super) fn possibly(&self, stop: Confidence) -> Option<String> {
         let l = self.label.as_ref()?;
+        let counted = deposit_code_confidence(&self.family);
         Some(format!(
             "possibly a deposit address of {}: not named, since {}",
             label_title(l),
-            if deposit_code_confidence(&self.family) <= l.claim.confidence() {
+            if counted <= l.claim.confidence() && counted == Confidence::Low {
                 "too few of these contracts were seen paying"
+            } else if l.claim.confidence() >= stop {
+                "a name from a contract's code is never more than medium, and this trace asks for more"
             } else {
                 "the label of the wallet they pay is not sure enough"
             }
