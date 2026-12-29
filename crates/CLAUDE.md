@@ -83,7 +83,7 @@ asks once more at the end; `answer.rs` is the quick check's plan.
 | Test data | What it is | ADR |
 |---|---|---|
 | `tests/short_traces/` | sampled traces replayed in CI, checked live by the gate; the `*-scenarios` sets are chosen paths | 0035 |
-| `tests/reference_btc*`, `tests/reference_account*` | second implementations written from TRACING.md and the exact rules alone, each with a `DISAGREEMENTS.md`: never write them from the engine | 0035 |
+| `tests/reference_btc*`, `tests/reference_account*` | second implementations written from TRACING.md and the pages of `docs/tracing` alone, each with a `DISAGREEMENTS.md`: never write them from the engine | 0035 |
 | `tests/error_rates/` | measured error rates; a row may not get worse without a record that names it | 0035, 0096 |
 | `tests/named_service/`, `tests/payout_match/`, `tests/change_signals/` | the measurements behind single rules | 0100, 0134, 0038 |
 | `ct-service/tests/names/` | names over whole traces | 0154 |

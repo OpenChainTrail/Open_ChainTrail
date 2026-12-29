@@ -2,7 +2,7 @@
 
 > **This page is part of [TRACING.md](../TRACING.md)**, kept in a file of its own only for its length. Where the
 > code, the tests or the decision records say "TRACING.md", they mean these rules too, and a section number (§) that
-> is not on this page is a section of TRACING.md.
+> is not on this page is a section of TRACING.md, whose section links to the page with its exact wording.
 
 ## 4.5 Exact rules for reproducing an account trace
 

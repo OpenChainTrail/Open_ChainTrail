@@ -10,8 +10,8 @@ the documents have to be enough for the next session. This page is the rules; th
   `docs/handoff/<branch>.md`, and what "hand over" and "pick up" mean.
 - `docs/HOW_A_TRACE_FLOWS.md`, then `docs/ARCHITECTURE.md`: the way in. `docs/README.md` lists every document.
 - `docs/ROADMAP.md`: what is open.
-- `docs/TRACING.md`: the rules and confidence levels, every threshold in one table. The code must follow it. The step by
-  step version is `docs/tracing/EXACT_RULES_BITCOIN.md` and `EXACT_RULES_ACCOUNTS.md`.
+- `docs/TRACING.md`: every rule in short, the confidence levels, every threshold in one table. The exact wording, which the
+  code must follow, is in `docs/tracing/`; each section links to its page.
 - `docs/decisions/`: why things are as they are; its index names the ten to start with.
 
 ## Hard constraints
@@ -50,8 +50,8 @@ They arrive on the branch `labels/incoming`; `label-take.yml` opens the pull req
 - `docs/ROADMAP.md`: a finished item is removed and becomes one line in `docs/ROADMAP_DONE.md`, in the commit that
   finishes it.
 - A new file worth finding gets its row in one of the two code maps, not a paragraph here.
-- `docs/TRACING.md` says what a rule is, not how it came about. A rule change alters TRACING.md, the exact rules, the
-  constant and `ct_trace::rules` together.
+- The rule pages say what a rule is, not how it came about; counts from trying one go to `docs/tracing/MEASURED.md`. A rule
+  change alters the exact page, its short section in TRACING.md, the constant and `ct_trace::rules` together.
 - `tools/check_architecture.py` (CI) checks links, tab lists, the files the maps name, and the length of the pages meant to
   be read whole.
 

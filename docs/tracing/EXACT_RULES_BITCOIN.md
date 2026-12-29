@@ -2,7 +2,7 @@
 
 > **This page is part of [TRACING.md](../TRACING.md)**, kept in a file of its own only for its length. Where the
 > code, the tests or the decision records say "TRACING.md", they mean these rules too, and a section number (§) that
-> is not on this page is a section of TRACING.md.
+> is not on this page is a section of TRACING.md, whose section links to the page with its exact wording.
 
 Both parts belong to [§2](../TRACING.md#2-endpoints-where-tracing-stops).
 
@@ -146,8 +146,8 @@ What follows is precise enough to recompute a Bitcoin report from the data the t
 (ADR-0035 A.8). It assumes labels are off, as in the short-trace set; with labels, a label
 that stops makes an endpoint wherever an address is checked below, titled by the label and
 with its claim (see "Labels during a trace"). An address without a label, or with a Low one of a service, takes
-the name its keys give it where the trace has read a payment out of it (`label.company_key`, [§3.6](../TRACING.md#36-named-by-a-companys-key)), or the one another address of its one key carries as
-a label (`label.same_key`, [§3.7](../TRACING.md#37-named-by-the-same-key-on-another-chain)):
+the name its keys give it where the trace has read a payment out of it (`label.company_key`, [§3.6](HEURISTICS_BITCOIN.md#36-named-by-a-companys-key)), or the one another address of its one key carries as
+a label (`label.same_key`, [§3.7](HEURISTICS_BITCOIN.md#37-named-by-the-same-key-on-another-chain)):
 the title is then "Likely ‹service› (‹category›)". With labels, one step also comes between a CoinJoin
 and a service's shape (forward between steps 9 and 10, backward between 6 and 7, at the start
 too): a transaction that returned its change to a labelled service's change address (said by the label, or counted, ADR-0149) ends the
@@ -207,7 +207,7 @@ text in the order given, joined by "; "); `seed_amount`, the amount traced; `see
 - A coin is *exempt* (never an endpoint; forward, no shape of a transaction it goes into is a
   service stop, step 10) when it is a seed output of a trace from one output or a payment, or
   its address is a start address. Forward, labels on three other addresses spent with a start address can end it all
-  the same ([§3.3b](../TRACING.md#33b-the-wallet-that-spent-the-coin), ADR-0105 and ADR-0162).
+  the same ([§3.3b](HEURISTICS_BITCOIN.md#33b-the-wallet-that-spent-the-coin), ADR-0105 and ADR-0162).
 
 **Order of work.**
 - The queue holds coins (forward) or branches, a transaction with its traced outputs
@@ -295,14 +295,14 @@ decides:
     `start_input_checks_failed` and its edges' note says what could not be checked.
     Away from the start, a transaction that is no service by this (a High or Medium Whirlpool
     Tx0 left out) is one all the same where the rule of the wallet that spent the coin holds
-    ([§3.3b](../TRACING.md#33b-the-wallet-that-spent-the-coin)): the whole coin is then the lead
+    ([§3.3b](HEURISTICS_BITCOIN.md#33b-the-wallet-that-spent-the-coin)): the whole coin is then the lead
     "Likely service: spent from the same wallet as a busy address" (`service.same_wallet`) at
     the coin's address, with this transaction, at hop + 1. It is part of the one verdict. An
     address it needs that cannot be read: "not followed: data error" at the coin, and no verdict
     is kept.
     Last, where that and (with labels) the rule of a labelled address spent with the coin (§3.3b)
     end nothing and the coin is not exempt: a wallet that pays many people in batches
-    ([§3.4b](../TRACING.md#34b-a-wallet-that-pays-many-people-in-batches)). The whole coin is then
+    ([§3.4b](HEURISTICS_BITCOIN.md#34b-a-wallet-that-pays-many-people-in-batches)). The whole coin is then
     the lead "Likely a wallet that pays many people in batches" (`service.batch_run`) at the
     coin's address, with this transaction, at hop + 1. A payment it needs that cannot be read:
     "not followed: data error" at the coin, and no answer is kept.
@@ -340,7 +340,7 @@ applies decides:
    failure), except at the start transaction as a consolidation or service spend, which is
    followed (step 8), counted in `start_input_checks_failed`, with a note on its edges.
    Where the shape does not stop it, the rule of the wallet that spent the coin is asked
-   ([§3.3b](../TRACING.md#33b-the-wallet-that-spent-the-coin)), except in a Tx0, for a
+   ([§3.3b](HEURISTICS_BITCOIN.md#33b-the-wallet-that-spent-the-coin)), except in a Tx0, for a
    consolidation or service spend that is the start transaction, whatever its level, and
    where an input has a start address: where it holds, the branch is one lead at the transaction
    ("Likely service: spent from the same wallet as a busy address", `service.same_wallet`), drawn
