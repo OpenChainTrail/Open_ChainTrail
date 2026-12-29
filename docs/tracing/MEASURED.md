@@ -1,0 +1,189 @@
+# What single rules did when they were tried
+
+> **Part of [TRACING.md](../TRACING.md).** These counts are not error rates: most rest on a few companies, or on
+> sources that agree with themselves, and each part says what it does not show. The measured error rates are in
+> [ERROR_RATES.md](ERROR_RATES.md).
+
+## §3.3b The wallet that spent the coin
+
+**Measured** on stored transactions of labelled addresses, one address hidden and named by the one paid
+back to, where no list names both: the same holder in all 286 cases, and in all 69 of them that remain
+without the packs that rest on shared spends (copies of one list count as one). They are services' own
+payments, not sales. The signs of several parties leave out 3 more, all right. The sign not asked would
+have left out 155 of the 286: a wallet that gathers coins often gets more back at one address than that
+address put in.
+
+## §3.4b A wallet that pays many people in batches
+
+**Measured**, on days the rules were not made on:
+- *One wallet?* Of the links between two batches of labelled companies on 40 days from 2017 to 2026, 25,019 joined the same
+  company and 13 two different ones (64 companies). Where the change went to a new address, 4,266 and 13. The rule tested had
+  a second way to link (another address type, within 3 hours at nearly the same fee rate), with 77 right and 18 wrong. It was
+  left out after that test was seen, so these counts are of the part kept, not of a test of its own.
+- *A company's?* On 24 days the guard kept 823 of 825 runs of 19 labelled companies, and held back 436 of 7,344 runs of
+  wallets nobody names: about 6 in 100 look like one person dividing their own money.
+- *Whose name?* On the days the rule was made on, a name on a later coin was right 5,167 times and wrong 25 times. That is not an
+  independent test.
+- *Whose name, by the payment that ends the run?* 150 right and 0 wrong, over 15 companies, on 54 unseen spans of three days, the rule written
+  down before. The first 36 spans gave 79 cases where 80 were asked for, so 18 more were read, the rule unchanged. Two companies
+  are half of the 150 and only 1 is Coinbase's, though it would name Coinbase most often after Kraken. Most labels on both sides
+  rest on shared spends themselves; only 3 cases are free of that, all right. Any such payment, without the conditions: 581 right, 319 wrong.
+
+## §3.5 Are these wallets connected
+
+**Measured** on 52 whole days of the Bitcoin chain from 2013 to 2026, on pairs of addresses that labels of other
+sources name (labels this project derived are left out): how many pairs had one owner and how many two.
+
+| Sign | One owner | Two owners |
+|---|---|---|
+| Spent together, after leaving out purchases and CoinJoins | 427 | 6 |
+| Emptied together, into an address with at most 20 transactions that day | 291 | 2 |
+| Emptied together, at most 100 that day | 12,339 | 6 |
+| Handed back in the same block | 5 | 0 |
+| Money both ways | 304 | 1 |
+| One paid the other, one way | 2,103 | 977 |
+| Paid the same quiet address on one day | 9,516 | 298 |
+| Paid by the same quiet address on one day | 20,589 | 21,684 |
+
+The days show an address's activity that day, not its whole history, so "quiet" was measured by the day's count. Most
+labelled addresses belong to exchanges, whose wallets move in ways a person's do not, so these counts are no error rate
+for two people's wallets and are not among the measured error rates. "Handed back" rests on few pairs and "money both
+ways" on wallets of services: the first is kept at Medium, the second at Low. A separate check on 24 groups of addresses
+with a known answer (12 mixing two owners, 12 of strangers) joined no two owners; it joined the owner's own addresses in 5.
+Looking further out was tried on those sets again and on 24 new ones, each of three addresses of two owners, with labels off
+(35 sets of two owners, 12 of strangers): 11 groups were found, 4 of them only by looking further out, and none joined two
+owners. Of the pairs with one owner in the first sets it joined 12 of 66, against 6 before; of the new ones 5 of 142.
+Among the other wallets it listed, 479 carry a label of the same owner and 3 of another. Most wallets of one
+owner still show no such way.
+That is the price of these rules: most real links between wallets leave no such sign.
+These counts and sets were read before the rules of 2026-12-24 (deposits of two traders, one shared transaction Medium, the
+half of all payments a wave must make up), which only take signs away or lower them. Why that half: of 691 quiet addresses that
+labels give to scams, ransoms and one forfeiture case, 17 were paid within an hour by wallets emptied into them, 85 pairs
+that would have been joined with nothing known to connect them. At 16 of the 17 those payments were less than a third of all the address got; the
+last, at half, still passes. The limit was chosen on these addresses, so they do not measure its error. Since a further addendum of that day the
+sign joins nobody alone, whatever that share.
+
+## §3.8 A swap networks vault
+
+**Measured** (test 34 of the linking study; the rule was fixed before December 2026 was read, and judged once on 1 to 24
+December over whole days of payments, not single pages): of the 18 vaults the two networks' own nodes listed on 13 and 20
+December, 14 were found and given the right network, none the wrong one; the other 4 had closed. On one page of the newest 25
+transactions the ten payments stand there about four times in five, so about one vault in five stays unnamed. A line of 5 was not tested and is not used.
+
+The number a vault states was judged in test 40, fixed first, on 984 days not read before: it agreed with the name known from other signs for 1,417 vaults and with none it
+disagreed (1,411 of them THORChain's; the test had asked for 30 of Maya's and had 6). On 26 December 2026 the rule read the newest page of all
+94 vaults of Maya in the study's list and of 100 drawn from THORChain's, without any label: 104 kept the ten payments, 100 were given the right network,
+none the wrong one, 4 none. Of four vaults of test networks none was given a name.
+
+## §4.7 On Tron and Ethereum
+
+**Measured** (ADR-0100; `crates/ct-verify/tests/named_service.rs` recomputes it offline from
+`tests/named_service/tron.json.gz`: Tron, USDT, read 2026-12-21 and 2026-12-22 through the
+app's reader, labels as built in then, the wallet's own label never looked at). The rule
+was fixed before the first two rows were read:
+
+| Wallets | Source of the truth | Read | Named as the source says | Named otherwise | Not named |
+|---|---|---|---|---|---|
+| Deposit addresses at Binance, OKX, KuCoin or Kraken | court orders and filings (`list-025`, `list-023`) | 27 | 26 | 0 | 1 (two payments out) |
+| A party's own wallets | court records of defendant property; public theft notes | 40 (12 with three payments out or more) | n/a | 0 | 40 |
+| Busy wallets exchanges list as their own | the exchanges' own lists | 69 | 5 | 0 | 64 |
+| Busy wallets a sanctions list, a court record or a bridge names as another party's | those sources | 67 | n/a | 7, not decided (below) | 60 |
+
+What the table does not show: 23 of the 27 deposit addresses carry a label that was admitted
+by a ledger test of the same kind (ADR-0044, addendum of 2026-12-14: every payment on the
+newest page goes to the exchange's published wallets), so for them the row shows that the
+oldest page agrees with the newest, not an independent confirmation; the 4 others were not
+admitted so (3 named, 1 not). The 7 busy wallets named in the last row are addresses a
+sanctions list gives for a person, each with all of its 22 to 95 payments on the page (one
+with 81 of 84) going to one exchange's listed wallets (Binance 4, OKX, Bybit and KuCoin 1 each): the list
+says whose funds they are and not where the address is held, so they are neither right nor
+wrong here, and the note's words fit both. The third row says how seldom the note speaks at
+an exchange's own busy wallets: most pay their customers, whom no label names. One entity's
+practice dominates each row, so no rate is printed (ADR-0035 B.3), and the rows are not among
+the measured error rates below.
+
+**Measured on Ethereum** (ADR-0100, addendum of 2026-12-22; the same test recomputes it from
+`tests/named_service/ethereum.json.gz`: the first page of the ether history and of the USDT
+history of each address, read 2026-12-22 through the app's reader, labels as built in that
+day, the address's own label never looked at; the addresses were drawn by a hash before any
+was read, and the rule's numbers were fixed on Tron before):
+
+| Wallets | Source of the truth | Read | With three payments out or more | Named as the source says | Named otherwise |
+|---|---|---|---|---|---|
+| Addresses whose tag has the word "deposit" (Binance 40, Bitget 40, seven more services 9), ether | the label (`list-037`) | 89 | 52 | 20 | 0 |
+| The same addresses, USDT | the same | 89 | 10 | 10 | 0 |
+| Other parties' wallets, ether and USDT | sanctions lists, court records, notices, public theft notes | 151 pages of 78 addresses | 54 | n/a | 7, not decided (below) |
+
+The 30 named are Bitget's (22) and Binance's (8): two exchanges' practice, so no rate is
+printed. The 32 ether pages with three payments out that are not named are 8 paying wallets
+of exchanges that carry a deposit tag (they pay customers no label names) and 24 Bitget
+deposit addresses with fewer than three payments to Bitget's labelled wallet (nearly all
+of the amount went there; their other payments, of small amounts, went to addresses no
+label names). Compared
+letter for letter, as the rule was first built, the 8 Binance addresses were not named: a
+third party's tags call Binance's wallets "Binance 14", the exchange's own list "Binance".
+The 7 named among other parties are four addresses a sanctions list gives (three of them on
+both assets), each with all of its 17 to 467 payments on the page going to Binance's listed
+wallets: neither right nor wrong, as on Tron. Of the two busy addresses among the sampled
+payments' recipients that no label names, one is named (154 of 154 ether payments and 904
+of 904 USDT payments to Binance's listed wallets); nothing states its holder. Busy deposit
+addresses whose holder a source states independently are not in the sample (the eight busy
+tagged ones are paying wallets), so on Ethereum, as on Tron, what is measured is the rule on
+deposit addresses of every size, and the note is said at the busy ones.
+
+## §4.7 On Bitcoin
+
+Measured on 849 addresses whose holder a built-in label states, drawn per pack in the order of SHA-256 of the
+address, each with its newest page read once from mempool.space on 2026-12-22, no pack that names the address
+counted among the labels of what it pays (`tests/named_service/bitcoin-pays-into.json.gz`, recomputed by
+`tests/named_service.rs`):
+
+| Addresses | Read | Named as the source says | Named otherwise | Not named |
+|---|---|---|---|---|
+| An exchange's or a service's, by 9 packs | 568 | 70 | 0 | 498 |
+| Other parties' (sanctions lists, ransomware and scam sets, court records of a party's property, mining pools, theft notes) | 281 | n/a | 4, not decided (below) | 277 |
+
+What the table does not show: of the 70, 39 are court-named deposit addresses admitted to their pack by a
+ledger test of this kind and 24 were found by being spent together with a published wallet, so 63 show that
+the lists agree with themselves; 7 come from sources that rest on neither (4 of `list-023`, 3
+of the deposit addresses that were *not* admitted). The 4 named in the second row are three addresses a
+sanctions list gives for a person and one from a forfeiture record, each paying its page into one exchange's
+published wallets (Binance 3, KuCoin 1): the list says whose funds they were and not where the address is
+held, so they are neither right nor wrong, and the note's words fit both. With every exchange label at Medium
+or above counted, as on Tron, 82 were named and 2 of them otherwise, which is why only published wallets
+count. No rate is printed, and the rows are not among the measured error rates below.
+
+## §4.10 FixedFloat and SideShift
+
+**Measured** (ADR-0134; `crates/ct-verify/tests/payout_match.rs` recomputes it offline from
+`tests/payout_match/`). The rule and its numbers were fixed before these days (10 to 12 December 2026) were
+read. "Wrong by chance, at most" is how often one is named for the same deposits moved to other
+times of the day, when the true payment cannot be there. The last three columns are the deposits whose sender was
+also paid by the service at that same address, so that the right one is known:
+
+| Service | Deposits of $100 or more | Named | Wrong by chance, at most | Known: right | Known: wrong | Known: not named |
+|---|---|---|---|---|---|---|
+| FixedFloat, at 95% | 7,260 | 2,728 | 3.4% | 172 | 2 | 86 |
+| FixedFloat, at 99% | 7,260 | 1,728 | 1.3% | 119 | 0 | 141 |
+| SideShift, at 95% | 314 | 63 | 1.4% | 5 | 0 | 4 |
+| SideShift, at 99% | 314 | 55 | 0.4% | 4 | 0 | 5 |
+
+What the table does not show: people who swap back to their own address are not all customers, and the rates may
+change. Where they do, payments stop fitting and fewer are named; the rule does not follow by itself. The rows
+are not among the measured error rates below. The note is not in the trace's record and is not checked by
+"Verify facts"; a trace started at the payment out is checked like any other.
+
+## §4.12 Bridgers
+
+**Measured** (linking study, both rules fixed before the days were read). Backward, the rule above: 113 of 115 payments out right. Forward, with the
+service's own median price of the day in place of the market's: the payment found for 279 of 289. The market's price is what this app can read, and its line, 10% below to
+2.5% above, was set afterwards on those same days and then tested on others: on 17 and 18 December exactly one payment fitted for 255 of 263, on 19 and
+20 December for 215 of 223. Payments that fit by chance were 0.3% on the second pair; the first pair missed its own line for chance, which was set wrongly (ADR-0147).
+
+## §4.13 By who pays the fees
+
+**Measured** by the linking study on days it had not opened before (10 to 12 December 2026, the
+lenders and the gas payers together): 299,472 addresses named as the company they then paid, 38
+otherwise. The corrected rule for the list (95% over all periods together) was tested on 18
+further periods: 26 lenders right, none wrong. The 180 days, the 10 payees and the 2 periods are
+choices that only make the rule quieter; they were not measured.

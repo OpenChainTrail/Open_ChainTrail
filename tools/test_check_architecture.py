@@ -30,7 +30,7 @@ class CheckArchitecture(unittest.TestCase):
         self.write("app/ui/src/lib/boardView.ts", BOARD)
         tabs = "<!-- tabs:standard -->Story, Graph and Route<!-- /tabs -->"
         self.write("docs/ARCHITECTURE.md", "**`ct-core`** **`ct-trace`** **`app/src-tauri`** **`app/ui`** " + tabs)
-        self.write("CLAUDE.md", "the Standard level shows " + tabs + ".")
+        self.write("app/ui/CLAUDE.md", "the Standard level shows " + tabs + ".")
         self.write("README.md", "# Front page\n")
         self.write("docs/ROADMAP.md", "# Roadmap\n\n## Open (now)\n\n## Open (now)\n")
 
@@ -69,25 +69,25 @@ class CheckArchitecture(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("CLAUDE.md: the tabs it lists differ", r.stdout)
         self.assertEqual(self.check("--write").returncode, 0)
-        self.assertIn("<!-- tabs:standard -->Story, River, Graph and Route<!-- /tabs -->", self.read("CLAUDE.md"))
+        self.assertIn("<!-- tabs:standard -->Story, River, Graph and Route<!-- /tabs -->", self.read("app/ui/CLAUDE.md"))
         self.assertEqual(self.check().returncode, 0)
 
     def test_a_doc_without_the_standard_list_fails(self):
-        self.write("CLAUDE.md", "no list here")
+        self.write("app/ui/CLAUDE.md", "no list here")
         r = self.check()
         self.assertEqual(r.returncode, 1)
         self.assertIn("CLAUDE.md: no <!-- tabs:standard -->", r.stdout)
 
     def test_an_advanced_list_is_written_from_its_own_views(self):
-        self.write("CLAUDE.md", "<!-- tabs:standard -->x<!-- /tabs --> and <!-- tabs:advanced -->y<!-- /tabs -->")
+        self.write("app/ui/CLAUDE.md", "<!-- tabs:standard -->x<!-- /tabs --> and <!-- tabs:advanced -->y<!-- /tabs -->")
         self.assertEqual(self.check("--write").returncode, 0)
-        self.assertIn("<!-- tabs:advanced -->Graph and Timeline<!-- /tabs -->", self.read("CLAUDE.md"))
+        self.assertIn("<!-- tabs:advanced -->Graph and Timeline<!-- /tabs -->", self.read("app/ui/CLAUDE.md"))
 
     def test_the_more_views_list_is_written_from_its_own_views(self):
-        self.write("CLAUDE.md", "<!-- tabs:standard -->x<!-- /tabs --> and <!-- tabs:standard-more -->y<!-- /tabs -->")
+        self.write("app/ui/CLAUDE.md", "<!-- tabs:standard -->x<!-- /tabs --> and <!-- tabs:standard-more -->y<!-- /tabs -->")
         self.assertEqual(self.check().returncode, 1)
         self.assertEqual(self.check("--write").returncode, 0)
-        self.assertIn("<!-- tabs:standard-more -->River and 3D<!-- /tabs -->", self.read("CLAUDE.md"))
+        self.assertIn("<!-- tabs:standard-more -->River and 3D<!-- /tabs -->", self.read("app/ui/CLAUDE.md"))
         self.assertEqual(self.check().returncode, 0)
 
     def test_links_that_lead_somewhere_pass(self):
@@ -104,6 +104,14 @@ class CheckArchitecture(unittest.TestCase):
         self.assertIn("broken link ../GONE.md (no such file)", r.stdout)
         self.assertIn("broken link #nowhere (no such heading)", r.stdout)
         self.assertIn("broken link ../../../x.md (outside the repository)", r.stdout)
+
+    def test_a_code_map_that_names_a_missing_file_fails(self):
+        self.write("crates/CLAUDE.md", "`lib/boardView.ts` and `src/gone.rs`\n```sh\ncargo run `x/also_gone.rs`\n```\n")
+        r = self.check()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("crates/CLAUDE.md names src/gone.rs, which is not there", r.stdout)
+        self.assertNotIn("boardView.ts, which", r.stdout)
+        self.assertNotIn("also_gone", r.stdout)
 
     def test_a_front_page_past_its_limit_fails(self):
         self.write("README.md", "line\n" * 151)

@@ -1,6 +1,6 @@
 # Roadmap
 
-What is still open, by phase. Everything finished is in [ROADMAP_DONE.md](ROADMAP_DONE.md), word for word.
+What is still open, by phase. Everything finished is in [ROADMAP_DONE.md](ROADMAP_DONE.md), one line each.
 
 ## Where things stand
 
@@ -21,19 +21,12 @@ listed under each.
 
 Dates are not committed; quality is.
 
-**When you finish an item:** tick its box, and in the same commit move it, unchanged, to the end of the same heading
-in [ROADMAP_DONE.md](ROADMAP_DONE.md). If only a part is finished, move that part and leave the rest here as an
-item of its own. A new item goes under the heading it belongs to, in one to three lines; the detail belongs in a
-decision record. CI refuses this file when it grows past its line limit (`tools/check_architecture.py`).
-
-## Phase 0: Foundations
-Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-0-foundations).
-Nothing is open.
+**When you finish an item:** in the same commit, remove it here and add one line under the same heading in
+[ROADMAP_DONE.md](ROADMAP_DONE.md), with the number of its decision record. If only a part is finished, leave the rest here. A new item
+is one to three lines; the detail belongs in a decision record. CI refuses this file past its line limit.
 
 ## Phase 1: Bitcoin tracing (CLI)
-Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-1-bitcoin-tracing-cli).
 
-- [ ] Golden cases from public documents (moved to Phase 2: needs sourced labels)
 
 ### Follow-ups found during Phase 1
 
@@ -53,7 +46,6 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-1-bitcoin-tracing-cli).
 - [ ] Let the user "continue through" a detected service or CoinJoin from a lead
 
 ## Phase 2: Labels
-Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-2-labels).
 
 - [ ] Bridge deposit addresses (needed with Ethereum support, Phase 4): bridge **contracts** are labelled
       (canonical L2 bridges, Wormhole, BTTC, Hop, Synapse, Ronin; Phase 4); Celer, Across, Stargate and
@@ -69,17 +61,11 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-2-labels).
       themselves once into a labelled gambling or swap service, read as its deposit address
 
 ## Phase 3: Desktop app
-Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-3-desktop-app).
 
 - [ ] Code signing for installers (ADR-0034 point 7: macOS needs Apple's paid programme; Windows maybe free
       for open source through SignPath Foundation, the owner applies)
 
-## Phase 4: Ethereum and Tron
-Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-4-ethereum-and-tron).
-Nothing is open.
-
 ## Phase 5: Cross-chain and reports
-Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-5-cross-chain-and-reports).
 
 - [ ] Bridge matching (deterministic where the protocol allows, probable otherwise)
   - [ ] Token withdrawals from the rollups (burned on the rollup: matched at the burn, not at a bridge)
@@ -123,7 +109,6 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-5-cross-chain-and-report
       release, backward, other coins and chains, other services of the kind
 
 ## Accuracy control (ADR-0015)
-Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#accuracy-control-adr-0015).
 
 - [ ] The guard against one person dividing their own money (ADR-0156) for a single payment to 50 or more as well: not tested yet; and
       companies that pay one or two people at a time (`ordered-014` of the names test)
@@ -171,7 +156,6 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#accuracy-control-adr-0015).
       progress as it goes and would first have to return its outcome instead
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
-Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-6-investigation-workspace-adr-0036-after-the-release-gate).
 
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] 3D view, later: every point of the largest traces (the view now draws
@@ -210,7 +194,6 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       lead panels (it is plain text there); the graph at 200% zoom shows part of itself
 
 ## Working with more than one AI (ADR-0097)
-Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#working-with-more-than-one-ai-adr-0097).
 
 - [ ] A first Copilot task that tries the hook and the handover end to end; Copilot's training opt-out (the owner's)
 
