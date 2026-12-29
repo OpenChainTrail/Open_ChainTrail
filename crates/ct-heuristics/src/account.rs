@@ -132,11 +132,18 @@ pub struct DepositPattern {
 /// to, or from, before any list named it).
 pub const DEPOSIT_MAX_UNLABELLED_COLLECTORS: usize = 1;
 
+/// The most a sweep of `amount` may leave behind: `SWEEP_LEFTOVER_PER_MILLE` of it, rounded
+/// down, exact for every `u128` (the product alone could pass `u128::MAX`).
+fn sweep_leftover_most(amount: u128) -> u128 {
+    amount / 1_000 * SWEEP_LEFTOVER_PER_MILLE + amount % 1_000 * SWEEP_LEFTOVER_PER_MILLE / 1_000
+}
+
 /// The sweep test (TRACING.md §4.5 rule 15 step 3) on an address's history of one asset
 /// (oldest first): every payment goes to one of `collectors` and leaves at most
 /// `SWEEP_LEFTOVER_PER_MILLE` of itself behind. Returns the sweeps and the distinct senders
 /// that are none of the collectors, or `None` when a payment is not a sweep (or goes
-/// elsewhere, or the balance would pass `u128::MAX`).
+/// elsewhere, or is more than the history shows was there, or the balance would pass
+/// `u128::MAX`).
 pub fn sweep_test(history: &[Move<'_>], collectors: &[&Address]) -> Option<(usize, usize)> {
     let mut balance: u128 = 0;
     let mut sweeps = 0usize;
@@ -155,8 +162,10 @@ pub fn sweep_test(history: &[Move<'_>], collectors: &[&Address]) -> Option<(usiz
                 if !collectors.contains(to) {
                     return None;
                 }
-                let left = balance.saturating_sub(*amount);
-                if left.saturating_mul(1_000) > amount.saturating_mul(SWEEP_LEFTOVER_PER_MILLE) {
+                // More paid out than the history shows coming in: part of it is not there to
+                // read, so nothing says what the payment left behind.
+                let left = balance.checked_sub(*amount)?;
+                if left > sweep_leftover_most(*amount) {
                     return None;
                 }
                 balance = left;
@@ -507,6 +516,44 @@ mod tests {
             (p.sweeps, p.senders, p.confidence),
             (2, 2, Confidence::Medium)
         );
+    }
+
+    fn paid_in_then_out(amount_in: u128, amount_out: u128) -> Option<(usize, usize)> {
+        let (user, hot) = (a(1), a(3));
+        let h = [
+            Move::In {
+                from: &user,
+                amount: amount_in,
+            },
+            Move::Out {
+                to: &hot,
+                amount: amount_out,
+            },
+        ];
+        sweep_test(&h, &[&hot])
+    }
+
+    #[test]
+    fn a_payment_of_more_than_came_in_is_no_sweep() {
+        assert_eq!(paid_in_then_out(10, 100), None);
+        assert_eq!(paid_in_then_out(99, 100), None);
+        assert_eq!(paid_in_then_out(100, 100), Some((1, 1)));
+    }
+
+    #[test]
+    fn the_most_a_sweep_may_leave_is_exact_at_any_size() {
+        // 1% of the payment and not a unit more, small amounts rounded down.
+        assert_eq!(paid_in_then_out(1_010, 1_000), Some((1, 1)));
+        assert_eq!(paid_in_then_out(1_011, 1_000), None);
+        assert_eq!(paid_in_then_out(100, 99), None);
+        assert_eq!(paid_in_then_out(202, 199), None);
+        assert_eq!(paid_in_then_out(200, 199), Some((1, 1)));
+        // Amounts whose thousandfold passes u128::MAX.
+        let max = u128::MAX;
+        assert_eq!(paid_in_then_out(max / 4 * 3, max / 2), None);
+        let paid = max / 2;
+        assert_eq!(paid_in_then_out(paid + paid / 100, paid), Some((1, 1)));
+        assert_eq!(paid_in_then_out(paid + paid / 100 + 1, paid), None);
     }
 
     #[test]

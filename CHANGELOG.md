@@ -13,6 +13,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 [full list](docs/changes/0.1-detail.md) has each one in detail. What was there before is under "Earlier builds".
 
 **Tracing**
+- An Ethereum or Tron address that paid out more than its history shows coming in is no longer called a deposit address: part of its history is
+  missing, so nothing shows that it passed everything on.
 - The built-in names are known by a list's number only: where each comes from is kept with the project's own records, and
   the credits that licences ask for are in the notices (ADR-0171).
 - The warnings beside a name are shorter, and a trace that reaches two US forfeiture cases tells them apart (ADR-0169).
