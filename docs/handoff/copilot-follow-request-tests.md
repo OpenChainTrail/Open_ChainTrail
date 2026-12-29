@@ -1,18 +1,19 @@
 # Tests for the Follow from here request
 
 - **Branch:** `copilot/follow-request-tests`
-- **State:** in progress by Copilot
+- **State:** ready for review
 - **Updated:** 2026-12-29
 - **Asked for by:** issue 326
 
 ## Done
-No implementation work yet.
+Added `app/ui/src/lib/follow.test.ts` for route eligibility, Bitcoin and account requests,
+task-key prefixes, key equality changes and invalid transaction ids.
 
 ## Next step
-Add `app/ui/src/lib/follow.test.ts` for `isFollowRoute` and `followWork`, with Bitcoin, Ethereum and Tron links.
+None. Ready for review.
 
 ## Checks
-Not run.
+Passed: `npm run licences`, `npm run lint`, `npm test` (2960 tests), and `npm run build`.
 
 ## Open questions
 None.
