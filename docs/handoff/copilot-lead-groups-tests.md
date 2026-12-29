@@ -1,18 +1,19 @@
 # Tests for lead grouping
 
 - **Branch:** `copilot/lead-groups-tests`
-- **State:** in progress by Copilot
+- **State:** ready for review
 - **Updated:** 2026-12-29
 - **Asked for by:** issue 325
 
 ## Done
-No implementation work yet.
+Extended lead-group coverage for grouping keys, member preservation, address/title/asset separation,
+first-lead order, number sums, exact bigint sums and empty lists.
 
 ## Next step
-Add `app/ui/src/lib/leadGroups.test.ts` for grouping keys, order, number/bigint sums, text/object addresses and empty lists.
+None. Ready for review.
 
 ## Checks
-Not run.
+Passed: `npm run licences`, `npm run lint`, `npm test` (2961 tests), and `npm run build`.
 
 ## Open questions
 None.
