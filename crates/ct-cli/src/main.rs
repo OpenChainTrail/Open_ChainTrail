@@ -352,6 +352,7 @@ async fn main() -> Result<()> {
                 cache: cli.cache.clone(),
                 no_cache: cli.no_cache,
                 extra_labels: cli.labels.clone(),
+                keychain: ct_service::keychain::system(),
                 ..Default::default()
             })?;
             let ui = ui.or_else(|| {
@@ -411,6 +412,7 @@ async fn main() -> Result<()> {
                     cache: cli.cache.clone(),
                     no_cache: cli.no_cache,
                     extra_labels: cli.labels.clone(),
+                    keychain: ct_service::keychain::system(),
                     ..Default::default()
                 })?;
                 labels_cmd::from_withdrawal(&service, &chain, hash, to, exchange, save, cli.json)

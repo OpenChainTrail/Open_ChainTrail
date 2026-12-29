@@ -718,6 +718,9 @@ async fn run_command(
             Err(e) => Err(e),
         },
         "settings_set_aside" => s.settings_set_aside().and_then(json),
+        "settings_open_keychain" => {
+            blocking(state, body, |s, _: Value| s.settings_open_keychain()).await
+        }
         "data_forget" => blocking(state, body, |s, _: Value| s.data_forget()).await,
         "label_lookup" => match parse(body) {
             Ok(r) => s.label_lookup(r).and_then(json),

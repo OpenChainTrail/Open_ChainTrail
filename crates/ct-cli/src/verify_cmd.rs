@@ -131,28 +131,34 @@ pub async fn verify_account(
     Ok(v)
 }
 
+/// The settings the app saved, its keys from this computer's keychain included (ADR-0172). Read once
+/// and only where a key is not in the environment: the system may ask whether this program may.
+fn saved() -> &'static ct_service::settings::Settings {
+    static SAVED: std::sync::OnceLock<ct_service::settings::Settings> = std::sync::OnceLock::new();
+    SAVED.get_or_init(|| {
+        let store = ct_service::settings::SettingsStore::of_this_user();
+        if let Some(why) = store.keys_kept().problem {
+            eprintln!(
+                "The API keys saved in the app were not read from {}: {why}.",
+                ct_service::keychain::NAME
+            );
+        }
+        store.load()
+    })
+}
+
 /// The Infura key: `CT_INFURA_KEY`, else the one saved in the app's Settings.
 pub(crate) fn infura_key() -> Option<String> {
     std::env::var("CT_INFURA_KEY")
         .ok()
         .map(|k| k.trim().to_string())
         .filter(|k| !k.is_empty())
-        .or_else(|| {
-            let path = ct_store::app_data_dir()?.join("settings.json");
-            ct_service::settings::SettingsStore::new(Some(path))
-                .load()
-                .infura_key
-        })
+        .or_else(|| saved().infura_key.clone())
 }
 
 /// A client for the public sources that sends the optional keys (ADR-0020, ADR-0125):
 /// `CT_TRONGRID_KEY`, `CT_TRONSCAN_KEY` and `CT_FASTNEAR_KEY`, else those saved in the app's Settings.
 pub(crate) fn keyed_http_client() -> Result<ct_providers::HttpClient> {
-    let saved = || {
-        ct_store::app_data_dir()
-            .map(|d| ct_service::settings::SettingsStore::new(Some(d.join("settings.json"))).load())
-            .unwrap_or_default()
-    };
     let env = |name: &str| {
         std::env::var(name)
             .ok()
@@ -162,12 +168,12 @@ pub(crate) fn keyed_http_client() -> Result<ct_providers::HttpClient> {
     let keys = ct_providers::HostKeys::default();
     ct_providers::set_tron_keys(
         &keys,
-        env("CT_TRONGRID_KEY").or_else(|| saved().trongrid_key),
-        env("CT_TRONSCAN_KEY").or_else(|| saved().tronscan_key),
+        env("CT_TRONGRID_KEY").or_else(|| saved().trongrid_key.clone()),
+        env("CT_TRONSCAN_KEY").or_else(|| saved().tronscan_key.clone()),
     );
     ct_providers::set_near_key(
         &keys,
-        env("CT_FASTNEAR_KEY").or_else(|| saved().fastnear_key),
+        env("CT_FASTNEAR_KEY").or_else(|| saved().fastnear_key.clone()),
     );
     Ok(ct_providers::http_client_with_keys(keys)?)
 }
@@ -178,12 +184,7 @@ pub(crate) fn alchemy_key() -> Option<String> {
         .ok()
         .map(|k| k.trim().to_string())
         .filter(|k| !k.is_empty())
-        .or_else(|| {
-            let path = ct_store::app_data_dir()?.join("settings.json");
-            ct_service::settings::SettingsStore::new(Some(path))
-                .load()
-                .alchemy_key
-        })
+        .or_else(|| saved().alchemy_key.clone())
 }
 
 fn tally(out: &mut String, what: &str, t: &Tally) -> Result<()> {

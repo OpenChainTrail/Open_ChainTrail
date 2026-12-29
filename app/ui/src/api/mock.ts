@@ -202,6 +202,9 @@ function mockLabelUpdate(state: string | null): LabelUpdateView {
 /** Packs the demo shows as fetched while its label file is in use. */
 const DEMO_FETCHED = new Set(["list-039", "list-046", "ofac-sdn"]);
 
+/** `&keychain=locked`: the saved keys are in a keychain that does not open; `&keychain=none`: there is none. */
+let mockKeychain = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).get("keychain");
+
 function mockSettings() {
   return {
     alchemy_key_set: mockAlchemyKey !== null,
@@ -221,6 +224,9 @@ function mockSettings() {
     proxy_unusable: new URLSearchParams(window.location.search).has("proxyunusable"),
     // As the app: a proxy saved while the run connects another way stops the run's lookups.
     proxy_pending: mockProxy !== null,
+    keychain_name: "your desktop's keyring",
+    keys_in_keychain: mockKeychain === null,
+    ...(mockKeychain === "locked" ? { keychain_problem: "it did not open (it is locked, or opening it was refused)" } : {}),
     // `&damaged=1`: as with a settings file that cannot be read.
     ...(mockDamaged ? { damaged_in: "the data folder", proxy_unusable: true } : {}),
   };
@@ -645,6 +651,13 @@ export async function mockCall<K extends keyof Commands>(
     case "settings_set_aside": {
       mockDamaged = false;
       return { ...mockSettings(), set_aside: "settings-damaged.json" };
+    }
+    case "settings_open_keychain": {
+      if (mockKeychain === "locked") {
+        mockKeychain = null;
+        mockAlchemyKey = "k".repeat(30) + "7f";
+      }
+      return mockSettings();
     }
     case "data_forget": {
       const kept = (await import("./mockCases")).mockCaseCount();

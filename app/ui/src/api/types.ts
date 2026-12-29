@@ -953,6 +953,12 @@ export interface SettingsView {
   proxy_pending?: boolean;
   /** The settings file cannot be read: the folder it is in. Nothing can be saved until it is set aside. */
   damaged_in?: string;
+  /** What this system calls its keychain (ADR-0172), as it reads inside a sentence. */
+  keychain_name: string;
+  /** The saved keys are in the keychain, or go there when saved; false: in the settings file, as plain text. */
+  keys_in_keychain: boolean;
+  /** Keys are in the keychain and cannot be read now: why. */
+  keychain_problem?: string;
   /** After setting such a file aside: the name it has now, in the same folder. */
   set_aside?: string;
 }
@@ -1191,6 +1197,7 @@ export interface Commands {
   settings_set_fastnear_key: [{ key: string }, SettingsView];
   settings_set_proxy: [{ proxy: string }, SettingsView];
   settings_set_aside: [Record<string, never>, SettingsView];
+  settings_open_keychain: [Record<string, never>, SettingsView];
   data_forget: [Record<string, never>, ForgetView];
 }
 

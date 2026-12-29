@@ -34,7 +34,7 @@ A useful report says:
   traces, evidence files, label packs.
 - What the app writes for others: PDF, HTML and Excel reports, CSV files, the evidence bundle
   (for example script or formula injection, a checksum that does not check what it says).
-- API keys: anywhere a key could leave `settings.json` (logs, exports, error messages,
+- API keys: anywhere a key could leave the system's keychain or `settings.json` (logs, exports, error messages,
   requests to a host other than its own).
 - Privacy: a request to a host that "Who sees your lookups" (Settings) and
   [PRIVACY.md](PRIVACY.md) do not list, or data sent that they do not say.

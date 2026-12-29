@@ -728,6 +728,7 @@ impl AppService {
     /// The settings, without the key itself.
     pub fn settings_get(&self) -> SettingsView {
         let s = self.settings.load();
+        let kept = self.settings.keys_kept();
         SettingsView {
             alchemy_key_set: s.alchemy_key.is_some(),
             alchemy_key_end: s.alchemy_key.as_deref().map(key_end),
@@ -751,8 +752,22 @@ impl AppService {
             proxy_unusable: ct_providers::configured_proxy_error().is_some(),
             proxy_pending: ct_providers::proxy_pending().is_some(),
             damaged_in: self.settings.damaged().map(|p| p.display().to_string()),
+            keychain_name: crate::keychain::NAME.into(),
+            keys_in_keychain: kept.in_keychain,
+            keychain_problem: kept.problem.map(|p| p.to_string()),
             set_aside: None,
         }
+    }
+
+    /// Ask the keychain again for the saved keys, at the person's word (ADR-0172): it was locked,
+    /// or opening it was refused, when OpenChainTrail started. The keys apply at once.
+    pub fn settings_open_keychain(&self) -> Result<SettingsView> {
+        self.settings.open_keychain()?;
+        let s = self.settings.load();
+        self.set_alchemy_key(s.alchemy_key);
+        ct_providers::set_tron_keys(&self.host_keys, s.trongrid_key, s.tronscan_key);
+        ct_providers::set_near_key(&self.host_keys, s.fastnear_key);
+        Ok(self.settings_get())
     }
 
     /// Set a settings file that cannot be read aside, so that settings can be saved again. A run

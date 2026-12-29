@@ -97,7 +97,7 @@ by `src/sets_file.rs`, ADR-0092) and searched in place there (`src/compact.rs`).
 **`ct-service`** is `AppService`, one method per UI command. `views.rs` is the contract with the UI.
 Its commands sit by kind in `btc.rs`, `accounts.rs`, `case_commands.rs` and `label_commands.rs`.
 It also keeps case files (`cases.rs`, `cases/`), what each trace read (`evidence.rs`), "Verify facts"
-(`verify.rs`) and the settings with the users' keys (`settings.rs`, never sent to the UI or logs).
+(`verify.rs`) and the settings with the users' keys (`settings.rs`, the keys in the system's keychain, `keychain.rs`, ADR-0172; never sent to the UI or logs).
 `fault.rs` keeps a panic to the command it happened in (ADR-0118).
 
 **`ct-verify`** is the independent fact checker (ADR-0015) and the home of the accuracy tests. It
