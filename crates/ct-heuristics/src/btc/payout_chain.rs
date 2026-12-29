@@ -30,8 +30,11 @@ pub const PAYOUT_CHAIN_JOINED_ADDRESSES: usize = 3;
 /// One such run among the transactions a trace read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PayoutChain {
-    /// The transaction that paid the coin the run starts from, at another fee rate.
+    /// The transaction that paid the coin the run starts from: at another fee rate, or, before a
+    /// gathering, too long before it.
     pub paid_in: String,
+    /// `paid_in` has the run's own fee rate: its time alone told it apart.
+    pub paid_in_same_rate: bool,
     /// The address that coin was paid to: the run's first transaction spends it.
     pub entry: Option<String>,
     /// The coin's value (sats).
@@ -191,6 +194,7 @@ pub fn payout_chains(txs: &BTreeMap<String, UtxoTx>) -> Vec<PayoutChain> {
             joined: before.last().map_or(0, |t| addresses(t)),
             before: before.iter().map(|t| t.txid.clone()).collect(),
             paid_in: paid_in.txid.clone(),
+            paid_in_same_rate: same_fee_rate(paid_in, first),
             entry: coin.address.as_ref().map(|a| a.to_string()),
             entry_value: coin.value,
             txids: run.iter().map(|t| t.txid.clone()).collect(),

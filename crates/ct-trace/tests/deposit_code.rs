@@ -184,6 +184,27 @@ async fn a_name_that_is_not_sure_enough_is_a_possibility_only() {
         );
         assert!(r.labels_seen.is_empty(), "{:?}", r.labels_seen);
     }
+    // A trace told to stop at High names only: enough were seen paying, but a name from the code
+    // is never High.
+    let p = into_contract();
+    let seed = AccountSeed {
+        tx_hash: hash(1),
+        to: eth(2),
+        token: Some(eth(500)),
+        more: Vec::new(),
+    };
+    let config = AccountTraceConfig {
+        min_amount: Some(1),
+        stop_confidence: Confidence::High,
+        ..Default::default()
+    };
+    let l = labels(8_000, [exchange(Confidence::High)]);
+    let r = trace_account(&p, &l, seed, config, &mut |_| {})
+        .await
+        .unwrap();
+    let (_, _, evidence) = inference(&r.leads[0]);
+    let said = evidence.iter().find(|e| e.contains("possibly")).unwrap();
+    assert!(said.contains("never more than medium"), "{said}");
     // A trace told to stop at Low names takes it, at Low.
     let p = into_contract();
     let seed = AccountSeed {

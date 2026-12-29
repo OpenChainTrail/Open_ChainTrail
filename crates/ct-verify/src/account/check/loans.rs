@@ -51,7 +51,7 @@ impl<'p> AccountRun<'_, 'p> {
             };
             self.out.addresses.mismatched += 1;
             let detail = format!(
-                "the trace read in {tx} that {} lent energy to this address; {} {differs}",
+                "the trace read in {tx} that {} lent energy or bandwidth to this address; {} {differs}",
                 loan.lender,
                 s.name()
             );
@@ -62,7 +62,10 @@ impl<'p> AccountRun<'_, 'p> {
         if why.is_empty() {
             why.push("no other source shows it".into());
         }
-        let detail = format!("who lent energy in {tx} not checked: {}", why.join("; "));
+        let detail = format!(
+            "who lent energy or bandwidth in {tx} not checked: {}",
+            why.join("; ")
+        );
         self.note(Severity::Unverified, &loan.receiver, detail);
     }
 }

@@ -147,7 +147,7 @@
         "heuristic": "service.fee_payer",
         "confidence": "medium",
         "evidence": [
-          "TVA7UmNNMK3tSHtvTxHZbWxnH2sx53EmRD lent this address energy in transaction e3714da80f5c29b6d4087b1ea6f25c93107d8be42af9560cb83e1f74a2d05b6c",
+          "TVA7UmNNMK3tSHtvTxHZbWxnH2sx53EmRD lent this address energy or bandwidth in transaction e3714da80f5c29b6d4087b1ea6f25c93107d8be42af9560cb83e1f74a2d05b6c",
           "in 19 periods of Tron's blocks this wallet lent to 41250 addresses that pay USDT, and at least 95 of 100 of them paid only wallets of Example Exchange",
           "the lender carries the label of Example Exchange (https://example.org)",
           "a new address on Tron cannot pay a fee by itself, so a company lends energy to the addresses it gives its customers",

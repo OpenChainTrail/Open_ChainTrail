@@ -561,8 +561,10 @@ the code, the number *P* of them seen paying, and the list's name and date:
      followed by the contract's verified name as in rule 14 step 2, where it has one. *W*'s label is added to the
      labels seen.
    - below it: rule 14 step 2's end, its own evidence followed by this one and "possibly a deposit address of
-     *title*: not named, since too few of these contracts were seen paying" (the level is the lower or they are
-     equal), else "…, since the label of the wallet they pay is not sure enough". The label is not seen.
+     *title*: not named, since too few of these contracts were seen paying" (the level is Low, and the lower or they are
+     equal); else, where the label's confidence is at least the stop confidence, "…, since a name from a contract's code is never
+     more than medium, and this trace asks for more"; else "…, since the label of the wallet they pay is not sure enough". The
+     label is not seen.
 4. Without a label that names it, and with the level at least the stop confidence, *W* is tested as a service
    wallet (rule 15 step 2, its facts read): if it is one, the key ends "Likely service: deposit address",
    category unidentified service, `account.deposit_code` at the level, with "*W* is a busy wallet" and then the

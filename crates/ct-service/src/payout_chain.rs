@@ -57,7 +57,14 @@ pub(crate) fn found(report: &TraceReport, txs: &BTreeMap<String, UtxoTx>) -> Vec
                     "the coin paid to this address was gathered with coins of other addresses ({joined} in all), and a part of it then spent whole into a run of {steps} payments, each from one coin with two outputs, each spending the one before within {} minutes",
                     PAYOUT_CHAIN_MAX_GAP_SECS / 60
                 ),
-                "the payment that gathered them and the run were made at one fee rate, the payment to this address at another".to_string(),
+                if chain.paid_in_same_rate {
+                    format!(
+                        "the payment that gathered them and the run were made at one fee rate; the payment to this address, at that rate too, came more than {} minutes before",
+                        PAYOUT_CHAIN_MAX_GAP_SECS / 60
+                    )
+                } else {
+                    "the payment that gathered them and the run were made at one fee rate, the payment to this address at another".to_string()
+                },
             ]
         } else {
             vec![
@@ -181,6 +188,34 @@ mod tests {
             panic!("{:?}", c.claim)
         };
         assert!(evidence[0].contains("gathered with coins of other addresses (6 in all)"));
+    }
+
+    /// Where only the time told the payment in apart, no other fee rate is stated.
+    #[test]
+    fn a_payment_in_at_the_runs_own_rate_is_told_apart_by_its_time() {
+        let path = format!(
+            "{}/tests/fixtures/payout_chain/wannacry-2017-gathered.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let mut s: Saved = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let c = &found(&s.report, &s.txs)[0];
+        let evidence = |c: &PayoutChainView| match &c.claim {
+            Claim::Inference { evidence, .. } => evidence[1].clone(),
+            other => panic!("{other:?}"),
+        };
+        assert!(evidence(c).contains("at another"), "{}", evidence(c));
+        let (paid_in, first) = (c.paid_in.clone(), s.txs[&c.first].clone());
+        let p = s.txs.get_mut(&paid_in).unwrap();
+        (p.fee, p.vsize) = (first.fee, first.vsize);
+        p.block.as_mut().unwrap().time = first.block.unwrap().time - PAYOUT_CHAIN_MAX_GAP_SECS - 1;
+        let c = &found(&s.report, &s.txs)[0];
+        assert_eq!(c.paid_in, paid_in);
+        assert!(!evidence(c).contains("at another"), "{}", evidence(c));
+        assert!(
+            evidence(c).contains("more than 60 minutes"),
+            "{}",
+            evidence(c)
+        );
     }
 
     #[test]

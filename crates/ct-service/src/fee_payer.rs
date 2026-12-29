@@ -124,7 +124,7 @@ pub(crate) fn on_page(
     let who = &found.company;
     let evidence = vec![
         format!(
-            "{} lent this address energy in transaction {}",
+            "{} lent this address energy or bandwidth in transaction {}",
             loan.lender, loan.tx_hash
         ),
         format!(
