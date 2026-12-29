@@ -1,0 +1,177 @@
+[pack]
+id = "list-024"
+title = "Labels, list-024"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-14"
+category = "exchange"
+confidence = "low"
+basis = "third_party"
+caution = "The exchange has not confirmed the address, and the ledger does not confirm it."
+
+[[group]]
+entity = "Kuna"
+confidence = "low"
+role = "deposit address of a Kuna customer account"
+source = "document-00000103"
+tron = [
+    "TQ5Qtf3vFFR44pmR3GvK3UMvAZCMerNfxQ",
+]
+
+[[group]]
+entity = "WhiteBIT"
+confidence = "low"
+role = "deposit address of a WhiteBIT customer account"
+source = "document-00000104"
+ethereum = [
+    "0x0e82c0f5560ba5ec225772dea243d3668b9ddabb",
+    "0xf403b24c2b88fa05f3a33f22811f807effbaf631",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "low"
+role = "deposit address of a KuCoin customer account"
+source = "document-00000104"
+bitcoin = [
+    "32QWU6bFzDgMKtcN5fJvN3bfkLXR9qDzwN",
+]
+
+[[group]]
+entity = "MEXC"
+confidence = "low"
+role = "deposit address of a MEXC customer account"
+source = "document-00000105"
+bitcoin = [
+    "13uZyaPbt4rTwYQ8xWFySVUzWH3pk2P5c7",
+    "32CEytgVfa8qSLRKj6SJKSkEA24KJaewkH",
+    "32vy55gghsFgEppwjWLaff3bzv6udZM4wY",
+    "33ze68qZoBE9R4uMtRQGNnvgFTYN4sPBUq",
+    "38Zdq6Tc4n8qK6mxPEa76CU3LamYFWLMvN",
+    "3Kg3fotNUVXAWKDn7NyKgjBDEJxy1v4GCE",
+    "3KxwJnLDhxhamuRkVznwrpm2zCP3B6mot4",
+    "3NadyvuQjcCm41CqHfUVakjVRkq2jRSXDd",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "low"
+role = "deposit address of a OKX customer account"
+source = "document-00000105"
+bitcoin = [
+    "38r6qe12gLJJy2N1UTjUVrkn7rneQKjwAN",
+    "3DCFNFRVBdyzGjHsJzn1tid2rJhu5S19Ta",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "low"
+role = "deposit address of a Huobi (HTX) customer account"
+source = "document-00000105"
+bitcoin = [
+    "1PSPQhnNrCqMR9eWSh8csrE929Yo7sQeLB",
+    "323DZ6xJK7KSescPmW2MPNkWU1JXCD9uUx",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "low"
+role = "deposit address of a Huobi (HTX) customer account"
+source = "document-00000106"
+ethereum = [
+    "0x4e74dc7dbcda607ed4c019a7ea155db12111ef48",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "low"
+role = "deposit address of a Binance customer account"
+source = "document-00000107"
+bitcoin = [
+    "17htApt2yH4xDV1U8CLKACutWJaguyEvph",
+    "1L8a7jXWsn7ipAe5yR7HN8tZC1oDrRmNL",
+    "1Poty8QjYdSFTqGzzjKhbgocvDV7TJ5uYB",
+]
+
+[[group]]
+entity = "Cash App"
+confidence = "low"
+role = "deposit address of a Cash App customer account"
+source = "document-00000107"
+bitcoin = [
+    "bc1q80e37u0qttv9dcnr6mquymgan9z05fch7utntz",
+    "bc1qa4w7tr5vfhd5c67jufrgwequ8s7cetfk5t82cf",
+    "bc1qgvgr2v3qx375uc4xc6kxp59y9r8389jy5udmx3",
+    "bc1qhnnw0rz24qj0yhr4ugq9ydmkq5fq5e45mflmlt",
+    "bc1qtcw3v3g9mee6slfx868322sle2k9mxpvt8rkv5",
+    "bc1qujyk56p5tm0preyap8rn88teajwur3hhp8s7q0",
+    "bc1qzx5y8n6d6ww0wuapn9l5j55727qrz832mtlyqe",
+]
+
+[[group]]
+entity = "Crypto.com"
+confidence = "low"
+role = "deposit address of a Crypto.com customer account"
+source = "document-00000107"
+bitcoin = [
+    "3MR8AbSy5mE2PEVmLdhYkYkG33tJcPAekD",
+]
+
+[[group]]
+entity = "WazirX"
+confidence = "low"
+role = "deposit address of a WazirX customer account"
+source = "document-00000107"
+bitcoin = [
+    "bc1q2mut2wq8adgra3ffd8kfw20dg8jev3wservkmq",
+    "bc1qgtgnf0pphzhg3a9s74ugs358pj2x68ugf5ggpn",
+    "bc1qh7evj2clmp4y5c564hvq00l22qv2psmwy3kjf0",
+    "bc1qrq4mecy7sjrew952kzjudp6mfvmtc5x2fextjs",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "low"
+role = "deposit address of a OKX customer account"
+source = "document-00000108"
+ethereum = [
+    "0x4daa5e56b5855f43036e896d22d9156f2ce368ec",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "low"
+role = "deposit address of a Huobi (HTX) customer account"
+source = "document-00000108"
+ethereum = [
+    "0x19813e395e1e5062f981597b3894d1b3920785f7",
+    "0xf8b43d9f0fdaf234256d53e8e409b0b01dfbb37f",
+]
+
+[[group]]
+entity = "FTX"
+confidence = "low"
+role = "deposit address of a FTX customer account"
+source = "document-00000108"
+ethereum = [
+    "0x089830e40363401a6dda0bf093da8efe0240fd71",
+    "0xa59712cde1c7781ec2f745611dd4a37791b3f9ce",
+]
+
+[[group]]
+entity = "Yolo"
+confidence = "low"
+role = "deposit address of a Yolo customer account"
+source = "document-00000108"
+ethereum = [
+    "0xd5e5bcd233582a6558dd163130c5e1f3eb45ca50",
+]
+
+[[group]]
+entity = "B2C2"
+confidence = "low"
+role = "deposit address of a B2C2 customer account"
+source = "document-00000108"
+ethereum = [
+    "0x2bd179b1800e0afa087ceda12a1dd26e5da53cfb",
+]

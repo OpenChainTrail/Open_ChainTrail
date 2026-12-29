@@ -1,0 +1,17 @@
+[pack]
+id = "list-045"
+title = "Labels, list-045"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-22"
+category = "exchange"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "Kraken"
+role = "custody wallet of Kraken Financial holding the bitcoin behind kBTC"
+listed_from = "2026-12-13"
+bitcoin = [
+    "bc1q56p075cgup705urqy2w8hwggcf7h7k039afh0g",
+]

@@ -1,0 +1,17 @@
+[pack]
+id = "list-006"
+title = "Labels, list-006"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-22"
+category = "bridge"
+confidence = "high"
+
+[[group]]
+entity = "Base (canonical bridge, OP Stack)"
+ethereum = [
+    "0x3154cf16ccdb4c6d922629664174b904d80f2c35",
+    "0x49048044d57e1c92a77f79988d21fa8faf74e97e",
+    "0x608d94945a64503e642e6370ec598e519a2c1e53",
+    "0x866e82a600a1414e583f7f13623f1ac5d58b0afa",
+]

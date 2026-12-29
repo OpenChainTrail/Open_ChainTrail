@@ -1,0 +1,19 @@
+[pack]
+id = "list-154"
+title = "Labels, list-154"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-21"
+category = "bridge"
+confidence = "high"
+
+[[group]]
+entity = "ZKsync (canonical bridge)"
+ethereum = [
+    "0x303a465b659cbb0ab36ee643ea362c509eeb5213",
+    "0x32400084c286cf3e17e7b677ea9583e60a000324",
+    "0x57891966931eb4bb6fb81430e6ce0a03aabde063",
+    "0x8829ad80e425c646dab305381ff105169feece56",
+    "0xbed1eb542f9a5aa6419ff3deb921a372681111f6",
+    "0xd7f9f54194c633f36ccd5f3da84ad4a1c38cb2cb",
+]

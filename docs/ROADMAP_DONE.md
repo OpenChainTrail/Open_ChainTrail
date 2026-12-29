@@ -31,10 +31,6 @@ order. It is a record: an item is added when it is finished and not changed afte
       complaints (reached one transaction in, default settings), Bitfinex's busy wallets; no row meets the
       printing rule yet (reworked after two independent audits, 2026-12-10; the court rows are not held out: rules
       were added from 1:20-cv-00606)
-- [x] Deposit-forwarding stop (ADR-0045): an exchange deposit address recognised from its first history page
-      (forward, not as of a block, Medium; named by a label every sweep paid); pages kept in recordings and checked
-      by "Verify facts"; court exchange accounts 27 → 7 of 37 (tuned on them); held out on other complaints'
-      deposit addresses and OKX's reserve list (recall low there: slow sweeps, repeat senders)
 - [x] Account deposit addresses (ADR-0053): with labels, sweeps to several wallets of one labelled exchange count
       (an unlabelled newer or earlier collector only with the exchange paying the fee, at most Medium); a labelled
       fee payer is a hint in the evidence, never the name; rule 15 measured on OKX's own deposit addresses
@@ -54,36 +50,10 @@ order. It is a record: an item is added when it is finished and not changed afte
       with counts per confidence level (`ct-verify --example error_rates -- wbtc`)
 - [x] Deposit addresses on Tron measured (ADR-0096 part B): rule 15 alone, labels off, on 150 addresses drawn
       from OKX's own list (`ct-verify --example error_rates -- okx-tron`); ADR-0053's sample stays held out
-- [x] Name the wallet such a sweep pays (a service's next main wallet) as a label pack: needs live reads of
-      labelled addresses' spends and a sample whose truth is not the naming list (ADR-0105, ADR-0100)
-      Done 2026-12-22 (ADR-0109): `swept-into-wallets`, `tools/import_swept_into.py`, 14 addresses of 12
-      exchanges from 1,329 labelled addresses read; 35 of 36 already-labelled addresses found name the same exchange
-      (2026-12-23, 3,278 read: 16 addresses of 13 exchanges, 40 of 41)
-- [x] Services' wallets named from the whole Bitcoin ledger and one by one (ADR-0135, 2026-12-24): `ledger-wallets`
-      and `ledger-wallets-reported` (2,619,054 listed addresses of wallets holding about 186 million,
-      `tools/import_ledger_wallets.py`), `named-wallets`, `named-wallets-reported` and `service-published-wallets`
-      (958 addresses on Bitcoin, Ethereum, Tron and the rollups)
 - [x] An unnamed end on Tron said as possibly a company's deposit address by who pays its fees, before the money is moved on (the owner's yes
       of 2026-12-26, ADR-0150): 47 lenders of 29 companies, the loan checked by "Verify facts"
-- [x] Wallets named by how they work (ADR-0137, 2026-12-25): 1,084,874 Tron deposit addresses by who pays their fees
-      (`tools/import_tron_deposits.py`), and company wallets on Ethereum and Tron by fee payer, payment program and
-      treasury (`matched-company-wallets`)
 - [x] Wallets that run copied addresses (address poisoning) on Ethereum and Tron (ADR-0137, addendum of 2026-12-25):
-      `poison-operators`, 251 and 14 wallets, tested on days not used to make the rules
-- [x] Name the addresses emptied together with labelled exchange addresses (ADR-0112, 2026-12-23):
-      `swept-together-deposits`, `tools/import_swept_together.py`, 102,931 addresses of 10 exchanges from the
-      pages already read, in address sets; two labels must meet in a group, none of 6,369 transactions joins two exchanges
-- [x] Name an Ethereum deposit contract by its code (ADR-0127, 2026-12-24): `deposit-contracts`,
-      `tools/import_deposit_contracts.py`, 38 codes that stand for 5.7 million contracts of 23 companies and 116 whose
-      wallet has no label yet; of 3,743 new contracts seen paying in 2026 none paid another labelled company
-- [x] Name a shared-signature Bitcoin address by a company's key (ADR-0132, 2026-12-24): `company-keys`,
-      `tools/import_company_keys.py`, 9 keys of 6 companies; 16,418 of 16,418 addresses that had a name already agree
-- [x] The wallets DefiLlama lists for each exchange (ADR-0110, 2026-12-23): `defillama-cex-wallets`,
-      `tools/import_defillama_cex.py`, 2,559 addresses of 73 exchanges (1,054 Ethereum, 247 Tron), Medium, third
-      party; 929 of 933 addresses another pack also gives to an exchange name the same one; in the weekly refresh
-- [x] ShapeShift on Bitcoin (ADR-0111, 2026-12-23): `shapeshift-deposits-2019`,
-      `tools/import_shapeshift_deposits.py`, 6,306 deposit addresses of 2019 and 2020 from a research data set,
-      Medium, third party; ledger sample 120 of 120
+      `list-118`, 251 and 14 wallets, tested on days not used to make the rules
 - [x] The same-wallet rule widened to every shared spend with a listed address (ADR-0140): forward on Bitcoin, in
       payments of no service's shape that ADR-0139 does not stop
 - [x] A payment into an address that a named service sweeps ends at that service (ADR-0105): forward, the start
@@ -101,156 +71,28 @@ order. It is a record: an item is added when it is finished and not changed afte
       other pack's labels of accounts (ADR-0103)
 
 ## Phase 2: Labels
+- [x] 50 more finished items on where labels come from are kept with the project's label records (ADR-0171)
 - [x] Label pack format (TOML) with source, publisher, licence, date and confidence; packs validated in tests
 - [x] OFAC SDN importer (`labels update-ofac`), built-in snapshot of 1,028 addresses (2026-12-10)
-- [x] Exchange-published wallet lists: Bitfinex, OKX, Huobi, Binance, KuCoin, Bybit, Deribit, Crypto.com, Checksig (via GraphSense)
 - [x] Mixers (ChipMixer, Blender, Sinbad, Wasabi fees, Tornado Cash), darknet markets, ransomware, hacks, scams, mining pools, DeFi contracts
-- [x] GraphSense TagPacks import, reviewed pack by pack (`tools/import_graphsense.py`, `data/labels/SOURCES.md`)
 - [x] User labels (`labels add`) stored locally; same-id packs replace built-in ones
 - [x] Traces name detected services through labels on addresses of the same wallet
 - [x] Golden cases: 3 publicly documented traces replayed offline as regression tests (Colonial Pipeline, Silk Road "Individual X", Bitfinex hack)
 - [x] Golden-case quotes checked against the original court documents (Colonial and Silk Road verified; Bitfinex document names no addresses)
 - [x] Dormancy rule: consolidations of long-dormant coins are not mistaken for service sweeps (found by the Bitfinex golden case)
-- [x] Fresh exchange lists directly from the exchanges (ADR-0044): `tools/import_exchanges.py` reads the reserve
-      lists of Binance, OKX, Bybit, HTX, SwissBorg and Bitstamp from their own addresses (about 11,900 addresses,
-      2026-12-12; history kept: an address no longer listed stays with its last date at medium confidence)
 - [x] A label states who stands behind it and for which time (`basis`, `role`, `listed_from`, `listed_to` in
       packs, the index, the label views and the UI wording, ADR-0044)
-- [x] Contracts named by their own projects: `tools/import_registry.py` reads Ledger's clear-signing registry
-      (CC0; 592 contracts of 46 projects on Ethereum and the rollups, every address checked for code; medium
-      confidence, worded as a third party's)
-- [x] Cross-chain services from their own repositories (`tools/import_official.py`): Chainflip's vaults and
-      gateway (Ethereum, Arbitrum, Tron), Axelar's gateway, deposit service and token service, Chainlink CCIP's
-      routers, Mayan's forwarder (Ethereum and the rollups); 24 contracts, each checked for code on its chain
-- [x] WBTC custody from the ledger (`tools/import_wbtc.py`): the 40 bitcoin deposit addresses the custodian has
-      set for its merchants on the WBTC Factory contract, and the custodian's Ethereum address
-- [x] Bridge escrows of rollups and app chains as L2BEAT lists them (`tools/import_l2beat.py`, MIT): 71 escrows
-      of 42 projects, and 25 funds-holding contracts of Across, Stargate, deBridge, Celer cBridge, Relay and
-      Circle CCTP; each checked for code; a third party's statement at medium confidence
-- [x] THORChain's vault addresses and routers from its nodes' own state (`tools/import_thorchain.py`, pack
-      `thorchain`: 38 addresses on Bitcoin, Ethereum, Tron and Base; earlier vaults kept with the date last
-      listed) and the UK Sanctions List's crypto addresses (`tools/import_uk_sanctions.py`, pack `uk-sanctions`:
-      59 addresses of 6 designations, read from the designations' free text by checksum)
-- [x] The EU's consolidated sanctions list (`tools/import_eu_sanctions.py`, pack `eu-sanctions`: 7 addresses of
-      Garantex and Grinex, from the list's remarks) and the US government's official forfeiture notices
-      (`tools/import_forfeiture_notices.py`, pack `forfeiture-notices`: 17 addresses of 8 notices on the first
-      day; the notices change, the pack only grows; category `forfeiture` with its caution, no names kept)
-- [x] More cross-chain services from their own statements: Maya Protocol's vaults and routers (pack `mayachain`,
-      the THORChain tool), Relay's solver addresses, depositories and routers, Meson's swap addresses and
-      rhino.fi's bridge contracts (`tools/import_bridge_apis.py`, packs `relay`, `meson` and `rhino`; Bitcoin and
-      Tron addresses included)
-- [x] deBridge's order contracts from its documentation (pack `debridge`, 25 addresses on five chains, Tron included;
-      `tools/import_bridge_apis.py`)
-- [x] Listing dates on the OFAC labels (`tools/import_ofac_dates.py`): each of the 1,017 address entries carries
-      `listed_from`, the day OFAC's yearly "Changes to the SDN List" file first prints it (2018-11-28 to 2026), so a
-      transfer can be read against the day the address came onto the list; shown in the label's sentence and by
-      `labels lookup`
-- [x] More exchange addresses from court filings (second sweep, 24 filings): Coinbase's payout contract confirmed on
-      14 withdrawals of three complaints and its submitting address and four 2022 sending wallets added; deposit
-      addresses a filing states for Kraken (Tron), Binance, MEXC, HTX and OKX (16 new addresses in
-      `court-exchange-wallets.toml`); then Kraken's Tron payout wallet of late 2024, matched by amounts and dates
-      from a filing that prints no hash
-- [x] The Colonial Pipeline seizure address and trail and the Bitfinex seizure wallet (`court-redacted-addresses.toml`,
-      5 Bitcoin addresses): the court documents redact or omit the addresses, so they are matched from the ledger;
-      built in by the owner's decision of 2026-12-13 with a caution that says so
-- [x] JustLend's contracts on Tron from its own contract directory (`tools/import_justlend.py`, pack `justlend`:
-      30 contracts: the lending markets, staked TRX, energy rental, governance)
-- [x] Mining pools' payout addresses not yet labelled (`tools/import_pools.py`, bitcoin-data/mining-pools, MIT): 37
-- [x] Court records, FBI notices and research notes built in after the owner's review (2026-12-13, ADR-0044
-      point 4 addendum): exchange wallets from forfeiture complaints (93), property named in complaints, a
-      warrant and case captions (270 + 28), the FBI's Bybit notice (51), DeFiHackLabs attackers (113), one
-      researcher's theft notes (353) and the deposit addresses they name (96); a `caution` per label, shown
-      beside it in the app and first in a trace's note; the category `forfeiture` ("named in a forfeiture
-      case": no crime stated, followed through)
 - [x] "Label an exchange from your own withdrawal" (ADR-0050; Labels page, `labels from-withdrawal`): the app
       reads who paid the user's address in their withdrawal and, after a preview, saves that wallet in the user's
       own labels as the exchange (Medium; the exchange is the user's statement, said so in the note); a wallet
       another label names differently is never written; Bitcoin by the input addresses, CoinJoins refused
-- [x] Kraken's own stated wallet (`ex-kraken`, `tools/import_exchanges.py`): the Bitcoin custody wallet its kBTC
-      page names, the only address Kraken publishes
-- [x] Kraken and Gemini wallets by co-spending (ADR-0052, `cospend-exchange-wallets`): 6,606 Bitcoin input
-      addresses (Kraken 6,504, Gemini 102) of 108 transactions that also spend a government filing's address and a
-      tracing table's address for the same exchange; Medium, worded as the project's match with a caution
-      (built in 2026-12-16 by the owner's approval); the rerunnable tool `tools/import_cospend.py` not yet written
-- [x] Exchange wallets on Bitcoin grown from the addresses each exchange publishes (ADR-0102,
-      `cospend-published-wallets`, `tools/import_cospend_published.py`): 26,360 input addresses of 11 exchanges
-      (OKX 17,057, Bybit 7,284, SwissBorg 1,035, Deribit 455, Bitstamp 347 and six more), Medium, the project's
-      match with a caution; of the inputs that already carried a label, 31,604 of 31,608 named the same exchange
-- [x] Wallets WalletExplorer.com groups without a name, named from the addresses an exchange publishes itself
-      (ADR-0107, `walletexplorer-published-groups`, `import_address_sets.py --walletexplorer-groups`): every one
-      of the 7,899 published Bitcoin addresses placed, 7 wallets taken, 3,469,804 addresses (Bybit 2,012,550,
-      OKX 1,424,864, Bitstamp 32,343, Binance 47), Medium, the project's match with a caution; none of 22
-      candidate wallets held another service's address; court-named deposit addresses agree in 20 of 21;
-      `named_ends` 28 of 59 to 31 of 62. This closes the full co-spend run over every published address
 - [x] "Possibly an address at a named exchange" on Ethereum too (ADR-0100 addendum of 2026-12-22): the same rule at
       busy ends a token reached; an exchange's name is compared without a wallet number ("Binance 14" is Binance);
       measured on 167 addresses read whole: 30 tagged deposit addresses named, all as the tag says
-- [x] Coinbase's cbBTC custody wallets (`coinbase-cbbtc-reserves`, 44) and the Bitwise Bitcoin ETF's wallets
-      (`bitwise-bitb`, 65), from Internet Archive copies of the companies' own pages (2026-12-18, the owner's decision)
-- [x] Cash App's and Block's reserve wallets (`ex-block`, `tools/import_exchanges.py`): the 117 Bitcoin addresses
-      behind Block's quarterly proof of reserves, decoded from its signed proof transactions and checked on the chain
-- [x] Deposit addresses in US civil court orders (govinfo.gov court opinions; ADR-0044 addendum of 2026-12-14):
-      366 at Binance, KuCoin, OKX, Crypto.com and Bybit built in where every outgoing transfer goes to the
-      exchange's own published wallets (`court-order-deposits.toml`: court orders and parties' filings read on
-      govinfo and CourtListener; 283 from one class action's tracing tables);
-      39 more wait as candidates at Low
-- [x] Large lists built in, not optional downloads (ADR-0062, the owner's decision of 2026-12-18): a pack may hold
-      address sets, sorted 20-byte records compiled in and searched in place; OKX's customer deposit addresses
-      are the first (`okx-deposits`: 528,090 on Tron, 16,551 on Ethereum, from its file of 2026-12-03;
-      `tools/import_address_sets.py`, which only ever adds)
-- [x] Address sets for Bitcoin (one address form per set) and BitMEX's reserve file of 2022-11-15 built in
-      (`bitmex-reserves`: 306,707 P2SH, 29,496 P2WSH, from GraphSense's copy, `import_address_sets.py --bitmex`)
-- [x] The held-back sets built in, each with its source and a caution (ADR-0063, the owner's decision of
-      2026-12-18): WalletExplorer's names, Etherscan's 2021 tags, scam, hack and sextortion reports, Samourai
-      CoinJoin participants, the unconfirmed court-order deposits, Bitwise ETHW, River, Twenty One Capital,
-      OSS Directory's project contracts (`tools/import_oss_directory.py`)
-- [x] Sources that can be true and cannot be checked are built in at Low, each import counting its agreement with
-      labels already held (ADR-0063 addendum of 2026-12-22, the owner's standing rule); first: the named services
-      of Codatta's public sample (`codatta-sample`, 2,475 addresses of 69 services, `tools/import_codatta.py`)
-- [x] WalletExplorer's HitBTC wallets with all their addresses (`walletexplorer-wallets`, 194,824, Medium, third
-      party; ADR-0063 addendum of 2026-12-19, after the fifth review found WannaCry's largest end unnamed;
-      `import_address_sets.py --walletexplorer`)
-- [x] Every wallet WalletExplorer names, all their addresses (38,298,120 of 275 services, Medium, third party,
-      each kept as its first 8 bytes: ADR-0062 point 9 and ADR-0063 addendum 2 of 2026-12-19, the owner's
-      choice; label lookups work out an address's bytes once for all sets)
 - [x] Address sets stored compactly (ADR-0087): each set compiled in as Elias-Fano over its records' first 8
       bytes, the rest as it is, searched in place with the same answers (`crates/ct-labels/src/compact.rs`,
       written by `build.rs`); the files in `data/labels/sets` unchanged; embedded sets 326 MB to 239 MB, the
       program 357 MB to 271 MB, lookups about twice as fast (`examples/set_lookup.rs`)
-- [x] Exchange wallets from the exchange's own notice of a theft (ADR-0091): the wallets that paid the address the
-      notice names, many times in its hours, each busy before; KuCoin's two Ethereum hot wallets of 2020 and CoinEx's three of 2023 at Medium
-      as our match, until the notice's date (`tools/import_exchange_incidents.py`, `exchange-incident-wallets`);
-      the next notices are listed in the ADR
-- [x] The ShapeShift DAO's treasury addresses from its app's own source (`tools/import_shapeshift.py`, pack
-      `shapeshift-dao-treasury`: 4 multisig contracts on Ethereum, OP Mainnet, Arbitrum One and Base, 1 Bitcoin
-      address; the DAO's own statement, High, category DeFi protocol, with a caution that it is not the
-      2014-2021 exchange)
-- [x] One more round on exchange names with no allowed source (2026-12-20, every source in the register): built in
-      KuCoin's wallets on Arbitrum One and OP Mainnet from its own list of 2022 (`kucoin-rollup-wallets-2022`, 6
-      labels, Medium; the chain read from the post's block heights and confirmed by the balances there) and the
-      Bitget Protection Fund's three Bitcoin wallets from Bitget's page (`ex-bitget`); the Etherscan-derived packs
-      state one date
-- [x] Tronscan's public name tags on Tron, built in (`tronscan-tags`, `tools/import_tronscan_tags.py`, ADR-0101):
-      445 addresses of 74 services, Medium, third party, with a caution; of the sampled Tron payments that reach a service the
-      largest end has a name in 2 of 8 (0 before); what one confirmed wallet reaches, and the three grouping rules
-      measured and not adopted, are in the decision record
-- [x] Etherscan's exchange wallet tags of 2022 raised to Medium (`gs-etherscan-exchanges`, 333 of its 646
-      addresses; the same exchange as the exchange's own list in 61 of 61; token contracts and other accounts stay
-      Low, ADR-0101 point 6): of the sampled Ethereum payments that reach a service, 5 of 12 named (4 of 11 before)
-- [x] A 2026 copy of Etherscan's tags (`etherscan-tags`, `tools/import_etherscan_tags.py`, ADR-0101 point 7): 751
-      wallets of 85 services on Ethereum and the rollups (Coinbase, Kraken, Gemini, MEXC, Upbit, OKX, KuCoin and
-      others; 79 of 79 agree with exchanges' own lists) and 24,037 customers' deposit addresses at Binance, Bitget
-      and Gate, Medium, third party, with a caution
-- [x] The same copy's tags on other chains' pages taken for Ethereum (ADR-0103): 1,607 wallets of 85 services
-      (Bithumb, Coinbase Prime, Kraken, Coinbase, Huobi, HitBTC, OKX and others) that are accounts which have
-      signed on Ethereum, so held by the same key; 165 of 165 agree with exchanges' own lists; of the sampled
-      Ethereum payments that reach a service, 6 of 12 named (5 before)
-- [x] More service names in that table (ProBit, Bybit, BingX, ShapeShift and about 90 more):
-      2,216 wallets taken for Ethereum, 201 of 201 agree with exchanges' own lists; and this pack's wallets that
-      are accounts which have signed on Ethereum named on Arbitrum One, OP Mainnet and Base too (2,828 wallets,
-      ADR-0103 addendum)
-- [x] The label sources read again every Monday by a workflow that opens pull requests, and the ranked
-      list of unnamed wallets, `docs/MOST_WANTED.md` (ADR-0106)
 - [x] Address sets in one data file installed with the program (ADR-0092): `chaintrail-address-sets.bin`, made at
       build time, an installer resource of every kind, its digests compiled in and checked at start, memory-mapped
       and searched in place with the same answers; `chaintrail` 271 MB to 31 MB plus the file, a workspace test
@@ -319,10 +161,6 @@ order. It is a record: an item is added when it is finished and not changed afte
 ## Phase 4: Ethereum and Tron
 - [x] Blockscout adapter (native, internal, ERC-20 transfers)
 - [x] TronGrid adapter (TRX, TRC-20), Tronscan fallback; account-chain cache (`CachedAccount`)
-- [x] Ethereum and Tron labels from official sources (`tools/import_official.py`): DEX routers
-      and vaults, canonical bridges, Hop, Synapse and Ronin bridges, Tornado Cash pools, USDT issuer; every address checked on
-      its chain; wrong-chain and testnet GraphSense labels removed; OFAC ETH/TRX/USDT mapping
-      tested
 - [x] Deposit-address detection
 - [x] Gas-funding links (evidence for deposit addresses)
 - [x] Allocation rules: pro-rata (default), FIFO, LIFO, poison, LIBR (account chains; timeline replay per address and asset, exact integer maths)
@@ -860,7 +698,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       position past the branch's end; `chaintrail serve` checks the token and the Host before any request body
       is read (`guard`), and only `case_add_trace` and `case_import` may send a large one; every file and
       folder made in the data folder is owner-only (`ct_store::owner_only`, `create_private_dir_new`);
-      PRIVACY.md says what a browser keeps; `court-redacted-addresses.toml` states `derived` ("Our match"),
+      PRIVACY.md says what a browser keeps; `list-026.toml` states `derived` ("Our match"),
       and an `official_act` label reads "Official record", not "Official list"
 - [x] Look-alike addresses named (address poisoning, ADR-0059, TRACING.md §4.6): an address among a wallet's
       counterparties that begins and ends like the wallet or like an earlier counterparty is named on the
@@ -1074,7 +912,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (`ct-service/src/timestamp.rs`, command `timestamp_digest`, `HttpClient::post_bytes`), answers read
       strictly and written as a standard `.ots` file by our own writer (`lib/ots.ts`, tested on two recorded
       answers, `fixtures/ots_calendar_answers.json`), with `TIMESTAMP.txt`; hosts in `lib/privacy.ts`,
-      PRIVACY.md and the README; the calendars' terms read in `docs/LEGAL_REVIEW.md` (free to use, no account)
+      PRIVACY.md and the README; the calendars are free to use, no account
 - [x] Review 5, suggestion 12 (maintainability): the giant engine and verifier functions broken up into
       steps, each a function or method with a one- or two-line doc comment, while the golden recordings,
       the short traces, both blind references and the error rates held them steady (no stored report,
@@ -1157,12 +995,6 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       captions or more, else on its end; its note first in the one line above the canvas; not-followed points
       3:1 or more, dimmed ones at half strength, captions under 9 px hidden (`components/GraphCanvas.tsx`,
       `lib/graph.ts`, `styles.css`, `e2e/graph.e2e.mjs`)
-- [x] Exchanges' earlier reserve files and an exchange's own word in a court record (ADR-0078):
-      `tools/import_exchanges.py --replay DIR` reads HTX's snapshot tags and Bybit's monthly files oldest first, so a
-      retired wallet keeps its dates; `tools/import_address_sets.py --prune` drops a set's address once a pack lists
-      it; `data/labels/court-exchange-statements.toml` holds Kraken's 14 Ethereum hot wallets from its reply in
-      N.D. Cal. 4:23-mc-80248 (entity_published, Medium, dated, with a caution; the owner reads it before a
-      release); both Tornado Cash packs carry OFAC's 2022 listing and 2025 removal
 - [x] The inference rules under mutation testing (ADR-0079): `.github/workflows/mutants.yml` runs cargo-mutants on
       ct-heuristics and ct-trace's engines weekly, in nine parts, missed mutants listed in the run's summary; tests
       for the CoinJoin one-address condition (a 14th boundary mode in the Bitcoin reference) and the tip margin

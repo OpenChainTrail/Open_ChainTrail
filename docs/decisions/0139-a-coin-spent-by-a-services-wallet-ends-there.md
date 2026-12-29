@@ -45,7 +45,7 @@ An independent check of the first build found three faults, and an outside reade
    one at Bitso, was "Likely Binance" or "Likely Bitso" by the order of its outputs. Now every place the funds went, but for the wallet's own addresses, must carry one service's name.
 3. **A sanctions list's label names no wallet here.** It can be the listed company's account at an exchange. It no longer cancels the exchange's name, nor gives its own.
 
-**The count corrected.** Two packs that copy one list (WalletExplorer's) counted as two sources, and the packs of the whole-ledger grouping, which rest on shared
+**The count corrected.** Two packs that copy one list counted as two sources, and the packs of the whole-ledger grouping, which rest on shared
 spends, as independent. Counted once, 289 cases remain, all right, 286 after point 1; without anything that rests on shared spends 69, all right. The earlier sentence that a label not paid back
 to was "wrong in at least 20 cases" said too much: of 30 such differences none takes one exchange for another; most set a person or a mining pool against the exchange that held their account.
 

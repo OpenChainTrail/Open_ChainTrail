@@ -350,7 +350,7 @@ def ask(program, *args):
     return json.loads(done.stdout)
 
 
-def guard(new, last, may_go, allow_shrink):
+def guard(new, last, may_go, allow_shrink, allow_gone=False):
     """Why this file must not follow the last one, or None."""
     unread = [p for p in new["passed_over"] if not p["other_sets"]]
     if unread:
@@ -358,21 +358,22 @@ def guard(new, last, may_go, allow_shrink):
     if last is None:
         return None
     gone = sorted(set(last["packs"]) - set(new["packs"]) - set(may_go))
-    if gone:
-        return f"these packs are gone and {CORRECTIONS} does not name them: {', '.join(gone)}"
+    if gone and not allow_gone:
+        return (f"these packs are gone and {CORRECTIONS} does not name them: {', '.join(gone)}. "
+                "Start the workflow by hand with \"allow_gone\" if that is right")
     if new["labels"] < LEAST * last["labels"] and not allow_shrink:
         return (f"it lists {new['labels']} addresses, the last one {last['labels']}. Start the workflow by hand "
                 "with \"allow_shrink\" if that is right")
     return None
 
 
-def check(folder, program, allow_shrink, now):
+def check(folder, program, allow_shrink, allow_gone, now):
     """The program reads the packs and, signed with a key made for this question, the whole file."""
     made = json.loads(read(folder, "plan.json"))
     last_file = os.path.join(folder, "last.json.gz")
     new = ask(program, "count", os.path.join(folder, "packs.json.gz"))
     last = ask(program, "count", last_file) if os.path.exists(last_file) else None
-    why = guard(new, last, made["may_go"], allow_shrink)
+    why = guard(new, last, made["may_go"], allow_shrink, allow_gone)
     if why:
         raise Stop(why)
     made["labels"] = new["labels"]
@@ -522,7 +523,7 @@ def notes(repo, description):
         f"packs, as in [`data/labels`]({page}/tree/{description['commit']}/data/labels) of that day"
         + (f", with [corrections]({page}/tree/{corrected['commit']}/data/labels) to {', '.join(corrected['packs'])}"
            if corrected else "")
-        + f". Where each one comes from: [SOURCES.md]({page}/blob/{description['commit']}/data/labels/SOURCES.md). "
+        + ". A label is what a wallet is thought to be, not proof. "
         f"How the file is made: [ADR-0130]({page}/blob/main/docs/decisions/0130-weekly-label-file.md).\n"
     )
 
@@ -612,6 +613,7 @@ def main():
     parser.add_argument("folder")
     parser.add_argument("--program", help="ct-service's example check_label_file, built")
     parser.add_argument("--allow-shrink", action="store_true", help="publish also a much smaller file")
+    parser.add_argument("--allow-gone", action="store_true", help="publish although lists of the last file are gone, as when they got new names")
     args = parser.parse_args()
     now = datetime.datetime.now(datetime.timezone.utc)
     repository = Repository()
@@ -619,7 +621,7 @@ def main():
         if args.step == "plan":
             plan(args.folder, repository, GitHub(os.environ["GITHUB_REPOSITORY"]), now)
         elif args.step == "check":
-            check(args.folder, args.program, args.allow_shrink, now)
+            check(args.folder, args.program, args.allow_shrink, args.allow_gone, now)
         elif args.step == "sign":
             with open(TRUSTED_KEYS, encoding="utf-8") as f:
                 trusted = trusted_keys(f.read())

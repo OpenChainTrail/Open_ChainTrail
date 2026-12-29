@@ -61,8 +61,8 @@ Mercado Bitcoin; 69 of 69 Luno).
   --spends <file>`): leave one out over 5,560 stored transactions that are no CoinJoin: 884 from
   the short-trace recordings, the spends of exchanges' published addresses read for ADR-0102, and
   the spends on the newest page of 164 addresses read from mempool.space on 2026-12-22 for this
-  measurement (addresses that an exchange's own list, a court record, GraphSense or a block's
-  coinbase names, of 13 services WalletExplorer also names). An input address's own labels are
+  measurement (addresses that an exchange's own list, a court record or a block's
+  coinbase names, of 13 services `list-150` also names). An input address's own labels are
   hidden and the rule is asked of the other inputs; the answer counts only where no pack names
   both sides, so no list is checked against itself.
 
@@ -72,13 +72,13 @@ Mercado Bitcoin; 69 of 69 Luno).
   | Every pack (with those of ADR-0107, on main since) | 286 | 279 (Huobi 103, OKX 87, SwissBorg 17, AntPool 14, Crypto.com 9, Deribit 8, ten more) | 1 | 6 |
 
   The first row is the independent one: an exchange's own list, a court record or a block's
-  coinbase on one side, WalletExplorer's wallets on the other. Huobi carries most of it, because
-  the published lists are recent and WalletExplorer's wallets are old; without Huobi it is 28 of
+  coinbase on one side, the wallets of `list-150` on the other. Huobi carries most of it, because
+  the published lists are recent and those wallets are old; without Huobi it is 28 of
   28 over five services. The second row adds the packs of ADR-0052 and ADR-0102, which were
   themselves made from shared spends with a published address, so for those addresses a shared
   spend confirms a shared spend: it shows the packs are consistent, not that the rule is right.
   The one "another" is an address a block's coinbase gives to Huobi's mining pool, spent with
-  addresses WalletExplorer gives to Huobi the exchange: one company, two names. The 6 are
+  addresses `list-150` gives to Huobi the exchange: one company, two names. The 6 are
   addresses a sanctions list gives to a person, swept by OKX, Bittrex or Huobi: that person's
   deposit address at the exchange, which the engine follows and reports as such (ADR-0052 found
   the same four at OKX). The two spends files are kept with the project's measurement files, not

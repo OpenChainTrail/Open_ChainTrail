@@ -1,0 +1,3185 @@
+[pack]
+id = "list-144"
+title = "Labels, list-144"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-22"
+category = "exchange"
+confidence = "medium"
+basis = "third_party"
+caution = "The service has not confirmed that this address is its own. The name may be out of date."
+
+[[group]]
+entity = "001k.bot"
+category = "unknown_service"
+role = "known as \"001k.bot Hot Wallet 1\""
+tron = [
+    "TSCsF4wVuwvYKfVtTnzsTrfjRYs2m11rAy",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot wallet 1\""
+tron = [
+    "TXNwMVtwTaxZoMVh8zwLm6YNQAhnb3gSMH",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot wallet 10\""
+tron = [
+    "TNBZWZ3aCfjJGgXvdbYcjy8amHGwyLBuc7",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot wallet 11\""
+tron = [
+    "TNtspnsv2UAHzdYboCaBKkPMGSZ9EToVnm",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 12\""
+tron = [
+    "TBFAvZgj4b4rem1qdic9VWAVRrb3ycRs6H",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 13\""
+tron = [
+    "TBJut5GwsZJ6haNKzhp84WfmkiYnzRKe7B",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 14\""
+tron = [
+    "TCo8bSdyvBUE8SdiSbrSTjBBb5HCJuGYNB",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 15\""
+tron = [
+    "TCXu6W8MQRHTLjrooWahJq8magHeqmkAKd",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 16\""
+tron = [
+    "TEZQAQptjjxuBjhdwpcPpqU9wzHey1MX4i",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 17\""
+tron = [
+    "THXn9wCE93yFL6k8kLa5nZb2uQTUD5wNx6",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 18\""
+tron = [
+    "TJHoDeqbDWyrBRTUAd4FeQ9L8nnUC7xvRZ",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 19\""
+tron = [
+    "TLYWTqENhst3ifVqJaWMGYYaRSycsAY3zb",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot wallet 2\""
+tron = [
+    "TDSyCNBy7pheuyYvieyEJdESbR2EaNVZEA",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 20\""
+tron = [
+    "TR3fgHvphn7sQgM4cppWx84X1fSBpUtefY",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 21\""
+tron = [
+    "TRLCyqJarauNySMga6ST5NEz3wgLzSYpnX",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 22\""
+tron = [
+    "TRNQpiy6rZoin3iqvZJ9z1ju2FR8zb9pEy",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 23\""
+tron = [
+    "TRTH8HCxuuDhNUEYnyRYexE4Y5bkguk84k",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 24\""
+tron = [
+    "TTED9n6jiWS7pcy2q1MgEy6p4etRB659fx",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 25\""
+tron = [
+    "TTkZkgZf65CBJxA9Mbh8CRsijRM6YrxHfx",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 26\""
+tron = [
+    "TTtikPfHcX5cTkfQAtJKqYAS1zjFxJwX6a",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 27\""
+tron = [
+    "TVjCT8ViyKTnYMWQ9gf4nahrXjJEjk1GGi",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 28\""
+tron = [
+    "TVTAXiojmg3DzLCzb1berX7cv6bT5CLuuw",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 29\""
+tron = [
+    "TVXvkEqHjnpmWjoDqGX5A5MEMG8bscJzu9",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot wallet 3\""
+tron = [
+    "TJm5Td34FeUi9aM7XghCTdY69xteUyrtWL",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 30\""
+tron = [
+    "TXau1S4sp69ydUjju9rb3MTgQarES7Zmcs",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 31\""
+tron = [
+    "TY6pbrZdA2izRkbeN1kdzxZiwS6NDxUE14",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot Wallet 32\""
+tron = [
+    "TYjUZLL2Pbrf4zyAvXosQPqGZ2s5sR5mLL",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot wallet 4\""
+tron = [
+    "TYvzc8vd1VvGj2ZYdTiLApdTiRotXwegHC",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot wallet 5\""
+tron = [
+    "TBaahJjvCH6ihoLfQHxZSsHd3Bdxmongqy",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot wallet 6\""
+tron = [
+    "THkRYL32Qx5o95GUBC37neKCqr6jB8n8pV",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot wallet 7\""
+tron = [
+    "THDdts72pGkNb7Jepqvz53KB2YH2VjcaYM",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot wallet 8\""
+tron = [
+    "THSF6r1oZjGY99aPNfqQgaj2TQmZ4Hu49F",
+]
+
+[[group]]
+entity = "88EX"
+role = "known as \"88EX Hot wallet 9\""
+tron = [
+    "THUNdrZexoBgSM8foaNjTSBP29QdLUvbvJ",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 1\""
+tron = [
+    "TEEicxYXBjfGD2wRByrMLKS93BJLCdCtNw",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 10\""
+tron = [
+    "TAwmxAspDytNZZabBMf8nVHu6hfr3LjseT",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 11\""
+tron = [
+    "TGCDX3wUweRytj4n7nfpC9cKvHXaX8r8ee",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 12\""
+tron = [
+    "TDk2HANCXcMLiTgdXkw2RjuzD7thjAb8ms",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 13\""
+tron = [
+    "TDPojcDkV7qp5yv3aHbg1tecHuGCcdjnc6",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 14\""
+tron = [
+    "TKfvh298TnYasyMVFK4rjQGSdbNeThy5Hc",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 15\""
+tron = [
+    "TCG3skRagRB6LAAtDzR9kKw4fVzBB9eLKz",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 16\""
+tron = [
+    "TJB3d3yE9uKGCKPa352JfSuJJNUFc2QuCi",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 17\""
+tron = [
+    "TWmKN3a99nKNRJFuxhK9FEyPeyXMNSpL1Y",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 18\""
+tron = [
+    "THjFQpaucndaKbXjtG5S9hnDG3LiYUBciL",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 19\""
+tron = [
+    "TYGHP6BfdKwGf4ARmCTqRWqfyrxhSBgXgw",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 2\""
+tron = [
+    "TNzNzfj5yadQfef32BKSuZAkYg2P6WfcY1",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 20\""
+tron = [
+    "TT6frG97upN7Y81PryY4hZsDU6zTDuJ35p",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 21\""
+tron = [
+    "TEpT1cMCPi1zJj69cgmUxse9v3XGhJVwUe",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 22\""
+tron = [
+    "TFd1eLyenSpvLuRteD7yCTeJJEUUwg2QdP",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 23\""
+tron = [
+    "TE4JX5v2dawxwSK8GugzvcSSt6NAm2AYnM",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 24\""
+tron = [
+    "TUoWavye55XrR6P5yAsvuRksqNhSUbXvAN",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 25\""
+tron = [
+    "TY6DbA59vdjHX5KtrdzPSzs1tPWqfbeNKz",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 26\""
+tron = [
+    "TY3usf8SUPcn4hqc2oUrkdFgSwNNCqYe3v",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 27\""
+tron = [
+    "TG1EcGvzKAVNNMrTAjZRwdpg3iDkFeFs1y",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 28\""
+tron = [
+    "TJB6GTtb5aG1GjVbuHfGybcDNH8WM9sWok",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 29\""
+tron = [
+    "TLWykSuCvhy7W5xp5oFxG7tFYzyCTavyWw",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 3\""
+tron = [
+    "THtaR3Uf4UNbpKeVuDCfMXGLVZr2gzUYkq",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 30\""
+tron = [
+    "TH7eYtnTdZCVg9PUDbch4B3fzQAMbwEyg6",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 31\""
+tron = [
+    "TGuB6dFrsZNHmu5oN4QsCHhXNeTKTUAWUA",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 32\""
+tron = [
+    "TB6CcRzuMNUqi6AM1iVnLZMunUFurAvLvq",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 33\""
+tron = [
+    "TGqLY6MH9iGAAdSBpFRVs7QcZCTUssckX5",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 34\""
+tron = [
+    "TPH2HdoyD4HTYHi2wMjc6bjvbXExJyZ18B",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 35\""
+tron = [
+    "TSWUmWFUUKUnNa6JDsg3Jp1WeAwXpcSyQy",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 36\""
+tron = [
+    "TXbzMV1un9zdzL8CWUKBDnDbiDpp8zPjgV",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 37\""
+tron = [
+    "TMqiqtCix4nYj3eGkgh1t8FF54jKWX4Kwd",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 38\""
+tron = [
+    "TCvT6HWqBJEQJWt21zHFNUFnXEd8pWFB9q",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 39\""
+tron = [
+    "TVTG9aeV9Dv22bjrxGe9JGRbVFWUdCD4nn",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 4\""
+tron = [
+    "TU21iCUfhYvu6acc5Xpkg39XzBfMf7J3zM",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 40\""
+tron = [
+    "TMgqGJvfZeLoySgT1w73Sq5pFT92frCCdk",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 41\""
+tron = [
+    "TQK1CqXrdeLLZSyaViuZLRCUjZVSkc2szY",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 42\""
+tron = [
+    "TB8cjkeDfJktdu3m6W5bfJyLiZrztGgsEY",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 43\""
+tron = [
+    "TEbNjWVWrQ4ht5yeT7nmocekvkqSRWfLLY",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 5\""
+tron = [
+    "TSgQY5xLB1vKJ9KZcWjQuRae7C3w94Zscz",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 6\""
+tron = [
+    "TQHRG72vRgpMM3vvddBMnWCiAZwRA4m8fG",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 7\""
+tron = [
+    "TVPE1ngNC5ghaLbMVedYMfUfjvj969NvZ7",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 8\""
+tron = [
+    "TTJ8kgzy7JztARfXNm1vwxdaBCaN2xyouP",
+]
+
+[[group]]
+entity = "8MAX"
+role = "known as \"8MAX Hot Wallet 9\""
+tron = [
+    "TKrchTvA1Yv5eCsJbPJW24J7Zod9xVcqaJ",
+]
+
+[[group]]
+entity = "AnWin"
+category = "unknown_service"
+role = "known as \"AnWin Hot Wallet 1\""
+tron = [
+    "TYMdNegu2jyPKKZL7RhDiZwJB2mTaAnWin",
+]
+
+[[group]]
+entity = "AnWin"
+category = "unknown_service"
+role = "known as \"AnWin Hot Wallet 2\""
+tron = [
+    "TVVT8kcnNe5uZXbMTfCMknd7fsHfQAnWin",
+]
+
+[[group]]
+entity = "AnWin"
+category = "unknown_service"
+role = "known as \"AnWin Hot Wallet 3\""
+tron = [
+    "TP4LhqY2rYcvJFy6nqPGhrSjGWJKKAnWin",
+]
+
+[[group]]
+entity = "AnWin"
+category = "unknown_service"
+role = "known as \"AnWin Hot Wallet 4\""
+tron = [
+    "TBURFxKn9hYvWZUKLL1tdRMSz2zwdAnWin",
+]
+
+[[group]]
+entity = "AnWin"
+category = "unknown_service"
+role = "known as \"AnWin Hot Wallet 5\""
+tron = [
+    "TC64fryb7pfjqpAYkT8FCbTWzEAXZAnWin",
+]
+
+[[group]]
+entity = "AnWin"
+category = "unknown_service"
+role = "known as \"AnWin Hot Wallet 6\""
+tron = [
+    "TMfoRd6dDh1GTvgx9NcQhH5i8H2tUAnWin",
+]
+
+[[group]]
+entity = "AnWin"
+category = "unknown_service"
+role = "known as \"AnWin Withdrawal 1\""
+tron = [
+    "TCSsohE8rmXyssG9pCvwCPvaEofF9AnWin",
+]
+
+[[group]]
+entity = "AnWin"
+category = "unknown_service"
+role = "known as \"AnWin Withdrawal 2\""
+tron = [
+    "TJ7jodrauLd1DBsugzbWS4S6aBJ9UAnWin",
+]
+
+[[group]]
+entity = "B.AI"
+category = "unknown_service"
+role = "known as \"B.AI Deposit Wallet\""
+tron = [
+    "TSNEPtuCagKEgF2EU4pAKWLzXLz1bekfTE",
+]
+
+[[group]]
+entity = "B.AI"
+category = "unknown_service"
+role = "known as \"B.AI Deposit Wallet (old 1)\""
+tron = [
+    "TNxh1UDWbzN8gMgfKQCSTjbB7Ugg7EuBDY",
+]
+
+[[group]]
+entity = "B.AI"
+category = "unknown_service"
+role = "known as \"B.AI Deposit Wallet (old 2)\""
+tron = [
+    "TNMxHxRTFrPHuVqe4BHE59fGfDMfpLxXrb",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 1\""
+tron = [
+    "TAJv8cRd8CPnnPfqfw9Ddei1zBpL8LVhBL",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 10\""
+tron = [
+    "TKkc1WjHMfyfAou5LMbhsWZfrgWawqcYgS",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 11\""
+tron = [
+    "TM1rp43WXzg8crH7AwwQ2H7GZSgtyCiit6",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 12\""
+tron = [
+    "TMYLvRpxrhc5f2X4Ct8bBhUp66U9nqDvBM",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 13\""
+tron = [
+    "TNAnHfhQ2ms2zpCGoXaMHtKN1H3VbLk2Bi",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 14\""
+tron = [
+    "TUhVPrbfeZ1TvtqBDSenpTy8E38VxnCCR6",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 15\""
+tron = [
+    "TVeJrhm2PLc3myqDHZdoxqTxS8sXjav9XY",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 16\""
+tron = [
+    "TVHNUbmYsC3pLomRzdi2e7n7HiFdG7wW6X",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 17\""
+tron = [
+    "TW79mumzggc5aNAZR7hgNv9ixHMW3x7hJj",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 18\""
+tron = [
+    "TY5KCiZDFyNi6cdH514HnC5JGtssk15gBg",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 19\""
+tron = [
+    "TYLd3xDQDb89jmzd5Vfw8Q7i6gM6ZHJwvX",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 2\""
+tron = [
+    "TApHWB4JQFrN1kyUtzkAkRug5py7taeE3Z",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 20\""
+tron = [
+    "TYyQzoJrnZi7WEgMJxDgWi5w8DJPAmbwjn",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 3\""
+tron = [
+    "TARf1K7KrMST7NJ8VPFJd5BNGDfE7AQTAt",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 4\""
+tron = [
+    "TAyNC1GC5cPHrdP4ixNapkMXDtp5cecbrp",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 5\""
+tron = [
+    "TB9NqeDCbamBtdkC2Wc2zqf1bXxLmkWPBh",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 6\""
+tron = [
+    "TDBt5ivjRx7J2LFNYDuDdb9gcf6arMvBX2",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 7\""
+tron = [
+    "TDmnpFYYmTRHX51VBXWijnNkMJ1MZKeFsD",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 8\""
+tron = [
+    "TFZw6mMRatEosWbGxTPWq8B3RSKjfmvp9V",
+]
+
+[[group]]
+entity = "BGX"
+role = "known as \"BGX Hot Wallet 9\""
+tron = [
+    "TJTbg4MaRLKSQtiL4s2Q2Sd2bCofPVawLM",
+]
+
+[[group]]
+entity = "Binance"
+role = "known as \"Binance 1\""
+tron = [
+    "TCYDDPYUiq97JU1RwBMGdf7jWTUTZ8GmgT",
+]
+
+[[group]]
+entity = "Bitanica"
+category = "unknown_service"
+role = "known as \"Bitanica Hot Wallet 1\""
+tron = [
+    "THurJi8Wz7tX97vSvwNdiHBxtc6MdngYbF",
+]
+
+[[group]]
+entity = "Bitflow"
+role = "known as \"Bitflow Exchange Hot Wallet\""
+tron = [
+    "TJg7B4LcaYJEbRnF3LkMRp7RcGq9FD3wUu",
+]
+
+[[group]]
+entity = "Bitget"
+role = "known as \"Bitget 1\""
+tron = [
+    "TFrRVZFoHty7scd2a1q6BDxPU5fyqiB4iR",
+]
+
+[[group]]
+entity = "Bitget"
+role = "known as \"Bitget 2\""
+tron = [
+    "TYiQTHtgLo6KX6hYgbKLJsTbWK5hu9X5MG",
+]
+
+[[group]]
+entity = "Bitget"
+role = "known as \"Bitget 3\""
+tron = [
+    "TBytnmJqL47n8bAP2NgPWfboXCwEUfEayv",
+]
+
+[[group]]
+entity = "Bitget"
+role = "known as \"Bitget 4\""
+tron = [
+    "TGJagVsVg9QSePG5GreotgdefgaXPRo8SH",
+]
+
+[[group]]
+entity = "Bitget"
+role = "known as \"Bitget 5\""
+tron = [
+    "TBXEdr2pD1tszUNAkVX18K7nie1MptkZ1y",
+]
+
+[[group]]
+entity = "Bitget"
+role = "known as \"Bitget 6\""
+tron = [
+    "TGZ959FTLRk8droUqDNgLxML1X9mEVej8q",
+]
+
+[[group]]
+entity = "Bitget"
+role = "known as \"Bitget 7\""
+tron = [
+    "TAa8e7U7seCy7NcZ52xYVQXXybFfwvsUxz",
+]
+
+[[group]]
+entity = "Bitget"
+role = "known as \"Bitget 8\""
+tron = [
+    "TZHW3PJe6VoyV8NWAaeukqWNRe3bVU7u8n",
+]
+
+[[group]]
+entity = "Bitget"
+role = "known as \"Bitget 9\""
+tron = [
+    "TJ7hhYhVhaxNx6BPyq7yFpqZrQULL3JSdb",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "known as \"Bithumb 1\""
+tron = [
+    "TAbcGmwrQVT4A8pwEExxQvkW8hYqtvkC1h",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "known as \"Bithumb 2\""
+tron = [
+    "THQFoJSwtsMMRKCG6B7P5kGcxJQXGi2kiS",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "known as \"Bithumb Exchange Hot Wallet\""
+tron = [
+    "TP1V18T1UvFMA2RtFzLfa6n4BGkygHtWHZ",
+]
+
+[[group]]
+entity = "Bithumb Global"
+role = "known as \"Bithumb Global\""
+tron = [
+    "TNAThMcs56BeL5JJayGn5jH6nAkoMWrvE4",
+]
+
+[[group]]
+entity = "BitMart"
+role = "known as \"BitMart\""
+tron = [
+    "TXnbcjm56pwqebQiULRPYh2mopjr2wHNot",
+]
+
+[[group]]
+entity = "BitMart"
+role = "known as \"BitMart Hot Wallet\""
+tron = [
+    "TA7jHA7BR17Sv4vdV2Thx2wJaiUGHNybzU",
+]
+
+[[group]]
+entity = "Bitpanda"
+role = "known as \"BitPanda Exchange\""
+tron = [
+    "TWpqsYjAw7rFPmWeZcwKQanCS6Kk8f5dhT",
+]
+
+[[group]]
+entity = "Bitrust"
+role = "known as \"BitrustExchange\""
+tron = [
+    "TKgcfqoMFN68h5hCK9u223CEx9PcMDgZo6",
+]
+
+[[group]]
+entity = "CCE Cash"
+category = "swap_service"
+role = "known as \"CCE Cash Cross-chain Exchange\""
+tron = [
+    "TMXawuHt4RoYUQ9pynNsyzqpTxxxLKZHsY",
+]
+
+[[group]]
+entity = "CEEX"
+role = "known as \"CEEX\""
+tron = [
+    "TVEBZcSZeLUa4PykGvrtJZtrxJEmtJyWCz",
+]
+
+[[group]]
+entity = "CEEX"
+role = "known as \"CEEX Hot Wallet 1\""
+tron = [
+    "TAKQBEXdANNrP3rRqrKiZXH2A3oMLrYxRf",
+]
+
+[[group]]
+entity = "CEEX"
+role = "known as \"CEEX Hot Wallet 2\""
+tron = [
+    "TKLHsQ9XCmzFdUp2Qtgu1NDfk8fk5kXUDo",
+]
+
+[[group]]
+entity = "CFJ Global"
+category = "payment_processor"
+role = "known as \"CFJ Global: USDT Payments\""
+tron = [
+    "TZ3cVaFio6ENAjWUp4E4G5LEqKax888888",
+]
+
+[[group]]
+entity = "Cobo"
+category = "wallet_service"
+role = "known as \"Cobo Custody\""
+tron = [
+    "TCTSGYpsV7hjvaFDrjzcvWr9UU7pWyjHnR",
+]
+
+[[group]]
+entity = "CoinEx"
+role = "known as \"CoinEx\""
+tron = [
+    "TVbVpVtDrARHtCaNMKwc2xYLJQg8rigjXN",
+]
+
+[[group]]
+entity = "CoinEx"
+role = "known as \"Coinex\""
+tron = [
+    "TVqxFQon6jMkLTdvaXXunvVHPVP4vowf1P",
+]
+
+[[group]]
+entity = "Coinone"
+role = "known as \"Coinone\""
+tron = [
+    "TDoyjmPJHzRFmYfCRLRsPhKjLETwd9fKr9",
+]
+
+[[group]]
+entity = "Coinsbit"
+role = "known as \"Coinsbit\""
+tron = [
+    "TRz6BJACZuURrcsPeQ7DDhHF2Bp43ehLBM",
+]
+
+[[group]]
+entity = "CoinSpot"
+role = "known as \"CoinSpot Exchange Wallet\""
+tron = [
+    "TBfJhtGydsNkGt3VVN1mwcXLec9RExMRav",
+]
+
+[[group]]
+entity = "Cropty Wallet"
+category = "wallet_service"
+role = "known as \"Cropty Wallet Hot Wallet\""
+tron = [
+    "TVCEYdpK6o8hBt71h82aUVbgfyyxJNMYfe",
+]
+
+[[group]]
+entity = "Cryptoforce"
+role = "known as \"Cryptoforce Exchange Hot Wallet\""
+tron = [
+    "TNGnaRBmPWjmoZiotbMmP4GedpqcTAZjxY",
+]
+
+[[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "known as \"Cryptomus Exchange Hot Wallet\""
+tron = [
+    "TDD97yguPESTpcrJMqU6h2ozZbibv4Vaqm",
+]
+
+[[group]]
+entity = "Dex-Trade"
+role = "known as \"Dex-Trade\""
+tron = [
+    "TYLqwqADX2qdPpo7no9U9WPmYeM8LMHd7K",
+]
+
+[[group]]
+entity = "DTCPay"
+category = "payment_processor"
+role = "known as \"DTCPay Hot Wallet 1\""
+tron = [
+    "TB6kCFUeKDuEPwcwzEa6Jo11HCWAapDZyD",
+]
+
+[[group]]
+entity = "DTCPay"
+category = "payment_processor"
+role = "known as \"DTCPay Hot Wallet 2\""
+tron = [
+    "TF88j658P1qWyRXD4PR3moAUzJgWfBTGAA",
+]
+
+[[group]]
+entity = "DTCPay"
+category = "payment_processor"
+role = "known as \"DTCPay Hot Wallet 3\""
+tron = [
+    "TJYWMjBdqdNvKrE5V6ZpEEjC4h7Qzsn5Tp",
+]
+
+[[group]]
+entity = "FixedFloat"
+category = "swap_service"
+role = "known as \"FixedFloat Exchange Hot Wallet\""
+tron = [
+    "TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf",
+]
+
+[[group]]
+entity = "Flipster"
+role = "known as \"Flipster Exchange Hot Wallet\""
+tron = [
+    "TA6SbszfFYC7NYt48viCM9LMD5F5E1Gbi8",
+]
+
+[[group]]
+entity = "Gate"
+role = "known as \"Gate\""
+tron = [
+    "TBA6CypYJizwA9XdC7Ubgc5F1bxrQ7SqPt",
+]
+
+[[group]]
+entity = "GloboPay"
+category = "payment_processor"
+role = "known as \"GloboPay Hot Wallet\""
+tron = [
+    "TU6PAGriTi73Xh7ApSLhtrwH7B4VDrVM7p",
+]
+
+[[group]]
+entity = "GokuMarket"
+role = "known as \"GokuMarket\""
+tron = [
+    "TGvw5zXcnzAvphscXeJ6R2de95V72rVSjt",
+]
+
+[[group]]
+entity = "Heleket"
+category = "payment_processor"
+role = "known as \"Heleket Hot Wallet 1\""
+tron = [
+    "TAYVfoeN2HX3TR1Rbytq7C26rf7Swu3aSC",
+]
+
+[[group]]
+entity = "Heleket"
+category = "payment_processor"
+role = "known as \"Heleket Hot Wallet 2\""
+tron = [
+    "TXe31JpKEjb9Jr1sqNnSssD6gTZd9RHUtJ",
+]
+
+[[group]]
+entity = "Heleket"
+category = "payment_processor"
+role = "known as \"Heleket Hot Wallet 3\""
+tron = [
+    "TLgjqHKEJMRbKSbQh7snomfoWNxDdyxkPP",
+]
+
+[[group]]
+entity = "Heleket"
+category = "payment_processor"
+role = "known as \"Heleket Hot Wallet 4\""
+tron = [
+    "TTXiVJ1MjJR69ov76rKDavtNgVv9qFWdcC",
+]
+
+[[group]]
+entity = "Hotcoin"
+role = "known as \"Hotcoin Hot Wallet 1\""
+tron = [
+    "TDZu7rwKeMrcXQRfmzA2fQUb1bCYUoJfPw",
+]
+
+[[group]]
+entity = "Hotcoin"
+role = "known as \"Hotcoin Hot Wallet 2\""
+tron = [
+    "TCduHaMGxCjcSd5x3MhJC8pLmun6aVtaGM",
+]
+
+[[group]]
+entity = "Hotcoin"
+role = "known as \"Hotcoin Hot Wallet 3\""
+tron = [
+    "TUNjHxWnQpVYRspjnanWDmxZpyhtsNkRm1",
+]
+
+[[group]]
+entity = "iSCAT"
+role = "known as \"iSCAT Exchange Hot Wallet\""
+tron = [
+    "TNi3FCsAmYa6Rdiyb8VFyLESqQH7odAKkc",
+]
+
+[[group]]
+entity = "Kraken"
+role = "known as \"Kraken: Hot Wallet\""
+tron = [
+    "TG2CMGxnTPgQ6V58kiKd7wbyN8ewtAmY76",
+]
+
+[[group]]
+entity = "Kuantist"
+role = "known as \"Kuantist Exchange Hot Wallet\""
+tron = [
+    "TGDbmSKiwqystVW86YS2hfcVL9chLmg3ho",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "known as \"Kucoin 1\""
+tron = [
+    "TLWE45u7eusdewSDCjZqUNmyhTUL1NBMzo",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "known as \"KuCoin 10\""
+tron = [
+    "TK1U4Hym23Jz9fP3p8oker4A8VQdoq88Ms",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "known as \"KuCoin 11\""
+tron = [
+    "TL17qUCWc9ZRjYvxyihC3uteUCYBn48S3S",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "known as \"KuCoin 12\""
+tron = [
+    "TUFhdQLH8MLCN9fVpiJ5pHVPbED3x8ZF5V",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "known as \"Kucoin 2\""
+tron = [
+    "TBcUJq55x7Q83ZSr2AqWj59TRj2LvxVr8a",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "known as \"Kucoin 3\""
+tron = [
+    "TUN4dKBLbAZjArUS7zYewHwCYA6GSUeSaK",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "known as \"KuCoin 9\""
+tron = [
+    "TGqfrS2feBuYhhAWKbE9wvhcfm39vy1e84",
+]
+
+[[group]]
+entity = "LBank"
+role = "known as \"LBank\""
+tron = [
+    "TS2oMCWeBsYmMFWsXFx5u7M96KDF8BZDyG",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX\""
+tron = [
+    "TEfuqeTx25jxWMSic93bzms7kPZsgPRSXU",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 16\""
+tron = [
+    "THWbgqyaWSNxGWUmPTw3hSBKpthSv9v34P",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 17\""
+tron = [
+    "TJGR5aajzMzr9kde6MUfcmvbtFLkGWLRSy",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 18\""
+tron = [
+    "TCXoXGB3Sci1iBnyXv4pEXfT2YKyR52VxQ",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 19\""
+tron = [
+    "TE9mPFsjDTbjH2cVjwxZzQXykrNcHoCZjC",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 20\""
+tron = [
+    "TSotn4h9vBAkxpidjt21tvNyxEFvZVXwi5",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 21\""
+tron = [
+    "TThgg5xjdusd56K9EFKYCEqHyiKLYeUtoA",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 22\""
+tron = [
+    "TTeC2C533LBj4YSpt9uYFQoN3koFow9AQm",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 23\""
+tron = [
+    "TQY1jwUd1wLMpCgEqgi7hM9zw5CgqodM9Q",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 24\""
+tron = [
+    "TE1Va6e7akUNqKF7HmSoyyX1fGhCZtAJV8",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 25\""
+tron = [
+    "TBuewzfShUacG3T7C78P5oaQF8xV31iB79",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 26\""
+tron = [
+    "TDsc2EGLnf53CTGNeNXkuxeCi9iD4Ln6n1",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 27\""
+tron = [
+    "TV2STaXmzBkZT9gN2GG2Bu3QcHzQgDTp6g",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 28\""
+tron = [
+    "TVq42QrfZe2FwvjDHvQfubVaQjiHYTVX1A",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 29\""
+tron = [
+    "TVD6j9v1hLaENV6Hx9QM1r1XK1jM8WAk6L",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 30\""
+tron = [
+    "TYMpr7TTL5vF7EDpiEMH8LpG7jePhJvwq1",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 31\""
+tron = [
+    "TLy329Ew9q6ZASKbmXLbvZ2NMtZqYRjaQc",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 32\""
+tron = [
+    "TQviFeZqijQGDKEFf87XGYMKjSfzPdfUBx",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 33\""
+tron = [
+    "TSEGsutsBmh9RM2kXvtJvqPbJMdsxhWdpe",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 34\""
+tron = [
+    "TV6dpiiLbvXchdfe9ziQsKJTcN3Gv3HYcW",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 35\""
+tron = [
+    "TXSx2f1k9G6nJGHjmHFYNTpdownGdEVeKE",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 36\""
+tron = [
+    "TYUT2LQexBWdSgZte8t2QAgUNRQ2bJhR4i",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 37\""
+tron = [
+    "TFXqCz1DzGdaYeym3eQfyALh7fcmnUK5e1",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 38\""
+tron = [
+    "TQCjyknPX9YYBywmpYL2VHT3Nj4TGMd361",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 39\""
+tron = [
+    "TEr8djoFXnqhbHbwMdSqPhxxFquhzWr4Z7",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 40\""
+tron = [
+    "TF57PoBDFjXQVGUP6djXTbXmXpBmhde9un",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 41\""
+tron = [
+    "TP7cUBACTRRfxtV8SKuXD34rqv9WvuCbmd",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 42\""
+tron = [
+    "TR5yfnxnXbJXGgiuktC8VV2HoQ2k1r3esx",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 43\""
+tron = [
+    "TC39FcAbPPmpQ6hUxq6HaBotTywB8zLcbQ",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 44\""
+tron = [
+    "TXJYobB3LpH4rUvc87e9eNis6RYqX1xpcq",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 45\""
+tron = [
+    "TSV35Bgy2kxuXWQPpqyeKa34i7KhaWy2cv",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 46\""
+tron = [
+    "TGNiU9jc3u2mEyGFeRGbKqPVYEvVyLNnFB",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 47\""
+tron = [
+    "THdPadYZrRAueye5VcE8qoghwWcrFTDPZX",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 48\""
+tron = [
+    "TQAcZ6f7XqfQq1Y3Ygff8cJ5NNdKPopFzm",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 49\""
+tron = [
+    "TCpWqsh7zLrkD5ptuvsGsttmwPphPTEVot",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 50\""
+tron = [
+    "TJBYHKPAiwcxZfLY8FoH5FoRSNKT4ie2TG",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 51\""
+tron = [
+    "TLsrEnYP117wPsz6Gafxq67UowNyYFMaeV",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 52\""
+tron = [
+    "TTf7FvjMsFUobv8GSpctnjBXk4MR3NQNPZ",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 53\""
+tron = [
+    "TNH7JXpdLRZUqSiHAaPdGM5tCi5SVdK9zH",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 54\""
+tron = [
+    "THCA7tZSVxqmQUYy7mgbMnkUWBu2pjQfj2",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 55\""
+tron = [
+    "TAPYNEnEEU4VH4Y1FmfxyUgACsYUTpxzAS",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 56\""
+tron = [
+    "TBJMxgjQnCnsSefezcgPDZE5NFReVZCVe2",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 57\""
+tron = [
+    "TNYUrVmWXb1o4JbnD9ukkJbzhsYga12Aam",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 58\""
+tron = [
+    "TXrQGFo7HZtZaomQFh8kHPeK1fPoS6htDH",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 59\""
+tron = [
+    "THZFs43mD3vqrsS6fNvrKPhyBQfGEno4Ae",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 60\""
+tron = [
+    "TTiLbhmot5n6tNw39teeEXJXrYMQbFcF9Z",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 61\""
+tron = [
+    "TEo4Sgfjhr6SqmcGHfeMzsmjjShmSwU1Yk",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 62\""
+tron = [
+    "TCWbr8sM2nbYtBePXEQ12imyVcN7DdJk6U",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 63\""
+tron = [
+    "TRbevBbLkCNCqBu9vFFnLQgMdVnHynUZKu",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 64\""
+tron = [
+    "TQ52bDWdJ2Yttp9xgktKqNp8yh61NMoZxp",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 65\""
+tron = [
+    "TBdMJ2yzrhxvo8T4knexGVpnGtbBydLUix",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 66\""
+tron = [
+    "TY94Md7xYo1EhqzjB7nBY18FRrdF76QXRy",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 67\""
+tron = [
+    "TNCr81ungXRksYEC1jv66z4Ww4TM9w5Vyp",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 68\""
+tron = [
+    "TYkapjVLy99AT8XLbqxoqd8Tp3cwwbMzGU",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 69\""
+tron = [
+    "TMe5mY83AmKreStw4PDaWGH8ds74i8KnSY",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 70\""
+tron = [
+    "TRqZToVRydxX9m5homTgd2KmawGn4dpkJ7",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 71\""
+tron = [
+    "TSVjJKWXdyGszWthSSHoJLcLa1ifbqdf4V",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 72\""
+tron = [
+    "TE2RroivnvXZqDxx4pvnmkEKHBmBVWd4ee",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 73\""
+tron = [
+    "TCguYwY9yZXmCjh4CV8KnE59WPGReNYkdv",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 74\""
+tron = [
+    "TFPAsB145EM23T6mQ629Foutuj7zrBNUW3",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 75\""
+tron = [
+    "TJSqESpQbaL2VWCDo1MLbo1Fj8QBdHYcps",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 76\""
+tron = [
+    "TQpP5bFus3xkLAKyuDuL1Kb24D78tY9rr6",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX Hot Wallet 77\""
+tron = [
+    "TZAorRNLSaG6hWxuHWY5EmVuUqZFP9147t",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 1\""
+tron = [
+    "TTA19ooV5eMYsXNdKL2qEVK5BQ9kwVH6Un",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 10\""
+tron = [
+    "TMupeGQA4vP6osUS8tBGgcaYruFyQpM3Qv",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 11\""
+tron = [
+    "TU6oT3kJt2CJXhANBwrasYuXYppzA6Yn7b",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 12\""
+tron = [
+    "TT1K8vFpPCatkEbwmxj81rj91pLxVcCBF9",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 13\""
+tron = [
+    "TCRWX7K4WhLCrYe2pwbyMHDkvHMoN3dhY9",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 14\""
+tron = [
+    "TWgkRopJjtA75ChgRhH1eSj195gUWjM2rt",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 15\""
+tron = [
+    "TBfwcVeokGfip5UswL2pEQtnfLqkTU3aAq",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 2\""
+tron = [
+    "TPYjs4GvcrQ24oMu3f8XWhe3WXyB9PgKMU",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 3\""
+tron = [
+    "TF6BntSeNWVgVwBRVs14Q4c1zFHjhjNQLA",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 4\""
+tron = [
+    "TSjaHRUk2TUDYSBPPihSV3yvByQqSTbvTF",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 5\""
+tron = [
+    "TAMxDfbcVxBhUyvtvZ4hiFzvcVfhtqkFAN",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 6\""
+tron = [
+    "TATo57e61ZpGpdRv8Hq5DNF8meGtDCvF4S",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 7\""
+tron = [
+    "TTJtCHCXAjrBYzcpzoUqZBbBRV1y1jinYE",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 8\""
+tron = [
+    "TWWcHvMi8pdyT4K5xRRRa3ZgonrC2wd71L",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "known as \"MaskEX.Hot Wallet 9\""
+tron = [
+    "TNytN16sFQ7G1cknPCX1T7F7sWz8aZ9euq",
+]
+
+[[group]]
+entity = "MEXC"
+role = "known as \"MXC\""
+tron = [
+    "TEPSrSYPDSQ7yXpMFPq91Fb1QEWpMkRGfn",
+]
+
+[[group]]
+entity = "MEXC"
+role = "known as \"MXC 2\""
+tron = [
+    "TB37WWozkkenGVYWD7Do2N5WT2CedqDktJ",
+]
+
+[[group]]
+entity = "NonKYC"
+role = "known as \"NonKYC Exchange Hot Wallet\""
+tron = [
+    "TAEbfGoPFxpW8QSBMnce1snm9om3QwH6rU",
+]
+
+[[group]]
+entity = "NV Exchange"
+role = "known as \"NV Exchange Hot Wallet\""
+tron = [
+    "TNKFgQaf4haERUyjFMLa1957pT8eoGAU6v",
+]
+
+[[group]]
+entity = "OKX"
+role = "known as \"Okex 2\""
+tron = [
+    "TS1P2y41FEaxvNNktvriTbjKHpQPKoRvic",
+]
+
+[[group]]
+entity = "OKX"
+role = "known as \"Okex 3\""
+tron = [
+    "TUdijNjZitTNx91KuEV3ppZ3jNw6Yhpx17",
+]
+
+[[group]]
+entity = "OneBullEx"
+role = "known as \"OneBullEx: Protection Fund\""
+tron = [
+    "TSd8XxYdj1g71jQN9umYZaLzmxrwhwVrmw",
+]
+
+[[group]]
+entity = "ONUS"
+role = "known as \"ONUS Exchange Hot Wallet\""
+tron = [
+    "TFteLKKHFVG47aVcj2sqUAWT7gzFbdQ7M7",
+]
+
+[[group]]
+entity = "OURBIT"
+role = "known as \"OURBIT Exchange Hot Wallet\""
+tron = [
+    "TApNqy5BNx11TiNa7oibbBUV63BY5a2sNE",
+]
+
+[[group]]
+entity = "OURBIT"
+role = "known as \"OURBIT Exchange Reserves\""
+tron = [
+    "TJP6zoGwWwUmANvMdrtqYq9iWA8qMAAY4q",
+]
+
+[[group]]
+entity = "Oxialink"
+category = "unknown_service"
+role = "known as \"Oxialink Hot Wallet 1\""
+tron = [
+    "TYMuXdMAFBUKWUTi81KUi1gCm9KLBpugnj",
+]
+
+[[group]]
+entity = "PallaPay"
+category = "payment_processor"
+role = "known as \"PallaPay Hot Wallet 1\""
+tron = [
+    "TVsKes2Nifc5SwjafSZ3Sny863otcYZ27f",
+]
+
+[[group]]
+entity = "Paribu"
+role = "known as \"Paribu Exchange\""
+tron = [
+    "TTCixdqAjXkMB3VVRGvTmWPwDFpEdbC5Ff",
+]
+
+[[group]]
+entity = "Paribu"
+role = "known as \"Paribu Exchange Deposit Funder\""
+tron = [
+    "TGcxgrW4aZrAo8GP3HXSxsJzEsQQztAkVW",
+]
+
+[[group]]
+entity = "Paribu"
+role = "known as \"Paribu Exchange Hot Wallet\""
+tron = [
+    "TJEw7U8a4Asoh83EoB5Pk5YyfTadVZbb8h",
+]
+
+[[group]]
+entity = "PawPayments"
+category = "payment_processor"
+role = "known as \"PawPayments Hot Wallet\""
+tron = [
+    "TMxmWh1MEcyyHiNq2aBbHAbzyiGdXrF9V7",
+]
+
+[[group]]
+entity = "Paybis"
+role = "known as \"PAYBIS Exchange Hot Wallet\""
+tron = [
+    "TFF19FukXLub7vhc4zRafbkSXjWvLegfum",
+]
+
+[[group]]
+entity = "Phemex"
+role = "known as \"Phemex\""
+tron = [
+    "TGwfw4wHCSzjqKVttYrQLxoFxkpKryjoFm",
+]
+
+[[group]]
+entity = "Phemex"
+role = "known as \"Phemex Exchange Hot Wallet\""
+tron = [
+    "THAABzWrhp84Nr7gxss7qhtzA5mp3d1qUo",
+]
+
+[[group]]
+entity = "ProBit"
+role = "known as \"ProBit Exchange\""
+tron = [
+    "TGEwJxVErWagXnriZATPMBFFbbeuad9m3h",
+]
+
+[[group]]
+entity = "Rapidz"
+role = "known as \"Rapidz Exchange Hot Wallet\""
+tron = [
+    "TERCViHYi9wYt16Dr1DfrdcWXof3R6tuQC",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 1\""
+tron = [
+    "TFTecY6tvuLFR4SFCJCLv6396NjyAMZ34W",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 10\""
+tron = [
+    "TR7agCZ1efcXiDJH6xDXjNmcYQ69LQqtq9",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 11\""
+tron = [
+    "TSfMEAfU1rMue258V4MRzksLhyGGBZiZpg",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 12\""
+tron = [
+    "TTMDrH7KEzM3wDTaYAZFoyvD2YLoiXsvoo",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 13\""
+tron = [
+    "TY93zgZDUZzAHJuZGe7FfwdpYninWCxbzt",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 14\""
+tron = [
+    "TYiLsYAx8kfiGMtCTbYLmtqR5ZWukktgj8",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 15\""
+tron = [
+    "TYoWwLZKsAJboK2qjpkMJ31rAKTySeF4V7",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 16\""
+tron = [
+    "TKi6h3VuxZT55X2RvQAjnfo4Q96YEzUinh",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 17\""
+tron = [
+    "TTKe3JywDauU8WB5EfKZS9z49fh81S15gw",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 18\""
+tron = [
+    "TCey61pQxwf8CUDdkhrwBE6txE8aAnasbp",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 19\""
+tron = [
+    "TTcS8JAngV1oQDdZRu3sYN16G8LGid81yU",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 2\""
+tron = [
+    "TYZ1tzVXes2ekDuEptDFWRKw9YWE5dWXg7",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 20\""
+tron = [
+    "TKJKmC3SAv7GKtK3ztkSUxCYPQy4Ho8MSU",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 21\""
+tron = [
+    "TYmw98HS6FCMaARErU2JecfYgs6TbcbHvW",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 22\""
+tron = [
+    "TK2qAmPLp63cqAcsX1tQYA4AojjcVzpZfH",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 23\""
+tron = [
+    "TXRsp7geFxbvAWqMttDKFB4c7QTeCDebTS",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 24\""
+tron = [
+    "THqF1pWpgEVyfDVZPDb5d3Z55gjeueYoV4",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 25\""
+tron = [
+    "TFn9mUocmAyRoHWc2nAN2Tg5XpKkUzANgm",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 26\""
+tron = [
+    "TVMHSSMFW8qnyhCyWvPvS5vuWmSpUU4T5k",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 27\""
+tron = [
+    "TEnwdtc7ZzYWKzsiTPhJ3dFSksiskq6WVb",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 28\""
+tron = [
+    "TFrbwdTRWoTccxkQGCYUJFeTQCRjyc5zf1",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 3\""
+tron = [
+    "TKNqJetzYxevyTxMZy7fHuf3xXfkBvH1v5",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 4\""
+tron = [
+    "TFwsfrQNTNM2LhTc4twZry7af3yyMgF8gD",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 5\""
+tron = [
+    "TCacmnpmBKhZTwVParXpaSC9xjzSaxrx8k",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 6\""
+tron = [
+    "TCxcJPAWhtG5wLXU29YHjrk3RqSghCuJJ1",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 7\""
+tron = [
+    "TDsFCp2ZVnk299mbFiVWosdn3Fg946erU9",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 8\""
+tron = [
+    "TP4dt8qkrB7NHxTuqYAV3jTJRWFnfWUfv9",
+]
+
+[[group]]
+entity = "Sable Wallet"
+category = "unknown_service"
+role = "known as \"Sable Wallet 9\""
+tron = [
+    "TPitt7q4Y5ZknvwMShDZtzX3VrcBHkWxSM",
+]
+
+[[group]]
+entity = "SatoExchange"
+role = "known as \"SatoExchange\""
+tron = [
+    "TWNxPcZMkLMNHYKeew7FgwoGWjwJFezvCf",
+]
+
+[[group]]
+entity = "Swapster"
+category = "swap_service"
+role = "known as \"Swapster Wallet\""
+tron = [
+    "TL9ihHWHkqXd11HFdCtyTx2r6qmVH7cfJg",
+]
+
+[[group]]
+entity = "TronLucky"
+category = "gambling"
+role = "known as \"TronLucky DepositAndWithdraw 1\""
+tron = [
+    "TA3fr8DX9EJjE1LunfWZcrHmz6qVbhtwLA",
+]
+
+[[group]]
+entity = "TronLucky"
+category = "gambling"
+role = "known as \"TronLucky DepositAndWithdraw 2\""
+tron = [
+    "TU5zwe3736jK1y2kZvQbi8YiPWg28LHss1",
+]
+
+[[group]]
+entity = "TronLucky"
+category = "gambling"
+role = "known as \"TronLucky DepositAndWithdraw 3\""
+tron = [
+    "TE1PKtsSjAXWXACZhCxaDZV1EUs5HGJejK",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 1\""
+tron = [
+    "TDS7rVgRfyQKLturLV4aex5pdseXGDZTag",
+    "TEf4pk1xu3xb3HkR2xpmZqvDicH5DE9LRY",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 10\""
+tron = [
+    "TM248aLP6y46WPFwzAsHGpr9FdBzN9MHFt",
+    "TVmyMK8xk3cT8Lhosx22nSdd176dVkhBJz",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 11\""
+tron = [
+    "TB8zobaZes46UG6gfuFy5vGvXMvyaFVBZQ",
+    "TPjtcLYMRiM8k9iYFk79G59KatYLtGU8gQ",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 12\""
+tron = [
+    "TEiitH4S7L88nKSeLU4ZSC18JrYsYnKhEa",
+    "TRVySYvFiRJyPSMMxEeTSjMdUkYD7ZgUj3",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 13\""
+tron = [
+    "TKGm41d1QdGLbvMUS6kusNJmsfr3fSye8B",
+    "TSgqdEsmJrFsrEXN42wbYVcaWJjYmTPJnA",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 14\""
+tron = [
+    "TSiR3MW4KteBwPAkDuWUZEK13AgNx56M6B",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 15\""
+tron = [
+    "TUH4S8mThipijcoJar1jS2uJaZR6qBQ7PQ",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 16\""
+tron = [
+    "TUPxKcn478SFWKin2NhFZq9XVeEb4qcedc",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 17\""
+tron = [
+    "TVhrbngixyBp8WF5Ej57U3KHHpeJjUQ8tv",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 18\""
+tron = [
+    "TWabPri3SLvCp95A8NxbNVAqAgiCpduDLD",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 19\""
+tron = [
+    "TWQZEUfSPuMYjm4oHvmsktYcjD6rc5yyWq",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 2\""
+tron = [
+    "TEXeBqRbQdPETi4eK44Weo2WVESZ1Bf28r",
+    "TLbeLVTfC2pWDi7q4qHavM7bpxmrk4zU2q",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 20\""
+tron = [
+    "TYFPyzR5PMUq7qwk2t5dy1EjjGr6RsuUNq",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 21\""
+tron = [
+    "TZ45JxM21H4n98YhXYUb4XJGuuDWv87RFM",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 22\""
+tron = [
+    "TAU8C7fwXt15d944QAKQSS6JPPHdmhpqHa",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 23\""
+tron = [
+    "TNHgHL4ac3yR1UibcgcCTBsWyvPfjmq8qH",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 24\""
+tron = [
+    "TSkqQZ9rAN3fKqs7KTaA1rja1wHfTdPyMy",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 25\""
+tron = [
+    "TDzr6qW3BJW4krcoBWvXLcz6uQtkM8xB6X",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 26\""
+tron = [
+    "TDz3rRhUUT3qf2LgBZHnS6dVXNphbUDG3s",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 27\""
+tron = [
+    "TSBrptjzQnkSouW6sbjSqCiwNH7pM6XM3g",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 28\""
+tron = [
+    "TWUbvqxzhTrQNGq2jXwfzxDDjGR53iMoYS",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 29\""
+tron = [
+    "TD1bt72xNmJQEm3CnwK6u1yHmjDyvjL1M7",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 3\""
+tron = [
+    "TDQaaPNkq6dijFHW4ag7bAkGWWbkMYVL5f",
+    "TJeDDBMiXrTTtLCiiMeMGozX6o6g7kGu29",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 30\""
+tron = [
+    "TSx29WgAcAVeWFNSuxLJgzhfFukR9WonNR",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 31\""
+tron = [
+    "TQnYNgRa1pzHZbB6aYJxq551BiS1rQsaMz",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 32\""
+tron = [
+    "TXjjDBxmtB6bcR3gDoAzgKqn72ZspHywvG",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 33\""
+tron = [
+    "TMBkDpQegGqFGjirRgb9CqnvHTmn5wtL8r",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 34\""
+tron = [
+    "TGYndPUxskfjFP4zG7Ug7LqUnFeEeBXBdU",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 35\""
+tron = [
+    "TUkFDTQjLjzGAKTZHCzoAeaKCc3HHMTi9D",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 36\""
+tron = [
+    "TGiG43AdeFFvVAggKjy97iaVMdsWoQwh9D",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 37\""
+tron = [
+    "TAwoJqLqcqpDMpzte4EELT7BZmkGBFQ8tz",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 38\""
+tron = [
+    "TH9qDRyZBHNfTkq9VGf1zzqBERbe9tSBAn",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 39\""
+tron = [
+    "TQnCX2boWFibqgGsE29wsiQ47GiAPTcqUE",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 4\""
+tron = [
+    "TJYWtjjxPCCxC6Q7g9Mc2DbDbauWJ66q9h",
+    "TSFvf8LZuwy4BKNPdULFD5vaCFMrkiGRme",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 40\""
+tron = [
+    "TRzCXYvkjCJWz6frdgvXVNGxFBJY545BTF",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 41\""
+tron = [
+    "TTZqieA9GP65tEMpNNZFwzjEDUADu3fLX7",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 42\""
+tron = [
+    "TUzpX2j5gpVYWcdV5hRaWdVgRxcvUHGqzx",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 5\""
+tron = [
+    "TEQ55LNzQtA3K94CcrebC9BZ3GZ14hFXPG",
+    "TKa5rrkgwVYSB6Xz7Qd2qMbuFKqie4Vzix",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 6\""
+tron = [
+    "TKHXuff9Evg8QHgQ4yWQL5unnd73gBMsgo",
+    "TRi19r2q6JDWFRjYddYK1AhnRou8gphMyv",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 7\""
+tron = [
+    "TL7Qgk4Uh2dnmzTnoncdjo5o6wAhdPR6Xt",
+    "TVPU78StAXFsNcdMJAxX4ShLePzrfF588S",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 8\""
+tron = [
+    "TLc74CfcmojCvbCSYfehFpD5QdszNZAi5p",
+    "TY2mm3CF3eJW3THVgChKAfjF11d6wVFGLG",
+]
+
+[[group]]
+entity = "UEEx"
+role = "known as \"UEEx Hot Wallet 9\""
+tron = [
+    "TGzsieHC3rnFtPMHwCLTMGmGxvWEDxsXpU",
+    "TLiTEpVzg2c7ZH15kwxYv2WrRZYATXpgkv",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 1\""
+tron = [
+    "TZ4LmBXvFRzJt3CPQyPM2EHxS6Dpk7cwJZ",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 10\""
+tron = [
+    "TELUPwEswkCc9F1kDNrkYnpWAS3wZ6Vivk",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 11\""
+tron = [
+    "TDSMVBFMZ4CtNfUTsiC1S1PUwgkpMWjnyr",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 12\""
+tron = [
+    "TDDwE4SvRUk5zfrX7fBMnJqZZQ4LAeZEzu",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 13\""
+tron = [
+    "TD4tk4RAro82tgjsrhkFxXRMBmz1Lq7rho",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 14\""
+tron = [
+    "TBVDdDB9XAe1mwZquqjrKV7mzgU1kubBe7",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 15\""
+tron = [
+    "TY2TmjJYHxdJovitd5zTrtS5HVsWtVa8Dh",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 16\""
+tron = [
+    "TXcJnNJNBxzW5BM2zWVrtvqDqRCn8vmHPx",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 17\""
+tron = [
+    "TXaPYRsm3pmaNtEbbCh3y56aCRMqwmU7Qn",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 18\""
+tron = [
+    "TTH8i2bqEDKGLU15BbvVrFJ5BtKMCqHcmj",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 19\""
+tron = [
+    "TEF8E4Nk9PVZF9NQnzGb5MJTtmTqrAkEBE",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 2\""
+tron = [
+    "TRgJo91iwgHVp7MS3tk2zdAdVuJ8P5Ejo2",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 20\""
+tron = [
+    "TEEoYdz23XNBbM1LvrTcn4A8zgakRpquF3",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 21\""
+tron = [
+    "TDD9e6V5fKs5DW4PZaJyu82mVeSN1hvsaU",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 3\""
+tron = [
+    "TQAfnxNV3HSdiUt2xhRCwuxbFN4rmKHjA2",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 4\""
+tron = [
+    "TNmdqza9jTmFjS57jnnnyWsWS3pok9AaWp",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 5\""
+tron = [
+    "TNKpJCSruY4no1hrVcWBPh3Zy9zKHmEWNn",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 6\""
+tron = [
+    "TNELVJWXbYpQtpC8C3LFaqzQnVZkhqnyv2",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 7\""
+tron = [
+    "TLHgAAFYxsU33HUwYd7e2u6cSkC7j4oM7f",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 8\""
+tron = [
+    "TJfh7CFD5W5si7CNFHzyALjDUU5MVYuUyt",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Business 9\""
+tron = [
+    "THh7KDiB3fxqhovzPBAwE32cifUEiQcyme",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Hot wallet 1\""
+tron = [
+    "TEZSsTNw1k26Pk4TmUSKbsGKBmAxWDeDgA",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Hot wallet 10\""
+tron = [
+    "TLG1KbMfMwthSweK4mbnTXKHV2QD5ZEKmA",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Hot wallet 11\""
+tron = [
+    "TWDiqHTHF8hocV3YjontXXthEzEbw4uPWD",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Hot wallet 2\""
+tron = [
+    "TSdntvNipEUoiyQ63yBPxn16k8m6SNgjXE",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Hot wallet 3\""
+tron = [
+    "TFv8no2UAW2HpunLNrWM7XdzRzFzChyVL7",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Hot wallet 4\""
+tron = [
+    "THrVKNhsxSEtFRtdENX8JiafHGcrnNYVV2",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Hot wallet 5\""
+tron = [
+    "TXQQbtbVQiJhtZwD6urmN9TrrNtur7rrgp",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Hot wallet 6\""
+tron = [
+    "TWjwGWp29Z2FFHfhnNz3qgdpK2kt39btgx",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Hot wallet 7\""
+tron = [
+    "TB4Sf9jHXAeHhYPB2ZwvD9pbUNomHuCCaf",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Hot wallet 8\""
+tron = [
+    "TPn28rSjPVRTzFiRH8CNKZoRPQLSXEYkbW",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay Hot wallet 9\""
+tron = [
+    "TE7TTN1Pso8pJEo6mMZ7RyaDwii2t3FeG2",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 1\""
+tron = [
+    "TALfodzQBT5AbJS91Be8ZnMca6RFWdrNQk",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 10\""
+tron = [
+    "TN8SER9VPeBGhdNXQnMcvKtkaHU8amPtrP",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 11\""
+tron = [
+    "TNffrzoe8cchsKfApaGc2QENr81jafqE6D",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 12\""
+tron = [
+    "TPE7bGxJLQhD5n4tF36efNqKzKFQDpUW42",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 13\""
+tron = [
+    "TPN2cpbZjjLAfyM78LuYnjECWByK2ZzU5M",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 14\""
+tron = [
+    "TQKpD7GtuHuKDyAZmNEdUnP82Z4w5mEWF9",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 15\""
+tron = [
+    "TTvP8hsjgqshULCQr3WKxN7NdMwaS5pKbj",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 16\""
+tron = [
+    "TUW37SmRdBsBMAz9kDA17CJANwYcd4kmML",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 17\""
+tron = [
+    "TVwhZQZHkySu1ykpQDc4kAfphdn95WSBU3",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 18\""
+tron = [
+    "TWH5FyctRNY5sp1UYprETzErULxTZgoitF",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 19\""
+tron = [
+    "TZ6GphmV1UAnyk11Kby4JEmQM1STSNzvRt",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 2\""
+tron = [
+    "TBAAUsbygRaZ3ErzcLqK7NLzMyzgVBKzfh",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 20\""
+tron = [
+    "TBLgGvtW6YyUHD7axFAHwcWi6GbpqEk6vv",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 21\""
+tron = [
+    "TNfwTJoePZTgBEFBrcy669YAkyPeMSRUye",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 22\""
+tron = [
+    "TCmyUciwuc2S4vH5kpGTUm3Ec1k4gNbP5B",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 23\""
+tron = [
+    "TJjzd9yipQRiJhTB6G1uwNaiKwz3SEjt1o",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 24\""
+tron = [
+    "TSJvF4w4CBQPgSo481ycRj89foJcfJYLAK",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 25\""
+tron = [
+    "TPciCEFNoev4iE3V9rKJzLw2Tz9Uvuyxor",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 26\""
+tron = [
+    "TWQG5rvmU34pjHZHVABAT7L3LbfsHHnQ5s",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 27\""
+tron = [
+    "TZ7pHysjcZePbjRxkpeGiiXRpyye9aEvaw",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 28\""
+tron = [
+    "TEHVAJ5fLCZ4FGpog9HmhWj6KAixbzjtbw",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 29\""
+tron = [
+    "TCuEaUCbqev9bU6d1ANcBPaRpdeKWAcKSA",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 3\""
+tron = [
+    "TCcfU2hW6ZLC1VKkSAUNvZcFcNLGJdH8RE",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 30\""
+tron = [
+    "TQ63fGxR867UFdtM556fJyRq5xBr4XWBFx",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 31\""
+tron = [
+    "TTmYd2ZgYWg7CRNLft9DYWh1uS9BCK5N8b",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 32\""
+tron = [
+    "TRScY9xvrMb6AR7y7Yvis4R3YWfWdAzUpA",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 33\""
+tron = [
+    "TLhSo61HvF78tdr6rA1AorCH4SzJw5Rc7T",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 34\""
+tron = [
+    "TNLYBVjxp6bYpTNBwA4BHxcLP5MHwVVNPd",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 4\""
+tron = [
+    "TCVaZ1SGXdpY1mES7cwzAx1By4LyMWZoy4",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 5\""
+tron = [
+    "TDxmW3guAQHqU6oQvXNxLPwEZ5vHpjqzFE",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 6\""
+tron = [
+    "TFDYY78LWVVeGboTb9R1YE62moRD7DwPdL",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 7\""
+tron = [
+    "TGjJCTzvpHEQHzUTZzYPztbLHfWwGFAVkt",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 8\""
+tron = [
+    "TH6yBQJQDnUr6ys4hjkDLyoXhJs2dLXKnh",
+]
+
+[[group]]
+entity = "UPay"
+category = "payment_processor"
+role = "known as \"UPay SG 9\""
+tron = [
+    "TLWZfD3vebrvQLPYRMxM4qU1X3f1v9Suz4",
+]
+
+[[group]]
+entity = "Upbit"
+role = "known as \"Upbit 1\""
+tron = [
+    "TA9FnQrLGdgLW6cwBKue9DyqSBz1UNzUMR",
+]
+
+[[group]]
+entity = "Upbit"
+role = "known as \"Upbit 2\""
+tron = [
+    "THmkm3Y28sVtxPVUt9iEuUyD91HxEZcZdH",
+]
+
+[[group]]
+entity = "Upbit"
+role = "known as \"Upbit Exchange Hot Wallet\""
+tron = [
+    "TASUAUKXCqvwYjesEWv22pFjRsCeF4NKot",
+]
+
+[[group]]
+entity = "Upbit"
+role = "known as \"Upbit-Hot\""
+tron = [
+    "TDU1uJNxDND9zhzYjnn7ZunHj18jw7oAca",
+]
+
+[[group]]
+entity = "Urban Crypto"
+role = "known as \"Urban Crypto Exchange Hot Wallet\""
+tron = [
+    "TWm5Rmboo1dSLQGuRaQTNAuqtWnxLqgjYa",
+]
+
+[[group]]
+entity = "VgoFx"
+category = "unknown_service"
+role = "known as \"VgoFx Hot Wallet 1\""
+tron = [
+    "TDDvfgFW3qTLhFg6UhRSQR9KSE5MPxHQVQ",
+]
+
+[[group]]
+entity = "VgoFx"
+category = "unknown_service"
+role = "known as \"VgoFx Hot Wallet 2\""
+tron = [
+    "TNVvWu57qSxWKTffNmeJA3uJ6guPYiNjEE",
+]
+
+[[group]]
+entity = "VgoFx"
+category = "unknown_service"
+role = "known as \"VgoFx Hot Wallet 3\""
+tron = [
+    "TZ5LAS8ZFFUwRXQVpuxUTPV2aAzeoEFJsZ",
+]
+
+[[group]]
+entity = "VgoFx"
+category = "unknown_service"
+role = "known as \"VgoFx Hot Wallet 4\""
+tron = [
+    "TWvBdVMymoNs4LhptFVPc44RnDoLN7h8ag",
+]
+
+[[group]]
+entity = "VIR8"
+category = "unknown_service"
+role = "known as \"VIR8 Hot Wallet 1\""
+tron = [
+    "TYR4w7SWcaWCHHoTvvR5aVWh6y7pa6wgdK",
+]
+
+[[group]]
+entity = "VIR8"
+category = "unknown_service"
+role = "known as \"VIR8 Hot Wallet 2\""
+tron = [
+    "TWjxudqyYoFUrYRgG2RggPB3Cys3kiknuG",
+]
+
+[[group]]
+entity = "Walbi"
+role = "known as \"Walbi Exchange Hot Wallet\""
+tron = [
+    "TKATfvhsj6yn9yMEd5qJM6mn9x8XxNT1Sk",
+]
+
+[[group]]
+entity = "Wallib"
+role = "known as \"Wallib Exchange Hot Wallet\""
+tron = [
+    "TWderecGCsuY16fvdzKYTNknQ929v6xBsY",
+]
+
+[[group]]
+entity = "Wallib"
+role = "known as \"Wallib Hot Wallet 1\""
+tron = [
+    "TNjUPdCYL5zufwRK3vN2ZYjsxQJgd42u5Q",
+]
+
+[[group]]
+entity = "WazirX"
+role = "known as \"WazirX Exchange Hot Wallet\""
+tron = [
+    "TXe3EibZP9jFogwyqLPd3APdwxZbiQBUqi",
+]
+
+[[group]]
+entity = "Well Wallet"
+category = "wallet_service"
+role = "known as \"Well Wallet Hot 1\""
+tron = [
+    "TYgygt3KQJTuhAAwYdvQQxDS2snZ2qrGXm",
+]
+
+[[group]]
+entity = "Well Wallet"
+category = "wallet_service"
+role = "known as \"Well Wallet Hot 2\""
+tron = [
+    "TQgxyP1jDXGBvmgwqnJ7jKkEqWEogfRM5V",
+]
+
+[[group]]
+entity = "Well Wallet"
+category = "wallet_service"
+role = "known as \"Well Wallet Hot 3\""
+tron = [
+    "TSqDN1zpBLEeut5UAcmvkanwDAXwBSbcar",
+]
+
+[[group]]
+entity = "WestWallet"
+category = "wallet_service"
+role = "known as \"WestWallet Exchange Hot Wallet\""
+tron = [
+    "TMw1Mzm6FWu1iRAWUeJvW1BiYFGVZbBzZx",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "known as \"WhiteBIT\""
+tron = [
+    "TWBPGLwQw2EbqYLLw1DJnTDt2ZQ9yJW1JJ",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "known as \"WhiteBIT 2\""
+tron = [
+    "TG8PRYF8UQBPUDL4MW5f8i11Dma4KwuUBR",
+]
+
+[[group]]
+entity = "WhiteBIT"
+role = "known as \"WhiteBIT 3\""
+tron = [
+    "TJdo4MDJLHNLFQ9j77qXTkb1en5N8JJr5n",
+]
+
+[[group]]
+entity = "XeggeX"
+role = "known as \"XeggeX Exchange Hot Wallet\""
+tron = [
+    "TQwyYfukuzSNiyEsGmS3cZB8yqeMJzitTr",
+]
+
+[[group]]
+entity = "YouHodler"
+role = "known as \"YouHodler Exchange Hot Wallet\""
+tron = [
+    "TPP4Pz6ajt75KkqVDRKAXvNXudrZdRFsgo",
+]

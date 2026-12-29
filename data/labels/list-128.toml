@@ -1,0 +1,34 @@
+[pack]
+id = "list-128"
+title = "Labels, list-128"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2021-11-15"
+category = "scam"
+confidence = "medium"
+basis = "research"
+caution = "Printed in sextortion spam e-mails. It says nothing about who controls the address."
+
+[[set]]
+entity = "Sextortion spam (payment address)"
+file = "list-128-001.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 12500
+sha3_256 = "8ccdb6352f74af50d8e05715dda2a46c55deeb244b3f6df489e262b9841a9686"
+
+[[set]]
+entity = "Sextortion spam (payment address)"
+file = "list-128-002.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 21
+sha3_256 = "bd6e6930c23b6431d6376a2f3909feb2d68dd4192b711969143b3b35e4f62f25"
+
+[[set]]
+entity = "Sextortion spam (payment address)"
+file = "list-128-003.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 49980
+sha3_256 = "a0dc0f87f8fa2146355ffe442e7c9abd47d6a4196aeeb06311a829cd02eab33c"

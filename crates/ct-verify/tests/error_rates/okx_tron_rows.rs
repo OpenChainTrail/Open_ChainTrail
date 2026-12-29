@@ -162,7 +162,7 @@ pub async fn okx_tron_row(c: &OkxTronCorpus, failures: &mut Vec<String>) -> Row 
                    cannot be judged by a forwarding rule and is listed, not counted."
             .into(),
         cases: format!(
-            "One case is one Tron address of the built-in set `okx-deposits` (ADR-0062): the \
+            "One case is one Tron address of the built-in set `list-114` (ADR-0062): the \
              rows of OKX's reserve files, each signed \"I am an OKX address\", that held under \
              10,000 USDT when listed. Population: the set's {} addresses (the file's SHA-256 \
              is in the corpus). Drawn: the first {} in the order of \
@@ -190,8 +190,8 @@ pub async fn okx_tron_row(c: &OkxTronCorpus, failures: &mut Vec<String>) -> Row 
                 ),
             },
         ),
-        truth: "OKX's own monthly reserve files (`tools/import_address_sets.py`, \
-                `docs/LABEL_SOURCES.md`): the exchange states each address is its own. Limits: \
+        truth:
+            "OKX's own monthly reserve files: the exchange states each address is its own. Limits: \
                 the files do not say what an address is for; a row with a small balance is a \
                 customer's deposit address as a rule, but OKX's operating wallets with a small \
                 USDT balance are in the set too (ADR-0053 found such rows among the ether \
@@ -200,7 +200,7 @@ pub async fn okx_tron_row(c: &OkxTronCorpus, failures: &mut Vec<String>) -> Row 
                 labels are off, so OKX's listed collecting wallets count only by their \
                 activity. Not held out for the rule as it stands: ADR-0053 changed the rule \
                 after measuring it on another sample of this list (with labels on)."
-            .into(),
+                .into(),
         result: format!(
             "{} of {n}. Stopped as a deposit address: {}. Not stopped: {}{}. Not decided, and \
              not in n: {}.",

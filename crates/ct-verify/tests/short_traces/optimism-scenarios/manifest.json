@@ -30,7 +30,7 @@
       "direction": "forward",
       "block": 121005940,
       "as_of": 122301940,
-      "sha256": "5630dccc7a55986f66705106c76677e80cc100f2890dc9f0fd85b52609d7d485",
+      "sha256": "68d5b220add50609187454218c9948f7f916f502601e8314fcbb68dad8a8aba6",
       "check_secs": 2.3
     },
     {
@@ -364,5 +364,13 @@
   "made_with": [
     "37ea8266f55c",
     "45034f09b716"
+  ],
+  "refreshed": [
+    {
+      "id": "003-withdrawal-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    }
   ]
 }

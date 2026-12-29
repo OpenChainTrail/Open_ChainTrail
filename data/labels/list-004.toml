@@ -1,0 +1,31 @@
+[pack]
+id = "list-004"
+title = "Labels, list-004"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-07"
+category = "bridge"
+confidence = "high"
+
+[[group]]
+entity = "Axelar (bridge)"
+ethereum = [
+    "0x4f4495243837681061c4743b74b3eedf548d56a5",
+    "0xb5fb4be02232b1bba4dc8f81dc24c26980de9e3c",
+    "0xc1dcb196ba862b337aa23eda1cb9503c0801b955",
+]
+arbitrum = [
+    "0xb5fb4be02232b1bba4dc8f81dc24c26980de9e3c",
+    "0xc1dcb196ba862b337aa23eda1cb9503c0801b955",
+    "0xe432150cce91c13a887f7d836923d5597add8e31",
+]
+optimism = [
+    "0xb5fb4be02232b1bba4dc8f81dc24c26980de9e3c",
+    "0xc1dcb196ba862b337aa23eda1cb9503c0801b955",
+    "0xe432150cce91c13a887f7d836923d5597add8e31",
+]
+base = [
+    "0xb5fb4be02232b1bba4dc8f81dc24c26980de9e3c",
+    "0xc1dcb196ba862b337aa23eda1cb9503c0801b955",
+    "0xe432150cce91c13a887f7d836923d5597add8e31",
+]

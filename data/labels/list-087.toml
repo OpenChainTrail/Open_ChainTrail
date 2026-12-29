@@ -1,0 +1,25 @@
+[pack]
+id = "list-087"
+title = "Labels, list-087"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2021-11-12"
+category = "scam"
+confidence = "low"
+basis = "third_party"
+caution = "Thought to belong to PlusToken. It has not been verified, and it says nothing about who controls the address."
+
+[[group]]
+entity = "PlusToken"
+bitcoin = [
+    "31owhyALzzPEqUFwRbU5yQR4wNhYEjCiE5",
+    "33FKcwFhFBKWHh46Ksmxs3QBu8HV7h8QdF",
+    "33LNws16Wfs12usWBNfa1MSX3YKY6Hdayf",
+    "35bCzX3RQEWdquqCPQkmdJdu2K4ut1roUZ",
+    "3ESakThMrdVVrbhhcpf9spicyjCg1Uk8Jm",
+    "3ETAVt2scYBFkBFksuNDk1i5tDLQ2c4zWR",
+    "3EYsru4LUcN258sENYPu5Py3S5WnqxEcnE",
+    "3HKs1g7u5a1uU4pC5HaNooYMbL1Lao4mv4",
+    "3HwY536CxznDxMjiRCFkpx5ykwJbJMZY4w",
+    "3PBN3MCpDcZKr7WdyY1ULq1NeGwLNjpkj7",
+]

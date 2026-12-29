@@ -1,0 +1,18 @@
+[pack]
+id = "list-093"
+title = "Labels, list-093"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2021-11-12"
+category = "scam"
+confidence = "medium"
+basis = "third_party"
+caution = "Thought to belong to the 2020 Twitter hack scam. It has not been verified, and it says nothing about who controls the address."
+
+[[group]]
+entity = "Twitter hack scam (2020)"
+bitcoin = [
+    "1Ai52Uw6usjhpcDrwSmkUvjuqLpcznUuyF",
+    "bc1qwr30ddc04zqp878c0evdrqfx564mmf0dy2w39l",
+    "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+]

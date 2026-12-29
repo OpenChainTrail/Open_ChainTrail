@@ -71,8 +71,7 @@ review as any other change. An AI's pull request is held to every rule on this p
 
 ## Good first contributions
 
-- A label source we do not have yet, with a licence that allows it (add it to
-  [docs/LABEL_SOURCES.md](docs/LABEL_SOURCES.md) first).
+- A name the app does not have, or one that is wrong: [how to send it](docs/LABEL_CORRECTIONS.md).
 - A documented public case that could become a golden case.
 - Clearer wording in the app for someone who has never used a block explorer.
 - Reading one of the blind reference implementations (`crates/ct-verify/tests/reference_*`) against

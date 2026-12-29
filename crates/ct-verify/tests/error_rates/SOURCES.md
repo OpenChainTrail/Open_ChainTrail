@@ -16,7 +16,7 @@ document stops the run until it has been read again.
 | `bitfinex-accounts.json.gz` | Busy-wallet detection on Ethereum and Tron, hot and cold | The same list, its Ethereum and Tron lines |
 | `court-accounts.json.gz` | Service stop at Ethereum exchange accounts | The two complaints above and a 2025 complaint |
 | `wbtc.json.gz` | Change detection, at mints and at burns | The WBTC Factory contract's mint and burn requests (ADR-0096) |
-| `okx-tron.json.gz` | Deposit-address detection on Tron | OKX's own reserve files, as the built-in set `okx-deposits` holds them (ADR-0096 part B) |
+| `okx-tron.json.gz` | Deposit-address detection on Tron | OKX's own reserve files, as the built-in set `list-114` holds them (ADR-0096 part B) |
 | `baseline.json` | All | Each row's errors and decided cases (k of n) as of the last release (ADR-0035 B.5) |
 
 Bitcoin chain data was read from two independent operators of the Esplora API,
@@ -237,8 +237,7 @@ the addresses concern laundering for the same North Korean actors in 2018–2019
 typical deposits or typical wallets. The defendants' clusters were partly found by
 common-input ownership (§3.1), which the service rules do not use. With labels on (the app's
 default), 20 of the 37 account addresses (none of the 44 decided own ones) are in the built-in
-sanction packs (`ofac-sdn` lists all 20; GraphSense's copy, `gs-lazarus-ofac`, also did until it
-was dropped on 2026-12-13 as a duplicate of OFAC's list), and the engine treats
+sanction packs (`ofac-sdn` lists all 20), and the engine treats
 them as a listed person's: followed through without the activity check; a transaction where
 such addresses are at least half of the input addresses is followed as that wallet's own; one
 where they are fewer than half stops by its shape as before, a sweep from 20 addresses instead
@@ -255,8 +254,7 @@ SHA-256 `1ffb55547342927abf5a6bc5486b8842342f90e9b598489cdf65199fbaa55a55`); rea
 
 **Licence class (ADR-0008).** Data published by the entity itself (like a proof-of-reserves
 list). The repository has no licence file; only addresses and Bitfinex's own description of
-them (facts) are used. The same list is the source of the built-in `gs-bitfinex-reserves`
-label pack (`data/labels/SOURCES.md`), which is off here.
+them (facts) are used. The built-in labels are off here.
 
 **What it says.** One line per wallet, `<address> - <label>`, the label naming the chain and
 "hot" or "cold". On the Bitcoin chain: `1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g` (BTC hot wallet),
@@ -369,8 +367,7 @@ bytes for every call. Nothing is taken from wbtc.network (its terms forbid autom
 | `wbtc-factory-sol` | [`ethereum/contracts/factory/Factory.sol`](https://github.com/WrappedBTC/bitcoin-token-smart-contracts/blob/41dc747a4649b524b583e93f734351a331e766d4/ethereum/contracts/factory/Factory.sol) of WrappedBTC/bitcoin-token-smart-contracts (MIT), commit `41dc747` | `9b8024edd40ce052e6561e60b7ea5a6909c9e2f1785c662400fb7ea570625f97` | What a request's fields are ("custodian's btc address in mint, merchant's btc address in burn"); `addMintRequest` accepts only the deposit address the custodian set for the merchant; only the custodian calls `confirmMintRequest` and `confirmBurnRequest`, and the second writes the Bitcoin transaction id |
 
 The file is the contract's source as its authors publish it; that the deployed contract is this
-source was not checked against a verification service here (the app's WBTC label pack reads the
-same contract, `tools/import_wbtc.py`). Only facts are kept from it and from the ledger: no
+source was not checked against a verification service here. Only facts are kept from it and from the ledger: no
 text of the source is stored.
 
 Each Bitcoin transaction an approved request names was read from mempool.space and
@@ -386,10 +383,9 @@ used before) is in `../change_signals/card.json.gz`, read from mempool.space alo
 ## 7. OKX's deposit addresses on Tron (`okx-tron.json.gz`)
 
 Deposit-address detection on Tron (ADR-0096 part B). The truth is the built-in address set
-`data/labels/sets/okx-deposits.tron.bin` (`data/labels/okx-deposits.toml`, ADR-0062): the rows
+`data/labels/sets/list-114-001.bin` (`data/labels/list-114.toml`, ADR-0062): the rows
 of OKX's monthly proof-of-reserves files, each signed "I am an OKX address", that held under
-10,000 USDT when listed, as `tools/import_address_sets.py` reads them from OKX's own download
-(`docs/LABEL_SOURCES.md`). The corpus keeps the set file's SHA-256 and record count as they
+10,000 USDT when listed. The corpus keeps the set file's SHA-256 and record count as they
 were when the sample was drawn; the set grows with every refresh, so a rebuild on a later set
 draws another sample (a new version of the row).
 

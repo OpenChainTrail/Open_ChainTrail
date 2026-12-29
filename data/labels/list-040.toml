@@ -1,0 +1,19 @@
+[pack]
+id = "list-040"
+title = "Labels, list-040"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-22"
+category = "exchange"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "Bitget"
+role = "wallet of the Bitget Protection Fund, on Bitget's page of the fund"
+listed_from = "2026-12-20"
+bitcoin = [
+    "3AZHcgLnJL5C5xKo33mspyHpQX7x4H5bBw",
+    "3H6JnFoz5jcoATKQ83BuQ3cUUCHswqfgtG",
+    "3KUwtHc5UhWQ76z6WrZRQHHVTZMuUWiZcU",
+]

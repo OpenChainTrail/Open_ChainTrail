@@ -1,4 +1,4 @@
-//! Blockstream's Explorer API with the user's own free key (docs/LEGAL_REVIEW.md, finding 7):
+//! Blockstream's Explorer API with the user's own free key (ADR-0034):
 //! keyless blockstream.info is "rate-limited for prototyping and light use", so the long
 //! accuracy gate can read through the keyed endpoint instead. The key is an OAuth client (id and
 //! secret, from Blockstream's "Manage Keys" page); each request carries a short-lived access

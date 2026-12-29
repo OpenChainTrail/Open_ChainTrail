@@ -83,7 +83,7 @@ against Bitcoin by anyone without trusting the calendar, and what is sent is a h
 random bytes, which tells a calendar nothing. The calendars need no key or account (zero running
 cost), and the project states them free to use: its site says the calendar servers "are free to use
 and they don't require any registration or api key" (read 2026-12-19, with the aggregators' and the
-calendar's own pages, which state no terms; `docs/LEGAL_REVIEW.md`). If the project ever forbids this
+calendar's own pages, which state no terms). If the project ever forbids this
 use, the fallback is the one the brief named: drop the request and keep `TIMESTAMP.txt`'s instructions
 with the fingerprint. That a calendar
 may stop answering is why two are asked, and why `TIMESTAMP.txt` says which answered. A free RFC

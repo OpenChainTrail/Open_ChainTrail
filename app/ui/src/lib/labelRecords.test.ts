@@ -39,7 +39,7 @@ const colonialWith = {
   label_notes: {
     start: [],
     listings: [],
-    labels: [{ address: DARKSIDE, label: label({ entity: "DarkSide", pack: "gs-ransomwhere", basis: "research", caution: CAUTION }) }],
+    labels: [{ address: DARKSIDE, label: label({ entity: "DarkSide", pack: "list-090", basis: "research", caution: CAUTION }) }],
   },
 } as TraceView;
 
@@ -52,7 +52,7 @@ const backwardWith = {
     labels: [
       {
         address: BITFINEX,
-        label: label({ entity: "Bitfinex", category: "exchange", category_name: "exchange", confidence: "high", pack: "gs-bitfinex-reserves", basis: "entity_published" }),
+        label: label({ entity: "Bitfinex", category: "exchange", category_name: "exchange", confidence: "high", pack: "list-056", basis: "entity_published" }),
       },
     ],
   },

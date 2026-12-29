@@ -5,8 +5,7 @@ is rejected (see "The rule that was measured first").
 
 ## Context
 Traces on Tron above all end at "Likely service (busy wallet)": a wallet with a thousand
-movements or more that no label names. The free label sources are searched
-(docs/LABEL_SOURCES.md), and what is left is what the ledger itself shows about such a
+movements or more that no label names. What is left is what the ledger itself shows about such a
 wallet. The proposal (issue 105): look at the counterparties of the busy wallet; where most
 of what it moves goes to or comes from wallets that one label entity names, say "possibly"
 that entity, Low, beside the trace, as ADR-0098 says a payout chain.
@@ -16,9 +15,9 @@ measured before anything was built, on wallets whose holder a source states.
 
 ## The rule that was measured first
 **Sample** (drawn and split in two halves by a hash of the address before anything was read):
-every Tron address of the exchanges' own lists (`ex-binance`, `ex-bybit`, `ex-htx`,
-`ex-bitstamp`, `ex-swissborg`, the GraphSense reserve packs, 80 drawn from `ex-okx`, the
-Kraken payout wallet of `court-exchange-wallets`) and, as other parties' wallets, up to 12
+every Tron address of the exchanges' own lists (`list-039`, `list-043`, `list-044`,
+`list-041`, `list-047`, five more reserve lists, 80 drawn from `list-046`, the
+Kraken payout wallet of `list-023`) and, as other parties' wallets, up to 12
 addresses per entity from the sanctions packs, the court packs of defendant property and
 case captions, the forfeiture notices, the public theft notes and the bridges' own wallets:
 455 addresses. Each was read through the app's Tron reader (`examples/name_eval.rs`, a cache,
@@ -93,7 +92,7 @@ not touched.
    wallets exchanges list, 5 named, all rightly; of 67 other parties' busy wallets, 7 named.
 
 **What these numbers do not carry.**
-- 23 of the 27 deposit addresses are in `court-order-deposits`, which admits an address only
+- 23 of the 27 deposit addresses are in `list-025`, which admits an address only
   where every payment of its newest page goes to the exchange's published wallets (ADR-0044,
   addendum of 2026-12-14). For them the row shows the oldest page agreeing with the newest;
   it is not an independent confirmation. The four that were not admitted that way: 3 named,
@@ -103,7 +102,7 @@ not touched.
   A sanctions list says whose funds an address holds, not where it is held, and lists do
   name deposit addresses at exchanges. They are counted neither right nor wrong. The note's
   words are true of them in either case; a name in place of "Likely service" would not be.
-- `ex-okx` lists every OKX address that held 10,000 USDT or more, large customers' deposit
+- `list-046` lists every OKX address that held 10,000 USDT or more, large customers' deposit
   addresses among them, so for OKX "a listed wallet" is weaker than for an exchange that
   lists its reserve wallets only. The rule asks for no number of distinct wallets, because
   Binance's deposit addresses forward to one.
@@ -173,7 +172,7 @@ of traces from sources we can build in. "Ethereum and the rollups were not read 
 rule" is replaced for Ethereum; the rollups are still not read.
 
 **Sample**, drawn by a hash of the address before any was read: up to 40 addresses per
-exchange whose Etherscan name tag has the word "deposit" (`etherscan-tags`: Binance 40,
+exchange whose label has the word "deposit" (`list-037`: Binance 40,
 Bitget 40, and 9 of seven more services, 8 of which turned out to be paying wallets with a
 tag such as "Deposit Funder"; 89 read), and up to 12 per
 entity of the sanctions packs, the court packs of defendant property and captions, the
@@ -199,8 +198,8 @@ read: 6. The rule and its numbers were those fixed on Tron. Labels are those bui
 
 **Decisions.**
 1. **A wallet number after the name is not part of the name**
-   (`ct_heuristics::pays_into::without_wallet_number`). GraphSense's copy of Etherscan's
-   exchange tags names wallets "Binance 14", "Binance 15"; the exchange's own list says
+   (`ct_heuristics::pays_into::without_wallet_number`). One list names
+   wallets "Binance 14", "Binance 15"; the exchange's own list says
    "Binance". Compared letter for letter, a wallet with both labels counted as two
    exchanges' and so as nobody's, and none of the 8 Binance deposit addresses was named.
    Closing groups of white space and digits are left out before names are compared; a
@@ -258,9 +257,9 @@ mempool.space, 3 seconds apart; no pack that names the address was counted among
 - The two named otherwise under the wider rule: a mining pool's address named after the exchange of the same
   company, and a court-named customer address at one lender named after another exchange it pays. Both came
   from third-party wallet sets, which hold customers' deposit addresses without saying so.
-- What the 70 are worth: 39 are deposit addresses admitted to `court-order-deposits` by a ledger test of this
-  kind, and 24 are in `cospend-published-wallets`, found by being spent together with a published wallet.
-  Those 63 show the lists are consistent. Seven rest on neither: 4 of `court-exchange-wallets` and 3 of the
+- What the 70 are worth: 39 are deposit addresses admitted to `list-025` by a ledger test of this
+  kind, and 24 are in `list-019`, found by being spent together with a published wallet.
+  Those 63 show the lists are consistent. Seven rest on neither: 4 of `list-023` and 3 of the
   court-named deposit addresses that were not admitted. That is a small independent sample, said as it is.
 - The 4 other parties named are three addresses of sanctioned persons and one from a forfeiture record, each
   paying its page into Binance's or KuCoin's published wallets: accounts those persons held there, as far as

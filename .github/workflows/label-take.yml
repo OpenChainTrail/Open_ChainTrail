@@ -1,0 +1,89 @@
+name: Label take
+
+# Newer labels reach this repository on the branch labels/incoming, which the project's own records push
+# (ADR-0171). This looks that nothing but label data is in it and opens the pull request labels/weekly;
+# once its checks pass, label-merge.yml merges it, unless the repository variable LABELS_AUTO_MERGE is `off`.
+#
+# What arrives is only looked at, never run. LABELS_PR_TOKEN may open pull requests in this repository and
+# nothing else: GitHub holds the checks of a pull request opened with a job's own token until a person starts them.
+on:
+  push:
+    branches: [labels/incoming]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: label-take
+  cancel-in-progress: false
+
+jobs:
+  propose:
+    name: open the pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: keys
+      deployment: false
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          filter: blob:none
+      - name: Only label data, and how much
+        env:
+          SENT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin "$SENT"
+          if git diff --name-only "HEAD...$SENT" \
+              | grep -vE '^data/(labels/((list-[0-9]{3,}|(ofac-sdn|eu-sanctions|uk-sanctions))\.toml|CREDITS\.md|sets/list-[0-9]{3,}-[0-9]{3,}\.bin)|label-corrections\.toml|linked-services\.toml)$'; then
+            echo "::error::the branch changes files that are not label data"
+            exit 1
+          fi
+          count() { git diff "HEAD...$SENT" -- 'data/labels/*.toml' | grep -cE "^\\$1    \"" || true; }
+          {
+            echo "Newer labels from the project's records: $(count +) addresses added, $(count -) taken out or moved."
+            echo
+            echo "A wrong one? [Say so](https://github.com/$GITHUB_REPOSITORY/issues/new?template=wrong-label.yml)."
+          } > "$RUNNER_TEMP/body.md"
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: The pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_TOKEN: ${{ secrets.LABELS_PR_TOKEN }}
+          SENT: ${{ github.sha }}
+          BOT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          set -euo pipefail
+          branch=labels/weekly
+          number=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
+          # Somebody's commit on the branch is their work on it: never written over.
+          if [ -n "$number" ] && git fetch --quiet origin "$branch" && [ "$(git log -1 --format=%ae FETCH_HEAD)" != "$BOT_EMAIL" ]; then
+            echo "::error::Pull request #$number holds somebody's commit: merge or close it, then send again"
+            exit 1
+          fi
+          # Made again by GitHub itself on today's main, so that it is signed and tied to this job's account: the rule
+          # on main asks for a person's approval of any other commit (ADR-0106).
+          git merge-tree --write-tree HEAD "$SENT" > "$RUNNER_TEMP/tree" || { echo "::error::main has changed the same labels"; exit 1; }
+          tree=$(head -1 "$RUNNER_TEMP/tree")
+          if [ "$tree" = "$(git rev-parse 'HEAD^{tree}')" ]; then echo "Nothing new."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="$BOT_EMAIL" commit-tree "$tree" -p HEAD -m "Newer labels" > "$RUNNER_TEMP/made"
+          git push --quiet --force origin "$(cat "$RUNNER_TEMP/made"):refs/heads/$branch"
+          made=$(gh api "repos/$GITHUB_REPOSITORY/git/commits" -f message="Newer labels" -f tree="$tree" -f "parents[]=$(git rev-parse HEAD)" \
+            --jq '"\(.sha) \(.verification.verified)"')
+          [ "${made#* }" = true ] || { echo "::error::GitHub did not sign the commit"; exit 1; }
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch" -f sha="${made% *}" -F force=true > /dev/null
+          [ -z "$number" ] || gh pr close "$number" --comment "Newer labels take its place."
+          title="Newer labels"
+          if [ -n "$PR_TOKEN" ] && GH_TOKEN=$PR_TOKEN gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="$title" -f head="$branch" -f base=main \
+              -F body=@"$RUNNER_TEMP/body.md" --jq .html_url; then
+            exit 0
+          fi
+          gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          echo "::error::The key LABELS_PR_TOKEN did not open the pull request, so its checks wait for \"Approve workflows to run\""
+          exit 1

@@ -1,0 +1,33 @@
+[pack]
+id = "list-007"
+title = "Labels, list-007"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2022-11-15"
+category = "exchange"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "BitMEX"
+bitcoin = [
+    "bc1q6uquuhn480v52nf58j9rhpkcfg7rfkl48h9lw0",
+    "bc1q886luh2aq6kf9rjt64uwwfqns0fllwhj6yke3n",
+    "bc1qqmeleth3nuwhsfzr0djf64hmxp43h0v7ny5sam",
+]
+
+[[set]]
+entity = "BitMEX"
+file = "list-007-001.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 306707
+sha3_256 = "09c7e4f01f273d959d6a88d3f7ef10034204a50d743bc798a99347459d3ffbbd"
+
+[[set]]
+entity = "BitMEX"
+file = "list-007-002.bin"
+chain = "bitcoin"
+form = "p2wsh"
+count = 29496
+sha3_256 = "9189e03ee1c9e561794aa170d1b809b9f6dd3b8841a8c434e06e1bb38d8fbc6a"

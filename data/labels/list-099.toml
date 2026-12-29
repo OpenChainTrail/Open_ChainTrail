@@ -1,0 +1,395 @@
+[pack]
+id = "list-099"
+title = "Labels, list-099"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-22"
+category = "bridge"
+confidence = "medium"
+basis = "third_party"
+
+[[group]]
+entity = "Across (bridge)"
+role = "bridge contract"
+ethereum = [
+    "0xc186fa914353c44b2e33ebe05f21846f1048beda",
+]
+optimism = [
+    "0x6f26bf09b1c792e3228e5467807a900a503c0281",
+]
+
+[[group]]
+entity = "ADI Chain (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x0a0f8912162ff83a036883dbada42eff647a3065",
+]
+
+[[group]]
+entity = "ApeX Omni (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x35d173cdfe4d484bc5985fda55fabad5892c7b82",
+]
+arbitrum = [
+    "0x3169844a120c0f517b4eb4a750c08d8518c8466a",
+]
+base = [
+    "0xee7981c4642de8d19aed11da3bac59277dfd59d7",
+]
+
+[[group]]
+entity = "Celer cBridge (bridge)"
+role = "bridge contract"
+ethereum = [
+    "0x16365b45eb269b5b5dacb34b4a15399ec79b95eb",
+    "0x52e4f244f380f8fa51816c8a10a63105dd4de084",
+    "0x5427fefa711eff984124bfbb1ab6fbf5e3da1820",
+    "0x7510792a3b1969f9307f3845ce88e39578f2bae1",
+    "0xb37d31b2a74029b5951a2778f959282e2d518595",
+]
+
+[[group]]
+entity = "deBridge (bridge)"
+role = "bridge contract"
+ethereum = [
+    "0x43de2d77bf8027e25dbd179b491e8d64f38398aa",
+]
+
+[[group]]
+entity = "DeGate Legacy (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x814d0c1903d69eb1c7ceb8f5190b20a06892d1da",
+]
+
+[[group]]
+entity = "DeGate V1 Legacy (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0xf13e21653aeb763595d5e4baa1dc115689da49b9",
+]
+
+[[group]]
+entity = "DeGate V1 (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x54d7ae423edb07282645e740c046b9373970a168",
+]
+
+[[group]]
+entity = "Derive V3 (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x2e7df4faf35a1599979c7e764444e112d936ec42",
+]
+
+[[group]]
+entity = "dYdX v3 (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0xd54f502e184b6b739d7d27a6410a67dc462d69c8",
+]
+
+[[group]]
+entity = "Eclipse (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0xd7e4b67e735733ac98a88f13d087d8aac670e644",
+]
+
+[[group]]
+entity = "edgeX v1 (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0xfaae2946e846133af314d1df13684c89fa7d83dd",
+]
+
+[[group]]
+entity = "Facet (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x0000000000000b07ed001607f5263d85bf28ce4c",
+    "0x4e2eba30a786c0643699b92234d74a71e958c08e",
+    "0x8f75466d69a52ef53c7363f38834befc027a2909",
+    "0xae00fb77048af97e40b01aa812c6b4827cca1e71",
+]
+
+[[group]]
+entity = "Fluent (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x9cacf613fc29015893728563f423fd26dcdb8ddc",
+    "0xfd4c62647a34ff6d6802092f5fbe176099223b61",
+]
+
+[[group]]
+entity = "Fuel Ignition (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0xa4ca04d02bfdc3a2df56b9b6994520e69df43f67",
+    "0xaeb0c00d0125a8a788956ade4f4f12ead9f65ddf",
+]
+
+[[group]]
+entity = "Fuel v1 (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x6880f6fd960d1581c2730a451a22eed1081cfd72",
+]
+
+[[group]]
+entity = "Gluon (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x75ace7a086ea0fb1a79e43cc6331ad053d8c67cb",
+    "0x84e34fd82fc368f1a072075114adc4b552a7a1f4",
+]
+
+[[group]]
+entity = "Gnosis Chain (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x4aa42145aa6ebf72e164c9bbc74fbd3788045016",
+    "0x88ad09518695c6c3712ac10a214be5109a655671",
+]
+
+[[group]]
+entity = "Polygon Hermez (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0xa68d85df56e733a06443306a095646317b5fa633",
+]
+
+[[group]]
+entity = "Hyperliquid (bridge)"
+role = "bridge escrow"
+arbitrum = [
+    "0x2df1c51e09aecf9cacb7bc98cb1742757f163df7",
+]
+
+[[group]]
+entity = "Immutable zkEVM (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0xba5e35e26ae59c7aea6f029b68c6460de2d13eb6",
+]
+
+[[group]]
+entity = "Jovay (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x922248db4a99bb542539ae7165fb9d7a546fb9f1",
+    "0x9869a90fdac287519e48aff4cce329907a995162",
+]
+
+[[group]]
+entity = "Katana (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x2a3dd3eb832af982ec71669e178424b10dca2ede",
+]
+
+[[group]]
+entity = "Layer2.Finance (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0xf86fd6735f88d5b6aa709b357ad5be22cedf1a05",
+]
+
+[[group]]
+entity = "L2.Finance-zk (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x3f3b821243e5664822c0babba2b4f37bf294e7a0",
+    "0x4455e4435cf7e6b6a4df17beae1a413ef3663b90",
+    "0x82123571c8a5e0910280c066bc634c4945ffcbc8",
+    "0x8581cd55ff53f1f85a237fa9d60e72a79f0973b6",
+]
+
+[[group]]
+entity = "Lighter (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x3b4d794a66304f130a4db8f2551b0070dfcf5ca7",
+]
+
+[[group]]
+entity = "LightLink (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x63105ee97bfb22dfe23033b3b14a4f8fed121ee9",
+    "0xb1fb5a59a738c2df565d79572b0d6f348ae7cade",
+]
+
+[[group]]
+entity = "Loopring (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x674bdf20a0f284d710bc40872100128e2d66bd3f",
+]
+
+[[group]]
+entity = "Metis Andromeda (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x3980c9ed79d2c191a89e02fa3529c60ed6e9c04b",
+]
+
+[[group]]
+entity = "Morph (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x2c8314f5aada5d7a9d32eefebfc43accabe1b289",
+    "0x44c28f61a5c2dd24fc71d7df8e85e18af4ab2bd8",
+    "0xa534badd09b4c62b7b1c32c41df310aa17b52ef1",
+    "0xc9045350712a1dcc3a74eca18bc985424bbe7535",
+    "0xdc71366effa760804dcfc3edf87fa2a6f1623304",
+]
+
+[[group]]
+entity = "OMG Network (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x070cb1270a4b2ba53c81cef89d0fd584ed4f430b",
+    "0x3eed23ea148d356a72ca695dbce2fceb40a32ce0",
+]
+
+[[group]]
+entity = "Paradex (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0xe3cbe3a636ab6a754e9e41b12b09d09ce9e53db3",
+]
+
+[[group]]
+entity = "Polygon PoS (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x21ada4d8a799c4b0adf100eb597a6f1321bcd3e4",
+    "0xa45b966996374e9e65ab991c6fe4bfce3a56dde8",
+]
+
+[[group]]
+entity = "RedSonic (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0xb62bcd40a24985f560b5a9745d478791d8f1945c",
+]
+
+[[group]]
+entity = "Scroll (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x6625c6332c9f91f2d27c304e729b86db87a3f504",
+    "0x67260a8b73c5b77b55c1805218a42a7a6f98f515",
+    "0xa033ff09f2da45f0e9ae495f525363722df42b2a",
+    "0xf1af3b23de0a5ca3cab7261cb0061c0d779a5c7b",
+]
+
+[[group]]
+entity = "Shibarium (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x6aca26bfce7675ff71c734bf26c8c0ac4039a4fa",
+    "0x885fce983b6a01633f764325b8c3c5d31032c995",
+    "0xc3897302ab4b42931cb4857050fa60f53b775870",
+]
+
+[[group]]
+entity = "Stargate (bridge)"
+role = "bridge contract"
+ethereum = [
+    "0x268ca24daeff1fac2ed883c598200ccbb79e931d",
+    "0x77b2043768d28e9c9ab44e1abfc95944bce57931",
+    "0x783129e4d7ba0af0c896c239e57c06df379aae8c",
+    "0x933597a323eb81cae705c5bc29985172fd5a3973",
+    "0xc026395860db2d07ee33e05fe50ed7bd583189c7",
+    "0xcdafb1b2db43f366e48e6f614b8dccbfeefeecd3",
+]
+arbitrum = [
+    "0xa45b5130f36cdca45667738e2a258ab09f4a5f7f",
+    "0xe8cdf27acd73a434d661c84887215f7598e7d0d3",
+]
+optimism = [
+    "0xce8cca271ebc0533920c83d39f417ed6a0abb7d0",
+    "0xe8cdf27acd73a434d661c84887215f7598e7d0d3",
+]
+base = [
+    "0x27a16dc786820b16e5c9028b75b99f6f604b5d26",
+    "0xdc181bd607330aeebef6ea62e03e5e1fb4b6f7c7",
+]
+
+[[group]]
+entity = "Starknet (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x0437465dfb5b79726e35f08559b0cbea55bb585c",
+]
+
+[[group]]
+entity = "Taiko Alethia (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x996282ca11e5deb6b5d122cc3b9a1fcaad4415ab",
+    "0xd60247c6848b7ca29eddf63aa924e53db6ddd8ec",
+]
+
+[[group]]
+entity = "Term Structure (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x09e01425780094a9754b2bd8a3298f73ce837cf9",
+]
+
+[[group]]
+entity = "Zircuit (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x912c7271a6a3622dfb8b218eb46a6122ab046c79",
+]
+
+[[group]]
+entity = "ZKFair (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x9cb4706e20a18e59a48ffa7616d700a3891e1861",
+    "0xb10f60b4ea978ca02afbac57fa84907e8439766e",
+]
+
+[[group]]
+entity = "ZKBase (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x5cdaf83e077dbac2692b5864ca18b61d67453be8",
+]
+
+[[group]]
+entity = "ZKSwap 1.0 (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x8eca806aecc86ce90da803b080ca4e3a9b8097ad",
+]
+
+[[group]]
+entity = "ZKSwap 2.0 (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0x6de5bdc580f55bc9dacafcb67b91674040a247e3",
+]
+
+[[group]]
+entity = "ZKsync Lite (bridge)"
+role = "bridge escrow"
+ethereum = [
+    "0xabea9132b05a70803a4e85094fd0e1800777fbef",
+]
+
+[[group]]
+entity = "Loopring (bridge)"
+role = "bridge escrow"
+listed_to = "2026-12-11"
+ethereum = [
+    "0x7d3d221a8d8abdd868e8e88811ffaf033e68e108",
+    "0xd97d09f3bd931a14382ac60f156c1285a56bb51b",
+]

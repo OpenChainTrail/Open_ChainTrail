@@ -1,0 +1,40 @@
+[pack]
+id = "list-106"
+title = "Labels, list-106"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-20"
+category = "bridge"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "Maya Protocol"
+role = "router contract (payments on this chain go into the vault through it)"
+listed_from = "2026-12-13"
+ethereum = [
+    "0xe3985e6b61b814f7cdb188766562ba71b446b46d",
+]
+arbitrum = [
+    "0x700e97ef07219440487840dc472e7120a7ff11f4",
+]
+
+[[group]]
+entity = "Maya Protocol"
+role = "vault address (funds of the network's pools, held by its nodes together)"
+listed_from = "2026-12-13"
+bitcoin = [
+    "bc1q35ke4azc0jywsny3nvs667dthh9n22yyc2v39q",
+    "bc1q3vzsznvqjsdlrdplfd2q4x5eqjy0jt30f5y4qz",
+    "bc1qje69q7dy0ttka3ss8r47uq094m2lh4fdlsjrtj",
+]
+ethereum = [
+    "0xa318a98d31af449f9fbfa55189ddecf26512c0a0",
+    "0xd75195a59bfdf9da71b12a42610d9bd157d64639",
+    "0xfab1eb69ff4aec9b32456c8f154d65e0b7836732",
+]
+arbitrum = [
+    "0xa318a98d31af449f9fbfa55189ddecf26512c0a0",
+    "0xd75195a59bfdf9da71b12a42610d9bd157d64639",
+    "0xfab1eb69ff4aec9b32456c8f154d65e0b7836732",
+]

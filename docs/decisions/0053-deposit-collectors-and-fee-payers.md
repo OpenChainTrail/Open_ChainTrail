@@ -21,7 +21,7 @@ against a list of real deposit addresses, and two of the firms' refinements were
 
 OKX's monthly proof-of-reserves file states every OKX address, signed "I am an OKX address",
 including about 472,000 Tron and 16,000 Ethereum customer deposit addresses (the rows under
-10,000 USDT or USDC that `tools/import_exchanges.py` leaves out of `ex-okx`). That is a list of
+10,000 USDT or USDC that `list-046` leaves out). That is a list of
 real deposit addresses from the exchange itself, to measure the rule against.
 
 ## Decision
@@ -67,7 +67,7 @@ no threshold of its own.
 | Tron, USDT | 150 | 27 | 1 | 122 | 113, all named OKX | 120, all named OKX | 113 |
 | Ethereum, USDC | 100 | 87 | 0 | 13 | 12, all named OKX | 12 | 2 |
 
-Tron: the 7 gained swept to two to six wallets, every one in OKX's own list (`ex-okx`); none
+Tron: the 7 gained swept to two to six wallets, every one in OKX's own list (`list-046`); none
 needed the unlabelled-collector clause. The 2 still missed: one made a payment that left more
 than 1% behind, one swept 11 times to a listed OKX wallet but also made a partial payment. An
 address that never paid out cannot be judged by any forwarding rule (most Ethereum USDC deposit
@@ -84,7 +84,7 @@ chain's coin and in USDT; truth: the source ties the address to a perpetrator, n
 | Tron: court property, theft notes | 110 (55 addresses) | 0 | 0 |
 | Ethereum: FBI notices, theft notes | 160 (80 addresses) | 0 | 0 |
 | Ethereum: court property | 20 (10 addresses) | 3 keys (2 addresses) | 3 |
-| Ethereum: attackers (DeFiHackLabs) | 80 (40 addresses) | 1 | 1 |
+| Ethereum: attackers | 80 (40 addresses) | 1 | 1 |
 
 This decision changed no negative row. The four stops are rule 15 as it was. Two keys are one
 court-property address whose every payment (3 of ether, 11 of USDT, from 9 senders) went to a

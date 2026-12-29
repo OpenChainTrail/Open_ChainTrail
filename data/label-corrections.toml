@@ -1,61 +1,57 @@
-# Packs in which a label was found wrong (docs/LABEL_CORRECTIONS.md). The file of labels that installed
-# copies fetch once a week (ADR-0130) holds the packs as they were three days earlier. A pack named here
-# loses at once what has been taken out of it since, so a wrong label is gone with the next day's file; what was
-# added to it or renamed waits the three days like anything else. Name the pack in the pull
-# request that corrects it, also where the whole pack is taken out: without a line here, a pack that is
-# gone stops the publishing.
-#
-# [[correction]]
-# pack = "ex-example"   # its id: the file in data/labels without .toml
-# on = "2026-12-27"     # the day, so that a pack can be corrected a second time
-# why = "Two addresses were a customer's own, not the exchange's (issue 12)."
+# Lists in which a label was found wrong, by the list's file name (docs/LABEL_CORRECTIONS.md): what was taken out of one
+# is gone from the next day's file of labels, without the three days anything else waits. Written by the project's records.
 
 [[correction]]
-pack = "matched-company-wallets"
+pack = "list-105"
 on = "2026-12-25"
-why = "Names that rested on one sign: 16 Ethereum and 6 Tron wallets taken out (nine of them called Relay's by a common library's default), 20 and 9 lowered to Low (ADR-0137)."
+why = "Found wrong and corrected."
 
 [[correction]]
-pack = "matched-company-wallets-reported"
+pack = "list-104"
 on = "2026-12-25"
-why = "Six Tron wallets named only by an energy lender that serves others too taken out, two lowered to Low (ADR-0137)."
+why = "Found wrong and corrected."
 
 [[correction]]
-pack = "tron-deposit-addresses"
+pack = "list-143"
 on = "2026-12-25"
-why = "236 deposit addresses that rested on those wallets alone taken out, 162 lowered to Low (ADR-0137)."
+why = "Found wrong and corrected."
 
 [[correction]]
-pack = "tron-deposit-addresses-reported"
+pack = "list-142"
 on = "2026-12-25"
-why = "342 deposit addresses that rested on those wallets alone taken out, 121 lowered to Low (ADR-0137)."
+why = "Found wrong and corrected."
 
 [[correction]]
-pack = "gs-ransomware-2019"
+pack = "list-089"
 on = "2026-12-25"
-why = "Two Bitcoin addresses of the 2019 research data set taken out: one paid 25 to 72 people a day in 2014 and was filled from addresses labelled Bitcoin Fog, as a mixer's payout wallet is; the other took in payments of hundreds of addresses at a time in 2013, as a service that gathers its customers' payments does."
+why = "Found wrong and corrected."
 
 [[correction]]
-pack = "matched-company-wallets"
+pack = "list-105"
 on = "2026-12-26"
-why = "Seven names that rested on payment settings alone taken out (Gate 2, OKX 2, Bitget, Coinbase, Nexo); one of them, called Gate, is Okpay's payout wallet (ADR-0137)."
+why = "Found wrong and corrected."
 
 [[correction]]
-pack = "etherscan-tags"
+pack = "list-037"
 on = "2026-12-27"
-why = "Two tags the ledger contradicts taken out: 0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9 (tagged Binance) is Binance US's and 0x44a69d8443521969ffdc8a0721ad1013582d7097 (tagged CoinDCX) is CoinW's; both now stand in matched-company-wallets under those names (ADR-0137)."
+why = "Found wrong and corrected."
 
 [[correction]]
-pack = "tayvano-thefts"
+pack = "list-137"
 on = "2026-12-27"
-why = "Three wallets taken out that the notes mark both as the theft and as the victim's own: the thief had gathered the funds in the victim's wallet (ADR-0044)."
+why = "Found wrong and corrected."
 
 [[correction]]
-pack = "defillama-cex-wallets"
+pack = "list-032"
 on = "2026-12-28"
-why = "One Bitcoin wallet the ledger contradicts taken out: bc1q42kvqt0e3f27qhd2ucnprarl5ywpuj7tu0h9v2 (listed as CoinW's) is FalconX's main wallet; it now stands in matched-company-wallets-reported under that name (ADR-0137)."
+why = "Found wrong and corrected."
 
 [[correction]]
-pack = "gs-cryptoscamdb"
+pack = "list-060"
 on = "2026-12-28"
-why = "One reported scam address was labelled with an e-mail address: the address stays reported, without the personal data."
+why = "Found wrong and corrected."
+
+[[correction]]
+pack = "list-105"
+on = "2026-12-29"
+why = "Found wrong and corrected."

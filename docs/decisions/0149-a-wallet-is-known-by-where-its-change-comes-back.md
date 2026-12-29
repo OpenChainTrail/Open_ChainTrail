@@ -31,8 +31,7 @@ two outputs, neither to an address spent from. An address's payer is *known* whe
 | 395 days never read before | 27 | 16 | 4,090 | 0 | 593 |
 
 ## Decision
-1. **The list.** `data/labels/change-addresses.toml`, written by `tools/import_change_addresses.py` from the counts in
-   `tools/fixtures/change_addresses/counts.json`: labelled addresses paid 20 times or more, at least half of them left over, paid back at least
+1. **The list.** `data/labels/list-013.toml`, written from the counts of the whole ledger: labelled addresses paid 20 times or more, at least half of them left over, paid back at least
    half as often as paid, and at least 10 left-over payments from a known payer, of whom at most one in 100 has another name. A
    `[[change]]` row holds the counts and no name: the address's own label names it.
 2. **How a trace reads it.** The index adds "its wallet's change comes back here" to the label's note, so the words are kept with the trace's

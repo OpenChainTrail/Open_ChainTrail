@@ -1,0 +1,38 @@
+[pack]
+id = "list-119"
+title = "Labels, list-119"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-16"
+category = "bridge"
+confidence = "high"
+
+[[group]]
+entity = "Polygon PoS bridge"
+ethereum = [
+    "0x0b9020d4e32990d67559b1317c7bf0c15d6eb88f",
+    "0x2d641867411650cd05db93b59964536b1ed5b1b7",
+    "0x40ec5b33f54e0e8a33a975908c5ba1c14e5bbbdf",
+    "0x8484ef722627bf18ca5ae6bcf031c23e6e922b30",
+    "0x932532aa4c0174b8453839a6e44ee09cc615f2b7",
+    "0x9923263fa127b3d1484cfd649df8f1831c2a74e4",
+    "0xa0c68c638235ee32657e8f720a23cec1bfc77c77",
+    "0xe6f45376f64e1f568bd1404c155e5ffd2f80f7ad",
+]
+
+[[group]]
+entity = "Polygon Plasma bridge"
+ethereum = [
+    "0x2a88696e0ffa76baa1338f2c74497cc013495922",
+    "0x401f6c983ea34274ec46f84d70b31c151321188b",
+]
+
+[[group]]
+entity = "Polygon FxPortal bridge"
+ethereum = [
+    "0x0cc2caed31490b546c741bd93dbba8ab387f7f2c",
+    "0x1e2baf7541c68fafd0560fb87d2eab0c4e51589d",
+    "0xb005512d330501d93b12aa4a8ff30be8858769de",
+    "0xca1f5ec720ecda31be3d80bd3ef4686cbb07eb4d",
+    "0xfe5e5d361b2ad62c541bab87c45a0b9b018389a2",
+]

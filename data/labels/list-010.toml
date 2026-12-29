@@ -1,0 +1,27 @@
+[pack]
+id = "list-010"
+title = "Labels, list-010"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2025-07-16"
+category = "bridge"
+confidence = "high"
+
+[[group]]
+entity = "BitTorrent Chain bridge (BTTC)"
+ethereum = [
+    "0x89a93f94c0a3f388930c4a568430f5e8ffffd3ec",
+    "0x9277a463a508f45115fdeaf22ffeda1b16352433",
+    "0x99cdd3dad1efcffa57a5e622939c9d5411cc8eb1",
+    "0xa2611f4488c92e1a91eb4d2a8d30110eba9925b5",
+    "0xb932da3a1b3cba3f744edbc55cc1107575c37b6c",
+    "0xd06029b23e9d4cd24bad01d436837fa02b8f0dd9",
+]
+tron = [
+    "TDgrSuii9e7HLfY1DhEBxkcFa3vrLgS3Gx",
+    "TEHTjbuQfiJsTb2UdKHjMgmFGwLDqVDNh5",
+    "TFyrjevd44V81Fgn57sDPaF1fp3WaiRudc",
+    "TH6JAd7DNka8Q6oKqkQMWJ6TYdLG6fQ6Kv",
+    "TRyQMRRoYhVfEbi4CLAMDWA76ae3djHoKj",
+    "TU1CmpmWbCrFXqLLqMaKL2Q1d34bJNYLJe",
+]

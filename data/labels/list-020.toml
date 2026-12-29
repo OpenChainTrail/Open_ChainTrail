@@ -1,0 +1,234 @@
+[pack]
+id = "list-020"
+title = "Labels, list-020"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-13"
+category = "forfeiture"
+confidence = "low"
+basis = "official_act"
+caution = "The United States seeks to forfeit what was held at this address. That is an allegation, not a judgment: it does not say who holds the keys, and a person who held or received these funds may have done nothing wrong."
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 07826)"
+role = "property the United States seeks to forfeit"
+source = "document-00000001"
+bitcoin = [
+    "3PjqKPuquQXaCQEcSTrG1haMuCwtDNry99",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 61710)"
+role = "property the United States seeks to forfeit"
+source = "document-00000002"
+tron = [
+    "TPpGcarzT6A9Ds3G7XMBrREdNX3Bm88888",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 88254)"
+role = "property the United States seeks to forfeit"
+source = "document-00000003"
+tron = [
+    "TNnuQUJEAv4tooeNKp2fE8yjeb9VqMBhYu",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 42691)"
+role = "property the United States seeks to forfeit"
+source = "document-00000004"
+tron = [
+    "TGSNFRq5h8PJguNVtpPjAhs6ghxZkxBjz5",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 59788)"
+role = "property the United States seeks to forfeit"
+source = "document-00000005"
+tron = [
+    "TBSfqRB3LQxsFq125hEnCUNtJvG3DfDonM",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 96230)"
+role = "property the United States seeks to forfeit"
+source = "document-00000006"
+tron = [
+    "TDmxeZ3CA5hYKT79nkeFbjhHjVJS2A75C8",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 54836)"
+role = "property the United States seeks to forfeit"
+source = "document-00000007"
+ethereum = [
+    "0x375c16ddeb488944ab8f470fe89d29ce1c6575ac",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 85692)"
+role = "property the United States seeks to forfeit"
+source = "document-00000008"
+ethereum = [
+    "0xa0d50e9b7eaac04ca82197a350fe3ff1c24bd13f",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 28326)"
+role = "property the United States seeks to forfeit"
+source = "document-00000009"
+ethereum = [
+    "0x1c1638e485b79d73df3ec98bd0ec60eddd9fdd4e",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 52539)"
+role = "property the United States seeks to forfeit"
+source = "document-00000010"
+ethereum = [
+    "0x9afc36b20c961cd34450ae0c3941c302bfd6b1f1",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 62280)"
+role = "property the United States seeks to forfeit"
+source = "document-00000011"
+ethereum = [
+    "0x532961b23a28a9e5a8b1769bdb3e8906fc7c7a01",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 71283)"
+role = "property the United States seeks to forfeit"
+source = "document-00000012"
+tron = [
+    "TXb8SULXwZK2LqQZE6ugsLe78pNJnBkun2",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 44612)"
+role = "property the United States seeks to forfeit"
+source = "document-00000013"
+tron = [
+    "TTscFqjCSFTpKufe8jjH653JmgYCHvQjdF",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 68244)"
+role = "property the United States seeks to forfeit"
+source = "document-00000014"
+tron = [
+    "TK2E1Cq4oYzVZWtDaqvCMC12GapUnJmjhk",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 44874)"
+role = "property the United States seeks to forfeit"
+source = "document-00000015"
+ethereum = [
+    "0x500e9b90b1310b8dcf3f82e03344e0da79694857",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 81126)"
+role = "property the United States seeks to forfeit"
+source = "document-00000016"
+arbitrum = [
+    "0xcc47af4deb357882331e0776f0d7a7a495a40bfa",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 44947)"
+role = "property the United States seeks to forfeit"
+source = "document-00000017"
+ethereum = [
+    "0xfae5a6d3bd9bd24a3ed2f2a8a6031c83976c19a2",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 07698)"
+role = "property the United States seeks to forfeit"
+source = "document-00000018"
+ethereum = [
+    "0x37857e63456d07f110a845ee701058f68f85c1e1",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 57848)"
+role = "property the United States seeks to forfeit"
+source = "document-00000019"
+bitcoin = [
+    "bc1qvhv5dc2l0enlyt6t07spzlhww6gd6ck799ce00",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 92234)"
+role = "property the United States seeks to forfeit"
+source = "document-00000020"
+ethereum = [
+    "0xee1c7a57bc4822c483a70f982d28377c0e033d1b",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 53283)"
+role = "property the United States seeks to forfeit"
+source = "document-00000021"
+ethereum = [
+    "0x7f6ed26bb1488d1b420e10d722ef8bdf7d845b31",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 45346)"
+role = "property the United States seeks to forfeit"
+source = "document-00000022"
+bitcoin = [
+    "1G3pyCCFENTp8EHANrGBpmEKNobPqA5CLg",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 28643)"
+role = "property the United States seeks to forfeit"
+source = "document-00000023"
+tron = [
+    "TY12X97szmYzYAmYLsh86cbYfh9psufgeV",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 49631)"
+role = "property the United States seeks to forfeit"
+source = "document-00000024"
+tron = [
+    "TJthyP4WXto1amCRVCJ8h33rAKzAeZsbsv",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 84889)"
+role = "property the United States seeks to forfeit"
+source = "document-00000025"
+tron = [
+    "TMQNrndTRe8wvyRxc9izpreEAzP2888888",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 03284)"
+role = "property the United States seeks to forfeit"
+source = "document-00000026"
+ethereum = [
+    "0x71949d87258c4ca6827730c337f80907d73c7800",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 37951)"
+role = "property the United States seeks to forfeit"
+source = "document-00000027"
+tron = [
+    "TXdWxECkrVSSWt7Pgy37iUdhDJzLSLN6VW",
+]
+
+[[group]]
+entity = "Property in a US forfeiture case (our no. 99177)"
+role = "property the United States seeks to forfeit"
+source = "document-00000028"
+ethereum = [
+    "0xcb567e89ac29ffb7adb85e8b4b8e7d7b14302f26",
+]

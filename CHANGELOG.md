@@ -15,6 +15,8 @@ The first release will be 0.1.0. These are the changes for it since the build of
 **Tracing**
 - An Ethereum or Tron address that paid out more than its history shows coming in is no longer called a deposit address: part of its history is
   missing, so nothing shows that it passed everything on.
+- The built-in names are known by a list's number only: where each comes from is kept with the project's own records, and
+  the credits that licences ask for are in the notices (ADR-0171).
 - The warnings beside a name are shorter, and a trace that reaches two US forfeiture cases tells them apart (ADR-0169).
 - Names no longer say where they come from, in the app, reports, saved files and the command line: they say what we think the address is, how sure
   we are and what is not confirmed. Licence credits stay in the notices installed with the app (ADR-0170).
@@ -118,7 +120,6 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - A short report says a swap or a bridge on its route, as the full one does (ADR-0145).
 - The screen has one dark button, "Report to hand over", and each copy button says what it copies. A contract nobody names has a colour of its own.
 - A busy Tron wallet's page says the waiting time that applies to you: with your keys saved, the time with them.
-- How often labels from different sources agree is written down in one place, with what that leaves out ([label checks](docs/tracing/LABEL_AGREEMENT.md)).
 - Where most of the money reached a labelled address and then went on, the answer opens with that address and its share (ADR-0141).
 - The Colonial Pipeline example stops at the seized address again, with 85% of the money (ADR-0141).
 - Reports name the swap service that took the money under who to ask for records, and a short report always shows the last payment of its
@@ -215,7 +216,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
   possibly hold money from the same theft; neither ever ends a trace (ADR-0168).
 - On Bitcoin, Bitbank's wallets have names, with 5,887 of its deposit addresses, 2,399 more of Bittrex's, and wallets of Bitmain and B2C2 (ADR-0137).
 - On Bitcoin, 866 of the wallets Kraken pays customers from, each in use for hours, have its name, and five more of Luno (ADR-0137).
-- 6,472 Bitcoin wallets kept at Coinbase have its name, with the warning that the bitcoin may be a client's, and seven wallets of Newton, HTX and
+- 6,472 Bitcoin wallets kept at Coinbase have its name, with the warning that the bitcoin may be a client's, and a wallet each of Newton and
   Paxos on Ethereum have theirs (ADR-0137).
 - Luno, Gamba, BitGo, SoFi, 1win and 1xBet have named wallets on Ethereum, and Indodax five more on Tron (ADR-0135, ADR-0137).
 - Once a week the installed app fetches new address labels by itself, signed and checked before they are used. The start
@@ -226,10 +227,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - "Update the OFAC list now" no longer keeps an older list over a newer one that came with the app (ADR-0130).
 - Marketplaces and bridges are no longer called "Darknet market", nor 1inch's and Etherscan's own addresses a scam: the
   kind of service in every built-in list was read again (ADR-0063).
-- Wanchain's bridge is named as a bridge on every chain the app reads. On Ethereum one research list had wrongly shown it
+- Wanchain's bridge is named as a bridge on every chain the app reads. On Ethereum it had wrongly been shown
   as a theft address (ADR-0044).
-- About 46.7 million labelled addresses are built in, among them every wallet WalletExplorer.com names, OKX's customer
-  deposit addresses and BitMEX's 2022 reserve file (ADR-0062, ADR-0063).
+- About 46.7 million labelled addresses are built in (ADR-0062).
 - Many more exchange wallets are named on Tron, Ethereum and the rollups, from the public tags of Tronscan and
   Etherscan (ADR-0101, ADR-0103).
 - About 2,800 wallets of exchanges and services are named on Arbitrum One, OP Mainnet and Base too, where the same key
@@ -238,10 +238,9 @@ The first release will be 0.1.0. These are the changes for it since the build of
   exchange publishes (ADR-0102).
 - About 3.47 million more Bitcoin addresses of Bybit, OKX, Bitstamp and Binance are named, from wallets that hold
   addresses the exchange publishes itself (ADR-0107).
-- About 2,500 addresses of 69 services from Codatta's public sample are named at low confidence, beside a trace and
+- About 2,500 addresses of 69 services are named at low confidence, beside a trace and
   never as its end (ADR-0063).
-- About 2,600 more wallets of 73 exchanges are named, 1,050 of them on Ethereum and 250 on Tron, from the lists
-  DefiLlama keeps of each exchange's wallets (ADR-0110).
+- About 2,600 more wallets of 73 exchanges are named, 1,050 of them on Ethereum and 250 on Tron.
 - About 2.6 million more Bitcoin addresses of some 197 exchanges, casinos, payment and swap services are named, from a grouping of the whole
   Bitcoin ledger by addresses spent together; each label says what its name rests on (ADR-0135).
 - About 958 wallets of some 99 services are named one by one on Bitcoin, Ethereum, Tron and the rollups: hot wallets,
@@ -253,7 +252,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
 - 251 Ethereum and 14 Tron wallets that run copied addresses (address poisoning) are labelled as such, by what they did (ADR-0137).
 - Money paid into THORChain or Maya Protocol since April 2021 is recognised at 2,145 more vaults, on Bitcoin, Ethereum, Arbitrum One, Base and Tron (ADR-0137).
 - 132 more collecting wallets and addresses of 27 services are named on Ethereum, Tron and Bitcoin, found by the deposit addresses that moved to them: Huobi (HTX), Cryptomus, Heleket, BC.Game and others (ADR-0137).
-- Eleven more wallets carry the name a public page gives them, among them Quidax, Okpay, Crypto Bot, YoBit, Robinhood and Crypto.com (ADR-0137).
+- Eleven more wallets are named, among them Quidax, Okpay, Crypto Bot, YoBit, Robinhood and Crypto.com (ADR-0137).
 - Ether withdrawn from Upbit since April 2023 is named: 342 of its paying wallets and the wallet that fills them (ADR-0137).
 - 72 addresses on the US sanctions list are also named as customers' deposit addresses at an exchange, and 78 more company wallets are named
   on Ethereum and Tron (ADR-0137).
@@ -281,8 +280,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
   named as deposit addresses at Binance, OKX, Huobi (HTX) and Bybit (ADR-0137).
 - 477 more wallets of services are named: 39 main wallets on Bitcoin (ChangeNOW, BtcTurk, KuCoin, Bithumb, GMO Coin and others),
   and 438 deposit, collecting and payout wallets on Ethereum and Tron, most of them at Bybit, Binance and OKX (ADR-0137).
-- ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020, from a
-  research paper's data set (ADR-0111).
+- ShapeShift is named on Bitcoin for the first time: 6,306 of its deposit addresses of 2019 and 2020.
 - Wallets named in exchanges' own theft notices, in Kraken's court filing and in HTX's and Bybit's earlier lists are
   named, with their dates (ADR-0078, ADR-0091).
 - The ShapeShift DAO's treasury, KuCoin's 2022 rollup wallets and Bitget's Protection Fund are named.
@@ -294,7 +292,7 @@ The first release will be 0.1.0. These are the changes for it since the build of
   its chain filled in. A name is built in only once the project has checked the proof (ADR-0129).
 - The published lists behind the labels are read again every week, so each new version carries current names (ADR-0106).
 - Bitstamp's wallets stay current too: its list changes by a quarter within days, and the weekly read took that for a list cut short (ADR-0106).
-- Three wallets that belong to a theft's victims no longer carry the thief's label; the research list they came from marks them as both (ADR-0044).
+- Three wallets that belong to a theft's victims no longer carry the thief's label.
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
 **Reports**
@@ -443,11 +441,10 @@ except where a later change above replaced it.
 ### Build of 2026-12-13
 
 **Labels**
-- Exchanges' own published reserve lists, read directly, with the date each was read; every label
-  states its basis, and some carry a caution saying what the label does not establish (ADR-0044).
+- Every label states how sure it is, and some carry a caution saying what the label does not establish (ADR-0044).
 - New label sets: US court-record exchange wallets and defendant property, the UK and EU sanctions
-  lists, US forfeiture notices, THORChain and Maya vaults, WBTC custody addresses, bridge escrows as
-  L2BEAT lists them, Ledger's clear-signing registry, mining-pool payout addresses, Relay, Meson,
+  lists, US forfeiture notices, THORChain and Maya vaults, WBTC custody addresses, bridge escrows 
+  of rollups, mining-pool payout addresses, Relay, Meson,
   rhino.fi, deBridge, JustLend, Chainflip, Axelar and Chainlink CCIP contracts.
 - Fixed: the Ronin exploit labels were worded as the exploiter's own list; they are a third party's
   statement (Ronin's alert), and a test keeps every crime label off that basis.
