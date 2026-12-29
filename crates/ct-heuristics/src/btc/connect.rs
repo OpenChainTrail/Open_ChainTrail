@@ -719,6 +719,8 @@ pub fn links(known: &Known<'_>) -> Vec<Link> {
                 has(LinkKind::SpentTogether)
                     || has(LinkKind::PassThrough)
                     || has(LinkKind::Paid)
+                    || has(LinkKind::OneKey)
+                    || has(LinkKind::Change)
                     || kinds.iter().filter(|k| **k == l.kind).count() > 1
             }
             _ => false,

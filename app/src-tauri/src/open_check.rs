@@ -49,7 +49,9 @@ pub struct OpenCheck {
 
 impl OpenCheck {
     /// The check asked for on the command line, if one is.
-    pub fn asked(mut args: impl Iterator<Item = String>) -> Option<Self> {
+    /// An argument need not be text: a file's name on Linux is any bytes.
+    pub fn asked<A: Into<std::ffi::OsString>>(args: impl Iterator<Item = A>) -> Option<Self> {
+        let mut args = args.map(Into::into);
         args.find(|a| a == ARGUMENT)?;
         let folder = PathBuf::from(args.next().unwrap_or_else(|| "open-check".into()));
         let _ = std::fs::create_dir_all(folder.join("saved"));
@@ -233,6 +235,12 @@ mod tests {
         let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert!(OpenCheck::asked(args(&["chaintrail-app"]).into_iter()).is_none());
         assert!(OpenCheck::asked(args(&["app", "/some/file"]).into_iter()).is_none());
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStringExt;
+            let name = std::ffi::OsString::from_vec(b"/tmp/caf\xe9.json".to_vec());
+            assert!(OpenCheck::asked(["app".into(), name].into_iter()).is_none());
+        }
         let dir = std::env::temp_dir().join(format!("open-check-{}", std::process::id()));
         let folder = dir.to_string_lossy().into_owned();
         let check = OpenCheck::asked(args(&["app", ARGUMENT, &folder]).into_iter()).unwrap();

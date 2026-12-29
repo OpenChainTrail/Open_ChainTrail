@@ -718,7 +718,7 @@ fn start_log(folder: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
 }
 
 fn main() {
-    let check = OpenCheck::asked(std::env::args());
+    let check = OpenCheck::asked(std::env::args_os());
     let log = start_log(check.as_ref().map(OpenCheck::folder));
     let context = tauri::generate_context!();
     // The built-in address sets are a file among the installer's resources (ADR-0092): in the

@@ -553,6 +553,21 @@ fn two_forms_of_one_key_are_joined_by_the_key_alone() {
     );
     assert_eq!(l[0].txids, ["t"]);
     assert_eq!((g.len(), g[0].0.len(), g[0].1), (1, 2, Confidence::High));
+    // Emptied together as well: one sign bears out the other.
+    let forms = one_key::Key::parse(KEY).unwrap().bitcoin();
+    let mut txs = [
+        tx("a", 0, &[(1, 10_200)], &[(3, 10_000)]),
+        tx("b", 10, &[(2, 7_200)], &[(3, 7_000)]),
+    ];
+    for (t, form) in txs.iter_mut().zip([&forms[0], &forms[3]]) {
+        t.inputs[0].address = Some(form.clone());
+        t.inputs[0].keys = Some(ct_core::ShownKeys::one(KEY.into()));
+    }
+    let mut k = known(&txs, &[], &[3], &[]);
+    k.addresses.extend([forms[0].clone(), forms[3].clone()]);
+    let both: Vec<_> = links(&k).iter().map(|l| (l.kind, l.confidence())).collect();
+    assert_eq!(both.len(), 2, "{both:?}");
+    assert!(both.contains(&(LinkKind::EmptiedTogether, Confidence::Medium)));
     // The private key 1 is everybody's.
     let (l, _) = linked("0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798");
     assert!(l.is_empty());

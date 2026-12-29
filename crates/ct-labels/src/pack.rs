@@ -111,6 +111,7 @@ pub struct PackFile {
 /// (ADR-0150). The row holds when it was seen doing so and no name, as a [`CodeRow`]: the company
 /// is the one the wallet's own label names.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LenderRow {
     pub address: String,
     /// First and last day it was seen lending to that company's addresses only (YYYY-MM-DD).
@@ -146,6 +147,7 @@ impl LenderRow {
 /// The row holds what was counted on the ledger and no name, as a [`CodeRow`]: whose wallet it
 /// is, the address's own label says.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ChangeRow {
     pub address: String,
     /// Payments counted that spend coins of two addresses or more, none of this one's, and pay
@@ -179,6 +181,7 @@ impl ChangeRow {
 /// company makes its customers' addresses. The row holds what was counted on the ledger and no
 /// name, as a [`CodeRow`]: such an address is named by the label of `named_by`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct KeyRow {
     /// The x coordinates of the keys all these addresses have, 64 lowercase hex digits each.
     pub keys: Vec<String>,
@@ -244,6 +247,7 @@ impl KeyRow {
 /// contract with this code is named by the label of the wallet the others pay, so the name
 /// changes with that label and is never surer than it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CodeRow {
     /// Ethereum: the only chain it was measured on.
     #[serde(default = "ethereum", skip_serializing_if = "is_ethereum")]
@@ -976,6 +980,24 @@ tron = ["TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"]
         );
         assert!(PackFile::parse(&set, "mine.toml").is_ok());
         assert!(PackFile::parse(&format!("{set}prefix = 4\n"), "mine.toml").is_err());
+        // Rows that hold counts and no name, as they are in the built-in packs.
+        let key =
+            format!("keys = []\nneeds = 1\nof = 2\nnamed_by = \"x\"\naddresses = 1\nnamed = 1\n");
+        for (table, row) in [
+            (
+                "lender",
+                "address = \"x\"\nfirst = \"2026-01-01\"\nlast = \"2026-01-02\"\nperiods = 1\naddresses = 1\n",
+            ),
+            (
+                "change",
+                "address = \"x\"\npaid = 1\nleft_over = 1\npaid_back = 1\nnamed = 1\n",
+            ),
+            ("key", key.as_str()),
+        ] {
+            let text = format!("{SAMPLE}\n[[{table}]]\n{row}withdrawn = true\n");
+            let e = PackFile::parse(&text, "mine.toml").unwrap_err().to_string();
+            assert!(e.contains("unknown field `withdrawn`"), "{table}: {e}");
+        }
     }
 
     #[test]
