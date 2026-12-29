@@ -288,9 +288,12 @@ pub(crate) fn account(
     let forward = r.direction == ct_trace::Direction::Forward;
     let found = notes(
         labels,
-        std::iter::once(&r.seed_to),
+        // A trace from several starts lists every one, the first included.
+        std::iter::once(&r.seed_to).chain(r.starts.iter().map(|s| &s.to)),
         &shown,
-        forward.then_some(&r.seed_from),
+        std::iter::once(&r.seed_from)
+            .chain(r.starts.iter().map(|s| &s.from))
+            .filter(|_| forward),
     );
     let ends = r.leads.iter().map(|l| (l.address.as_ref(), &l.claim));
     with_names(found, names_from(labels, ends))
@@ -570,5 +573,34 @@ ethereum = ["0x098b716b8aaf21512996dc57eb0615e2383e2f96"]
             )
             .is_none()
         );
+    }
+
+    /// Every start's sender and recipient is looked up, not only the first one's.
+    #[test]
+    fn a_trace_from_several_starts_names_the_sender_of_each() {
+        let index = index();
+        let mut r = serde_json::from_str::<crate::views::AccountTraceView>(include_str!(
+            "../../../app/ui/fixtures/synthetic-eth_trace_forward.json"
+        ))
+        .unwrap()
+        .report;
+        assert!(account(&index, &r).is_none_or(|n| n.senders.is_empty() && n.start.is_empty()));
+        let start = |from: &Address, to: &Address| ct_trace::account::AccountStartTransfer {
+            tx: r.seed_tx.clone(),
+            from: from.clone(),
+            to: to.clone(),
+            time: r.seed_time,
+            amount: 1,
+            traced: 1,
+        };
+        let eth = |a: &str| Address::parse(ct_core::Chain::Ethereum, a).unwrap();
+        let starts = vec![
+            start(&r.seed_from, &r.seed_to),
+            start(&eth(LAZARUS), &eth(POOL)),
+        ];
+        r.starts = starts;
+        let found = account(&index, &r).unwrap();
+        assert_eq!(found.senders[0].entity, "LAZARUS GROUP");
+        assert_eq!(found.start[0].entity, "Tornado Cash: 100 ETH");
     }
 }
