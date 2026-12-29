@@ -378,7 +378,39 @@ pub(crate) async fn notes(
     for p in &payments {
         out.push(note(readers, p, now, until).await);
     }
+    one_for_one(&mut out);
     out
+}
+
+/// One payment on the other chain answers one payment here. Where two of the trace lead to the
+/// same one, nothing tells which it is: it is named for neither.
+fn one_for_one(notes: &mut [SwapView]) {
+    fn out(n: &mut SwapView) -> Option<&mut SwapOutView> {
+        match &mut n.record {
+            SwapStatus::Recorded { outs, .. } => outs.first_mut(),
+            _ => None,
+        }
+    }
+    let key = |n: &mut SwapView| {
+        let o = out(n)?;
+        let SwapSeen::Paid { amount, .. } = &o.shown else {
+            return None;
+        };
+        Some((o.tx.clone()?, o.recipient.clone(), amount.clone()))
+    };
+    let keys: Vec<_> = notes.iter_mut().map(key).collect();
+    for (n, k) in notes.iter_mut().zip(&keys) {
+        if k.is_some()
+            && keys.iter().filter(|other| *other == k).count() > 1
+            && let Some(o) = out(n)
+        {
+            o.tx = None;
+            o.shown = unclear(format!(
+                "the payment on {} that fits the note fits another payment of this trace too",
+                o.chain_name
+            ));
+        }
+    }
 }
 
 #[cfg(test)]
