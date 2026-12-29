@@ -15,7 +15,7 @@ import { mainRouteHops, plainKind, routeLengthText } from "./story";
 import { routeTable } from "./routeTable";
 import { finishedSummary, leadsCountText, routeChoices, storyAnswer, storyRoute } from "./story";
 
-const low: Claim = { kind: "attribution", source: "walletexplorer", confidence: "low", as_of: "2026-12-01" };
+const low: Claim = { kind: "attribution", source: "list-150", confidence: "low", as_of: "2026-12-01" };
 const label = (entity: string, claim: Claim = low) => ({ address: "a", entity, category: "exchange" as const, claim });
 
 describe("one name for one end (lib/leadNames.ts)", () => {

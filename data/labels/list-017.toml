@@ -1,0 +1,79 @@
+[pack]
+id = "list-017"
+title = "Labels, list-017"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-24"
+category = "unknown_service"
+confidence = "medium"
+basis = "derived"
+caution = "Inferred: addresses with the same key belong to this service. The service has not confirmed that this address is one of its own."
+
+[[key]]
+keys = [
+    "a3af0f49a21d29106ebeef9b3c3d69fc375c856a7153d97156a5b7a161ca6c25",
+]
+needs = 2
+of = 2
+named_by = "bc1qt9nvg8mwuqmjlruc8z9m4kns2hd3gk2ylsdryp"
+addresses = 26741
+named = 26740
+example = "bc1q5apmezlnntzghzd2vcslxurn0ydxmgswpflxgfsmyye72qc5pyhstn2xec"
+
+[[key]]
+keys = [
+    "220936c3245597b1513a9a7fe96d96facf1a840ee21432a1b73c2cf42c181028",
+    "72225d3abc8665cf01f703a270ee65be5421c6a495ce34830061eb0690ec27df",
+    "a24db5c0e8ed34da1fd3b6f9f797244981b928a8750c8f11f9252041daad7b2d",
+]
+needs = 3
+of = 4
+named_by = "3BMEXYy8tYX3UNtGUMZhsP7PHVYHJKrGAq"
+addresses = 21296
+named = 13107
+example = "3BMEXYy8tYX3UNtGUMZhsP7PHVYHJKrGAq"
+
+[[key]]
+keys = [
+    "c96d495bfdd5ba4145e3e046fee45e84a8a48ad05bd8dbb395c011a32cf9f880",
+]
+needs = 2
+of = 3
+named_by = "bc1qwqdg6squsna38e46795at95yu9atm8azzmyvckulcc7kytlcckxswvvzej"
+addresses = 8094
+named = 8067
+example = "39WV9T6BPZPCCG5xikzXD9rVhh2wP4iUmZ"
+
+[[key]]
+keys = [
+    "e3685c39f554f7cc9e5630f2b26197ea5754581b844912bc2cd66fd341126f44",
+]
+needs = 2
+of = 2
+named_by = "bc1qwps29z83dy87y35e403dr7kxpa7uemhpkhhw6328ktc28phcjvusr0c9jd"
+addresses = 3156
+named = 3146
+example = "3GRAjzsxKJXTAx2V9XfXhPCEBbHBvmQFwH"
+
+[[key]]
+keys = [
+    "78143ae674b77ed33bdc93abdea3b13cf5e13e849f5a8bdf86fffdecb26f230a",
+]
+needs = 2
+of = 2
+named_by = "3Cbspp2C4nb8gQc8o66zB4au3dTHCgUeK5"
+addresses = 684
+named = 684
+example = "3Cbspp2C4nb8gQc8o66zB4au3dTHCgUeK5"
+
+[[key]]
+keys = [
+    "5119cc8b661d8f13f24781790a6eec7aa7896067f94586b4fd5b072f1e702f7a",
+    "b7f64fe1a246f77042a171a853981b17c1c22c6f25964cd6b9e8c8dcb4c40f98",
+]
+needs = 2
+of = 3
+named_by = "3F5wVEFGaAjj6yvnAXJgrmzSMDKteCExyJ"
+addresses = 555
+named = 535
+example = "3F5wVEFGaAjj6yvnAXJgrmzSMDKteCExyJ"

@@ -1,0 +1,21 @@
+[pack]
+id = "list-135"
+title = "Labels, list-135"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2025-06-18"
+category = "bridge"
+confidence = "high"
+
+[[group]]
+entity = "Synapse (bridge)"
+ethereum = [
+    "0x00cd000000003f7f682be4813200893d4e690000",
+    "0x12715a66773bd9c54534a01abf01d05f6b4bd35e",
+    "0x2796317b0ff8538f253012862c06787adfb8ceb6",
+    "0x5523d3c98809dddb82c686e152f5c58b1b0fb59e",
+    "0x6571d6be3d8460cf5f7d6711cd9961860029d85f",
+    "0x7e7a0e201fd38d3adaa9523da6c109a07118c96a",
+    "0xa2569370a9d4841c9a62fc51269110f2eb7e0171",
+    "0xd5a597d6e7ddf373a92c8f477daaa673b0902f48",
+]

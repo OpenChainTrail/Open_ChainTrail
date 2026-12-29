@@ -1,0 +1,16 @@
+[pack]
+id = "list-053"
+title = "Labels, list-053"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2019-07-03"
+category = "exchange"
+confidence = "medium"
+basis = "third_party"
+
+[[group]]
+entity = "Binance"
+bitcoin = [
+    "1NDyJtNTjmwk5xPNhjgAMu4HDHigtobu1s",
+    "3CTPRyUbCKkByGmAVvDV6ReZXT1WfV3UPd",
+]

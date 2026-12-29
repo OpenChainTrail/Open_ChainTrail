@@ -8,7 +8,7 @@ file installed beside the program, checked against digests compiled in and memor
 
 ADR-0062 built large address lists in as address sets: files of sorted fixed-width records in
 `data/labels/sets`, compiled into the program as they are and searched in place by a binary search. Since
-every wallet WalletExplorer names was added (ADR-0063 addenda), the 350 set files hold 39.3 million records,
+its largest list was added, the 350 set files hold 39.3 million records,
 326.3 MB, nearly all of the program's 357.5 MB. Every label ships built in, never as a separate download (the
 owner's decision, ADR-0062 point 1), so a smaller download needs a smaller form of the same records. An
 outside review suggested a more compact format.

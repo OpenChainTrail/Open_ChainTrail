@@ -348,6 +348,7 @@ class Guard(Case):
         self.assertIsNone(why(self.holds(749, "abc"), allow=True))
         self.assertIn("are gone", why(self.holds(1000, "ab")))
         self.assertIn(": c", why(self.holds(1000, "ab"), allow=True))
+        self.assertIsNone(pl.guard(self.holds(1000, "ab"), last, (), False, True))
         self.assertIsNone(why(self.holds(1000, "ab"), may_go=["c"]))
         self.assertIsNone(why(self.holds(1, "z"), before=None))
 
@@ -383,13 +384,13 @@ else:
         pl.plan(self.out, self.repo, Hub([(base, 5, True)]), NOW)
 
     def test_the_program_reads_it_first(self):
-        pl.check(self.out, self.program(), False, NOW)
+        pl.check(self.out, self.program(), False, False, NOW)
         handed_on = [line for line in self.said("GITHUB_OUTPUT").splitlines() if line.startswith("plan=")]
         self.assertEqual(json.loads(handed_on[-1].removeprefix("plan="))["labels"], 7)
 
     def test_a_program_that_says_no_stops_it(self):
-        self.stops("something else", pl.check, self.out, self.program("8"), False, NOW)
-        self.stops("does not read", pl.check, self.out, self.program("sys.exit('no')"), False, NOW)
+        self.stops("something else", pl.check, self.out, self.program("8"), False, False, NOW)
+        self.stops("does not read", pl.check, self.out, self.program("sys.exit('no')"), False, False, NOW)
 
 
 class Sign(Case):

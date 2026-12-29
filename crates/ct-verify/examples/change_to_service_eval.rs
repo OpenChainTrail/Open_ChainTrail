@@ -41,9 +41,12 @@ fn name(entity: &str) -> String {
 
 /// The list a pack rests on: two copies of one list are one source.
 fn source(pack: &str) -> String {
-    for list in ["walletexplorer", "ledger-wallets"] {
-        if pack.contains(list) {
-            return list.into();
+    for one in [
+        &["list-094", "list-149", "list-150"][..],
+        &["list-101", "list-102"],
+    ] {
+        if one.contains(&pack) {
+            return one[0].into();
         }
     }
     pack.into()
@@ -75,7 +78,7 @@ fn names(labels: &LabelIndex, a: &str) -> Names {
     let records = labels.all(&address);
     let kept = records.iter().filter(|r| stops(r));
     kept.map(|r| {
-        let derived = r.basis == Some(Basis::Derived) || r.pack_id.starts_with("ledger-wallets");
+        let derived = r.basis == Some(Basis::Derived) || r.pack_id.starts_with("list-102");
         (name(&r.entity), source(&r.pack_id), derived)
     })
     .collect()

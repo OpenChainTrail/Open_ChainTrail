@@ -14,8 +14,8 @@ is not needed and confuses, and that it stays with us: "just say what we think i
 1. **What is shown.** The name, what kind of place it is, whether it is a label or an inference, its confidence, and what has to
    be known before relying on it. A caution that says something about the name stays, in words that name nobody ("The company has not confirmed
    this address is its own"). It is left out only where the company itself published the address.
-   No warning goes with its source: that a name may be out of date, rests on one report, could not be checked, or that a
-   wallet may be another company's account there is said in general words (`WARNED` and `noteWarns` in `lib/quiet.ts`).
+   No warning goes with its source: that a name may be out of date, rests on one report, could not be checked, or that a wallet may be
+   another company's account there is said in general words, by the lists themselves.
 2. **What is not shown** on any screen, in a report (PDF, HTML, Excel), CSV, JSON, the evidence bundle, a copied text or the command
    line: a label's pack, its title, source, links, licence and who gave the name. A record that needs a handle has
    `label-` and eight characters of a digest, so two records can be told apart and we can find the pack again.
@@ -27,8 +27,8 @@ is not needed and confuses, and that it stays with us: "just say what we think i
 5. **Kept whole, on purpose:** a saved case and its export, `--record` and the command line's `--json` trace. They are the program's own record, from which a
    result is made again and checked to the byte; changing them would break that.
 6. **Credits stay.** Licences that ask for a credit get it in `THIRD_PARTY_NOTICES.md`, which is installed with the app, and in
-   `data/labels/SOURCES.md`. The Labels page says where the notices are.
-7. **Our records** stay in `data/labels` for now. Moving them to a private place is a step of its own.
+   `data/labels/CREDITS.md`. The Labels page says where the notices are.
+7. **Our records** are kept apart from this repository since ADR-0171.
 
 ## Consequences
 

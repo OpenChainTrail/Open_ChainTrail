@@ -1,0 +1,29 @@
+[pack]
+id = "list-147"
+title = "Labels, list-147"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-15"
+category = "dex"
+confidence = "high"
+
+[[group]]
+entity = "Uniswap"
+ethereum = [
+    "0x000000000004444c5dc75cb358380d2e3de08a90",
+    "0x000000000022d473030f116ddee9f6b43ac78ba3",
+    "0x00000011f84b9aa48e5f8aa8b9897600006289be",
+    "0x1f98431c8ad98523631ae4a59f267346ea31f984",
+    "0x23617e59a5925b2a4bf75d73ff6711cd0b29de85",
+    "0x4c82d1fbfe28c977cbb58d8c7ff8fcf9f70a2cca",
+    "0x5c69bee701ef814a2b6a3edd4b1652cb9cc5aa6f",
+    "0x6000da47483062a0d734ba3dc7576ce6a0b645c4",
+    "0x66a9893cc07d91d95644aedd05d03f95e1dba8af",
+    "0x68b3465833fb72a70ecdf485e0e4c7bd8665fc45",
+    "0x7a250d5630b4cf539739df2c5dacb4c659f2488d",
+    "0xa5644e29708357803b5a882d272c41cc0df92b34",
+    "0xbd216513d74c8cf14cf4747e6aaa6420ff64ee9e",
+    "0xc36442b4a4522e871399cd717abdd847ab11fe88",
+    "0xe34139463ba50bd61336e0c446bd8c0867c6fe65",
+    "0xe592427a0aece92de3edee1f18e0157c05861564",
+]

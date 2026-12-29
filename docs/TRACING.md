@@ -420,7 +420,7 @@ labels name ends there, as "Likely" that service (ADR-0105, ADR-0162). The order
   services in one transaction; or, unless a coin of the change address was spent too, where at
   least half of the input addresses carry a perpetrator's or a sanctioned individual's label.
   For some labelled addresses no source says it but the **ledger was counted** (ADR-0149, the pack
-  `change-addresses`, whose rows name nobody): what a company's payments leave over goes there again
+  `list-013`, whose rows name nobody): what a company's payments leave over goes there again
   and again. There the rule asks more of the transaction: exactly two outputs, coins of two addresses
   or more, that address getting less than each coin spent, no sign of several parties
   (`joint_but_for_price`), and no coin spent at an address whose label, one the trace stops at, has
@@ -1187,7 +1187,7 @@ Some services give each customer a shared-signature address, one that needs seve
 own into every one of them. The first payment out of such an address shows its script, and with it all its keys. If the
 service's key is among them, the address is one more of the service's (`label.company_key`, ADR-0132).
 
-**The list.** A label pack's `[[key]]` rows (`company-keys.toml`, counted by the linking study on days of 2022 to 2026): the keys
+**The list.** A label pack's `[[key]]` rows (`list-017.toml`, counted by the linking study on days of 2022 to 2026): the keys
 that all of a service's addresses share, how many keys an address has and how many must sign, the wallet whose label names
 them, how many such addresses were seen, and how many of those had a name already. A key is listed only where all those names were one service's.
 The list itself names nobody: without a label on that wallet a key says nothing.
@@ -1421,7 +1421,7 @@ Many services give each customer a small contract on Ethereum as their deposit a
 them with one code: byte for byte the same, up to millions of times. Such a contract pools nobody's funds.
 What it receives is one customer's, and it pays that on to a wallet of the service.
 
-ChainTrail has a list of such codes (`data/labels/deposit-contracts.toml`, ADR-0127): for each the hash of the
+ChainTrail has a list of such codes (`data/labels/list-033.toml`, ADR-0127): for each the hash of the
 code, how many contracts hold it, how many of them were seen paying, and the wallet most of them paid. A code
 is on the list when at least 5 contracts with it were seen paying (`DEPOSIT_CODE_MIN_PAYING`) and at least 95% of
 those paid wallets labelled as one service (`DEPOSIT_CODE_SAME_SERVICE_PERCENT`), or, where no label names it, one wallet.
@@ -1723,7 +1723,7 @@ was fixed before the first two rows were read:
 
 | Wallets | Source of the truth | Read | Named as the source says | Named otherwise | Not named |
 |---|---|---|---|---|---|
-| Deposit addresses at Binance, OKX, KuCoin or Kraken | court orders and filings (`court-order-deposits`, `court-exchange-wallets`) | 27 | 26 | 0 | 1 (two payments out) |
+| Deposit addresses at Binance, OKX, KuCoin or Kraken | court orders and filings (`list-025`, `list-023`) | 27 | 26 | 0 | 1 (two payments out) |
 | A party's own wallets | court records of defendant property; public theft notes | 40 (12 with three payments out or more) | n/a | 0 | 40 |
 | Busy wallets exchanges list as their own | the exchanges' own lists | 69 | 5 | 0 | 64 |
 | Busy wallets a sanctions list, a court record or a bridge names as another party's | those sources | 67 | n/a | 7, not decided (below) | 60 |
@@ -1749,7 +1749,7 @@ was read, and the rule's numbers were fixed on Tron before):
 
 | Wallets | Source of the truth | Read | With three payments out or more | Named as the source says | Named otherwise |
 |---|---|---|---|---|---|
-| Addresses whose tag has the word "deposit" (Binance 40, Bitget 40, seven more services 9), ether | Etherscan's name tags (`etherscan-tags`) | 89 | 52 | 20 | 0 |
+| Addresses whose tag has the word "deposit" (Binance 40, Bitget 40, seven more services 9), ether | the label (`list-037`) | 89 | 52 | 20 | 0 |
 | The same addresses, USDT | the same | 89 | 10 | 10 | 0 |
 | Other parties' wallets, ether and USDT | sanctions lists, court records, notices, public theft notes | 151 pages of 78 addresses | 54 | n/a | 7, not decided (below) |
 
@@ -1791,7 +1791,7 @@ counted among the labels of what it pays (`tests/named_service/bitcoin-pays-into
 
 What the table does not show: of the 70, 39 are court-named deposit addresses admitted to their pack by a
 ledger test of this kind and 24 were found by being spent together with a published wallet, so 63 show that
-the lists agree with themselves; 7 come from sources that rest on neither (4 of `court-exchange-wallets`, 3
+the lists agree with themselves; 7 come from sources that rest on neither (4 of `list-023`, 3
 of the deposit addresses that were *not* admitted). The 4 named in the second row are three addresses a
 sanctions list gives for a person and one from a forfeiture record, each paying its page into one exchange's
 published wallets (Binance 3, KuCoin 1): the list says whose funds they were and not where the address is
@@ -1986,7 +1986,7 @@ wallet lends to one company's addresses and to nobody else's, an address it lent
 that company's too, **even before the money on it is moved on** (ADR-0150). Until then rule 15
 sees nothing: it needs the sweep.
 
-**The list** (`data/labels/energy-lenders.toml`, `tools/import_energy_lenders.py`). A lender is
+**The list** (`data/labels/list-035.toml`). A lender is
 on it when, over all periods of blocks read together (39 periods, June 2023 to December 2026),
 at least 95% of the addresses it lent to that pay USDT paid that company's wallets and nobody
 else's. A row holds the wallet, its first and last day, the periods and the addresses, and **no

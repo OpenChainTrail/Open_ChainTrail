@@ -3,7 +3,7 @@
 use super::*;
 use crate::account::report::Wrap;
 
-// Synapse's bridge and zap (one entity), as the `synapse-bridge` pack labels them, and
+// Synapse's bridge and zap (one entity), as the `list-135` pack labels them, and
 // WETH9.
 const SYN_BRIDGE: &str = "0x2796317b0ff8538f253012862c06787adfb8ceb6";
 

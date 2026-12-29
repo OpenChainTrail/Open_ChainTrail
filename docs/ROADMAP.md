@@ -57,25 +57,16 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-2-labels).
 
 - [ ] Bridge deposit addresses (needed with Ethereum support, Phase 4): bridge **contracts** are labelled
       (canonical L2 bridges, Wormhole, BTTC, Hop, Synapse, Ronin; Phase 4); Celer, Across, Stargate and
-      Allbridge lack a permissively licensed official list (`tools/import_official.py` REJECTED)
-- [ ] The whole-ledger grouping as a repeatable tool (ADR-0135: the study's scripts and 12 GB of working data are
-      outside the repository)
-- [ ] WalletExplorer's groups (ADR-0107) read for other confirmed addresses (court-named deposit addresses, third
-      parties' tags): a weaker name on the same grouping, to be measured before anything is built
+      Allbridge are still missing
+- [ ] The whole-ledger grouping as a repeatable tool
 - [ ] "Possibly an address at a named exchange" (ADR-0100) on the rollups, and for ether on Ethereum once a busy
       wallet's first payments can be read without a request per transaction
-- [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
-      an OFAC refresh, the court-record reader, incident packs from open datasets; an entity register; time-aware endpoint decisions for ended listings
+- [ ] Labels, next stages: an entity register; time-aware endpoint decisions for ended listings
 - [ ] A payment that goes straight to a labelled deposit address: end the trace there by that label alone, on every chain.
       Now Bitcoin asks for three other labelled addresses in a sweep, and Ethereum and Tron follow one step on (ADR-0165);
       a wider rule, so it needs its own measurement and the owner's yes
 - [ ] Rule 15 on ether: a sweep that leaves a fixed fee reserve fails the 1% test (36 of 37 tagged Binance deposit
       addresses missed); a change needs its own measurement and decision record (ADR-0101 point 7)
-- [ ] Still to find a route for: the full wbtc.network list, ProBit's wallets (no list of its own,
-      no court record found, 2026-12-20; ProBit closed in February 2026), and anything above Low for the hot
-      wallets of Coinbase, Gemini, MEXC and Upbit (Upbit's 2019 theft notice would fit ADR-0091 once it can be
-      read: its site answers our client with a browser check), fixed Bitcoin addresses of Changelly or the old
-      ShapeShift (none exists by their own word; no filing prints one)
 
 ## Phase 3: Desktop app
 Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-3-desktop-app).
@@ -195,7 +186,6 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       ADR-0036 stage 6 design and stays until the owner decides
 - [ ] Later (ADR-0055): the 3D view's overlays (left to the Deep Orbit work)
 - [ ] OKX's earlier snapshot files read back with `--replay`, as HTX's and Bybit's are
-- [ ] More RECAP searches for exchanges' own statements of their wallets (ADR-0078 lists the gaps)
 - [ ] Mutants of the fact checker's account checks that no test notices yet (looked at 2026-12-23, none changes a
   verdict): `balances.rs:34`, `bands.rs:30` and `:87`, `history_check.rs:321`, `compare.rs:185`, `deposits.rs:87-88`;
   the other files of `account/check/` were not gone through one by one. The weekly run keeps the list in one issue.

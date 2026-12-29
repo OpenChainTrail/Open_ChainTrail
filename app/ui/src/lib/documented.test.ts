@@ -71,7 +71,7 @@ describe("a label read from the case's own document", () => {
     const other = fromAccount(ethExchange as unknown as AccountTraceView);
     for (const l of other.leads) expect(sameDocumentNote(other, l)).toBeNull();
     // The exchange's own list naming it as well is a second source: a different document.
-    const own = { ...labelled, claim: { ...labelled.claim, source: "ex-binance", url: "https://www.binance.com/en/proof-of-reserves" } } as typeof labelled;
+    const own = { ...labelled, claim: { ...labelled.claim, source: "list-039", url: "https://www.binance.com/en/proof-of-reserves" } } as typeof labelled;
     expect(sameDocumentNote(t, own)).toBeNull();
   });
 });

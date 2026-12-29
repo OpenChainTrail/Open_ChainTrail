@@ -12,7 +12,7 @@
       "direction": "forward",
       "block": 20000021,
       "as_of": 20216021,
-      "sha256": "2c53915fae4e8c8a18183a5643689033290c7fc16772747981422d9232b5e4ce",
+      "sha256": "231e9751b7765a3dea563fe35682f1899277e48e1dd80c8694fd1c466d3d9c85",
       "check_secs": 86.5
     },
     {
@@ -21,7 +21,7 @@
       "direction": "forward",
       "block": 20000038,
       "as_of": 20216038,
-      "sha256": "b9d590eea01c33eff5b0dc3ac20bb9194c220840cbbc588e41d1e521861587bb",
+      "sha256": "bada6fffd30dfb3cf5f285558681f5cbf43b1be8cb8545b8496d477915469778",
       "check_secs": 55.3
     },
     {
@@ -30,7 +30,7 @@
       "direction": "backward",
       "block": 20000015,
       "as_of": 20216015,
-      "sha256": "80d66b215f22da8a776bd37270050f8ae84432a1dd37ec9b51e2bfb055a59fda",
+      "sha256": "e2830d148872d80e6057ffe637a80029b2f4b44a99687b5d49607c1693865088",
       "check_secs": 11.0
     },
     {
@@ -39,7 +39,7 @@
       "direction": "forward",
       "block": 20000029,
       "as_of": 20216029,
-      "sha256": "3b7b4a0055c06fd388ab6127cc87c2f672472b491756af0257f01eb140511220",
+      "sha256": "092ba867cba6c1f1601bd8b1ab68ca4e1ecc1340fe90eab95eada67ca2da7099",
       "check_secs": 27.6
     },
     {
@@ -48,7 +48,7 @@
       "direction": "backward",
       "block": 20000005,
       "as_of": 20216005,
-      "sha256": "6d005feb37eb836fbba055b34ac7f605b881ad354acf44a70791d2a1c671da8f",
+      "sha256": "e867add572820bba37686db8ad5bbc382d3fec7382cb116819a1ac08149470b8",
       "check_secs": 1.4
     },
     {
@@ -57,7 +57,7 @@
       "direction": "forward",
       "block": 20000024,
       "as_of": 20216024,
-      "sha256": "8e32f36bf16d12ec4ce6042bab3ae8de259a319a60959625f811c5dac77f6973",
+      "sha256": "70d5288395eed0c14d3a18cfc95b4b871f8c5963f9cf46a5f05b1e0ac6a6e142",
       "check_secs": 9.9
     },
     {
@@ -66,7 +66,7 @@
       "direction": "forward",
       "block": 20001760,
       "as_of": 20217760,
-      "sha256": "70a2b2046daaae91181916125cf8cfa7e3fb7d1d4969f7bd4aa2a31d879607fa",
+      "sha256": "33ffb3395ca7674d348fa9c577c6b9ddc59e3774f9e4105e84efef76eca1627b",
       "check_secs": 32.8
     },
     {
@@ -75,7 +75,7 @@
       "direction": "forward",
       "block": 20000265,
       "as_of": 20216265,
-      "sha256": "d4dde302af457b650b74b5ddd672fa136d52d3d41f5419d18988cacc83ec8f2c",
+      "sha256": "9fd2578d2cc1a75f89fcbcb45f5bd3b06d483d916c1603602fb5907fbd62d49d",
       "check_secs": 92.6
     },
     {
@@ -84,7 +84,7 @@
       "direction": "forward",
       "block": 20000037,
       "as_of": 20216037,
-      "sha256": "822e07c025988eeb7e08d391d4929f2ba7acd5caadb0bd7c57c2dabbb91952b8",
+      "sha256": "2c8e477e94666844e9953c3c9a09d4b9ab4b5a428a24cdb8d967b2e40081ff98",
       "check_secs": 19.3
     },
     {
@@ -93,7 +93,7 @@
       "direction": "forward",
       "block": 20000062,
       "as_of": 20216062,
-      "sha256": "4a16912f588538fcce6b355e447988227f550804f2d021dcef9be06d1e4c0301",
+      "sha256": "605218574940cd9b1764ede5cfa2a3a9424517ae1cb203d39d4c6223b0ea8c44",
       "check_secs": 6.8
     },
     {
@@ -102,7 +102,7 @@
       "direction": "forward",
       "block": 20000058,
       "as_of": 20216058,
-      "sha256": "42a7c50f8d579f47662b3415848b35e42f3571b20fe2bd9ac841d2c4dd4bcc85",
+      "sha256": "6ffde32d6c71a67629eef9cb572b53907d86ea21f9079c8379ecd64f27993eef",
       "check_secs": 6.3
     },
     {
@@ -111,7 +111,7 @@
       "direction": "forward",
       "block": 20000459,
       "as_of": 20216459,
-      "sha256": "86357124f7e5edf95bd6c1320a58e09f4c40d74493c0d74184550d6022f92e25",
+      "sha256": "637139f705c70892cbc1707f239fc88edb736e971cd5a0df180217347c5f64ba",
       "check_secs": 14.6
     },
     {
@@ -120,7 +120,7 @@
       "direction": "forward",
       "block": 20000259,
       "as_of": 20216259,
-      "sha256": "1dee52aabd8680be108bcfeadb4deb0c50ffd2232410c5a08ebb6b016320108f",
+      "sha256": "436f13019695c1d1a4a665e270e0ef69f26fd6d66232366dbd2e2a9cbb9636d0",
       "check_secs": 14.1
     },
     {
@@ -129,7 +129,7 @@
       "direction": "forward",
       "block": 20000005,
       "as_of": 20216005,
-      "sha256": "fc667e89857a79e516fe456c5406354f17ca66b0c46079067d4257b8384ac17a",
+      "sha256": "37552512e9349805ba03aa9b0648ccb9626ab9646f96589b5d244e39577dd338",
       "check_secs": 4.7
     },
     {
@@ -138,7 +138,7 @@
       "direction": "forward",
       "block": 20000356,
       "as_of": 20216356,
-      "sha256": "1c5bdcdc433b68815babc50d0c34319fbb4cc8b1b792dc979fcb185f031e78c9",
+      "sha256": "b460c0fd1d3d185e70b9245a65188ef95db2f160e8b4277b8d7c6609d5359776",
       "check_secs": 10.5
     },
     {
@@ -147,7 +147,7 @@
       "direction": "forward",
       "block": 20001561,
       "as_of": 20217561,
-      "sha256": "da866218032a5a45fde0caa1b26c108728359fc24ad991966be0df54730a2816",
+      "sha256": "9edbb1522b314cf6f19b9ae168f3b636cec6bd86d927140809105b82b6e4e93d",
       "check_secs": 33.9
     },
     {
@@ -156,7 +156,7 @@
       "direction": "forward",
       "block": 20001833,
       "as_of": 20217833,
-      "sha256": "307b265448fb58fbe3fa5fc6aa99e0ccdcbc6654a0b7c18a553d424c2730c946",
+      "sha256": "17f5fadeb2af60ebb02d8084368e81fb50582f9779a6d2750a57d61af5d446dc",
       "check_secs": 13.1
     },
     {
@@ -165,7 +165,7 @@
       "direction": "forward",
       "block": 20000374,
       "as_of": 20216374,
-      "sha256": "c440fd8f9715a65d82795c1480f1fbe1d3d99679ae55db44e5ee7f6ae5423ff5",
+      "sha256": "eff117c61edd40cf398dc63fcdccfdd0199fc987d351a85503ebf69c236313fe",
       "check_secs": 50.0
     },
     {
@@ -174,7 +174,7 @@
       "direction": "forward",
       "block": 20000037,
       "as_of": 20216037,
-      "sha256": "fd7f5d7165e10242e0cd9feaf80ffcec150b2caaaf3641951815e692e1babc97",
+      "sha256": "fa3936134f9414daaf68eea3e1fb6bb70d85275fcca46d94cb6449e9e342ca8f",
       "check_secs": 3.6
     },
     {
@@ -183,7 +183,7 @@
       "direction": "forward",
       "block": 20000020,
       "as_of": 20216020,
-      "sha256": "d7dff0730dd23e773b215ccf759e3797e7c47a198585df1cd0c2bc441bd7c705",
+      "sha256": "5af9ca86292ddd03fb8d01f331583d01d1f68784bb5dd72a69dfdaebb97ae838",
       "check_secs": 9.9
     },
     {
@@ -192,7 +192,7 @@
       "direction": "forward",
       "block": 20000020,
       "as_of": 20216020,
-      "sha256": "42935d32e8fb1ff689a38b87a4ad1ce7f3185aa3509a3690dc49902ff2f0c698",
+      "sha256": "444e4c634ba577595a1e4a44f04aaaccfa35946841f1ec8500744f9ddeb2e998",
       "check_secs": 90.5
     },
     {
@@ -210,7 +210,7 @@
       "direction": "forward",
       "block": 20222971,
       "as_of": 20438971,
-      "sha256": "e844fa8d69c3c94251b5c71a86d9e5f5866a99e703178ee7cd935cdd4c0c81a2",
+      "sha256": "53c4d2d176ad7210d7cd110dc1e6c42c3734129b42763300aa0a43411853587e",
       "check_secs": 17.2
     }
   ],
@@ -1318,6 +1318,138 @@
       "commit": "b303b5f23f54",
       "date": "2026-12-26",
       "why": "a14ea84: a swap of two assets with no known worth says why it is shared equally"
+    },
+    {
+      "id": "001-swap-ether-token-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "002-swap-token-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "003-swap-backward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "004-weth-wrap-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "005-exchange-label-backward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "006-contract-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "007-safe-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "008-bridge-op-stack-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "009-bridge-arbitrum-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "010-bridge-polygon-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "011-bridge-linea-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "012-bridge-starkgate-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "013-bridge-ronin-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "014-bridge-zksync-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "015-bridge-hop-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "016-bridge-synapse-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "017-bridge-wormhole-ether-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "018-bridge-wormhole-token-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "019-bridge-start-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "020-deposit-ether-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "021-deposit-token-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
+    },
+    {
+      "id": "023-bridge-scroll-gateway-forward",
+      "commit": "f44765a1550d",
+      "date": "2026-12-28",
+      "why": "ADR-0171: a label names its list by number; nothing else in the recording or the report changed"
     }
   ]
 }

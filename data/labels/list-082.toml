@@ -1,0 +1,32 @@
+[pack]
+id = "list-082"
+title = "Labels, list-082"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2021-11-12"
+category = "swap_service"
+confidence = "high"
+basis = "official_act"
+
+[[group]]
+entity = "bitcoinbon.at"
+category = "exchange"
+bitcoin = [
+    "3QyUSB4eRYePHcvpS6k6YDMBUDGXRSSMPc",
+]
+
+[[group]]
+entity = "sideshift.ai"
+bitcoin = [
+    "324mNGWxUKvM2TSrPPGRJeF6yB2ShFrp9C",
+    "35fZ5MkMjiNMT4QwvWt1oYfQsUBuHk7R88",
+    "35mWWqXc5dAswpQaTMD5TsRHuQxQyAwrCH",
+    "3L48QW2MVd49fj997S6J5NBm7MrsvhpEmg",
+    "3PXwDybGf1KRZXRmiDXrLwjeN2xUFmWsGn",
+    "3QZaqvX46RnEzHyajQm58dvF9bSbPRV9Zn",
+]
+ethereum = [
+    "0x87ef9c733296ff2e6aae8d1023c0c4a53909a40f",
+    "0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2",
+    "0xd7f0e24bd353404752f61c16efed0847998b1205",
+]

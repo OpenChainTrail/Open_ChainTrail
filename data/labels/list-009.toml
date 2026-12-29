@@ -1,0 +1,21 @@
+[pack]
+id = "list-009"
+title = "Labels, list-009"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-19"
+category = "wallet_service"
+confidence = "low"
+basis = "ledger"
+caution = "The name bitwise.eth points here; that Bitwise owns that name is not confirmed by Bitwise itself."
+
+[[group]]
+entity = "Bitwise Ethereum ETF (ETHW), by ENS name"
+role = "address a name under ethw.bitwise.eth resolves to"
+ethereum = [
+    "0x3339aad5f1a0cc95d6dee6ddf10b444f080c7cb5",
+    "0x6f28ebf3170aa00bfdf7131a4635a04976c657ed",
+    "0x7716d9e70779ee3d2580dcca818521a85e59eec8",
+    "0xa15c9d4af12d42c612d5a7445d76f5cc3ac92a69",
+    "0xed9258097cc80e1e6ebf2c9b132eb135c81bb4ef",
+]

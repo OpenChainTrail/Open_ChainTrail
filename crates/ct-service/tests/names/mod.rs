@@ -25,12 +25,7 @@ use tape::{Kept, Tape, TapedAccount, TapedBitcoin};
 
 /// Packs that are off whole: the three that hold the documents' own rows, and the one made
 /// from them.
-pub const PACKS_OFF: [&str; 4] = [
-    "court-exchange-wallets",
-    "court-order-deposits",
-    "court-order-deposits-unconfirmed",
-    "cospend-exchange-wallets",
-];
+pub const PACKS_OFF: [&str; 4] = ["list-023", "list-025", "list-024", "list-018"];
 
 /// Words in a label's note that say the label rests on a court document or on those packs. A
 /// group or set of any project-made (`derived`) pack that says so is off as well, also where it

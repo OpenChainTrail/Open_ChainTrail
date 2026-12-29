@@ -92,8 +92,7 @@ run on its commit. What can be done without changing it, from the most common ca
    again. A second person with those rights is therefore the second key holder; nothing in the code or
    the repository names the account. The keys are never put in the repository, a commit or a log.
 3. **Blockstream's keyless host is too slow or refuses the runners**: set Blockstream's free Explorer API
-   key as the secrets `CT_BLOCKSTREAM_CLIENT_ID` and `CT_BLOCKSTREAM_CLIENT_SECRET` (LEGAL_REVIEW.md
-   item 7); the gate then asks Blockstream's keyed endpoint instead of the keyless host. The parts still
+   key as the secrets `CT_BLOCKSTREAM_CLIENT_ID` and `CT_BLOCKSTREAM_CLIENT_SECRET`; the gate then asks Blockstream's keyed endpoint instead of the keyless host. The parts still
    run one after another.
 4. **A provider refuses GitHub's runners altogether**: no fallback is set up. A gate run made on a
    computer of the owner's (the same `cargo test -p ct-verify -- --ignored` commands, `CT_SHORT_PART`

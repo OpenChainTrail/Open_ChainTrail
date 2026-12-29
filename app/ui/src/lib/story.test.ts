@@ -273,7 +273,7 @@ describe("story: the short answer", () => {
     expect(a.outcomes[0]!.label).toBe("Reached services no label names (an exchange or similar)");
     // A low-confidence label on the largest end's address: said, as a label, with its confidence.
     const at = services.leads[0]!;
-    const claim = { kind: "attribution" as const, source: "court-exchange-wallets", confidence: "low" as const, as_of: null };
+    const claim = { kind: "attribution" as const, source: "list-023", confidence: "low" as const, as_of: null };
     const labelled: Trace = { ...services, labelsSeen: [{ address: at.address!, entity: "Gemini", category: "exchange", claim }] };
     const b = storyAnswer(labelled);
     expect(b.named).toMatch(
@@ -439,7 +439,7 @@ describe("suggestedOwner", () => {
     category,
     category_name: category === "exchange" ? "exchange" : "sanctioned",
     confidence,
-    pack: "court-exchange-wallets",
+    pack: "list-023",
     source: "S.D. Iowa 4:25-cv-00348",
     as_of: null,
     note: null,

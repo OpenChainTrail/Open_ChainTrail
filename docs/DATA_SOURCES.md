@@ -327,7 +327,7 @@ Observed:
   `exchange_received_amount` and the pair (`exchange_info`), but not an injection's or a
   withdrawal's other amount.
 
-**Terms of the other services** (read 2026-12-13 for docs/LEGAL_REVIEW.md; each user's own key
+**Terms of the other services** (read 2026-12-13; each user's own key
 makes the user the provider's customer, so the app ships no key):
 
 - **Alchemy** (Terms v3.0, legal.alchemy.com, updated 2025-06-27): use for your own purposes
@@ -386,7 +386,7 @@ Foundation's developer terms (developers.tron.network/page/terms-of-use), not Tr
   Kong, the United States and Singapore; 1(c) sanctioned parties. Settings tells users to
   check that they may use it, with or without a key.
 - Section 8: duplication of its material needs written permission; excerpts need credit to
-  TRONSCAN.io. Its address tags are not used for this reason (LABEL_SOURCES.md).
+  TRONSCAN.io.
 - Section 9: its name and logo are trademarks. It is named in plain text as a source; the
   logo is never used.
 - Section 14: no warranty. It is used as a cross-check, never trusted alone.
@@ -532,8 +532,7 @@ and 4-byte selectors are sent, never a key.
 - What: the network's own record of a payment into it, `GET
   /chain/thorchain_api/thorchain/tx/status/<ID>` (the id in upper-case hex, no `0x`): the payment
   in, its memo, and each payment out with chain, address, coin, amount and transaction id. A
-  public node gateway the network's documentation names; no key, no account. The label importer
-  `tools/import_thorchain.py` reads vault addresses from the same host.
+  public node gateway the network's documentation names; no key, no account.
 - Limits: none stated. The app asks at most 4 records per trace (`MAX_SWAP_READS`), through the
   shared HTTP client, and only when a forward trace pays into the network.
 - An id the network never saw answers 200 with only `stages.inbound_observed.started: false`:
@@ -621,34 +620,11 @@ For the worth of a traced payment:
 - **Looked at, not used:** Bitstamp's and Coinbase's public hourly prices are exact for old bitcoin payments too, but would be one more host told of a lookup.
 - **CoinGecko public API:** only the last 365 days without a paid plan. Not relied on.
 
-## Attribution (labels)
+## Labels
 
-Implemented in Phase 2; Ethereum and Tron sources added in Phase 4. Every imported pack, its
-original source, and every pack or source that was **not** imported (with the reason) is listed
-in [`data/labels/SOURCES.md`](../data/labels/SOURCES.md). Before a pack is added, its addresses
-are checked on their chain: official contract lists with `tools/import_official.py
---check-chain` (every address must have contract code), and GraphSense packs by the review
-recorded in `tools/import_graphsense.py` (wrong-chain and testnet entries are skipped there; a
-BTC or TRX tag on a 0x address is skipped; and the tool stops on a USDT or USDC tag on an EVM
-address that is neither in the pack already nor in its `REVIEWED_TOKEN_TAGS`, since such a tag
-does not say the address is used on Ethereum, until a person has checked it there).
-Confidence mapping for GraphSense data: authority / service-owned / ledger data → high,
-research ("forensic") → medium, web crawl or untrusted → low.
-
-| Source | Licence / terms | Use |
-|---|---|---|
-| OFAC SDN list (sanctionslistservice.ofac.treas.gov) | US government work, public domain | Sanctioned addresses |
-| Exchange proof-of-reserves address lists (published by the exchanges; read directly by `tools/import_exchanges.py`, ADR-0044; the 2022 lists via GraphSense) | Published for public verification; addresses and the exchange's own description only | Exchange wallets (`ex-*` packs) |
-| Protocol documentation and official deployment records (contract addresses of DEXs, bridges, mixers) | Public facts; taken only from documentation or permissively licensed official repositories (a list that exists only under BUSL is not used) | DeFi / bridge / mixer contracts (`tools/import_official.py`) |
-| Ledger data (e.g. `owner()` of the USDT contracts) | Public | Token issuers (`tether-usdt-issuer`); re-checked with `--check-chain` |
-| GraphSense TagPacks (github.com/graphsense/graphsense-tagpacks) | Repository is MIT; **each pack must be checked individually**, some are derived from sites whose terms forbid redistribution | Candidate import, pack by pack |
-| Our own heuristics | — | Behavioural classification (e.g. "likely exchange") |
-| User-added labels | User's own | Stored locally, optionally contributed back |
-
-Every source looked at, used or not, with its status is in [`LABEL_SOURCES.md`](LABEL_SOURCES.md).
-
-**Not used:** scraping explorer label pages (e.g. Etherscan name tags). Their terms forbid
-it, and it would put the project at legal risk.
+Where the built-in names come from is kept with the project's own records (ADR-0171). The credits that licences ask for
+are in the notices installed with the app and in [`data/labels/CREDITS.md`](../data/labels/CREDITS.md). Labels a user adds are
+stored on their own computer.
 
 ## Privacy
 

@@ -1,0 +1,104 @@
+[pack]
+id = "list-133"
+title = "Labels, list-133"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-23"
+category = "exchange"
+confidence = "medium"
+basis = "derived"
+caution = "Inferred: addresses labelled as this exchange's were emptied into this address in several transactions that paid nobody else. The exchange has not confirmed this address; an account holder who is paid whole coins without change would look the same."
+
+[[group]]
+entity = "796.com"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "1JxC8yizeYvLMhw1RcyF8FRJaGVREnTP1M",
+]
+
+[[group]]
+entity = "BTCC.com"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "1CGz4Fxap6mB5DoShNwhLyi8PNvBKP3ZZh",
+]
+
+[[group]]
+entity = "Bitcurex.com"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "1KrXLoB6QEWDNbk7eJDFxBEeSuUxvqEHnU",
+]
+
+[[group]]
+entity = "Bitfinex.com"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "33LFQGgCZwXNhjqsubQdMu95L6FE1BCwBK",
+]
+
+[[group]]
+entity = "BtcTrade.com"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "1JFx2ZYeQfh39pNmp5v4easTnCQuW3arZZ",
+]
+
+[[group]]
+entity = "Bybit"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "1BDSBE9xDyAY1sDjVY2UHsXzvgThUVkPHr",
+    "1PfuYcTNQKUCHbFYt1MRfxCae3e3wCePMt",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "12DezRFkKToAiLTDNru1g7FuvtAWMwCZ7N",
+]
+
+[[group]]
+entity = "Exmo.com"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "18zGCEFT5RrahLf84QUtAvSDVKiD4bR6Df",
+]
+
+[[group]]
+entity = "HitBtc.com"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "1Ej4Jm8J83tKG4wUAbikNF3rQoGckH4Emp",
+    "3JjPf13Rd8g6WAyvg8yiPnrsdjJt1NP4FC",
+]
+
+[[group]]
+entity = "Kraken"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "1BxgwUXszgVMrs9ZSfdcGLqne2vMYaW8jf",
+    "bc1qx9n80t5q7tfmutzaj0ramzzzsvtveara68zntc",
+]
+
+[[group]]
+entity = "Luno.com"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "bc1qd2kx8pmpnvfx40rmgd483988jcasamm9xw326zlm4pwguv5drxfssc4c86",
+]
+
+[[group]]
+entity = "MaiCoin.com"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "34dLz99jQp8VidJRjEMy8i9EQpLZVPuxKM",
+]
+
+[[group]]
+entity = "Pionex"
+role = "wallet the exchange's labelled addresses are swept into (inferred)"
+bitcoin = [
+    "3DRoYsjP7LrSuaVshCYnUafc3d84xUWYEs",
+]

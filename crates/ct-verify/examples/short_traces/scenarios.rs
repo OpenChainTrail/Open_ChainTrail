@@ -191,9 +191,9 @@ const USDC: &str = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const USDT: &str = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 const WETH: &str = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
 const USDT_TRON: &str = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
-/// Binance's wallet 14 (labelled by `gs-binance-reserves`).
+/// Binance's wallet 14 (labelled by `list-055`).
 const BINANCE_ETH: &str = "0x28c6c06298d514db089934071355e5743bf21d60";
-/// Binance's Tron wallet (labelled by `gs-binance-reserves`).
+/// Binance's Tron wallet (labelled by `list-055`).
 const BINANCE_TRON: &str = "TJDENsfBJs4RFETt1X1W8wMDc8M5XnJhCe";
 /// Uniswap's SwapRouter02, at one address on Ethereum and the rollups (labelled `uniswap`).
 const SWAP_ROUTER02: &str = "0x68b3465833fb72a70ecdf485e0e4c7bd8665fc45";

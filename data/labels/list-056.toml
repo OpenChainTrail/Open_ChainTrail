@@ -1,0 +1,28 @@
+[pack]
+id = "list-056"
+title = "Labels, list-056"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2022-12-12"
+category = "exchange"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "Bitfinex"
+bitcoin = [
+    "1KYiKJEfdJtap9QX2v9BXJMpz2SfU4pgZw",
+    "1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g",
+    "3JZq4atUahhuA9rLhXLMhhTo133J9rF97j",
+    "bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97",
+]
+ethereum = [
+    "0x742d35cc6634c0532925a3b844bc454e4438f44e",
+    "0x77134cbc06cb00b66f4c7e623d5fdbf6777635ec",
+    "0x876eabf441b2ee5b5b0554fd502a8e0600950cfa",
+    "0xc61b9bb3a7a0767e3179713f3a5c7a9aedce193c",
+]
+tron = [
+    "TMhJviFWiaxvqKLdng9dmsi1H5H5yTGEeu",
+    "TXFBqBbqJommqZf7BV8NNYzePh97UmJodJ",
+]

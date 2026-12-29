@@ -1,0 +1,25 @@
+[pack]
+id = "list-098"
+title = "Labels, list-098"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2022-11-11"
+category = "exchange"
+confidence = "medium"
+basis = "entity_published"
+caution = "One of the exchange's hot and cold wallets on 11 November 2022. It may have retired the wallet since. The chain is OpenChainTrail's own reading, from the balance there."
+
+[[group]]
+entity = "KuCoin"
+role = "hot or cold wallet, 11 November 2022"
+listed_from = "2022-11-11"
+arbitrum = [
+    "0x03e6fa590cadcf15a38e86158e9b3d06ff3399ba",
+    "0xd6216fc19db775df9774a6e33526131da7d19a2c",
+    "0xf3f094484ec6901ffc9681bcb808b96bafd0b8a8",
+]
+optimism = [
+    "0xa3f45e619ce3aae2fa5f8244439a66b203b78bcc",
+    "0xd6216fc19db775df9774a6e33526131da7d19a2c",
+    "0xebb8ea128bbdff9a1780a4902a9380022371d466",
+]

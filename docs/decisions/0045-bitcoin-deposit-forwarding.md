@@ -55,9 +55,9 @@ pacing above 1 s; Python port of the rule, `page_used` and thresholds as above):
 | Set (truth) | Read | Busy wallet | Rule tried (≥ 6 txs) | Deposit stop |
 |---|---|---|---|---|
 | OKX proof-of-reserves BTC addresses, 100 sampled (OKX's own list) | 100 | 12 | 85 | 8 |
-| Exchange deposit addresses in other complaints, `court-exchange-wallets` (Binance 2, Coinbase 9) | 11 | 0 | 2 | 1 |
+| Exchange deposit addresses in other complaints, `list-023` (Binance 2, Coinbase 9) | 11 | 0 | 2 | 1 |
 | The same, `court2-findings` (Binance 5, MEXC 1, HTX 1) | 7 | 0 | 6 | 4 |
-| Service deposit addresses in research notes (`tayvano-service-deposits`) | 3 | 0 | 3 | 1 |
+| Service deposit addresses in research notes (`list-136`) | 3 | 0 | 3 | 1 |
 
 Of the 18 deposit addresses from other complaints, 8 reach the rule and 5 stop; 10 have fewer
 than 6 transactions (the 9 Coinbase addresses among them). Of the 85 OKX addresses reached, 77
@@ -69,19 +69,19 @@ Negatives (perpetrators' addresses as their sources list them):
 
 | Set | Read | Rule tried | Deposit stop |
 |---|---|---|---|
-| Court property (`court-defendant-property`) | 188 | 46 | 0 |
-| Theft notes (`tayvano-thefts`) | 19 | 8 | 0 |
-| Ransomware (`gs-ransomwhere`, `gs-ransomware-2019`) | 200 | 5 | 0 |
+| Court property (`list-021`) | 188 | 46 | 0 |
+| Theft notes (`list-137`) | 19 | 8 | 0 |
+| Ransomware (`list-090`, `list-089`) | 200 | 5 | 0 |
 | Plustoken, Twitter hack, Electrum phishing, Africrypt, Lazarus (FBI) | 23 | 7 | 0 |
-| Al-Qaeda forfeiture (`gs-alqaeda-forfeiture`) | 155 | 28 | 3 |
-| Binance hack 2019 (`gs-binance-hack-2019`) | 44 | 5 | 2 |
-| Ponzi schemes (`gs-ponzi-schemes`) | 52 | 31 | 1 |
+| Al-Qaeda forfeiture (`list-052`) | 155 | 28 | 3 |
+| Binance hack 2019 (`list-054`) | 44 | 5 | 2 |
+| Ponzi schemes (`list-088`) | 52 | 31 | 1 |
 
 `gs-lazarus-ofac` (9 stops of 10 tried) is left out: those 10 are the 1:20-cv-00606 exchange
 accounts the rule was tuned on. The six stops are at addresses the labels tie to a perpetrator
 without saying who holds them, and the ledger says a service does for five: the three Al-Qaeda
 addresses' every sweep paid `1NDyJtNTjmwk5xPNhjgAMu4HDHigtobu1s`, in Binance's own reserve list
-(`ex-binance`); a Binance-hack address and the Ponzi address were swept into wallets with 42,008
+(`list-039`); a Binance-hack address and the Ponzi address were swept into wallets with 42,008
 and 133,870 transactions. The sixth (`3DoSXzGZFbUnw4dC5Cwj7GZ7aKPLwFcKSg`, Binance hack) is spent
 in batches to many outputs, a service's spending, but nothing names it: unresolved. No stop was
 found at an address shown to be its owner's own wallet. With labels on, these labelled addresses

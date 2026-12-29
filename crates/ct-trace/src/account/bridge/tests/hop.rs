@@ -2,7 +2,7 @@
 
 use super::*;
 
-// Hop's ether bridge and DAI bridge (one entity), as the `hop-bridge` pack labels them.
+// Hop's ether bridge and DAI bridge (one entity), as the `list-096` pack labels them.
 const HOP_ETH: &str = "0xb8901acb165ed027e32754e0ffe830802919727f";
 const HOP_DAI: &str = "0x3d4cc8a61c7528fd86c55cfe061a78dcba48edd1";
 const ROUTER: &str = "0x86350bde995f5f6a174ddef3cd02f22e44764e41";

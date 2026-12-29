@@ -26,7 +26,7 @@ asks the explorer, as it would if they typed the address there.
      `lib/explorer.ts`), opened in the browser, with "(a lead, not proof)" beside it and a "Copy the link"
      button. Its fold says that a name tag there is the explorer's own, a lead and not proof, and that
      opening the link tells the explorer the address. The link is built only from an address that has its
-     chain's shape. Bitcoin has none: every wallet WalletExplorer names is already built in (ADR-0063).
+     chain's shape. Bitcoin has none.
    - **"Label an exchange from your own withdrawal"** (forward traces only), which opens the Labels page on
      that form with the trace's chain chosen (`#/labels?withdrawal=<chain>`). Its fold says how it helps: a
      withdrawal the person made from the exchange they suspect shows one of its wallets; once labelled, a

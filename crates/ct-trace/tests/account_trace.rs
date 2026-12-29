@@ -1612,7 +1612,7 @@ async fn backward_ends_at_newly_issued_tokens() {
     assert_eq!(l.amount, 100_000_000);
 }
 
-/// A label on the zero address (one GraphSense pack had one) must not hide mints, and funds
+/// A label on the zero address (one list had one) must not hide mints, and funds
 /// sent there forward are destroyed, not "at a busy wallet".
 #[tokio::test]
 async fn the_zero_address_is_mint_and_burn_whatever_its_label() {

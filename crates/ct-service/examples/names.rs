@@ -89,7 +89,7 @@ fn printed_hash(note: &str) -> Option<String> {
 
 /// The case list. Deposit addresses: every address of the three court packs whose role says it
 /// is one (so not an exchange's own wallet, nor the address a withdrawal was sent from), on
-/// Bitcoin, Ethereum or Tron; of `court-exchange-wallets` only what a document itself states
+/// Bitcoin, Ethereum or Tron; of `list-023` only what a document itself states
 /// (`official_act`), never what was found beside it, and since the list grew
 /// (2026-12-27) not where only a tracing tool says so ([`FIRST_LIST`]). Own wallets: the Bitcoin addresses the
 /// court corpus of the error rates calls the defendants' own, and the Tron ones the
@@ -108,13 +108,9 @@ fn list() -> Vec<Case> {
         }
     };
     for (pack, group, name) in [
-        ("court-exchange-wallets", Group::Stated, "stated"),
-        ("court-order-deposits", Group::OrderedAgreed, "agreed"),
-        (
-            "court-order-deposits-unconfirmed",
-            Group::OrderedOther,
-            "ordered",
-        ),
+        ("list-023", Group::Stated, "stated"),
+        ("list-025", Group::OrderedAgreed, "agreed"),
+        ("list-024", Group::OrderedOther, "ordered"),
     ] {
         let text = std::fs::read_to_string(repo(&format!("data/labels/{pack}.toml")));
         let p = PackFile::parse(&text.expect("the pack"), pack).expect("a valid pack");
@@ -193,7 +189,7 @@ fn list() -> Vec<Case> {
     let tron = gz_json("crates/ct-verify/tests/named_service/tron.json.gz");
     for w in tron["wallets"].as_array().expect("the wallets") {
         let set = w["set"].as_str().or(w["sample"].as_str()).unwrap_or("");
-        let documents = ["court-defendant-property", "tayvano-thefts"];
+        let documents = ["list-021", "list-137"];
         if let Some(pack) = documents.iter().find(|p| set.contains(**p)) {
             let a = w["address"].as_str().unwrap();
             add(

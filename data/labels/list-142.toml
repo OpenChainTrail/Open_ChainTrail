@@ -1,0 +1,211 @@
+[pack]
+id = "list-142"
+title = "Labels, list-142"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-23"
+category = "exchange"
+confidence = "medium"
+basis = "third_party"
+caution = "OpenChainTrail's own match: every wallet that lent this address energy or paid its fee serves this one service, and it paid no other service's wallet. On days not used to make the rule, 299,472 such matches were right and 38 wrong. The service has not confirmed it. A deposit address belongs to whichever customer was given it: the service holds the coins, and only the service can say whose the address is."
+
+[[set]]
+entity = "1win"
+category = "gambling"
+role = "customer deposit address"
+file = "list-142-001.bin"
+chain = "tron"
+count = 1048
+sha3_256 = "4f4d0735006aebec1377bd507f9ca2ddbab47bb083cfaab57c63409521f0000b"
+key_bytes = 8
+sample = [
+    "T9ypWUGynV6vxskEFT2xtAmH8u9sNnQJF6",
+    "TMRTjFvJP6puJjFJtAv6Dr9o3AHicuFamY",
+    "TZHVZP8bm35sXRYE2LPaNftMZJWqs7rPEL",
+]
+
+[[set]]
+entity = "AlphaPo"
+category = "payment_processor"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match: every wallet that lent this address energy or paid its fee serves this one service, and it paid no other service's wallet. On days not used to make the rule, 299,472 such matches were right and 38 wrong. The service has not confirmed it. A deposit address belongs to whichever customer was given it: the service holds the coins, and only the service can say whose the address is. AlphaPo serves other businesses: the address may be one a business gave its own customer through AlphaPo."
+file = "list-142-002.bin"
+chain = "tron"
+count = 21333
+sha3_256 = "5efa23a8d646bc49a437112c07c53e8a09ee6b05f475efa42172b999285c1b6c"
+key_bytes = 8
+sample = [
+    "T9yFwF7VcJCK8nqtW7LiaoAkRS4ph7vUa4",
+    "TNV8PNnZCqZWu8Bea6oZFEb47Ny2fu7dfc",
+    "TZJhcHQu8xJSFruZKyLaNVCSPKzmerW5DU",
+]
+
+[[set]]
+entity = "AlphaPo"
+category = "payment_processor"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match: every wallet that lent this address energy or paid its fee serves this one service, and it paid no other service's wallet. On days not used to make the rule, 299,472 such matches were right and 38 wrong. The service has not confirmed it. A deposit address belongs to whichever customer was given it: the service holds the coins, and only the service can say whose the address is. AlphaPo serves other businesses: the address may be one a business gave its own customer through AlphaPo."
+file = "list-142-003.bin"
+chain = "tron"
+count = 57
+sha3_256 = "3ac93eee007f8b449621f8b74cee3449e0df5b6c5750d978632a40f0eea3824c"
+key_bytes = 8
+sample = [
+    "TAbnfPifRFf18NQYxZeWkaNHSJpptu5tfd",
+    "TMfuDDXgbttMzzCNs2mwU3fCH5Ai5BYNk2",
+    "TYbJa71VWuoogiBSD1nnGeovkeA8zikMiV",
+]
+
+[[set]]
+entity = "BVNK"
+category = "payment_processor"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match: every wallet that lent this address energy or paid its fee serves this one service, and it paid no other service's wallet. On days not used to make the rule, 299,472 such matches were right and 38 wrong. The service has not confirmed it. A deposit address belongs to whichever customer was given it: the service holds the coins, and only the service can say whose the address is. BVNK serves other businesses: the address may be one a business gave its own customer through BVNK."
+file = "list-142-004.bin"
+chain = "tron"
+count = 5017
+sha3_256 = "d158b859a509fef163efc44f2e4a61c4eb8c5d51ca6f8aca2486981e72080f9e"
+key_bytes = 8
+sample = [
+    "T9yHY1dLho8n6kA1TK8C51Mp1rvYaK9eHz",
+    "TMh2Q4G2pF7odvSiG1Lmw9FV8TezDN7jyA",
+    "TZJgnScmrgNbWpe8kmhmUskFiuvDJ9e41Q",
+]
+
+[[set]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "customer deposit address"
+file = "list-142-005.bin"
+chain = "tron"
+count = 26159
+sha3_256 = "9f16e6fad5bd6c44402d5413d4988ffb8a3f1e265c321e3d4251509d95be18e9"
+key_bytes = 8
+sample = [
+    "T9yFoFzHadHjY4RD41Eiu1ovb43zoHegGR",
+    "TMhQoMVcYcFc33r1CwR4ou3BMFwuDWv3N4",
+    "TZJoPc4HEfvFLPW2Ks6hKKVtHcrdd9xtkj",
+]
+
+[[set]]
+entity = "HitBTC"
+category = "exchange"
+role = "customer deposit address"
+file = "list-142-006.bin"
+chain = "tron"
+count = 9054
+sha3_256 = "67f38201ed2864641206548c3915ed8d247ec92be10d0053efabc3af0a1ff685"
+key_bytes = 8
+sample = [
+    "T9yEbLEkksXpxKZGb7ypp2WNzFFXms6oey",
+    "TMs35Ry4ArSk35xxQ5SN5eW4hzCCu7zL56",
+    "TZJkjFgyhGrcgefRVtdJVYbf2jHkEAnDQg",
+]
+
+[[set]]
+entity = "Kyrrex"
+category = "exchange"
+role = "customer deposit address"
+file = "list-142-007.bin"
+chain = "tron"
+count = 592
+sha3_256 = "a3d5ca42d17fff0fb232bf3d38058a1ca9fd02c022d09b8138e0ff4c63c8e4c8"
+key_bytes = 8
+sample = [
+    "TA4gxpotiPAjN3DJS4HMt1YiotD5RQVp3w",
+    "TMxEasUWgrFYRe4UUiJt9aC3MZvVK7DuwY",
+    "TZHmrwdWxvjxLXUtnwCHxHDpRzkeHe9oa9",
+]
+
+[[set]]
+entity = "LBank"
+category = "exchange"
+role = "customer deposit address"
+file = "list-142-008.bin"
+chain = "tron"
+count = 839
+sha3_256 = "07abf0e962e674c34b6f5c66087e2b794dcff870ba8b54022c42577b0214a2ec"
+key_bytes = 8
+sample = [
+    "TA1KcPcEgW2t2NZhFZBacensyGdnaBo92M",
+    "TMiPz74qqMD9egs5aPktSxaNKhFnPxGe5P",
+    "TZGvmnQ5i2YhE4sksYny1pWUZ4AKyra9Us",
+]
+
+[[set]]
+entity = "Lucky.fun"
+category = "gambling"
+role = "customer deposit address"
+file = "list-142-009.bin"
+chain = "tron"
+count = 2010
+sha3_256 = "be3df06b4688afd57a9075833bd4282664ea3e4cd198ce521d1d1c97df506583"
+key_bytes = 8
+sample = [
+    "T9ysT2qHcKnK1rHir2dVfX2nLyuW6T7sVC",
+    "TMchrE4WNHWUcfdf8FhX6NW8zBfVsfnb2N",
+    "TZJUmj388TX6eMdt1ivCQ3wQNHeHXJsv92",
+]
+
+[[set]]
+entity = "Mixin"
+category = "wallet_service"
+role = "customer deposit address"
+file = "list-142-010.bin"
+chain = "tron"
+count = 2385
+sha3_256 = "f54005da75e84da3d3ceec25e66e9173b19f40aa4d612d5152be5cc79976e71e"
+key_bytes = 8
+sample = [
+    "T9zRp2q7yR3kKhJpsa9YHqQ5RkivP7NPCe",
+    "TMZhXKiFwBriEaxP1nJxsUjAoHuuR8Kcnk",
+    "TZH6NhwqxzGxsFDFFNLj7M8CUhrnLrDmzp",
+]
+
+[[set]]
+entity = "Mixin"
+category = "wallet_service"
+confidence = "low"
+role = "customer deposit address"
+file = "list-142-011.bin"
+chain = "tron"
+count = 64
+sha3_256 = "157ed534337fbcf7acc563293ce259bf1dfcc2c85080e738a75158831a01dc96"
+key_bytes = 8
+sample = [
+    "TA88amzmsUrKddj2jXbdgS6Gdi54E6AEZD",
+    "TNgfLsW4sNbhkYASWNwZocVEwtspNUtxZJ",
+    "TYuLsymfaPdyLF6uwixcufguAHpuMvgxcx",
+]
+
+[[set]]
+entity = "Triple-A"
+category = "payment_processor"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match: every wallet that lent this address energy or paid its fee serves this one service, and it paid no other service's wallet. On days not used to make the rule, 299,472 such matches were right and 38 wrong. The service has not confirmed it. A deposit address belongs to whichever customer was given it: the service holds the coins, and only the service can say whose the address is. Triple-A serves other businesses: the address may be one a business gave its own customer through Triple-A."
+file = "list-142-012.bin"
+chain = "tron"
+count = 256
+sha3_256 = "ca2590607785b4108c7973bda7a405987346c58d4281dd8b483b982182c6401b"
+key_bytes = 8
+sample = [
+    "TA9E1PAhEBV6Dh6eVnxmfiCFR1L4jTLWeh",
+    "TLdh9ojDHvsFdsWxDZsGueVzMUhYRa8Xfw",
+    "TZD9Tef6aoZdonr1S6k75CaBCbzwepViEB",
+]
+
+[[set]]
+entity = "Wallet in Telegram"
+category = "wallet_service"
+role = "customer deposit address"
+file = "list-142-013.bin"
+chain = "tron"
+count = 224
+sha3_256 = "371c7d5569e72558dc774d20c2e29564b8f5ccf781854c419dbe47364e2f8f51"
+key_bytes = 8
+sample = [
+    "T9zBdPU4AGj8u1Tyxt6fST9LTqh6XW3eNx",
+    "TPB5VRcs2fsNoXrougzZcgYy8mYrJTN5zA",
+    "TZGqLxiZ4KjCPjMiCvnfe8sGq95FU5psgk",
+]

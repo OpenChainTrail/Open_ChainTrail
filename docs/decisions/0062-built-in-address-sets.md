@@ -10,7 +10,7 @@ the program before use and memory-mapped; every label still ships with the progr
 
 ## Context
 Two published lists were held back only for their size: OKX's customer deposit addresses (about
-half a million; the rows of its monthly proof-of-reserves file that `ex-okx` leaves out) and
+half a million; the rows of its monthly proof-of-reserves file that `list-046` leaves out) and
 BitMEX's reserve file (about 336,000 Bitcoin addresses). ADR-0044 and the ROADMAP planned them as
 optional downloads. The research report on other open tracing tools offered the OKX list that way,
 and the owner chose otherwise: a user should have every label the project holds without doing
@@ -36,7 +36,7 @@ the user's labels are reloaded.
    set's SHA3-256. A trace's record of the label data it used therefore still pins every address.
 4. **Built-in packs only.** A pack of the user's that names a set is refused with words that say to
    list the addresses in a group.
-5. **OKX's deposit addresses** (`okx-deposits`, `tools/import_address_sets.py`): the rows of OKX's
+5. **OKX's deposit addresses** (`list-114`): the rows of OKX's
    file signed "I am an OKX address" that hold under 10,000 USDT on Tron or USDC on Ethereum.
    544,641 addresses from the file of 2026-12-03 (528,090 Tron, 16,551 Ethereum), 10.9 MB. Labelled
    "OKX", exchange, high, `entity_published`: OKX states each is its own. The role says what the row
@@ -44,10 +44,8 @@ the user's labels are reloaded.
    The label does not say which customer: only OKX can.
 6. **Never removed.** OKX's file lists an address only while it holds funds; a deposit address that
    was swept is still OKX's. Each run of the tool adds the newest file's addresses to the set.
-7. **BitMEX's reserve file** (`bitmex-reserves`, the same tool with `--bitmex`): the addresses of
-   BitMEX's file of 2022-11-15, held back until now only for its size. BitMEX no longer serves the
-   file, so it is read from GraphSense's TagPacks (MIT, credited in the pack's `via`), which name
-   BitMEX's file as their source. 306,707 P2SH and 29,496 P2WSH addresses as two sets (7.1 MB), the
+7. **BitMEX's reserve file** (`list-007`): the addresses of
+   BitMEX's file of 2022-11-15, held back until now only for its size. 306,707 P2SH and 29,496 P2WSH addresses as two sets (7.1 MB), the
    three P2WPKH addresses as a group. Labelled "BitMEX", exchange, high, `entity_published`. The
    list ends in 2022: an address BitMEX made later is not in it, and the pack says so.
 8. **One label per address.** An address another built-in pack labels is left out of a set, and a
@@ -61,7 +59,7 @@ the user's labels are reloaded.
    a few thousand addresses meets a false match about once in 10^8 traces. The records cannot be
    read back as addresses, so such a set lists a few of its addresses in full (`sample`), which its
    test finds with the set's label; a pack that names `key_bytes` without a sample, or a sample
-   without `key_bytes`, is refused. First used for WalletExplorer's wallets (ADR-0063 addenda). A
+   without `key_bytes`, is refused. First used for `list-150`. A
    lookup works out the address's bytes once and compares them with every set of its chain and form.
 
 ## Consequences
@@ -76,8 +74,8 @@ the user's labels are reloaded.
 
 ## Addendum, 2026-12-27: an address may stand in a set and in a pack's list, under the same name
 Point 8 was written when every list was read by hand. Since then the exchanges' own lists are read every week
-([ADR-0106](0106-weekly-label-refresh-and-most-wanted-list.md)), and an exchange now and then publishes an address that a set
-already names: eight of the 208 new addresses in Bitstamp's list of 2026-12-27 were in `walletexplorer-published-groups`,
+(ADR-0106), and an exchange now and then publishes an address that a set
+already names: eight of the 208 new addresses in Bitstamp's list of 2026-12-27 were in `list-149`,
 under the name Bitstamp. By point 8 each such week would write the set's file again, and that costs more than it gives:
 - the repository keeps every version of a set's file whole, up to 23 MB for one address;
 - an installed copy that fetches the weekly label file passes over a pack whose set is not the one installed with it
@@ -87,6 +85,6 @@ under the name Bitstamp. By point 8 each such week would write the set's file ag
 So an address may stand in both **where both name the same holder**. The exchange's own list comes first in every look-up,
 as the stronger label, so what a person reads is the same as if the set did not hold the address. Where the two name different
 holders, nothing changes: a person reads it first, and the address leaves the set (that address only).
-`tools/import_address_sets.py --prune` still takes out every address that is in both. It is run before a release, when the sets
+The records' tool still takes out every address that is in both. It is run before a release, when the sets
 are written again anyway. The test in `ct-labels` holds both parts: the same holder's name, and fewer than one address in ten
 thousand counted twice.

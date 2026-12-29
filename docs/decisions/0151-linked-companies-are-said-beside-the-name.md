@@ -26,7 +26,7 @@ The linking study read the wallets of all labelled companies against each other 
 - **WazirX at Binance, 2020 and 2021 (Bitcoin).** WazirX's main collecting address of 2020 (6,035 senders on the days read) was itself emptied whole into a
   Binance wallet, and in 2021 customers' addresses were swept straight into two wallets labelled Binance. Both names are this project's own matches. WazirX had
   wallets of its own too, so only where the coins were held in those years is said, never who owned whom, which the two dispute. It is said at WazirX, not at Binance.
-- **Freewallet and HitBTC (Ethereum, 2018 to 2023; added 2026-12-27).** A wallet Etherscan tags HitBTC pays the network fee of deposit addresses. On 260 days read, thousands of those
+- **Freewallet and HitBTC (Ethereum, 2018 to 2023; added 2026-12-27).** A wallet labelled HitBTC pays the network fee of deposit addresses. On 260 days read, thousands of those
   empty into HitBTC's main wallets and about 650 others into Freewallet's cold wallet, 13 October 2018 to 21 July 2023; no address did both. Among 13.4 million addresses
   of 32 such wallets no other company's were found. So one operator ran both sets. A news report of September 2025 says London court papers name one owner for the two; the papers
   themselves were not read, so an owner is not named or claimed. Said at Freewallet, not at every HitBTC end. Not shown for bitcoin, nor after July 2023.
@@ -47,7 +47,7 @@ The linking study read the wallets of all labelled companies against each other 
    that hold a tenth of the amount or more, two sentences at most; where coins go next only on a trace that follows them forward.
    The end's details, the address page, the reports and `labels lookup` say it with the sources.
 5. **What does not go in.** A disputed link with nothing on the ledger to show it, a shared founder alone, an owner that is no service the labels name, and
-   anything without a page to point to. They are in `docs/LABEL_SOURCES.md`, section 8, so that nobody looks twice.
+   anything without a page to point to. They are in the project's records, so that nobody looks twice.
 
 ## Consequences
 - 34 links at the start, four of them saying that two names are not one company; two more on 2026-12-27, Freewallet with HitBTC and

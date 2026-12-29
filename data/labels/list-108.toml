@@ -1,0 +1,32 @@
+[pack]
+id = "list-108"
+title = "Labels, list-108"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-20"
+category = "bridge"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "Meson"
+role = "swap address (swaps on this chain are paid into it)"
+listed_from = "2026-12-13"
+bitcoin = [
+    "bc1qu4kt6vjzwsrvk46dlnk5q7vy4gk3reafff75su",
+]
+ethereum = [
+    "0x25ab3efd52e6470681ce037cd546dc60726948d3",
+]
+tron = [
+    "TKWqpzNucNNBMpfaE47F8CLhA8vzfNndH4",
+]
+arbitrum = [
+    "0x25ab3efd52e6470681ce037cd546dc60726948d3",
+]
+optimism = [
+    "0x25ab3efd52e6470681ce037cd546dc60726948d3",
+]
+base = [
+    "0x25ab3efd52e6470681ce037cd546dc60726948d3",
+]

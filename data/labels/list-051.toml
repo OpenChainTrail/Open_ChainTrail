@@ -1,0 +1,16 @@
+[pack]
+id = "list-051"
+title = "Labels, list-051"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2021-12-23"
+category = "hack"
+confidence = "low"
+basis = "third_party"
+caution = "Thought to belong to the Africrypt case. It has not been verified, and it says nothing about who controls the address."
+
+[[group]]
+entity = "Africrypt"
+bitcoin = [
+    "33HHUHRZ6W3Q5fjBEg6qMKup3tpaAvQgAr",
+]

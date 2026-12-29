@@ -1,6 +1,6 @@
 //! Deposit-address detection on Tron (ADR-0096 part B): addresses OKX's own reserve files
 //! list as its own with a small USDT balance, which are customers' deposit addresses as a rule
-//! (the built-in set `okx-deposits`, ADR-0062).
+//! (the built-in set `list-114`, ADR-0062).
 //!
 //! A fixed number of addresses is drawn from the set in hash order. On each, the deposit
 //! check (TRACING.md §4.5 rule 15) is run alone on the address's USDT history, as a forward

@@ -1,0 +1,15 @@
+[pack]
+id = "list-103"
+title = "Labels, list-103"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2026-12-18"
+category = "bridge"
+confidence = "high"
+
+[[group]]
+entity = "Linea (canonical bridge)"
+ethereum = [
+    "0x051f1d88f0af5763fb888ec4378b4d8b29ea3319",
+    "0xd19d4b5d358258f05d7b411e21a1460d11b0876f",
+]

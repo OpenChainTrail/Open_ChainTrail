@@ -54,6 +54,43 @@ pub(crate) fn small_pack() -> (&'static str, &'static str) {
 mod tests {
     use super::*;
 
+    /// A trace keeps the record of every label it shows, and a case file keeps the trace: so
+    /// nothing in a built-in list may say where a name comes from (ADR-0171).
+    #[test]
+    fn no_built_in_list_says_where_a_name_comes_from() {
+        let numbered = |s: &str, start: &str| {
+            s.strip_prefix(start)
+                .is_some_and(|n| n.len() >= 3 && n.bytes().all(|b| b.is_ascii_digit()))
+        };
+        for (file, text) in BUILTIN {
+            for line in text.lines() {
+                // A scam's own page is its name in a few places.
+                let name = line.starts_with("entity = ");
+                assert!(name || !line.contains("://"), "{file}: {line}");
+                let said = |key: &str| {
+                    line.strip_prefix(key)
+                        .and_then(|v| v.strip_prefix(" = \""))
+                        .and_then(|v| v.strip_suffix('"'))
+                };
+                if let Some(id) = said("id") {
+                    let known = ["ofac-sdn", "eu-sanctions", "uk-sanctions"].contains(&id);
+                    assert!(known || numbered(id, "list-"), "{file}: {line}");
+                }
+                if let Some(source) = said("source") {
+                    let asked = source == "Ask with this list's number and the address";
+                    assert!(asked || numbered(source, "document-"), "{file}: {line}");
+                }
+                if let Some(note) = said("note") {
+                    let kept = ["On this list; Individual", "On this list; change address"];
+                    assert!(kept.contains(&note), "{file}: {line}");
+                }
+                for gone in ["publisher", "description", "via"] {
+                    assert!(said(gone).is_none(), "{file}: {line}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn every_built_in_pack_is_valid() {
         let index = crate::LabelIndex::with_builtin().unwrap();
@@ -149,7 +186,7 @@ mod tests {
         }
     }
 
-    /// Kraken's own word in a court record lifts its hot wallets above the Etherscan crawl (Low):
+    /// Kraken's own word in a court record lifts its hot wallets above another list's (Low):
     /// the label a trace uses is Kraken's statement, Medium, with its caution and date.
     #[test]
     fn an_exchanges_statement_in_court_comes_before_the_crawl() {
@@ -170,7 +207,7 @@ mod tests {
     }
 
     /// KuCoin's own notice of its 2020 theft, read with the ledger (ADR-0091), lifts its hot wallet
-    /// above the Etherscan crawl: the label a trace uses is our match, Medium, dated to the notice, with a
+    /// above another list's: the label a trace uses is our match, Medium, dated to the notice, with a
     /// caution that says the wallet was retired that day.
     #[test]
     fn an_exchanges_incident_notice_comes_before_the_crawl() {
@@ -285,7 +322,7 @@ mod tests {
             let pack = crate::PackFile::parse(text, name).unwrap();
             for label in pack.labels().unwrap() {
                 // A label that says an address took part in a crime names who says so and what
-                // the label does not establish (docs/LEGAL_REVIEW.md, finding 2).
+                // the label does not establish.
                 use ct_core::EntityCategory as C;
                 if matches!(
                     label.category,
@@ -334,54 +371,6 @@ mod tests {
             }
         }
         assert!(forfeiture > 0);
-    }
-
-    /// Candidate packs (`data/label-candidates`, ADR-0044) are not built in, but each must be a
-    /// valid pack that states its basis, and must not name another owner than a built-in label of
-    /// high confidence does. The folder may be empty: the sets read and approved move to
-    /// `data/labels`.
-    #[test]
-    fn candidate_packs_are_valid_and_not_built_in() {
-        let dir =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/label-candidates");
-        let index = crate::LabelIndex::with_builtin().unwrap();
-        let mut seen = 0;
-        for entry in std::fs::read_dir(dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.extension().is_none_or(|x| x != "toml") {
-                continue;
-            }
-            let name = path.file_name().unwrap().to_string_lossy().into_owned();
-            assert!(
-                BUILTIN.iter().all(|(n, _)| *n != name),
-                "{name} is built in"
-            );
-            let pack =
-                crate::PackFile::parse(&std::fs::read_to_string(&path).unwrap(), &name).unwrap();
-            assert!(pack.pack.basis.is_some(), "{name} states its basis");
-            for label in pack.labels().unwrap() {
-                assert!(
-                    label.source.starts_with("https://"),
-                    "{name}: a source per group"
-                );
-                assert!(
-                    label.note.is_some() && label.role.is_some(),
-                    "{name}: note and role"
-                );
-                for known in index.all(&label.address) {
-                    assert!(
-                        known.confidence < ct_core::Confidence::High
-                            || known.entity.contains(&label.entity),
-                        "{name}: {} is {} in {}",
-                        label.address.as_str(),
-                        known.entity,
-                        known.pack_id
-                    );
-                }
-                seen += 1;
-            }
-        }
-        let _ = seen;
     }
 
     #[test]
