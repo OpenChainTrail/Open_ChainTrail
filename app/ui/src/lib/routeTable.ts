@@ -137,14 +137,10 @@ export function days(seconds: number): string {
 /** A length of time in plain words, from minutes to months. */
 export function duration(seconds: number): string {
   if (seconds < 60) return "under a minute";
-  if (seconds < 3600) {
-    const m = Math.round(seconds / 60);
-    return m === 1 ? "1 minute" : `${m} minutes`;
-  }
-  if (seconds < 86_400) {
-    const h = Math.round(seconds / 3600);
-    return h === 1 ? "1 hour" : `${h} hours`;
-  }
+  const m = Math.round(seconds / 60);
+  if (m < 60) return m === 1 ? "1 minute" : `${m} minutes`;
+  const h = Math.round(seconds / 3600);
+  if (h < 24) return h === 1 ? "1 hour" : `${h} hours`;
   return days(seconds);
 }
 
