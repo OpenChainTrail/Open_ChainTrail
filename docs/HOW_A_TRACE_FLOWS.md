@@ -25,7 +25,7 @@ same road through the files named in brackets. For the rules themselves read
 - **Where the data comes from.** `crates/ct-providers` (Esplora for Bitcoin; Alchemy, TronGrid for the
   others), through the SQLite cache in `crates/ct-store`. Free sources only (DATA_SOURCES.md).
 - **Labels.** `crates/ct-labels`: the built-in packs of `data/labels`, the user's own, looked up by the
-  engine at each address. A label is an attribution by its source, never a fact.
+  engine at each address. A label is an attribution, never a fact.
 - **Several payments at once (ADR-0095).** The forms' "Add another payment" (`components/MorePayments.tsx`),
   an address page's tick boxes (`lib/tickStarts.ts`) and a lead of several transfers
   (`nextTrace` in `components/DetailsPanel.tsx`) all make one request with the other starts in `more`

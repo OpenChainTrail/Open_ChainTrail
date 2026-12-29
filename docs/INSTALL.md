@@ -33,8 +33,8 @@ gap.
   These cover no label rule, no bridge, no swap and none of the rollups.
 - **With labels on** it checks chosen account scenarios (ADR-0035 A.14): 23 on Ethereum (swaps, a
   WETH wrap, deposits into 11 bridges, exchange and busy-wallet ends), 4 on OP Mainnet, 2 on Base, 1 on Arbitrum One
-  and 2 on Tron. It checks the facts those traces read, not whether a label is right: a label is a source's
-  statement, shown with that source.
+  and 2 on Tron. It checks the facts those traces read, not whether a label is right: a label is what we
+  think a wallet is, not proof.
 
 Each release's notes say what its gate covered and what it left out. What is known about the inferences' errors, and
 what is not measured, is in [ERROR_RATES.md](tracing/ERROR_RATES.md): counts on wallets whose owners a cited source

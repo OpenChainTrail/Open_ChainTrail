@@ -465,7 +465,7 @@ impl Alchemy {
 
     /// Success of a transaction mined before Byzantium (its receipt has no status): the
     /// Transfers API lists every transaction that succeeded, zero-value ones too, and never a
-    /// failed one (DATA_SOURCES.md, "Trial"). Listed: it succeeded. Not listed: unknown, an
+    /// failed one (ADR-0023). Listed: it succeeded. Not listed: unknown, an
     /// error (never guessed).
     async fn listed_as_sent(&self, hash: &str, from: &Address, block: u64) -> Result<bool> {
         let filter = json!({"category": ["external"], "excludeZeroValue": false,

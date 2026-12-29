@@ -8,8 +8,10 @@
   for standard-more, the Standard level's "More views", and advanced). `--write` rewrites them;
   without it a difference fails.
 - Every relative link and #anchor of the documents leads to a file and a heading that exist.
-- README.md and docs/ROADMAP.md stay short enough to be read.
+- Every file the two code maps (crates/CLAUDE.md, app/ui/CLAUDE.md) and CLAUDE.md name is there.
+- The documents meant to be read whole stay short enough for that.
 """
+import os
 import pathlib
 import re
 import sys
@@ -61,7 +63,7 @@ def words(names: list[str]) -> str:
 
 
 tabs = {level: words(views(level)) for level in ("standard", "standard-more", "advanced")}
-DOCS = ["docs/ARCHITECTURE.md", "CLAUDE.md"]
+DOCS = ["docs/ARCHITECTURE.md", "app/ui/CLAUDE.md"]
 write = "--write" in sys.argv[1:]
 for rel in DOCS:
     path = root / rel
@@ -86,7 +88,7 @@ if not failed:
 
 LINKED = sorted(
     p
-    for pattern in ("*.md", "docs/**/*.md", ".github/*.md")
+    for pattern in ("*.md", "docs/**/*.md", ".github/*.md", "crates/CLAUDE.md", "app/ui/CLAUDE.md")
     for p in root.glob(pattern)
 )
 
@@ -143,12 +145,47 @@ for path in LINKED:
 if links_ok:
     print(f"every relative link of {len(LINKED)} documents leads somewhere")
 
+# ---- Files the code maps name ----
+
+MAPS = ["CLAUDE.md", "crates/CLAUDE.md", "app/ui/CLAUDE.md"]
+FOLDERS = ("crates", "app", "tools", ".github", "data", "docs")
+SKIPPED = {"node_modules", "target", "dist", "gen"}
+
+
+def every_file() -> set[str]:
+    """Each file by its path and by every end of it (`a/b/c.rs`, `b/c.rs`, `c.rs`): a map may name any."""
+    found: set[str] = set()
+    paths = [p.relative_to(root).parts for p in root.iterdir() if p.is_file()]
+    for folder in FOLDERS:
+        for path, folders, files in os.walk(root / folder):
+            folders[:] = [f for f in folders if f not in SKIPPED]
+            paths += [(*pathlib.Path(path).relative_to(root).parts, f) for f in files]
+    for parts in paths:
+        found.update("/".join(parts[i:]) for i in range(len(parts)))
+    return found
+
+
+there = every_file()
+maps_ok = True
+for rel in MAPS:
+    if not (root / rel).exists():
+        continue
+    doc = re.sub(r"^```.*?^```", "", (root / rel).read_text(encoding="utf-8"), flags=re.S | re.M)
+    for name in sorted(set(re.findall(r"`([\w./-]+\.(?:rs|tsx?|mjs|py|yml|json|md|toml|css))`", doc)) - there):
+        print(f"{rel} names {name}, which is not there")
+        failed = True
+        maps_ok = False
+if maps_ok:
+    print("every file the code maps name is there")
+
 # ---- Length ----
 
-# The front page and the list of open work are read whole; what no longer fits belongs in
-# docs/INSTALL.md or another page of docs/, and a finished item in docs/ROADMAP_DONE.md.
-MAX_LINES = {"README.md": 150, "docs/ROADMAP.md": 280}
+# These pages are read whole, by a person or at the start of an AI session. What no longer fits belongs in a
+# decision record, docs/INSTALL.md or another page of docs/, and a finished item in docs/ROADMAP_DONE.md.
+MAX_LINES = {"README.md": 150, "docs/ROADMAP.md": 280, "CLAUDE.md": 150, "crates/CLAUDE.md": 180, "app/ui/CLAUDE.md": 140}
 for rel, most in MAX_LINES.items():
+    if not (root / rel).exists():
+        continue
     lines = len((root / rel).read_text(encoding="utf-8").splitlines())
     if lines > most:
         print(f"{rel} has {lines} lines, at most {most} are allowed: move the detail to another page of docs/")

@@ -20,7 +20,7 @@
 //! - Native histories: `external` and `internal` rows (zero-value sent transactions too, so
 //!   every successful sent transaction is seen), each transaction's position, success and fee
 //!   from its receipt (asked in batches). The Transfers API never lists a failed transaction
-//!   (DATA_SOURCES.md, "Trial"), so **the sent count is checked by the nonce**: the nonce at the
+//!   (ADR-0023), so **the sent count is checked by the nonce**: the nonce at the
 //!   page's last block minus the one before its first block is how many transactions the
 //!   address sent in between; each one not listed is found from the node (binary search of the
 //!   nonce over the blocks, then the block's transactions) and added as a fee. If one cannot be

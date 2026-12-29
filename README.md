@@ -4,23 +4,31 @@
 Arbitrum One, OP Mainnet and Base, see where the money ended up (an exchange, a mixer, a bridge, a sanctioned
 wallet), and hand over a report that says how sure each step is.
 
-> **Status: early development.** A release is made only when its accuracy checks pass. They check facts read from
-> the chain, not the conclusions drawn from them: verify every lead before you act on it.
-> What is still open is in the [roadmap](docs/ROADMAP.md).
+> **Status: early development.** The first release, 0.1.0, is still to come. What is open is in the
+> [roadmap](docs/ROADMAP.md).
 
-- **It answers "where did the money go?"** A trace stops at places in the real world and says so: *"4.2 BTC reached
-  a deposit address at Exchange X on 2026-03-02"*.
-- **It is honest.** Everything is marked as an on-chain fact, an inference or a label, with how
-  sure it is. An uncertain link is never shown as certain.
+- **It answers "where did the money go?"** *"4.2 BTC reached a deposit address at Exchange X on 2026-03-02"*.
+- **It is honest.** Everything is marked as an on-chain fact, an inference or a label, with how sure it is.
 - **It costs nothing.** A desktop app on free public data sources: no server, no subscription, no telemetry.
-- **Its labels are open.** Every address label is in this repository with its source, for anyone to correct.
+- **It is open.** The code, the rules and every built-in address label are in this repository, for anyone to correct.
+
+## How often it is right
+
+Facts read from the chain are checked against a second source. Names and guesses can be wrong, so we count how often:
+
+- **Names.** Bitcoin payments into deposit addresses that an exchange's own records identify, followed as the app follows them: of 41,
+  25 ended at the right name, 3 at a wrong one, 12 without a name, and 1 decides nothing. All groups, and every wrong name, are in
+  [NAMES.md](docs/tracing/NAMES.md).
+- **Guesses**, such as which part of a payment is change: [ERROR_RATES.md](docs/tracing/ERROR_RATES.md).
+
+These are counts of the cases tested, not a forecast for your trace. Verify every lead before you act on it.
 
 ## Download
 
-**The first release, 0.1.0, is still to come**, and until then the [releases page](../../releases) holds only
-the weekly label file, no installer: [CONTRIBUTING.md](CONTRIBUTING.md) says how to run the program from its
-source. Once it is out, take the installer for your system from there: `.msi` or `-setup.exe` for Windows,
-`.dmg` for macOS (`aarch64` for Apple Silicon, `x64` for Intel), `.deb`, `.rpm` or `.AppImage` for Linux.
+Until the first release the [releases page](../../releases) holds only the weekly label file, no installer:
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to run the program from its source. Once it is out, take the installer for your system from
+there: `.msi` or `-setup.exe` for Windows, `.dmg` for macOS (`aarch64` for Apple Silicon, `x64` for Intel), `.deb`, `.rpm` or
+`.AppImage` for Linux.
 
 **Check it before you open it.** Download `SHA256SUMS` from the same release into the same folder, then:
 
@@ -30,15 +38,9 @@ source. Once it is out, take the installer for your system from there: `.msi` or
 | macOS | `shasum -a 256 -c SHA256SUMS --ignore-missing` | your installer's line ends in `OK` |
 | Linux | `sha256sum -c SHA256SUMS --ignore-missing` | your installer's line ends in `OK` |
 
-Delete a file that fails the check. A matching hash says the download arrived whole, and nothing more: whoever could
-swap the installer on the release page could swap `SHA256SUMS` beside it. The stronger check says where the file was
-built. With the [GitHub CLI](https://cli.github.com), on any system:
-
-```sh
-gh attestation verify <installer> --repo OpenChainTrail/Open_ChainTrail
-```
-
-It passes only for a file that this repository's own release workflow built, as GitHub's signed record says.
+A matching hash says only that the download arrived whole. That this repository's own release workflow built the file is shown by the
+[GitHub CLI](https://cli.github.com): `gh attestation verify <installer> --repo OpenChainTrail/Open_ChainTrail`. Delete a file
+that fails either check.
 
 **Your system will warn you**, because the installers are not code-signed yet. Only for a file that passed:
 
@@ -46,57 +48,40 @@ It passes only for a file that this repository's own release workflow built, as 
 - macOS: open the app once, then *System Settings → Privacy & Security → Open Anyway*.
 - Linux AppImage: `chmod +x OpenChainTrail_*.AppImage` first.
 
-More on checking a download, macOS saying the app "is damaged", test builds, and running from source or in your
-browser: [docs/INSTALL.md](docs/INSTALL.md).
+More, and what to do when macOS says the app "is damaged": [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Your first trace
 
-The start page lists documented court cases: *Run trace* replays one against live data. For your own payment, paste
-its transaction id into the search box and follow the transfer you made. Bitcoin and Tron work at once. Ethereum,
-Arbitrum One, OP Mainnet and Base need [your own free Alchemy key](docs/INSTALL.md#the-free-keys).
-
-Then press *Verify facts* to have what the trace read checked against independent sources, and *Save to case…* to
-keep it with your notes. The *Export* menu above a trace saves:
-
-- **reports:** a two-page report to hand over (PDF), and the full report as PDF, HTML or Excel;
-- **data:** the result as JSON, the leads as CSV;
-- **evidence:** one ZIP with the report, the facts, the requests sent and a checksum of each file;
-- **a picture** of the graph as PNG.
-
-A whole case is reported as PDF, HTML or Excel, with *Report…* on its page.
-
-## What it covers
+The start page lists documented court cases: *Run trace* replays one against live data. For your own payment, paste its transaction id
+into the search box and follow the transfer you made. Then press *Verify facts* to have what the trace read checked, *Report to hand
+over* for two pages to pass on, and *Save to case…* to keep it with your notes.
 
 | Chain | Assets | Needs |
 |---|---|---|
 | Bitcoin | BTC | nothing |
-| Ethereum | ETH, USDT, USDC and any other ERC-20 | a free Alchemy key |
+| Ethereum | ETH, USDT, USDC and any other ERC-20 | [your own free Alchemy key](docs/INSTALL.md#the-free-keys) |
 | Tron | TRX, USDT and any other TRC-20 | nothing (free keys make it faster) |
 | Arbitrum One, OP Mainnet, Base | ETH, USDC and other ERC-20 | the same Alchemy key |
 
-Swaps are followed into the asset received, and deposits into the main Ethereum bridges are read from the bridge's
-own records. The limits are in [INSTALL.md](docs/INSTALL.md#what-each-chain-covers) and in
-[TRACING.md, Known limits](docs/TRACING.md#8-known-limits).
-
 About 46.7 million labelled addresses ship with the app, about 38.3 million of them in one list of Bitcoin wallets of
-services. Each says what the wallet is thought to be and how sure that is; none is proof.
-You can add your own on the Labels page.
+services. Each says what the wallet is thought to be and how sure that is; none is proof. What the app cannot do is in
+[TRACING.md, Known limits](docs/TRACING.md#8-known-limits).
 
 ## Documentation
 
-- [All documents, one line each](docs/README.md), and what to read first
-- [Tracing in plain words](docs/TRACING_SUMMARY.md); the [full rules](docs/TRACING.md) and
-  [how often they were wrong](docs/tracing/ERROR_RATES.md)
-- [How a trace flows through the code](docs/HOW_A_TRACE_FLOWS.md), then the [architecture](docs/ARCHITECTURE.md)
-- [What changed](CHANGELOG.md), the [roadmap](docs/ROADMAP.md) and the [decision records](docs/decisions)
-- [Contributing](CONTRIBUTING.md), [security](SECURITY.md) (report a vulnerability privately, never in a public
-  issue) and [label corrections](docs/LABEL_CORRECTIONS.md)
+- [Tracing in plain words](docs/TRACING_SUMMARY.md), two pages; the [full rules](docs/TRACING.md)
+- [How a trace flows through the code](docs/HOW_A_TRACE_FLOWS.md), one page; the [architecture](docs/ARCHITECTURE.md)
+- [All documents, one line each](docs/README.md), and [what changed](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md), [label corrections](docs/LABEL_CORRECTIONS.md) and [security](SECURITY.md) (report a vulnerability
+  privately, never in a public issue)
 
 ## Privacy
 
-The project collects nothing. The public services below see which addresses you look up, and your internet address
-unless you set a proxy in Settings. A service you use with your own key can tie the lookups to your account.
-[PRIVACY.md](PRIVACY.md) says when each is asked, and *Settings → Who sees your lookups* lists them in the app.
+The project collects nothing. The public services the app asks see which addresses you look up, and your internet address unless you set
+a proxy in Settings. A service you use with your own key can tie the lookups to your account. [PRIVACY.md](PRIVACY.md) says when each is
+asked, and *Settings → Who sees your lookups* lists them in the app.
+
+<details><summary>Every host the app can ask</summary>
 
 - **Bitcoin:** mempool.space, blockstream.info; enterprise.blockstream.info and login.blockstream.com only when the
   program is started with a Blockstream key.
@@ -119,15 +104,15 @@ unless you set a proxy in Settings. A service you use with your own key can tie 
 - **Links that open in your browser:** www.blockchain.com, etherscan.io, arbiscan.io, optimistic.etherscan.io,
   basescan.org, tronscan.org, github.com (a wrong label or a name you suggest: a public page).
 
+</details>
+
 ## Disclaimer
 
-OpenChainTrail is provided as is, without warranty of any kind (see the Apache License 2.0). It reads public blockchain
-data; what it infers is marked as inferred, with its confidence. **A label is an attribution by the source it
-names, not proof** of who controls an address or that anyone did wrong: labels from court filings are allegations,
-research and community lists can be wrong, and an old exchange list may be out of date. Names of exchanges and other
-services only identify their addresses; no affiliation or endorsement is implied. Nothing in the app or its reports
-is legal, financial or investigative advice. Each data provider's terms apply to your own use of it with your own
-key ([DATA_SOURCES.md](docs/DATA_SOURCES.md)).
+OpenChainTrail is provided as is, without warranty of any kind (see the Apache License 2.0). What it infers is marked as inferred, with
+its confidence. **A label says what we think a wallet is. It is not proof** of who controls an address or that anyone did wrong: some rest
+on allegations, and an old one may be out of date. Names of exchanges and other services only identify their addresses; no affiliation or
+endorsement is implied. Nothing in the app or its reports is legal, financial or investigative advice. Each data provider's terms apply to
+your own use of it ([DATA_SOURCES.md](docs/DATA_SOURCES.md)).
 
 ## License and credits
 
