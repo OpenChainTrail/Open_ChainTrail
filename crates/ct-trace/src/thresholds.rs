@@ -881,6 +881,24 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "4.12"
                 ),
                 row!(
+                    "Bridgers, an order on Tron: payment out after it, at most",
+                    BRIDGERS_ORDER_AFTER,
+                    |v| format!("{} hours", v / 3_600),
+                    "4.12"
+                ),
+                row!(
+                    "Bridgers, an order on Tron: payment out under the least it states, at most",
+                    BRIDGERS_ORDER_UNDER_PER_MILLE,
+                    |v| format!("{}%", pct(f64::from(v) / 10.0)),
+                    "4.12"
+                ),
+                row!(
+                    "Bridgers, an order on Tron: payment out over it, at most",
+                    BRIDGERS_ORDER_OVER_PER_MILLE,
+                    |v| format!("{}%", pct(f64::from(v) / 10.0)),
+                    "4.12"
+                ),
+                row!(
                     "Bridgers, backward: payment in before the payout's block, at most",
                     BRIDGERS_BACK_BEFORE,
                     |v| format!("{} hours", v / 3_600),

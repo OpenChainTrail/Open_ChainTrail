@@ -12,7 +12,8 @@ import { chainName, paidIn, swapRoute, timeSpan, type SwapNote, type SwapOutLine
 export const BRIDGERS = "Bridgers";
 /** A payment into the service's contract on Tron writes an order into the ledger as an event; a Bitcoin
  * payment carries a note (ADR-0177). */
-const ordered = (s: SwapView): boolean => s.asset.chain !== "bitcoin";
+const CONTRACT = "TPwezUWpEGmFBENNWJHwXHRG1D2NCEEt5s";
+const ordered = (s: SwapView): boolean => s.address === CONTRACT;
 const word = (s: SwapView): string => (ordered(s) ? "order" : "note");
 const WHAT = "a service that swaps coins across chains";
 

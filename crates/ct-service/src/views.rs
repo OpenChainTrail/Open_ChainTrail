@@ -1254,7 +1254,8 @@ pub struct SwapView {
 
 /// What the service's own record says of the payment: for THORChain the network's, read from
 /// one of its nodes; for NEAR Intents the NEAR ledger's, on which it keeps its balances; for
-/// Bridgers the Bitcoin payment's own note (always `Recorded`, the note as `memo`).
+/// Bridgers the Bitcoin payment's own note (always `Recorded`, the note as `memo`), or on Tron the order the
+/// payment wrote into the ledger (`memo`: the coin it asks for; an amount is the least it asks for).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum SwapStatus {
@@ -1461,7 +1462,7 @@ pub enum ListedPaid {
 pub struct SwapMatch {
     /// The service's wallet that paid.
     pub payer: String,
-    /// Seconds between the record's withdrawal and the payment (Bridgers: between the Bitcoin
+    /// Seconds between the record's withdrawal and the payment (Bridgers: between the
     /// payment's block and the payment on the other chain).
     pub seconds: u64,
     /// The payment on the other chain came first.

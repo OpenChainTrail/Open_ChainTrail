@@ -180,6 +180,10 @@ service's own median price of the day in place of the market's: the payment foun
 2.5% above, was set afterwards on those same days and then tested on others: on 17 and 18 December exactly one payment fitted for 255 of 263, on 19 and
 20 December for 215 of 223. Payments that fit by chance were 0.3% on the second pair; the first pair missed its own line for chance, which was set wrongly (ADR-0147).
 
+**On Tron** (rule and pass line fixed before the days were read; eight days from October 2024 to September 2026). A payment that fits came for 2,042 of 2,051 orders on
+Ethereum and 1,838 of 1,875 on Tron, by chance for 1 and 0. Exactly one, which is what the app names: 1,917 and 1,808. An earlier test, which knew only one of the
+two wallets on Ethereum, had found 69 of 2,026 (ADR-0177).
+
 ## §4.13 By who pays the fees
 
 **Measured** by the linking study on days it had not opened before (10 to 12 December 2026, the
