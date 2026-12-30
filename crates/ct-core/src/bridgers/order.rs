@@ -106,7 +106,7 @@ pub fn bridgers_order_payers(chain: Chain) -> &'static [&'static str] {
 mod tests {
     use super::*;
 
-    const EVM: &str = "0x00000000000000000000000000000000000000aA";
+    const EVM: &str = "0x00000000000000000000000000000000000000aa";
 
     fn w(n: u128) -> String {
         format!("{n:064x}")
