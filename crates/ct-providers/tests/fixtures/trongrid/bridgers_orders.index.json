@@ -1,0 +1,5 @@
+{
+  "https://api.trongrid.io/wallet/gettransactioninfobyid?value=1c0004bccd78c4be3b304ef5fd7824f9dea3a6a1340968f2fdbead864fa8e759": "bridgers_orders-002.json",
+  "https://api.trongrid.io/wallet/gettransactioninfobyid?value=6b9106d35744e58690866b4879a9548e80989149e443d42f8f54bca415f1c093": "bridgers_orders-000.json",
+  "https://api.trongrid.io/wallet/gettransactioninfobyid?value=f3b1a9d7ffa1b72c2f543ef67e8e48c3c3ff32c1e74d367accf2ef9d4c49e100": "bridgers_orders-001.json"
+}

@@ -276,6 +276,19 @@ just finished goes on there by itself (ADR-0104); the way back starts only when 
 
 **Since the evening of 24 December 2026** all three addresses are silent, and for the eleven payments tried from 15:43 UTC that day on, no payout by the known wallets exists.
 
+**On Tron** (ADR-0177), forward only. A payment into Bridgers' contract `TPwezUWp…` writes an event, `Swap` (a token) or `SwapEth` (TRX):
+the coin wanted, the address, the amount paid in and the least to be paid out.
+
+1. **Which payments.** The trace's start or a transfer it followed, to that contract, at most four, the largest first. The order is the one event of the
+   transaction with this coin and exactly this amount; with none, or two alike, the note says that no order was found.
+2. **Which coins.** As above: USDT on Tron and USDT, USDC and ether on Ethereum. Any other is shown with the reason why nothing was looked for.
+3. **The payment out.** Payments of that coin to the order's address from the service's known wallets (`bridgers_order_payers`; on Tron the contract itself is
+   one), from the time of the payment's block to `BRIDGERS_ORDER_AFTER` (3 hours) after it. One fits where it is at most 10% under
+   (`BRIDGERS_ORDER_UNDER_PER_MILLE`) and 3% over (`BRIDGERS_ORDER_OVER_PER_MILLE`) the least amount the order states. No price is used.
+4. **Exactly one that fits is named**, as in step 5 above, and one payment out is never named for two orders of a trace.
+
+The event is a fact of Tron's ledger. The rest is said as above. The contract has taken no swap since 22 October 2026.
+
 ### 4.13 Possibly a deposit address, by who pays its fees (a note, never a stop)
 
 A new account on Tron holds no TRX and cannot pay for a transaction. A company that gives its

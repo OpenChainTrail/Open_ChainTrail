@@ -20,6 +20,13 @@ pub const BRIDGERS_BACK_AFTER: u64 = 600;
 /// Backward: the payment in is the amount in the note, to one part in this many.
 pub const BRIDGERS_BACK_PART: u128 = 10_000;
 
+/// An order on Tron (ADR-0177): its payment out comes at most this long after it, seconds.
+pub const BRIDGERS_ORDER_AFTER: u64 = 3 * 3_600;
+/// It is under the least amount the order states by at most this many thousandths …
+pub const BRIDGERS_ORDER_UNDER_PER_MILLE: u32 = 100;
+/// … and over it by at most this many.
+pub const BRIDGERS_ORDER_OVER_PER_MILLE: u32 = 30;
+
 /// What a search among the payments of the time looked at came to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BridgersFound {
@@ -52,6 +59,20 @@ pub fn bridgers_payout(paid: f64, at: u64, now: u64, payments: &[(f64, u64)]) ->
         BridgersFound::One(i) if now <= last && payments[i].1 < at => BridgersFound::None,
         _ => found,
     }
+}
+
+/// Which of the service's payments (base units, unix time) of the coin an order asks for, to the address it
+/// names, was made for an order of `least` base units in a block of time `at`.
+pub fn bridgers_order_payout(least: u128, at: u64, payments: &[(u128, u64)]) -> BridgersFound {
+    let time = at..=at.saturating_add(BRIDGERS_ORDER_AFTER);
+    let part = |per_mille: u32| least.saturating_mul(per_mille.into()) / 1_000;
+    let sum =
+        part(1_000 - BRIDGERS_ORDER_UNDER_PER_MILLE)..=part(1_000 + BRIDGERS_ORDER_OVER_PER_MILLE);
+    let fitting = payments
+        .iter()
+        .enumerate()
+        .filter(|(_, (paid, t))| *paid > 0 && sum.contains(paid) && time.contains(t));
+    only(fitting.map(|(i, _)| i))
 }
 
 /// Backward: which of the stated address's payments (amount, unix time) was the one of `stated` base units
@@ -130,6 +151,35 @@ mod tests {
         assert_eq!(
             bridgers_payout(1_000.0, AT, AT + 60, &after),
             BridgersFound::One(0)
+        );
+    }
+
+    #[test]
+    fn an_orders_payout_is_near_the_least_it_states() {
+        let one = |paid: u128, t: u64| bridgers_order_payout(1_000_000, AT, &[(paid, t)]);
+        for (paid, t) in [
+            (900_000, AT),
+            (1_030_000, AT),
+            (1_000_000, AT + BRIDGERS_ORDER_AFTER),
+        ] {
+            assert_eq!(one(paid, t), BridgersFound::One(0), "{paid} {t}");
+        }
+        for (paid, t) in [
+            (899_999, AT),
+            (1_030_001, AT),
+            (1_000_000, AT - 1),
+            (1_000_000, AT + BRIDGERS_ORDER_AFTER + 1),
+        ] {
+            assert_eq!(one(paid, t), BridgersFound::None, "{paid} {t}");
+        }
+        let two = [(1_000_000, AT + 90), (995_000, AT + 900)];
+        assert_eq!(
+            bridgers_order_payout(1_000_000, AT, &two),
+            BridgersFound::Several
+        );
+        assert_eq!(
+            bridgers_order_payout(0, AT, &[(0, AT)]),
+            BridgersFound::None
         );
     }
 

@@ -8,6 +8,9 @@
 
 use crate::{Address, Chain};
 
+mod order;
+pub use order::{BRIDGERS_TRON, BridgersOrder, bridgers_order, bridgers_order_payers};
+
 /// The service's name.
 pub const BRIDGERS: &str = "Bridgers";
 /// The Bitcoin wallets it is paid at.
@@ -90,6 +93,7 @@ fn coin(text: &str) -> Option<BridgersCoin> {
         (None, "DOGE") => (None, "Dogecoin"),
         (None, "BCH") => (None, "Bitcoin Cash"),
         (None, "SUI") => (None, "Sui"),
+        (None, "TON") => (None, "TON"),
         (None, _) => (None, "a chain the note does not name"),
     };
     let tested = match (symbol, chain) {

@@ -30,8 +30,9 @@ pub use bridge::{
     zksync_chain_name,
 };
 pub use bridgers::{
-    BRIDGERS, BRIDGERS_PAID_AT, BRIDGERS_PAYS_FROM, BridgersCoin, BridgersNote, bridgers_note,
-    bridgers_payer, decimal_units,
+    BRIDGERS, BRIDGERS_PAID_AT, BRIDGERS_PAYS_FROM, BRIDGERS_TRON, BridgersCoin, BridgersNote,
+    BridgersOrder, bridgers_note, bridgers_order, bridgers_order_payers, bridgers_payer,
+    decimal_units,
 };
 pub use chain::Chain;
 pub use claim::{Claim, Confidence};

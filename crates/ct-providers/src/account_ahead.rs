@@ -327,6 +327,10 @@ impl AccountProvider for AccountReadAhead<'_> {
         self.inner.fee_page(address).await
     }
 
+    async fn bridgers_orders(&self, hash: &str) -> Result<Vec<ct_core::BridgersOrder>> {
+        self.inner.bridgers_orders(hash).await
+    }
+
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
         self.inner.payments_between(asked).await
     }

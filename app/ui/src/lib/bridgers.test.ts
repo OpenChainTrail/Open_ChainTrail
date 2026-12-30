@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SwapOutView, SwapView, TraceView } from "../api/types";
 import back from "../../fixtures/synthetic-btc_trace_bridgers_back.json";
+import orders from "../../fixtures/synthetic-swap_bridgers_order.json";
 import into from "../../fixtures/synthetic-btc_trace_bridgers.json";
 import { carryLine, carryOns, carryRunning } from "./carryOn";
 import { fromBtc } from "./model";
@@ -87,5 +88,32 @@ describe("a payment into Bridgers (ADR-0147)", () => {
     expect(b).toContain("Swapped through Bridgers: where the payment's own note says the money came from");
     expect(b).toContain("Paid in by (Tron)");
     expect(b).toContain("Payment in (Tron)");
+  });
+});
+
+describe("an order at Bridgers' contract on Tron (ADR-0177)", () => {
+  const order = orders[0] as unknown as SwapView;
+  // The words hang on the note alone: any forward trace carries it.
+  const said = (s: SwapView) => swapNotes(fromBtc({ ...forward, swaps: [s] }))[0]!;
+
+  it("says what the order asks for, and the payment that fits as inferred", () => {
+    const n = said(order);
+    expect(n.short).toMatch(/^4,000\.00 USDT went into Bridgers, a service that swaps coins across chains\. The payment's own order asks for at least 3,990\.00 USDT on Ethereum to 0x070707…[\w]+, and Ethereum shows a payment that fits\.$/);
+    expect(n.basis).toBe("the payment's own order");
+    const [o] = n.outs;
+    expect(o!.inferred).toBe(true);
+    expect(o!.text).toContain("101 seconds after the payment's block. The order does not name the transaction: that it is this one is inferred from the wallet, the address, the coin, the time and the amount asked for.");
+    expect(o!.next!.route).toMatchObject({ page: "atrace", chain: "ethereum" });
+    const means = n.means.join("\n");
+    expect(means).toContain("the event the service's contract wrote in the payment");
+    expect(means).not.toContain("Bitcoin");
+  });
+
+  it("says so where the order is not there or not read", () => {
+    const none = said({ ...order, record: { status: "no_record" } });
+    expect(none.short).toContain("The payment's transaction holds no order that says where it went.");
+    const unread = said({ ...order, record: { status: "not_read", reason: "Tron did not answer in time" } });
+    expect(unread.short).toContain("could not be read: Tron did not answer in time.");
+    expect([...none.outs, ...unread.outs]).toEqual([]);
   });
 });

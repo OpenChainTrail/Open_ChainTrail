@@ -494,7 +494,7 @@ impl AppService {
         // (ADR-0104, ADR-0125).
         let swaps = match &self.swap_records {
             Some(records) if req.as_of_height.is_none() => {
-                swaps::of_account(&self.swap_readers(records), &labels, &report).await
+                swaps::of_account(&self.swap_readers(records), &labels, &report, now_secs()).await
             }
             _ => Vec::new(),
         };

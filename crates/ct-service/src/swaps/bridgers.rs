@@ -19,11 +19,14 @@ use ct_heuristics::bridgers::{
     BRIDGERS_AFTER, BRIDGERS_BACK_AFTER, BRIDGERS_BACK_BEFORE, BRIDGERS_BEFORE, BridgersFound,
     bridgers_paid_in, bridgers_payout,
 };
-use ct_providers::{PaymentsAsked, Side};
+use ct_providers::{Payment as FoundPayment, PaymentsAsked, Side};
 use tokio::time::{Instant, timeout_at};
 
 use super::*;
 use crate::views::SwapMatch;
+
+mod orders;
+pub(super) use orders::{account_payments, order_notes};
 
 /// The time the other chains' answers for one trace may take.
 const CHAINS_TIME: Duration = Duration::from_secs(40);
@@ -289,9 +292,20 @@ async fn look(readers: &Readers<'_>, p: &Payment, now: u64) -> (Option<String>, 
             return (None, unclear(why));
         }
     };
+    confirmed(reader.as_ref(), one, &p.paid, at, back).await
+}
+
+/// The payment found, from its own transaction.
+async fn confirmed(
+    reader: &dyn AccountProvider,
+    one: &FoundPayment,
+    paid: &Deposit,
+    at: u64,
+    back: bool,
+) -> (Option<String>, SwapSeen) {
     let tx = match reader.tx(&one.tx_hash).await {
         Ok(t) => t,
-        Err(e) => return (None, not_read(&e, chain)),
+        Err(e) => return (None, not_read(&e, reader.chain())),
     };
     let same = |t: &ct_core::Transfer| {
         t.from == one.from
@@ -307,7 +321,7 @@ async fn look(readers: &Readers<'_>, p: &Payment, now: u64) -> (Option<String>, 
     let seen = SwapSeen::Paid {
         asset: AssetView::from(&one.asset),
         amount: one.amount.raw.to_string(),
-        traced: traced_part(one.amount.raw, &p.paid).to_string(),
+        traced: traced_part(one.amount.raw, paid).to_string(),
         time: Some(time),
         confirmed: tx.block.is_some(),
         names_deposit: None,

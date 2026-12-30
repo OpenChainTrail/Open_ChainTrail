@@ -1,8 +1,8 @@
 //! Where a forward trace paid into a service that swaps coins across chains, what the service
 //! paid out for that payment, and on which chain. Two services keep a public record that says
 //! so: THORChain, below (ADR-0104, TRACING.md §4.8), and NEAR Intents, in [`intents`] (ADR-0125,
-//! §4.9). Of a third, Bridgers, the Bitcoin payments themselves say it, in both directions, in
-//! [`bridgers`] (ADR-0147, §4.12).
+//! §4.9). Of a third, Bridgers, the payments themselves say it: on Bitcoin in both directions, on
+//! Tron the payments in, in [`bridgers`] (ADR-0147, ADR-0177, §4.12).
 //!
 //! Three kinds of knowledge, kept apart in the view:
 //! - the network's own record of the payment (one request to a THORChain node): a statement
@@ -116,11 +116,14 @@ pub(crate) async fn of_account(
     readers: &Readers<'_>,
     labels: &LabelIndex,
     report: &AccountTraceReport,
+    now: u64,
 ) -> Vec<SwapView> {
     let thor = notes(readers, account_deposits(labels, report));
     let near = intents::account_payments(labels, report);
     let (mut all, more) = join(thor, intents::notes(readers, near)).await;
     all.extend(more);
+    // After them: it asks the readers of the same chains.
+    all.extend(bridgers::order_notes(readers, bridgers::account_payments(report), now).await);
     all
 }
 

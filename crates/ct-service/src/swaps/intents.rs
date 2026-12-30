@@ -237,11 +237,11 @@ pub(crate) fn account_payments(labels: &LabelIndex, report: &AccountTraceReport)
 }
 
 /// Transaction, sender, recipient, time, whole amount and traced part.
-type PaidIn<'a> = (&'a str, &'a Address, &'a Address, Option<u64>, u128, u128);
+pub(super) type PaidIn<'a> = (&'a str, &'a Address, &'a Address, Option<u64>, u128, u128);
 
 /// Every payment of a coin the trace followed: those it starts at, and its transfers, each once
 /// however many parts it was followed in.
-fn payments_in<'a>(report: &'a AccountTraceReport, asset: &Asset) -> Vec<PaidIn<'a>> {
+pub(super) fn payments_in<'a>(report: &'a AccountTraceReport, asset: &Asset) -> Vec<PaidIn<'a>> {
     let mut all: Vec<PaidIn<'a>> = Vec::new();
     if report.seed_asset == *asset {
         for s in &report.starts {

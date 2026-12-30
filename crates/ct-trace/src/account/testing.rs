@@ -134,6 +134,8 @@ pub struct MemoryAccount {
     pub owners: HashMap<Address, ct_core::OwnerRight>,
     /// Who lent an address energy, and whom it paid (Tron, ADR-0150).
     pub fee_pages: HashMap<Address, ct_core::FeePage>,
+    /// The swaps transactions paid into Bridgers' contract, by transaction (Tron, ADR-0177).
+    pub orders: HashMap<String, Vec<ct_core::BridgersOrder>>,
     /// What the chain's coin was worth, at any time ([`AccountProvider::prices_at`]).
     pub prices: Option<Prices>,
     pub calls: Mutex<HashMap<&'static str, u32>>,
@@ -326,6 +328,13 @@ impl AccountProvider for MemoryAccount {
         self.fail(address)?;
         *self.calls.lock().unwrap().entry("fee_page").or_default() += 1;
         Ok(self.fee_pages.get(address).cloned().unwrap_or_default())
+    }
+
+    async fn bridgers_orders(
+        &self,
+        hash: &str,
+    ) -> Result<Vec<ct_core::BridgersOrder>, ProviderError> {
+        Ok(self.orders.get(hash).cloned().unwrap_or_default())
     }
 
     async fn owner_right(
@@ -920,6 +929,13 @@ impl AccountProvider for AccountRecorder<'_> {
         self.inner.fee_page(address).await
     }
 
+    async fn bridgers_orders(
+        &self,
+        hash: &str,
+    ) -> Result<Vec<ct_core::BridgersOrder>, ProviderError> {
+        self.inner.bridgers_orders(hash).await
+    }
+
     /// Not part of a trace: passed on, never recorded.
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments, ProviderError> {
         self.inner.payments_between(asked).await
@@ -1195,6 +1211,13 @@ impl AccountProvider for UpTo<'_> {
     /// Who reads the page leaves out what is later than its block.
     async fn fee_page(&self, address: &Address) -> Result<ct_core::FeePage, ProviderError> {
         self.inner.fee_page(address).await
+    }
+
+    async fn bridgers_orders(
+        &self,
+        hash: &str,
+    ) -> Result<Vec<ct_core::BridgersOrder>, ProviderError> {
+        self.inner.bridgers_orders(hash).await
     }
 
     /// Which key runs an account does not change with time.

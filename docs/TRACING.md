@@ -177,6 +177,9 @@ writes this table from the code and fails when a constant has no row here.
 | Bridgers: payment out after it, at most | 3 hours | `BRIDGERS_AFTER` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
 | Bridgers: payment out worth less than the bitcoin, at most | 10% | `BRIDGERS_LESS_PER_MILLE` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
 | Bridgers: payment out worth more than the bitcoin, at most | 2.5% | `BRIDGERS_MORE_PER_MILLE` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
+| Bridgers, an order on Tron: payment out after it, at most | 3 hours | `BRIDGERS_ORDER_AFTER` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
+| Bridgers, an order on Tron: payment out under the least it states, at most | 10% | `BRIDGERS_ORDER_UNDER_PER_MILLE` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
+| Bridgers, an order on Tron: payment out over it, at most | 3% | `BRIDGERS_ORDER_OVER_PER_MILLE` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
 | Bridgers, backward: payment in before the payout's block, at most | 6 hours | `BRIDGERS_BACK_BEFORE` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
 | Bridgers, backward: payment in after it, at most | 10 minutes | `BRIDGERS_BACK_AFTER` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
 | Bridgers, backward: the stated amount, to one part in | 10,000 | `BRIDGERS_BACK_PART` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
@@ -479,7 +482,8 @@ came out (ADR-0143). It is asked before §4.10 and corrects it.
 
 ### 4.12 A payment into Bridgers, or out of it: the payment's own note, and what the other chain shows (a note, never a step)
 The Bitcoin payment itself says what to pay and to whom. The payment on the other chain is named where exactly one fits (ADR-0147). The service's
-known wallets are silent since 24 December 2026.
+Bitcoin wallets are silent since 24 December 2026. On Tron the order a payment writes into the ledger says the same, and the payment out is named by the
+order's own amount (ADR-0177).
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step).
 
 ### 4.13 Possibly a deposit address, by who pays its fees (a note, never a stop)
