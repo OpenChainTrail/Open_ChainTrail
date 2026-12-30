@@ -5,8 +5,8 @@
 language: en-US
 reviews:
   profile: chill
-  # One review when a pull request is marked ready. The free allowance is small, so later pushes are not reviewed unless
-  # someone asks with a comment.
+  # A repository with fewer than 10 stars gets no review by itself: a comment asks for one (AGENTS.md). With more stars this
+  # gives one review when a pull request is marked ready, and none for later pushes, since the allowance is one an hour.
   auto_review:
     enabled: true
     drafts: false
@@ -23,7 +23,11 @@ reviews:
     - "!app/ui/src/lib/rules.json"
   auto_approvals:
     enabled: false
+  # The placeholders are what would let a pull request's text or title be written: unlikely words, since they can't be off.
   high_level_summary: false
+  high_level_summary_in_walkthrough: true
+  high_level_summary_placeholder: "@coderabbitai unused-summary-placeholder"
+  auto_title_placeholder: "@coderabbitai unused-title-placeholder"
   review_details: true
   sequence_diagrams: false
   estimate_code_review_effort: false
