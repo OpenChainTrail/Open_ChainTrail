@@ -877,8 +877,16 @@ ethereum = [
 entity = "NDAX"
 role = "reserve wallet"
 ethereum = [
-    "0x6958674b1cf379455b6006684b28e81fd818fc06",
     "0xf8cd17784f425120de2f0d65756d8a707c13d040",
+]
+
+[[group]]
+entity = "NDAX"
+confidence = "low"
+role = "reserve wallet"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x6958674b1cf379455b6006684b28e81fd818fc06",
 ]
 
 [[group]]
