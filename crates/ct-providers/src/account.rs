@@ -7,8 +7,8 @@
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountSummary, AccountTx, Address, Chain, FeePage, FreezeList, FreezeState, HistoryPage,
-    OwnerRight, SignedTx, TokenBalance,
+    AccountSummary, AccountTx, Address, BridgersOrder, Chain, FeePage, FreezeList, FreezeState,
+    HistoryPage, OwnerRight, SignedTx, TokenBalance,
 };
 
 use crate::between::{Payments, PaymentsAsked};
@@ -213,6 +213,15 @@ pub trait AccountProvider: Send + Sync {
         )))
     }
 
+    /// The swaps a transaction paid into Bridgers' contract, as its events state them (Tron, ADR-0177).
+    /// Never cached. Sources without a transaction's events answer `Unsupported`.
+    async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
+        Err(ProviderError::Unsupported(format!(
+            "{} does not give the events of {hash}",
+            self.name()
+        )))
+    }
+
     /// Whether whoever asks told it to stop ([`Stoppable`]).
     fn stopped(&self) -> bool {
         false
@@ -302,6 +311,10 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
 
     async fn fee_page(&self, address: &Address) -> Result<FeePage> {
         (**self).fee_page(address).await
+    }
+
+    async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
+        (**self).bridgers_orders(hash).await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
@@ -578,6 +591,10 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, self.default_order(), |p| p.fee_page(address))
     }
 
+    async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
+        try_each_account!(self, self.default_order(), |p| p.bridgers_orders(hash))
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         try_each_account!(self, self.default_order(), |p| p.own_signature(address))
     }
@@ -718,6 +735,10 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn fee_page(&self, address: &Address) -> Result<FeePage> {
         self.guard(self.inner.fee_page(address)).await
+    }
+
+    async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
+        self.guard(self.inner.bridgers_orders(hash)).await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {

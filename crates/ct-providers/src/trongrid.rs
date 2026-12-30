@@ -40,9 +40,9 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountSummary, AccountTx, Address, Amount, Asset, BlockRef, Chain, FeePage, FeePayment,
-    FreezeList, FreezeState, HistoryPage, OwnerRight, SignedTx, TokenBalance, Transfer,
-    TransferKind, UnaddressedNative,
+    AccountSummary, AccountTx, Address, Amount, Asset, BRIDGERS_TRON, BlockRef, BridgersOrder,
+    Chain, FeePage, FeePayment, FreezeList, FreezeState, HistoryPage, OwnerRight, SignedTx,
+    TokenBalance, Transfer, TransferKind, UnaddressedNative, bridgers_order,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -1911,6 +1911,18 @@ impl AccountProvider for TronGrid {
         }
         let more = page.meta.is_some_and(|m| m.fingerprint.is_some());
         Ok(loans::fee_page(address, page.data, more))
+    }
+
+    async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
+        let hash = normalize_tx_hash(Chain::Tron, hash)?;
+        let info = self.info(&hash).await?;
+        let its = info.log.iter().filter(|l| {
+            self.tron(&l.address)
+                .is_ok_and(|a| a.as_str() == BRIDGERS_TRON)
+        });
+        Ok(its
+            .filter_map(|l| bridgers_order(l.topics.first()?, &l.data))
+            .collect())
     }
 
     async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {

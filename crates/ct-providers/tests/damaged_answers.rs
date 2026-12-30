@@ -48,6 +48,7 @@ async fn ask(p: &dyn AccountProvider, chain: Chain, set: &Set, dice: &mut Dice) 
     let hashes = words(set, |w| hex_of(w, 64));
     if let Some(h) = dice.pick(&hashes) {
         let _ = p.tx(h).await;
+        let _ = p.bridgers_orders(h).await;
     }
     let Some(a) = dice.pick(&addresses) else {
         let _ = p.tip_height().await;

@@ -445,6 +445,11 @@ impl<P: AccountProvider + 'static> AccountProvider for CachedAccount<P> {
         self.inner.fee_page(address).await
     }
 
+    /// Never cached: asked once, by the note beside a trace.
+    async fn bridgers_orders(&self, hash: &str) -> Result<Vec<ct_core::BridgersOrder>> {
+        self.inner.bridgers_orders(hash).await
+    }
+
     /// Never cached: it can change with any transaction.
     async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
         self.inner.owner_right(address).await

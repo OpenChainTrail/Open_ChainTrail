@@ -484,3 +484,180 @@ async fn the_demo_traces_are_what_the_service_gives() {
         &view(report, &txs, swaps),
     );
 }
+
+// ---- Orders on Tron (ADR-0177) ----
+
+fn contract() -> Address {
+    Address::parse(Chain::Tron, ct_core::BRIDGERS_TRON).unwrap()
+}
+
+/// 5,000 USDT to a wallet that pays 4,000 of them into the service's contract.
+fn paid_into_the_contract() -> Vec<AccountTx> {
+    let (a, b) = (on_tron(1), on_tron(2));
+    vec![
+        pays(40, &a, &b, usdt(), 5_000_000_000, -600),
+        pays(41, &b, &contract(), usdt(), 4_000_000_000, 0),
+    ]
+}
+
+fn order_for(coin: &str, address: &Address, paid: u128, least: u128) -> ct_core::BridgersOrder {
+    let note = bridgers_note(&format!("q:to:{coin}:{address}"));
+    let Some(BridgersNote::To { coin: wanted, .. }) = note else {
+        panic!("{coin}")
+    };
+    ct_core::BridgersOrder {
+        token: usdt().contract,
+        paid,
+        coin: wanted,
+        asked: format!("{coin}|app|0.01"),
+        address: address.to_string(),
+        least,
+    }
+}
+
+async fn tron_trace(txs: Vec<AccountTx>) -> AccountTraceReport {
+    let text = format!(
+        "[pack]\nid = \"b\"\ntitle = \"b\"\nsource = \"https://example.org\"\nlicence = \"test\"\n\
+         category = \"bridge\"\nconfidence = \"high\"\n\n[[group]]\nentity = \"Bridgers\"\ntron = [\"{}\"]\n",
+        contract()
+    );
+    let mut labels = LabelIndex::new();
+    labels.add_pack_text(&text, "b.toml", "test").unwrap();
+    let seed = ct_trace::account::AccountSeed {
+        tx_hash: txs[0].hash.clone(),
+        to: on_tron(2),
+        token: usdt().contract,
+        more: Vec::new(),
+    };
+    let chain = MemoryAccount::new(txs).with_chain(Chain::Tron);
+    let config = ct_trace::account::AccountTraceConfig::default();
+    let report = ct_trace::account::trace_account(&chain, &labels, seed, config, &mut |_| {}).await;
+    report.unwrap()
+}
+
+/// The notes of that trace, with these orders in the payment's transaction and these payments on the chains.
+async fn ordered(
+    orders: Vec<ct_core::BridgersOrder>,
+    ethereum: Vec<AccountTx>,
+    more_on_tron: Vec<AccountTx>,
+    now: u64,
+) -> Vec<SwapView> {
+    let mut txs = paid_into_the_contract();
+    let paid = txs[1].hash.clone();
+    let report = tron_trace(txs.clone()).await;
+    let found = account_payments(&report);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].paid.leads.len(), 1);
+    txs.extend(more_on_tron);
+    let mut tron = MemoryAccount::new(txs).with_chain(Chain::Tron);
+    tron.orders.insert(paid, orders);
+    let accounts: Vec<Box<dyn AccountProvider>> =
+        vec![Box::new(MemoryAccount::new(ethereum)), Box::new(tron)];
+    let near = NearLedger::with_transport(Arc::new(NoOne));
+    let thor = ThorNode::with_transport(Arc::new(NoOne));
+    let bitcoin = MemoryBitcoin::new([]);
+    let readers = Readers {
+        thor: &thor,
+        near: &near,
+        bitcoin: &bitcoin,
+        accounts: &accounts,
+    };
+    order_notes(&readers, found, now).await
+}
+
+fn usdt_on_ethereum() -> Asset {
+    dollar(
+        "USDT",
+        Chain::Ethereum,
+        "0xdac17f958d2ee523a2206206994597c13d831ec7",
+    )
+}
+
+/// Either of the two wallets the service has paid from on Ethereum.
+#[tokio::test]
+async fn usdt_paid_into_the_contract_is_followed_to_ethereum() {
+    let to = on_ethereum(7);
+    for payer in ct_core::bridgers_order_payers(Chain::Ethereum) {
+        let from = Address::parse(Chain::Ethereum, payer).unwrap();
+        let paid = pays(1, &from, &to, usdt_on_ethereum(), 3_990_000_000, 101);
+        let order = order_for("USDT(ERC20)", &to, 4_000_000_000, 3_990_000_000);
+        let v = ordered(vec![order], vec![paid], vec![], LATER).await;
+        let o = out(&v[0]);
+        assert_eq!((o.recorded.as_str(), o.decimals), ("3990000000", Some(6)));
+        let SwapSeen::Paid {
+            amount,
+            matched: Some(m),
+            ..
+        } = &o.shown
+        else {
+            panic!("{:?}", o.shown)
+        };
+        assert_eq!((amount.as_str(), m.seconds), ("3990000000", 101));
+        assert_eq!(m.payer, *payer);
+    }
+}
+
+/// On Tron the contract itself pays; what anybody else sent the address is not the service's.
+#[tokio::test]
+async fn on_tron_only_the_service_s_own_payment_is_named() {
+    let to = on_tron(7);
+    let order = || order_for("USDT(TRON)", &to, 4_000_000_000, 3_990_000_000);
+    let by = |n, from: &Address| pays(n, from, &to, usdt(), 3_990_000_000, 90);
+    let v = ordered(vec![order()], vec![], vec![by(1, &contract())], LATER).await;
+    assert!(matches!(&out(&v[0]).shown, SwapSeen::Paid { .. }));
+    let v = ordered(vec![order()], vec![], vec![by(1, &on_tron(9))], LATER).await;
+    assert!(
+        matches!(&out(&v[0]).shown, SwapSeen::Unclear { reason } if reason.contains("no payment"))
+    );
+    let v = ordered(vec![order()], vec![], vec![], AT + 60).await;
+    assert!(matches!(&out(&v[0]).shown, SwapSeen::Unclear { reason } if reason.contains("yet")));
+    let two = vec![by(1, &contract()), by(2, &contract())];
+    let v = ordered(vec![order()], vec![], two, LATER).await;
+    assert!(
+        matches!(&out(&v[0]).shown, SwapSeen::Unclear { reason } if reason.contains("more than one"))
+    );
+    assert!(out(&v[0]).tx.is_none());
+}
+
+#[tokio::test]
+async fn an_order_of_another_payment_or_twice_the_same_says_nothing() {
+    let to = on_ethereum(7);
+    let of = |paid| order_for("USDT(ERC20)", &to, paid, 3_990_000_000);
+    for orders in [
+        vec![],
+        vec![of(4_000_000_001)],
+        vec![of(4_000_000_000), of(4_000_000_000)],
+    ] {
+        let v = ordered(orders, vec![], vec![], LATER).await;
+        assert!(matches!(v[0].record, SwapStatus::NoRecord));
+    }
+}
+
+#[tokio::test]
+async fn an_order_for_a_coin_not_tested_is_said_and_not_searched() {
+    for (coin, to, says) in [
+        ("TRX", on_tron(7), "not tested"),
+        ("USDT(BSC)", on_ethereum(7), "does not read"),
+    ] {
+        let order = order_for(coin, &to, 4_000_000_000, 12_000);
+        let v = ordered(vec![order], vec![], vec![], LATER).await;
+        let o = out(&v[0]);
+        assert_eq!((o.recorded.as_str(), o.decimals), ("", None));
+        assert!(matches!(&o.shown, SwapSeen::NotRead { reason } if reason.contains(says)));
+    }
+}
+
+/// The UI's demo of an order on Tron.
+#[tokio::test]
+async fn the_demo_of_an_order_is_what_the_service_gives() {
+    let to = on_ethereum(7);
+    let from = Address::parse(
+        Chain::Ethereum,
+        ct_core::bridgers_order_payers(Chain::Ethereum)[0],
+    )
+    .unwrap();
+    let paid = pays(1, &from, &to, usdt_on_ethereum(), 3_990_000_000, 101);
+    let order = order_for("USDT(ERC20)", &to, 4_000_000_000, 3_990_000_000);
+    let swaps = ordered(vec![order], vec![paid], vec![], LATER).await;
+    super::super::tests::as_the_demo_keeps_it("synthetic-swap_bridgers_order", &swaps);
+}

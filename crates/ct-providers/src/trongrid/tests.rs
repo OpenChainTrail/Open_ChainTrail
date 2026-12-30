@@ -921,3 +921,26 @@ fn a_call_paid_in_a_trc10_token_is_read() {
     assert_eq!(value.token_id.as_deref(), Some("1002000"));
     assert_eq!(value.call_value, None, "no TRX was paid");
 }
+
+/// Two real payments into Bridgers' contract (June 2026): 1,000 USDT for USDT on Ethereum, and TRX for USDT
+/// on Tron. A transaction of another contract holds no order (ADR-0177).
+#[tokio::test]
+async fn the_order_a_payment_into_bridgers_writes_is_read() {
+    let (t, _) = api("bridgers_orders");
+    let one = async |tx: &str| {
+        let mut all = t.bridgers_orders(tx).await.unwrap();
+        assert_eq!(all.len(), 1, "{all:?}");
+        all.remove(0)
+    };
+    let o = one("6b9106d35744e58690866b4879a9548e80989149e443d42f8f54bca415f1c093").await;
+    assert_eq!(o.token, Some(tron(USDT)));
+    assert_eq!((o.paid, o.least), (1_000_000_000, 995_500_000));
+    assert_eq!(o.asked, "USDT(ERC20)|5wutqp|0.05|bridgers|0");
+    assert_eq!(o.address, "0x301eA01cE043A3fCaD69429819061D3fa0b6f80F");
+    assert_eq!(o.coin.chain, Some(Chain::Ethereum));
+    let o = one("f3b1a9d7ffa1b72c2f543ef67e8e48c3c3ff32c1e74d367accf2ef9d4c49e100").await;
+    assert_eq!((o.token, o.paid), (None, 3_214_927_636));
+    assert_eq!((o.least, o.coin.chain), (1_024_034_770, Some(Chain::Tron)));
+    assert_eq!(o.address, "TS2tpc3ibMxuw41RbfJN7Rqgjt2PXXWMPj");
+    assert_eq!(t.bridgers_orders(USDT_TX).await.unwrap(), []);
+}

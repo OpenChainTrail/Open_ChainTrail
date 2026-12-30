@@ -1,0 +1,51 @@
+[
+  {
+    "service": "Bridgers",
+    "leads": [
+      0
+    ],
+    "address": "TPwezUWpEGmFBENNWJHwXHRG1D2NCEEt5s",
+    "deposit_tx": "7c0de5297c0de5297c0de5297c0de5297c0de5297c0de5297c0de5297c0de529",
+    "asset": {
+      "symbol": "USDT",
+      "decimals": 6,
+      "contract": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    },
+    "amount": "4000000000",
+    "traced": "4000000000",
+    "record": {
+      "status": "recorded",
+      "memo": "USDT(ERC20)|app|0.01",
+      "pending": false,
+      "outs": [
+        {
+          "chain": "ethereum",
+          "chain_name": "Ethereum",
+          "recipient": "0x0707070707070707070707070707070707070707",
+          "tx": "0x7c0de5017c0de5017c0de5017c0de5017c0de5017c0de5017c0de5017c0de501",
+          "refund": false,
+          "symbol": "USDT",
+          "recorded": "3990000000",
+          "decimals": 6,
+          "shown": {
+            "seen": "paid",
+            "asset": {
+              "symbol": "USDT",
+              "decimals": 6,
+              "contract": "0xdac17f958d2ee523a2206206994597c13d831ec7"
+            },
+            "amount": "3990000000",
+            "traced": "3990000000",
+            "time": 1797020101,
+            "confirmed": true,
+            "names_deposit": null,
+            "matched": {
+              "payer": "0xb685760ebd368a891f27ae547391f4e2a289895b",
+              "seconds": 101
+            }
+          }
+        }
+      ]
+    }
+  }
+]
