@@ -877,8 +877,16 @@ ethereum = [
 entity = "NDAX"
 role = "reserve wallet"
 ethereum = [
-    "0x6958674b1cf379455b6006684b28e81fd818fc06",
     "0xf8cd17784f425120de2f0d65756d8a707c13d040",
+]
+
+[[group]]
+entity = "NDAX"
+confidence = "low"
+role = "reserve wallet"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x6958674b1cf379455b6006684b28e81fd818fc06",
 ]
 
 [[group]]
@@ -1298,11 +1306,19 @@ ethereum = [
 entity = "Upbit"
 role = "wallet that collects customers' deposits"
 ethereum = [
-    "0x1549554e76f97d79d5183cfba8efcc528cc300ba",
     "0x44ccac16089d74609b9dfa2d9fb9a707e28dd329",
-    "0x58f25fa92926a512848567848f7624f449939cff",
     "0xa5a56777ceba34662b6f56ceb477fa31a10aaef2",
     "0xf2d60a67f64863b0109e564c1979e7e1b0fe3c51",
+]
+
+[[group]]
+entity = "Upbit"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x1549554e76f97d79d5183cfba8efcc528cc300ba",
+    "0x58f25fa92926a512848567848f7624f449939cff",
     "0xfeb43f43448c695138f4ae4cb5d64e0c780d51dc",
 ]
 
