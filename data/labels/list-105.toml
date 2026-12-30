@@ -44639,6 +44639,7 @@ entity = "Clash.gg"
 category = "gambling"
 role = "collecting wallet"
 ethereum = [
+    "0x138f249d51b617271b80c1ea2c1733c91581d300",
     "0xaad385cbd69f195916b806fae1c24e70999b10e7",
 ]
 
@@ -45116,6 +45117,7 @@ tron = [
     "TY8Y8CiQraryrKdwBJA5P5qr36PN1CoNry",
     "TYBex3M3LLARqPXqdEEaXxiUVAMM5jFnvm",
     "TYFCfPyZTLzuvd8veXPUs4AmwKeVVsfbk9",
+    "TYFgrks3UkCi9NXzDn737JHTzzFadw23Qp",
     "TYGi9n5ZcWiVfG9G6qmRDCeAZfz5A2hr3r",
     "TYNu2JmmF4HkDkbu537hQbE6D4xYwWgNSM",
     "TYQhty9THqqG7h3cYsTCNrNyGyX6eaK1yf",
@@ -45193,4 +45195,29 @@ category = "dex"
 role = "trading pool of TRX and USDT (V2)"
 tron = [
     "TFGDbUyP8xez44C76fin3bn3Ss6jugoUwJ",
+]
+
+[[group]]
+entity = "Razed"
+category = "gambling"
+role = "wallet that pays the fees of customers' deposit addresses"
+ethereum = [
+    "0x3c7baf3a8bb4914769a6fa51b5f6a7ba1cbe3245",
+]
+
+[[group]]
+entity = "Mixin"
+category = "wallet_service"
+role = "wallet that pays the fees of customers' deposit addresses"
+ethereum = [
+    "0x606c8b44082d56fe91a1202159db1f01e7030908",
+    "0x63f5fbfebed140135ea2587b67d9ab7597fca45a",
+]
+
+[[group]]
+entity = "Mixin"
+category = "wallet_service"
+role = "wallet that takes the leftover ether of deposit addresses"
+ethereum = [
+    "0x1616b057f8a89955d4a4f9fd9eb10289ac0e44a1",
 ]
