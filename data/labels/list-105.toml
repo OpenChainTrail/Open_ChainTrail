@@ -45212,3 +45212,19 @@ tron = [
     "TZ8Z1TCzECKMtDfB2avdn4m9RbRGm92hwF",
     "TZGsGL2SmoW5aSZ4N93tzLMbHmKwR61e4c",
 ]
+
+[[group]]
+entity = "Bridgers"
+category = "bridge"
+role = "contract that takes in swaps to other chains"
+tron = [
+    "TPwezUWpEGmFBENNWJHwXHRG1D2NCEEt5s",
+]
+
+[[group]]
+entity = "SunSwap"
+category = "dex"
+role = "trading pool of TRX and USDT (V2)"
+tron = [
+    "TFGDbUyP8xez44C76fin3bn3Ss6jugoUwJ",
+]
