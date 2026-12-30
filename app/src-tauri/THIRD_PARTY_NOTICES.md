@@ -31,7 +31,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 - option-ext 0.2.0: https://crates.io/crates/option-ext/0.2.0 (https://github.com/soc/option-ext.git)
 - selectors 0.41.0: https://crates.io/crates/selectors/0.41.0 (https://github.com/servo/stylo)
 
-## Components (536)
+## Components (538)
 
 | Component | Version | Licence | Source | Licence texts |
 |---|---|---|---|---|
@@ -540,10 +540,10 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: x11-dl | 2.21.0 | MIT | https://crates.io/crates/x11-dl/2.21.0 | [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: yoke | 0.8.4 | Unicode-3.0 | https://crates.io/crates/yoke/0.8.4 | [cde87abe221f](#t-cde87abe221f) |
 | Rust crate: yoke-derive | 0.8.4 | Unicode-3.0 | https://crates.io/crates/yoke-derive/0.8.4 | [cde87abe221f](#t-cde87abe221f) |
-| Rust crate: zbus | 6.9.0 | MIT | https://crates.io/crates/zbus/6.9.0 | [a0e7d0739e03](#t-a0e7d0739e03) |
+| Rust crate: zbus | 6.10.0 | MIT | https://crates.io/crates/zbus/6.10.0 | [a0e7d0739e03](#t-a0e7d0739e03) |
 | Rust crate: zbus-secret-service-keyring-store | 2.1.0 | MIT OR Apache-2.0 | https://crates.io/crates/zbus-secret-service-keyring-store/2.1.0 | [6205fe4502da](#t-6205fe4502da), [b5e6923cd7c0](#t-b5e6923cd7c0) |
-| Rust crate: zbus_macros | 6.9.0 | MIT | https://crates.io/crates/zbus_macros/6.9.0 | [a0e7d0739e03](#t-a0e7d0739e03) |
-| Rust crate: zbus_utils | 6.2.0 | MIT | https://crates.io/crates/zbus_utils/6.2.0 | [a0e7d0739e03](#t-a0e7d0739e03) |
+| Rust crate: zbus_macros | 6.10.0 | MIT | https://crates.io/crates/zbus_macros/6.10.0 | [a0e7d0739e03](#t-a0e7d0739e03) |
+| Rust crate: zbus_utils | 6.2.2 | MIT | https://crates.io/crates/zbus_utils/6.2.2 | [a0e7d0739e03](#t-a0e7d0739e03) |
 | Rust crate: zcheapstr | 1.4.0 | MIT | https://crates.io/crates/zcheapstr/1.4.0 | [36c68b249eb6](#t-36c68b249eb6) |
 | Rust crate: zerofrom | 0.1.8 | Unicode-3.0 | https://crates.io/crates/zerofrom/0.1.8 | [cde87abe221f](#t-cde87abe221f) |
 | Rust crate: zerofrom-derive | 0.1.8 | Unicode-3.0 | https://crates.io/crates/zerofrom-derive/0.1.8 | [cde87abe221f](#t-cde87abe221f) |
@@ -554,7 +554,9 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: zlib-rs | 0.6.9 | Zlib | https://crates.io/crates/zlib-rs/0.6.9 | [1a7d409d5142](#t-1a7d409d5142) |
 | Rust crate: zmij | 1.0.23 | MIT | https://crates.io/crates/zmij/1.0.23 | [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: zocket | 0.2.3 | MIT | https://crates.io/crates/zocket/0.2.3 | [8e502282f5cc](#t-8e502282f5cc) |
+| Rust crate: zocket | 0.3.0 | MIT | https://crates.io/crates/zocket/0.3.0 | [8e502282f5cc](#t-8e502282f5cc) |
 | Rust crate: zruntime | 0.2.5 | MIT | https://crates.io/crates/zruntime/0.2.5 | [23671245a853](#t-23671245a853) |
+| Rust crate: zruntime | 0.3.1 | MIT | https://crates.io/crates/zruntime/0.3.1 | [df1c0d0eeb09](#t-df1c0d0eeb09) |
 | npm package: @dagrejs/dagre | 3.1.3 | MIT | https://www.npmjs.com/package/@dagrejs/dagre/v/3.1.3 | [25add1a0136a](#t-25add1a0136a) |
 | npm package: @dagrejs/graphlib | 4.0.6 | MIT | https://www.npmjs.com/package/@dagrejs/graphlib/v/4.0.6 | [25add1a0136a](#t-25add1a0136a) |
 | npm package: @fontsource/atkinson-hyperlegible-mono | 5.3.1 | OFL-1.1 | https://www.npmjs.com/package/@fontsource/atkinson-hyperlegible-mono/v/5.3.1 | [6bbb08ef25df](#t-6bbb08ef25df) |
@@ -18171,7 +18173,7 @@ Creator: Person: Daniel Thompson-Yvetot
 <a id="t-a0e7d0739e03"></a>
 ### LICENSE (a0e7d0739e03)
 
-Used by: zbus 6.9.0, zbus_macros 6.9.0, zbus_utils 6.2.0
+Used by: zbus 6.10.0, zbus_macros 6.10.0, zbus_utils 6.2.2
 
 ```text
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
@@ -18264,7 +18266,7 @@ freely, subject to the following restrictions:
 <a id="t-8e502282f5cc"></a>
 ### LICENSE (8e502282f5cc)
 
-Used by: zocket 0.2.3
+Used by: zocket 0.2.3, zocket 0.3.0
 
 ```text
 Copyright (c) 2026 Zeeshan Ali Khan & zocket contributors
@@ -18329,6 +18331,46 @@ DEALINGS IN THE SOFTWARE.
 The broadcast channel (`src/broadcast.rs`), its tests (`src/tests/broadcast.rs`) and its
 benchmark (`benches/broadcast.rs`) come from the async-broadcast crate
 (https://github.com/smol-rs/async-broadcast), under the license above and this notice:
+
+Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
+```
+
+<a id="t-df1c0d0eeb09"></a>
+### LICENSE (df1c0d0eeb09)
+
+Used by: zruntime 0.3.1
+
+```text
+Copyright (c) 2026 Zeeshan Ali Khan & zruntime contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+The broadcast channel (`src/broadcast/` and `src/sync/broadcast.rs`), its tests
+(`src/tests/broadcast.rs`) and its benchmark (`benches/broadcast.rs`) come from the
+async-broadcast crate (https://github.com/smol-rs/async-broadcast), under the license above and
+this notice:
 
 Copyright (c) 2020 Yoshua Wuyts, Stjepan Glavina & Zeeshan Ali Khan
 ```
