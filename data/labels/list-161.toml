@@ -3,7 +3,7 @@ id = "list-161"
 title = "Labels, list-161"
 source = "Ask with this list's number and the address"
 licence = "Addresses and names of services (facts); required credits are in the third-party notices"
-as_of = "2026-12-29"
+as_of = "2026-12-30"
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -73,3 +73,43 @@ key_bytes = 8
 sample = [
     "34iFN72ywNC7QGWW5Ra3VcvTZ19obNYKih",
 ]
+
+[[set]]
+entity = "Razed"
+category = "gambling"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its players."
+file = "list-161-006.bin"
+chain = "ethereum"
+count = 13423
+sha3_256 = "e4d2ea1f81e38d645e742e41a0da943571686a15df5ca78b5fa6a553a63166ca"
+
+[[set]]
+entity = "Clash.gg"
+category = "gambling"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its players."
+file = "list-161-007.bin"
+chain = "ethereum"
+count = 11677
+sha3_256 = "57b4a4d923d215a7d17837e66d46598ad1a2a23a0749a8e1a985b88c66cd6f0c"
+
+[[set]]
+entity = "Acebet"
+category = "gambling"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its players."
+file = "list-161-008.bin"
+chain = "ethereum"
+count = 6528
+sha3_256 = "09cec724023aa3ad0e3278e05e17b1e48e8c677c38cfccd659014c957a5fcecb"
+
+[[set]]
+entity = "Mixin"
+category = "wallet_service"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-161-009.bin"
+chain = "ethereum"
+count = 13570
+sha3_256 = "b4960316fd4886581391c40f98fd5c22dc0e9b9c04a7b582664be5d92f386e79"
