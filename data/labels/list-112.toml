@@ -260,7 +260,9 @@ ethereum = [
 
 [[group]]
 entity = "Bybit"
+confidence = "low"
 role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x7b5346e38749748e0f847e39f1f25fe983c64fae",
 ]
@@ -312,15 +314,8 @@ tron = [
 entity = "CoinEx"
 role = "wallet that collects customers' deposits"
 ethereum = [
-    "0x016606acc6b0cfe537acc221e3bf1bb44b4049ee",
     "0x0cbfa0f27f43222ee92245d93742e5caf3741efb",
-    "0x2df9b935c44057ac240634c7536511d8aa03028d",
     "0x50ef5ed097913c223827636890cfb9ed492f5955",
-    "0x5136e8b6f19af9ee980bcfa49587032b35bf3181",
-    "0x55f6dd230846b85a39e6957e1458fc2020687574",
-    "0x720ea290f8a1fdb611e3cb10d90a5de78fe35963",
-    "0xb8d7926288551f04766c8e09805ef3a401177fc0",
-    "0xd51f91ae55509e560fd6ffe37f3d64826e75bfb4",
 ]
 
 [[group]]
@@ -832,7 +827,9 @@ bitcoin = [
 
 [[group]]
 entity = "MEXC"
+confidence = "low"
 role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x3c0f1eb74d98de584e6b46089f94ba3086eefa9c",
 ]

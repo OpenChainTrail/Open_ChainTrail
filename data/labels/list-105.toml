@@ -1317,15 +1317,6 @@ ethereum = [
 ]
 
 [[group]]
-entity = "CoinEx"
-confidence = "low"
-role = "hot wallet"
-caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
-ethereum = [
-    "0x973b3f250c852c7f1b1c683479e7c7a4e2a66614",
-]
-
-[[group]]
 entity = "Coinone"
 role = "wallet that lends energy to the service's deposit addresses"
 tron = [
@@ -3491,12 +3482,6 @@ ethereum = [
 [[group]]
 entity = "CoinEx"
 role = "wallet that collects customers' deposits"
-ethereum = [
-    "0x24ba1542f8a0a20e8251d096213384cfb0ee3dbc",
-    "0x61e1eb45661d344cd472590d45893ff1ff190dd7",
-    "0x92183ba312f2e63a5ee0ef1b800e20890395cb17",
-    "0xac5c3f5f9b0f47bbcc84fb66e3f40128dcdecc44",
-]
 tron = [
     "TBbNsXFNyPmSFiC7MPp668qfxFz1qiSCet",
 ]
@@ -4708,18 +4693,6 @@ category = "swap_service"
 role = "wallet that pays the fees of the service's deposit addresses"
 ethereum = [
     "0x300773969b499b9768267e0c5a049f7751de79e7",
-]
-
-[[group]]
-entity = "CoinEx"
-role = "wallet that pays the fees of the service's deposit addresses"
-ethereum = [
-    "0x03e20fe52a1874a5ee7ed130232e3fbca9a82428",
-    "0x425f473795b15fae7310cfb3b4ba8e0bfeffc421",
-    "0x59891e6ba52d31b5612dc01d585c2561ae6628c1",
-    "0x64bd83be58924106695ca923b159cbebb20628bd",
-    "0x780198f7431c8f650ba6620667137bb3353e2fe1",
-    "0xffbfc25d15625492f8ee64e762a05398ab2196d9",
 ]
 
 [[group]]
@@ -25909,13 +25882,6 @@ ethereum = [
     "0x28218df2a8143e0d21533b3ece267d5d66000000",
     "0x84ba51a3b082066482385c2e77c15b36b2888888",
     "0xa2aa74d8542a917a51601f0105e03febbde52eed",
-]
-
-[[group]]
-entity = "CoinEx"
-role = "wallet that pays the fees of customers' deposit addresses"
-ethereum = [
-    "0x1651a65f3f5e31411b32930f518bb12c49ea4e6b",
 ]
 
 [[group]]
