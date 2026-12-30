@@ -60,3 +60,13 @@ why = "Found wrong and corrected."
 pack = "list-032"
 on = "2026-12-29"
 why = "Found wrong and corrected."
+
+[[correction]]
+pack = "list-112"
+on = "2026-12-30"
+why = "Found wrong and corrected."
+
+[[correction]]
+pack = "list-105"
+on = "2026-12-30"
+why = "Found wrong and corrected."
