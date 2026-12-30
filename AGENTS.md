@@ -82,6 +82,22 @@ The owner moves between the agents with one word, so each agent does the same th
 - An agent that can see its usage running low hands over on its own, before the limit, without being
   asked: a note written after the limit is a note not written.
 
+## Code Review Rules
+What a reviewer, person or program, looks for first. A finding names the input that goes wrong and what the app then says.
+- **A wrong name or a guess shown as a fact.** An inference or a label without its evidence and confidence
+  (`ct_core::claim`), a confidence raised without a reason, a name carried to a wallet the rule does not reach.
+- **A wrong amount.** Floats, a cast that can cut or wrap, sums that overflow, decimals mixed between tokens, fees counted
+  twice or not at all, rounding that hides a remainder. Leads + fees + below-threshold = seed amount, always.
+- **Something matched twice or left out in silence:** one transfer or bridge record used for two payments, a page of an API
+  answer not read, a failed check that reads as passed.
+- **Code that departs from the written rule** in `docs/tracing/`, or a rule that is itself wrong: say which.
+- **Private data:** an API key, an address, a transaction id or a whole path in a log line; anything about who the owner is.
+- **Where a name comes from**, in a file, a message or the app: never public (ADR-0171).
+- **Words:** the program is tied to no public body, and none is named as the receiver of a report.
+- **Facts worked out in TypeScript** that the Rust side should decide.
+
+Not wanted: style, naming, missing comments, legal points, and data files of labels.
+
 ## Checks and merging
 - The macOS tests are skipped on a pull request and run on `main` after the merge (ADR-0108). A change
   that is about the Mac runs them first: Actions, "macOS tests", "Run workflow" on the branch. If they

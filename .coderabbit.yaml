@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit, the outside code reviewer (free for public repositories). It comments and nothing else: what to look for is
+# in AGENTS.md, "Code Review Rules", which it reads by itself. Everything that would let it write to a branch, a pull
+# request's title or text, or its labels is off.
+language: en-US
+reviews:
+  profile: chill
+  # One review when a pull request is marked ready. The free allowance is small, so later pushes are not reviewed unless
+  # someone asks with a comment.
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: false
+    ignore_title_keywords: ["Newer labels"]
+    ignore_usernames: ["dependabot[bot]"]
+  # Label data, recorded answers and generated files.
+  path_filters:
+    - "!data/**"
+    - "!**/fixtures/**"
+    - "!**/Cargo.lock"
+    - "!**/package-lock.json"
+    - "!app/src-tauri/THIRD_PARTY_NOTICES.md"
+    - "!app/ui/src/lib/rules.json"
+  auto_approvals:
+    enabled: false
+  high_level_summary: false
+  review_details: true
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  assess_linked_issues: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  auto_apply_labels: false
+  suggested_reviewers: false
+  auto_assign_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  finishing_touches:
+    unit_tests: { enabled: false }
+    simplify: { enabled: false }
+    autofix: { enabled: false }
+    fix_ci: { enabled: false }
+    resolve_merge_conflict: { enabled: false }
+  pre_merge_checks:
+    docstrings: { mode: "off" }
+    title: { mode: "off" }
+    description: { mode: "off" }
+    issue_assessment: { mode: "off" }
+chat:
+  art: false
+  auto_reply: false
+issue_enrichment:
+  auto_enrich: { enabled: false }
+  planning:
+    enabled: false
+    auto_planning: { enabled: false }
