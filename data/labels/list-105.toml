@@ -652,14 +652,20 @@ ethereum = [
 
 [[group]]
 entity = "Bithumb"
+confidence = "low"
+role = "hot wallet"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+tron = [
+    "TJkFxLX8QS63WiH5cD8LXQRgRp9TFpA1jg",
+]
+
+[[group]]
+entity = "Bithumb"
 role = "hot wallet"
 ethereum = [
     "0x3b83cd1a8e516b6eb9f1af992e9354b15a6f9672",
     "0xb028b84783a0381d51dcf0e8ef04b5e502958618",
     "0xbb5a0408fa54287b9074a2f47ab54c855e95ef82",
-]
-tron = [
-    "TJkFxLX8QS63WiH5cD8LXQRgRp9TFpA1jg",
 ]
 
 [[group]]
@@ -1150,7 +1156,9 @@ tron = [
 
 [[group]]
 entity = "CCE.Cash"
+confidence = "low"
 role = "hot wallet"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
 tron = [
     "THQqEfL9P7KxqF9Tq5PCLTSpddDm4v6qCo",
 ]
@@ -15500,7 +15508,6 @@ bitcoin = [
     "bc1q09cslwr9r7xvctpuqw0ngsqhhs4sh275lhy5ad",
     "bc1q0aypx4kzk7kdu68dvfck6rwuwedfkh7jvtzq3h",
     "bc1q0dn0629yzc63jmrn6ajyr7nxjg507sxtdyrszd",
-    "bc1q0e4kpfrdydd673ezt8yr3vtdsntv3kgx8wyjss",
     "bc1q0fw4cq0usmdxtmgwvn8csnz6dswa37vv6jkngl",
     "bc1q0j3nu0qsvv5zddqgwvl7uzrfxq2fxzpcrmmzwu",
     "bc1q0kd8u6wvpqju373e9gcwcaanw0zmxdyz9d9mv3",
@@ -15558,13 +15565,11 @@ bitcoin = [
     "bc1q3rm2yqcq3yw26pcg3hcgx6ackwy9r464xyp6jp",
     "bc1q3t76je54cr8e4wpesez4g7up0t8f3a9mj2ewtj",
     "bc1q3uettlu3fye8kcw298k70xaay6pjgkv5mzwfsm",
-    "bc1q3vll8zcg3tx6d9jv8f5djnttspzklfuyenmwyx",
     "bc1q3w3yhgk0dcpv9ttwye8676xk3ljv2an5c2vuh6",
     "bc1q3wcl2fcpxau6rlud4mepclf5r9zrtdsjj4hltu",
     "bc1q3wlhgze8q927dl0qp5x9az093thhz8xywyt8qu",
     "bc1q3yel09t8dfh8uqcxgf2u8w837agw8a74qk0fvq",
     "bc1q3ys254uksqhvvlkv7d2pyzhst5lc8j9nue0uar",
-    "bc1q40ll5z78f2xk2zffy87d4qs2rd8pw09f2st7at",
     "bc1q458xeu69kdd7tr932zyk7paxfgefm0qxm4v0wt",
     "bc1q45rgqqxtx8rnml5gp4kzl3k65mkuz78ukue49e",
     "bc1q45s97prrlxw99wqyp3eh9leaaq3x0ktq49q3un",
@@ -15587,7 +15592,6 @@ bitcoin = [
     "bc1q4yw0u9dqyyncxphduv57j37zw7mvtjsl03e3jc",
     "bc1q4zqvf6sct5ut0v2r5ak2ckvfrajhmwejs5sq99",
     "bc1q50jcgw2z70j6eqlpluu499768rxu3x2u4355ck",
-    "bc1q55lacgmrkj9p4san5vl55erjhad5gkcfm54aa3",
     "bc1q55svtq33c3lsve7l2tdwwqg0gnvheg2xxnrqas",
     "bc1q56pkz7fajt2wjspmyyhr7xeu36qczjjmfp3dlz",
     "bc1q58cl3mjfeur7r2sgpmxmk4vjyf6c8a27d7ps8w",
@@ -15649,7 +15653,6 @@ bitcoin = [
     "bc1q7dsm26tuy335pqldehdx7hzj367cuplklajn77",
     "bc1q7gnwdhz5zmprd0djz9wjxy88m3qgvu39a8ul32",
     "bc1q7htv2cer46nv050nptfv0j9syrwufgx2wpdnu2",
-    "bc1q7hzkt8vhzza3enxkktfexwm2zahaqu7lqsl2r5",
     "bc1q7kj0fsr2na7m27zzunu2te6qrmrur6veqjz6rs",
     "bc1q7ll6yg0lte2sp2jy96l2frz30uzz4dg95dw6q4",
     "bc1q7lt7uhklzhwj537dale8e40pqv77pnfkpl8krk",
@@ -15693,7 +15696,6 @@ bitcoin = [
     "bc1q8sg4lcv4dg5k05pp3e9jlyfvxg24tycun64da5",
     "bc1q8svj8je4h2qjuc5vc67e4y2m7hqjul9c6l8ak3",
     "bc1q8tf9gy3ugngs64wz6k8ktq2lwarqzd9yq67gwe",
-    "bc1q8v5p8xsfl569w5320q3xq4retgkxzpxvhu06hr",
     "bc1q8vzdjpnl5znsyxatvtr8p2n99c4gs3ml4mayxu",
     "bc1q8wr7dlgan8qcum5wetpn0cd58qgaz6kfq7w9gt",
     "bc1q8z3yaf7mf8gwxcm0pvc6n8s2c4393u9r46qg7p",
@@ -15716,7 +15718,6 @@ bitcoin = [
     "bc1q9d085rj7lppl5gw30367aq0p84x8mqm70xrkwh",
     "bc1q9evp9ud6l0wsfdqhw0y3h4ycralegqcrdtdjs9",
     "bc1q9flw2gys0kxj66xxn9mw8z864txu7fdxpcgczg",
-    "bc1q9kzm9w2nh9x6qaj7s22xw9ws537seddeu8nv26",
     "bc1q9l45srhjhw33xw0c54myuzhslxyskcmfwmykew",
     "bc1q9lfwe3r784zlh54zyjx9czjmejdfpddgjhepa7",
     "bc1q9nw2y4pr3kdsyapmtkdeqpw4wk88wprlmkscar",
@@ -15735,7 +15736,6 @@ bitcoin = [
     "bc1qa2znm6gx84hpc0jmcwxu5ktkt0fz7pwxknkglz",
     "bc1qa39drl9mfwra8alqlxcwf0r2fpncp3cn0lmnyz",
     "bc1qa3m0lvkv6cka97sr2vxxh87cgcftdvswerpngz",
-    "bc1qa4ldu7sews7z4zstx0peyq7cg5p6cgmvuprnnh",
     "bc1qa4yq65c8tpv2xzclha80938d0faz93y2ncsg85",
     "bc1qa7zg3w7mzhg2u592y6r9d5r45qcucgjupcl60v",
     "bc1qa8qdl5ytywyejy9uakzj94zszj6kh97nmsqv9p",
@@ -15759,7 +15759,6 @@ bitcoin = [
     "bc1qasu7mrmw5lhnh45jfu42nzac07kgk4ezyrzkvt",
     "bc1qatnhcs6am5tpe7hg3nyhgfy73sulszuhkphctr",
     "bc1qau9dqsfstndl5zra9zwhw4wm9dmgky2p2k2s7k",
-    "bc1qav2nru7xq6jq0qhg7a2w5e3wwgdqyq8c3jes4e",
     "bc1qav30l2xdsrk9cqd5x7gdk7uxsau49e7x6rf224",
     "bc1qavgpgdyzxx36a0978hdxrza7dwyurueswyx9le",
     "bc1qavh2yw949gn93vvgrj9deqqeuezgp6tksqm4sc",
@@ -15794,7 +15793,6 @@ bitcoin = [
     "bc1qd0fnp4ezh7xzef7h0v3l2u6t7y5utnpdhkj07m",
     "bc1qd0kdx873v48x9yz3vs2pjz28y2xe7tagsm0gw7",
     "bc1qd0lx7yf2tvzxdsf2st3kkzpdwl4js306gze2d2",
-    "bc1qd0uh5cvkw3mx8mrcyrfq4jz8n2u6e470t9ls48",
     "bc1qd25x4j9htg92hadq0nqnhcrh7fyk4r8vsw244d",
     "bc1qd2um6jmn7tv4s8vl4ft5evvnasnnhp8chs3mre",
     "bc1qd6fhhxq2g3dcckww9cgjendm3uj3dwde0fvaem",
@@ -15807,7 +15805,6 @@ bitcoin = [
     "bc1qdgl4frd60udkdf954t94dmddrqvwnv7c73zk2a",
     "bc1qdguyvsk60pfehq0v6daqukkn4ezzsagvxrj45u",
     "bc1qdjr8jc58ag4kwrsnj8sksxn525uemy8q2kquau",
-    "bc1qdkr5f3lt2zk9y67cu7qy8n2d6375gfkkretzj8",
     "bc1qdlcgh3tujgf0t7c66vpux32gs3qksrwe58j870",
     "bc1qdmp0p26tsmvv2gutrjv6wskhrt6dvqgfdx0wpd",
     "bc1qdns74knadhtyr04fzqejvxt2qzdx2je8jvt09x",
@@ -15831,13 +15828,11 @@ bitcoin = [
     "bc1qemvj60qanwd5f49ypjar72nccxs9k66567apuj",
     "bc1qesft77e2a4xpm5ggr2ae9zsae53tyraqgf378u",
     "bc1qetun3ymkc9g6t52l6vvwx2hdcxpnpda4tw4xq7",
-    "bc1qeu3tkvug79yrhaq68c3gcv8xwh32q6l9twny33",
     "bc1qeuwv0z239s82msevk8slxz2mdh3k2ehvr3c4ua",
     "bc1qex7drna5442dcvnt9a42uws22m4y9qd5c96ff9",
     "bc1qez6fnk6wtn53dy354kus49elvtlg42y0pdmf4u",
     "bc1qezzhuqzdr8gwljjezzmnmpd90882ww8c9gsxsg",
     "bc1qf0y30z2s8kae9jksksjk4hasju2ec0w0eht5px",
-    "bc1qf2qz7vhapf5r08wv8rlavfjnjutadqec0gs6jp",
     "bc1qf32m7z5p70ufwxnd8st0u2penng5ae43r5r9ne",
     "bc1qf3802urfsmmwdr5jgquvhkgeyfptej078jsqmh",
     "bc1qf4xy4gunc87k4gjx7zmemkalj2hl956pvpj9mg",
@@ -15868,11 +15863,9 @@ bitcoin = [
     "bc1qg6pvyvf5zllhl8mqntufxnyt260d7ptmnh9wcm",
     "bc1qg8736ukvmpfavntzem52xqlj8cy82crhmvqfnr",
     "bc1qg9q57lgww6yt28tm4ampevw4qc6xfe3cnhczsh",
-    "bc1qgaw9un660xwtcsng554xrql0r867gsw3pcd4ty",
     "bc1qge6v57ws08aahnufw2ehq06yecm4agf8n6hsww",
     "bc1qgh3np7ugag6rynzcau5urfr5vl2zzx9jlkg2wl",
     "bc1qghsxtqprgz38yg5amdvjrlyganlpyftxgh53fy",
-    "bc1qgjh7ynfwltglzvhx6p8faj74t2qzfyn3gh4s0t",
     "bc1qgk584ahqvpwy76kmfzxkm8n0pmy4gycwphn29p",
     "bc1qgma7q9dfjrw3pl4rr8s6g4sh0znkt220wyuqqu",
     "bc1qgn0gah24wvwdncvru75e3negjsyugxk09pjq33",
@@ -15907,7 +15900,6 @@ bitcoin = [
     "bc1qhkjzrar44c9yt97wyrew222whyd6ms6ptjt0n6",
     "bc1qhnt6w0gasgckqk7jaxchv3yyz6qc8v4chwh0fc",
     "bc1qhnvpfkj9uzt7a9w380efv2paxfhkypkv27wup4",
-    "bc1qhnx7wwe6aa5d5tpn2ed2aq7kulrnac9c8f3pqr",
     "bc1qhpvt6jjq4mp9xwt3wvepsewy9qulyzmcj0yl7n",
     "bc1qhq9ephrsm6c25ryvcqtqlezmnxj2nvndttes6p",
     "bc1qhrf6w3ml3wrvcuc52m8gl40tlpwmk94eh0vwzr",
@@ -15932,7 +15924,6 @@ bitcoin = [
     "bc1qjg0y4uttmlq57mhfdk7u07p5xcjrlf9hfwxjem",
     "bc1qjg6p0re9lje6uqj2emfcjuzgr00a8ttlt29z67",
     "bc1qjjl6pglsxr87294xumeym948g0jt7ryk0y9tdl",
-    "bc1qjmndmn4wj252e6u3wf0pzwaj9awgr86f00zle0",
     "bc1qjmur39nqyxmdq365rryke4hwkzz2n7ak9ltwjd",
     "bc1qjmz7gk8lcy4upt2rk34g4ly3fyy5stw9f75lc0",
     "bc1qjp20wafrjr952p83u6r3c5zgmu0ha79pn976ga",
@@ -15977,7 +15968,6 @@ bitcoin = [
     "bc1qknqamwv3mpx70srztj44rrxw00gec3s985dljv",
     "bc1qknvys03jwcdd73zmknc38dsy3jqxnykyr6z844",
     "bc1qkrhv30kvvc7uzv8yutfldv0uztlm6hjtn7agju",
-    "bc1qkrr6p8kq27l7684lv28l6380vzrljvndzy74fg",
     "bc1qksgp0n9eyjwjxlu93kxsy46q2u9llxjlm9wk0g",
     "bc1qkvnv3ysfp0rdyyn7758y5t4qzuy5r7vvksddzy",
     "bc1qkylr7s2jcr97kqlxymqww2ykjs7gw8g5kv44ht",
@@ -15986,7 +15976,6 @@ bitcoin = [
     "bc1ql4eefpz73npxv8dgh699elvfpxnx6dnw0xy9u0",
     "bc1ql56whlycjvjy3jewpl2jwymsuy450mtwhvjny3",
     "bc1ql5hx4pw406ska6vr09fpakzyq9cu6fy2q8decp",
-    "bc1ql6ddx4mpmlxvluda4k2edgauc4lu6psf22muys",
     "bc1ql6rte084p6nda5f8qv44lcwp72m3spfydn78a7",
     "bc1ql6vsecn8t8uxra4myamq26pfp8ec6fhe6uc73d",
     "bc1ql70l2897tysre6zdu27xq69sx56gxy7dtyaecr",
@@ -15997,7 +15986,6 @@ bitcoin = [
     "bc1qldtaefsrszp78z0f8wsywxm5gkadk722ptj0rg",
     "bc1qlhw7dcmwc9dztarv3sgamfesf0q9nlq0sgftgh",
     "bc1qljy8sn26ec9t7g0s8usvkpzj9tre5pxpzp8hrt",
-    "bc1qllvj56wzeargwak4d07v7uda8yl3tknlq97cm8",
     "bc1qlndgzgqatnkpeu0w6czg47sspt88jpxxnlqs6d",
     "bc1qlp4zf4jx2e7xxhq3l0zcfgdan72tzwwjn5ywej",
     "bc1qlpaw0mqzgn2x2sh3j6y0c5j2jhk3xvk2zkj64n",
@@ -16055,7 +16043,6 @@ bitcoin = [
     "bc1qn7dxj43hxqjg445slqlpqgxfxrdy0gae6lqwal",
     "bc1qn8ee98c337wu2dh9mf3j5su9r9hqccq3wqk49n",
     "bc1qn8kzk6snsdjqaprssgvtntelxwpuzlslu7lngq",
-    "bc1qncerjhlskqznr6zzlym3rkx4cqlfg49suytchd",
     "bc1qnfj8qsqtqt85fpwf8hc87pjtu6nml2fltq062z",
     "bc1qngzdnf8m8s99a8cwum03czj9w87zyd7y6jkmkg",
     "bc1qnm24t9jj966te3hhrr05dsrvweyr7f7d0huc5y",
@@ -16063,7 +16050,6 @@ bitcoin = [
     "bc1qnq9gyrnju82wj2g53j0xwh37gfya9a4l797f3s",
     "bc1qnqf5jsf3030khwfxy4efx55amyzyjag9228r5e",
     "bc1qntgwya6rzp6szupv5j66htte9lj2edln90mjn9",
-    "bc1qntkw986zssy59cata3zdgzukzymzs8uswpc8zc",
     "bc1qntn2rqnex6u0ray7yhdmfhzfmh6l23eqs3egan",
     "bc1qnu3k8ejd429c30ywrvcaks8p28lmmrl6atmw2d",
     "bc1qnu9mz37gczn9lc2kh2wgu3xf4ukxfu2mdh5mg6",
@@ -16071,7 +16057,6 @@ bitcoin = [
     "bc1qnw2pvpk7ftckrpmtncn5f5phrc7j8ufa8rrsd9",
     "bc1qnyuq9gwqwnz9npda524s5rewr0dr2d5hljlj5s",
     "bc1qnz4duahtpchyksdz87klv43fkan3vcsvqy6s99",
-    "bc1qnzt8uwjzamzcrjuxkn45z707knrrwjfjnlz6m4",
     "bc1qp0n09qlqaxnezurzv6dx0fapy44jft8qsjl86e",
     "bc1qp2p7yyhdrh29mu2qky7huw9qjgxklyvnkv92re",
     "bc1qp3d5ql04yte4swxgqsjurr3cn0h2k9ulsdtjnr",
@@ -16116,7 +16101,6 @@ bitcoin = [
     "bc1qquaqtkadcdslp7r5hh89mkjp259g835mfsdfgy",
     "bc1qqupzwcv4slfwrv6363z2gd6my22al4hp4ek6hy",
     "bc1qquxd59pge4gheh5a00xl4tgvdh0a3zgt8scnr4",
-    "bc1qqxmspfzavx7w0sh0y43ctmyqeczhcn4206k4jr",
     "bc1qqzuvsfc4ngthmfherrh98afdm7j2cvum4e4aqk",
     "bc1qr0rj9pncz5akfheg4j7muhcrya4ju3tnfc03ks",
     "bc1qr2k90ktm57wyc37zrjdyru2qf7rsz7vlcglfg6",
@@ -16149,7 +16133,6 @@ bitcoin = [
     "bc1qru2vl8ydcxrr0xucduelclmwv9etgatx94yq76",
     "bc1qru6eyj7l74zyp7lz7acc4tktwpk4cr4fw35u4c",
     "bc1qrvul47gpjq9gcecyvq7ent9sv8egmdun86mx6m",
-    "bc1qrvyvjglcgfuzh7l8tzvwwtfkhkagvdms8rvqza",
     "bc1qrwedxjyyd352n8hss2q9qdnlmyeng0ht5um77t",
     "bc1qryxnw72g8ezmsw6qed422hn89veqf9drfggptt",
     "bc1qs3afu6dssre0c2xa5de5kescfma9xhwn9a3xa9",
@@ -16204,7 +16187,6 @@ bitcoin = [
     "bc1qtu5hj7jmjzushmswfmr4667ja6hewkggpg3uk0",
     "bc1qtua5hmh5ajksgw5u5nar5424mc5k8p9kp28nxp",
     "bc1qtuheaq3gf822md5hjx2ml6z6ylsjgfj3ruglka",
-    "bc1qtumlckfyr3vq35c9uuvaadg7mtwhy5fq9ek2pt",
     "bc1qtv9rz20tpn3jn02ze5hd6avl5852j79qhwv46z",
     "bc1qtvns80ntcy80jjehemcyvnw29z5202tjfxnhw4",
     "bc1qtx0603ee4z090ryngg00rfjcumkj9eylj6y4sq",
@@ -16215,7 +16197,6 @@ bitcoin = [
     "bc1qu3vgpxk72hums2pgces5f0wyw0fe8tnexa7syy",
     "bc1qu3yg8lvr5xq3c0jdf0gjy37dj3kdzxjk0tskrn",
     "bc1qu5qfkvmm76z95r96eq5pz0rsqclygx67tg6djm",
-    "bc1qu65fjak0usdzl00zy3q0d6th7an8p6tmxcfwz4",
     "bc1qu85yfzkptch5wnx7xsa8qd0tdn7jr9n6jm6pc2",
     "bc1qu8emm4ssk569aj82qaus5jfpg9rx5crwvfjq0e",
     "bc1qu9xn7s9qye67na4jzptyj40kmlm4u38w37zuln",
@@ -16231,7 +16212,6 @@ bitcoin = [
     "bc1qugmdqsrpwfle4e756p9ppfqcsuvdyeqkq47vkc",
     "bc1quj8ux939nnr058s7ut7vwnu0355rlg86xzf3pw",
     "bc1qujgdvsxtx8pcn44d559suswmax70rwljv4fx47",
-    "bc1qulkj3mz87efua5twlwfa2fnum55ekxsup873ax",
     "bc1qunq5tvfcta4uajh059szy89h6erjyus2249nch",
     "bc1quqq25kua6ssknsz79tv9hm0h2dktkvslyeyfxd",
     "bc1qurvpdc5djpy7q7tzskx9xfjtdktdwhqx9ar5xz",
@@ -16261,7 +16241,6 @@ bitcoin = [
     "bc1qvrlk7zs2e9daa7eplx659z3kyu5mgd5t6vu65d",
     "bc1qvs37k85f3khph4mgckhusvqc2uzq9hrh4glgfa",
     "bc1qvsae33mdquvsuq248apnj62ypf4zpl55ua2wdl",
-    "bc1qvsjcsc9waf56qf2rft7huk6z69dz69uskcsemv",
     "bc1qvw8cd9tujkwpvfdv74c77sv0ze943ck4nf0lgl",
     "bc1qvxaxe6ta8wkrgv928lnufft0nkmx8dm3cfuxdv",
     "bc1qvxtce5k2nh8zqe7y2c0vxc9ykgpv8m07297nxy",
@@ -16278,16 +16257,13 @@ bitcoin = [
     "bc1qwdf0cqjxehlzjkjazry83faum63mtv6rhv6f6h",
     "bc1qwe2623lnsvq3njrnznzd2r4rxeae6ugfa0gupq",
     "bc1qwefn4qktqxjd68mmuzwgug2kld83tpyyzxqayt",
-    "bc1qwklgpul3srwmauxqluu7agaeysd2csgt0eg6zd",
     "bc1qwlcn4253wqm00aq69sv84gwyj6nrpu78vf3pvy",
     "bc1qwp0dly78ujg06hklgjlhns7vmltmsrue5czed0",
     "bc1qwpz8jgn3sur6qjx8ku0dxhyxk99ns40alpsep9",
     "bc1qwrm6p06p86s9vhf86j4ppc0a2rgx509ly0ktat",
     "bc1qwug6p6ae7v06h64fufr676txxq7flmytzajzux",
     "bc1qwulvrxues82hzx2h5j6p7furcqntthtc400rrq",
-    "bc1qwv8l5jzsx3ka96m6w759sg97m7glww5t2f69mz",
     "bc1qwxkrvt0y7skw6pwnac44x9qn20aumn3f3ewaw5",
-    "bc1qwzssnc0v6wz97gxkkfgc03ulw5epy6smnh644s",
     "bc1qx0gzg5dcs7khl5tu9fwnhn474mz2shpfl7y04t",
     "bc1qx0kpr7y04ww9j9h33pu3ttga805tdv5azpm9kv",
     "bc1qx22q3zgn4wlvpygamw0gvanzw0xayun43xekmx",
@@ -16359,6 +16335,46 @@ bitcoin = [
     "bc1qzruud704hzns2x0cdl06xqxu35ze59zyns9xue",
     "bc1qztqc9p67gtc4g35ymu27wen4lj5damkxskyk0s",
     "bc1qzu7lxq6lkj04aj60ueg0e5sc0xzl6q3zyuaxzs",
+]
+
+[[group]]
+entity = "Kraken"
+confidence = "low"
+role = "payout wallet, in use for hours"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+bitcoin = [
+    "bc1q0e4kpfrdydd673ezt8yr3vtdsntv3kgx8wyjss",
+    "bc1q3vll8zcg3tx6d9jv8f5djnttspzklfuyenmwyx",
+    "bc1q40ll5z78f2xk2zffy87d4qs2rd8pw09f2st7at",
+    "bc1q55lacgmrkj9p4san5vl55erjhad5gkcfm54aa3",
+    "bc1q7hzkt8vhzza3enxkktfexwm2zahaqu7lqsl2r5",
+    "bc1q8v5p8xsfl569w5320q3xq4retgkxzpxvhu06hr",
+    "bc1q9kzm9w2nh9x6qaj7s22xw9ws537seddeu8nv26",
+    "bc1qa4ldu7sews7z4zstx0peyq7cg5p6cgmvuprnnh",
+    "bc1qav2nru7xq6jq0qhg7a2w5e3wwgdqyq8c3jes4e",
+    "bc1qd0uh5cvkw3mx8mrcyrfq4jz8n2u6e470t9ls48",
+    "bc1qdkr5f3lt2zk9y67cu7qy8n2d6375gfkkretzj8",
+    "bc1qeu3tkvug79yrhaq68c3gcv8xwh32q6l9twny33",
+    "bc1qf2qz7vhapf5r08wv8rlavfjnjutadqec0gs6jp",
+    "bc1qgaw9un660xwtcsng554xrql0r867gsw3pcd4ty",
+    "bc1qgjh7ynfwltglzvhx6p8faj74t2qzfyn3gh4s0t",
+    "bc1qhnx7wwe6aa5d5tpn2ed2aq7kulrnac9c8f3pqr",
+    "bc1qjmndmn4wj252e6u3wf0pzwaj9awgr86f00zle0",
+    "bc1qkrr6p8kq27l7684lv28l6380vzrljvndzy74fg",
+    "bc1ql6ddx4mpmlxvluda4k2edgauc4lu6psf22muys",
+    "bc1qllvj56wzeargwak4d07v7uda8yl3tknlq97cm8",
+    "bc1qncerjhlskqznr6zzlym3rkx4cqlfg49suytchd",
+    "bc1qntkw986zssy59cata3zdgzukzymzs8uswpc8zc",
+    "bc1qnzt8uwjzamzcrjuxkn45z707knrrwjfjnlz6m4",
+    "bc1qqxmspfzavx7w0sh0y43ctmyqeczhcn4206k4jr",
+    "bc1qrvyvjglcgfuzh7l8tzvwwtfkhkagvdms8rvqza",
+    "bc1qtumlckfyr3vq35c9uuvaadg7mtwhy5fq9ek2pt",
+    "bc1qu65fjak0usdzl00zy3q0d6th7an8p6tmxcfwz4",
+    "bc1qulkj3mz87efua5twlwfa2fnum55ekxsup873ax",
+    "bc1qvsjcsc9waf56qf2rft7huk6z69dz69uskcsemv",
+    "bc1qwklgpul3srwmauxqluu7agaeysd2csgt0eg6zd",
+    "bc1qwv8l5jzsx3ka96m6w759sg97m7glww5t2f69mz",
+    "bc1qwzssnc0v6wz97gxkkfgc03ulw5epy6smnh644s",
     "bc1qzxhngzshderfsqgn34782fxlpgfgx9mcyg03hj",
 ]
 
@@ -45220,4 +45236,12 @@ category = "wallet_service"
 role = "wallet that takes the leftover ether of deposit addresses"
 ethereum = [
     "0x1616b057f8a89955d4a4f9fd9eb10289ac0e44a1",
+]
+
+[[group]]
+entity = "Bridgers"
+category = "bridge"
+role = "contract that paid out swaps until August 2026"
+ethereum = [
+    "0xb685760ebd368a891f27ae547391f4e2a289895b",
 ]

@@ -35,9 +35,17 @@ category = "gambling"
 confidence = "low"
 role = "wallet that collects customers' deposits"
 caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x41fc802e01bcf85d91e5708b42d41c2eaf01f375",
+    "0x5472356f1de00bca5d729cfb6419c44b8d4488ab",
+    "0xb1e66855fd67f6e85f0f0fa38cd6fbabdf00923c",
+]
 tron = [
     "TC2HpoDr6T4eiBmmYbSTm2NkJ7JTNjNUxT",
     "TNLqH5t3PnWZRqqEzQ7cNUqgFqGn1fsLsw",
+    "TT1j2adMBb6bF2K8C2LX1QkkmSXHjiaAfw",
+    "TTUM1sLKN5735BdrdsJqLPnYaKESeWQGkB",
+    "TV7ZrZUKkxTSqPmdvWDJPYYurzth16gyEq",
 ]
 
 [[group]]
@@ -46,20 +54,12 @@ category = "gambling"
 role = "wallet that collects customers' deposits"
 ethereum = [
     "0x120a5b1fd4782cd8639e3814781a5d30382e65db",
-    "0x41fc802e01bcf85d91e5708b42d41c2eaf01f375",
-    "0x5472356f1de00bca5d729cfb6419c44b8d4488ab",
     "0x74a02e3e7aa2eb3cc464a786cea8e5caec8e3ebf",
-    "0xb1e66855fd67f6e85f0f0fa38cd6fbabdf00923c",
     "0xb9afbddac010786cfd9b89115e1fb895e5bc164e",
     "0xc199feb7ce2b17fa84162ee705ebb35a2f19407d",
     "0xf09214d414312980446c5a6133b9c3db5918b7c5",
     "0xf13e8e82458f966cddc3ed09e14ebf260c0ea6b7",
     "0xf22959e85098cbec14259faca735ee55393171d7",
-]
-tron = [
-    "TT1j2adMBb6bF2K8C2LX1QkkmSXHjiaAfw",
-    "TTUM1sLKN5735BdrdsJqLPnYaKESeWQGkB",
-    "TV7ZrZUKkxTSqPmdvWDJPYYurzth16gyEq",
 ]
 
 [[group]]
@@ -177,12 +177,21 @@ entity = "Cwallet"
 category = "wallet_service"
 role = "wallet that collects customers' deposits"
 ethereum = [
-    "0x3e1812d80f0f5eec5dadb1267a6c62653bdcf724",
     "0x935d2e470284fb536227a76a723f96a94efae6a9",
 ]
 tron = [
     "TMfCQLnCDQXhKB35MyJNxe2cHLdtjVqSeU",
     "TNviBTAmdtQC95oGA4YcWjmnVM19FLPQ4F",
+]
+
+[[group]]
+entity = "Cwallet"
+category = "wallet_service"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x3e1812d80f0f5eec5dadb1267a6c62653bdcf724",
 ]
 
 [[group]]
