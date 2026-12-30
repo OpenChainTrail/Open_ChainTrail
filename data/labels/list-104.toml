@@ -124,7 +124,9 @@ tron = [
 [[group]]
 entity = "Mixin"
 category = "wallet_service"
+confidence = "low"
 role = "hot wallet"
+caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
 tron = [
     "TCQZ5n9u5Pey54FPvg7qFVhpv6GdZNokEZ",
 ]
@@ -161,7 +163,9 @@ tron = [
 [[group]]
 entity = "Razed"
 category = "gambling"
+confidence = "low"
 role = "hot wallet"
+caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
 tron = [
     "THSceTSxWHaQMtJMmXaDw1dm4BD88xPSnq",
 ]

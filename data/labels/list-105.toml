@@ -652,14 +652,20 @@ ethereum = [
 
 [[group]]
 entity = "Bithumb"
+confidence = "low"
+role = "hot wallet"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+tron = [
+    "TJkFxLX8QS63WiH5cD8LXQRgRp9TFpA1jg",
+]
+
+[[group]]
+entity = "Bithumb"
 role = "hot wallet"
 ethereum = [
     "0x3b83cd1a8e516b6eb9f1af992e9354b15a6f9672",
     "0xb028b84783a0381d51dcf0e8ef04b5e502958618",
     "0xbb5a0408fa54287b9074a2f47ab54c855e95ef82",
-]
-tron = [
-    "TJkFxLX8QS63WiH5cD8LXQRgRp9TFpA1jg",
 ]
 
 [[group]]
@@ -1150,7 +1156,9 @@ tron = [
 
 [[group]]
 entity = "CCE.Cash"
+confidence = "low"
 role = "hot wallet"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
 tron = [
     "THQqEfL9P7KxqF9Tq5PCLTSpddDm4v6qCo",
 ]
@@ -45220,4 +45228,12 @@ category = "wallet_service"
 role = "wallet that takes the leftover ether of deposit addresses"
 ethereum = [
     "0x1616b057f8a89955d4a4f9fd9eb10289ac0e44a1",
+]
+
+[[group]]
+entity = "Bridgers"
+category = "bridge"
+role = "contract that paid out swaps until August 2026"
+ethereum = [
+    "0xb685760ebd368a891f27ae547391f4e2a289895b",
 ]
