@@ -845,6 +845,15 @@ impl St<'_> {
         Ok(s)
     }
 
+    /// As [`Self::read_spends`], for a rule that only looks: past the budget these are not known (§2,
+    /// "Limits limit requests too").
+    fn look_at_spends(&mut self, txid: &str) -> Result<Vec<OutputSpend>, String> {
+        match self.spends.get(txid) {
+            Some(s) => Ok(s.clone()),
+            None => self.data.outspends(txid),
+        }
+    }
+
     /// §2 step 3: an address check, with its budget. `None`: not an endpoint.
     fn check(&mut self, a: &Address) -> Check {
         // "only labels apply" with address checks off, so a label comes first.
@@ -2747,7 +2756,7 @@ impl St<'_> {
                 return Ok(None);
             }
             left -= 1;
-            let spends = self.read_spends(&t.txid).map_err(|e| {
+            let spends = self.look_at_spends(&t.txid).map_err(|e| {
                 format!("could not read the next payments of the wallet that spent this: {e}")
             })?;
             let made = t.block.as_ref().expect("confirmed").time;
@@ -3047,7 +3056,7 @@ impl St<'_> {
             self.hit("batches: eight payments on");
             return Ok(None);
         }
-        let spends = self.read_spends(&last.txid)?;
+        let spends = self.look_at_spends(&last.txid)?;
         let Some(s) = spends.get(vout as usize).cloned() else {
             return Err(format!(
                 "unexpected response from {}: no spend record for {}:{vout}",
