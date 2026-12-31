@@ -35,11 +35,11 @@ use ct_heuristics::pays_into::*;
 use crate::account::engine::{
     ACCOUNT_CHECKS_PER_ADDRESS, IN_PART_LIMITS, REPLAYS_PER_ADDRESS, SELF_TRANSFER_ROOM,
 };
-use crate::account::report::AccountTraceConfig;
+use crate::account::report::{ADDRESSES_PER_FURTHER_START, AccountTraceConfig};
 use crate::account::{MAX_BALANCE_READS, SWAP_DUST_PER_WHOLE};
 use crate::btc::change::CHANGE_PAGE;
 use crate::btc::*;
-use crate::report::{SMALL_BRANCHES_LISTED, TraceConfig};
+use crate::report::{SMALL_BRANCHES_LISTED, TXS_PER_FURTHER_START, TraceConfig};
 use crate::rules::*;
 
 const BEGIN: &str = "<!-- thresholds: written by a test (CT_UPDATE_THRESHOLDS=1 cargo test -p ct-trace thresholds); do not edit by hand -->\n";
@@ -116,6 +116,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     n(btc_default.max_txs.into()),
                     "TraceConfig::max_txs",
                     BITCOIN_STEPS,
+                ),
+                row!(
+                    "Transactions more for each payment after the first, traced together",
+                    TXS_PER_FURTHER_START,
+                    BITCOIN_STEPS
                 ),
                 setting(
                     "Smallest branch followed, unless set",
@@ -651,6 +656,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "AccountTraceConfig::max_addresses",
                     "4",
                 ),
+                row!(
+                    "Address histories more for each address paid after the first, traced together",
+                    ADDRESSES_PER_FURTHER_START,
+                    "4"
+                ),
                 setting(
                     "Movements read of one address, unless set",
                     n(account_default.max_history.into()),
@@ -781,11 +791,6 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "4.7"
                 ),
                 row!(
-                    "Possibly at an exchange: busy ends looked at, at most",
-                    PAYS_INTO_MAX_READS,
-                    "4.7"
-                ),
-                row!(
                     "Fees paid by a company's wallet: days a loan may lie outside its sightings, at most",
                     FEE_LENDER_GRACE_DAYS,
                     "4.13"
@@ -804,11 +809,6 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "Fees paid by a company's wallet: share of the traced amount, at least",
                     FEE_PAYER_MIN_SHARE_PERCENT,
                     |v| format!("{v}%"),
-                    "4.13"
-                ),
-                row!(
-                    "Fees paid by a company's wallet: ends looked at, at most",
-                    FEE_PAYER_MAX_READS,
                     "4.13"
                 ),
                 row!(

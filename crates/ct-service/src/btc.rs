@@ -260,7 +260,10 @@ impl AppService {
         let config = TraceConfig {
             direction: req.direction,
             max_hops: req.max_hops.unwrap_or(defaults.max_hops).clamp(1, 100),
-            max_txs: req.max_txs.unwrap_or(defaults.max_txs).clamp(1, 5_000),
+            max_txs: req
+                .max_txs
+                .unwrap_or_else(|| TraceConfig::usual_txs(1 + req.more.len()))
+                .clamp(1, 5_000),
             min_amount: req.min_sats,
             check_addresses: req.check_addresses.unwrap_or(true),
             // A share of 0 is passed on (and refused), never read as "the whole output".

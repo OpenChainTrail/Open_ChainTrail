@@ -285,11 +285,15 @@ export function AccountFreezeBlock({ trace: t, node, leads }: { trace: Trace; no
           setFreezes(v.freezes ?? null);
           if (facts) setBalance(BigInt(facts.balance));
           else if (v.tokens) {
-            // Not listed: the address holds none of it now.
             // Ethereum addresses ignore letter case; Tron's (Base58) do not.
             const norm = (c: string | null) => (isEvm(t.chain) ? (c ?? "").toLowerCase() : (c ?? ""));
-            const same = (c: string | null) => norm(c) === norm(a.contract);
-            setBalance(v.tokens.filter((x) => same(x.asset.contract)).reduce((s, x) => s + BigInt(x.amount), 0n));
+            const own = v.tokens.filter((x) => norm(x.asset.contract) === norm(a.contract));
+            // Not listed: the address holds none of it now, unless the list was cut before it.
+            if (own.length === 0 && v.tokens_more && !knownToken(place.chain, a.contract)) {
+              setFailed(true);
+              return;
+            }
+            setBalance(own.reduce((s, x) => s + BigInt(x.amount), 0n));
           } else {
             setFailed(true);
             return;

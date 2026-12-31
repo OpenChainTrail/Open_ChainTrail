@@ -808,7 +808,120 @@ async fn activity_is_counted_by_the_busy_wallet_bands_without_reading_everything
 async fn token_balances_from_alchemy() {
     let al = api("balances");
     let b = al.token_balances(&eth(EOA)).await.unwrap();
-    assert!(b.iter().all(|t| t.amount > 0 && t.asset.contract.is_some()));
+    assert!(
+        b.tokens
+            .iter()
+            .all(|t| t.amount > 0 && t.asset.contract.is_some())
+    );
+    assert!(!b.more);
+}
+
+/// Answers the token balances of an address that holds `spam` tokens nobody asked for, 100 a
+/// page, and `usdt`, the last of the list; `named`: what is said of USDC when asked for by name.
+struct ManyTokens {
+    spam: usize,
+    usdt: usize,
+    named: Value,
+    asked: Mutex<Vec<String>>,
+}
+
+#[async_trait]
+impl Transport for ManyTokens {
+    async fn get_text(&self, _: &str, u: &str) -> Result<String> {
+        panic!("GET {u}")
+    }
+    async fn post_json_text_bearer(&self, _: &str, _: &str, b: &str, _: &str) -> Result<String> {
+        let req: Value = serde_json::from_str(b).unwrap();
+        let of = |c: &str, n: Value| json!({"contractAddress": c, "tokenBalance": n});
+        let hex = |n: usize| json!(format!("0x{n:064x}"));
+        let (asked, result) = match req["method"].as_str().unwrap() {
+            "alchemy_getTokenMetadata" => ("name", json!({"decimals": 6, "symbol": "T"})),
+            "alchemy_getTokenBalances" if req["params"][1] == "erc20" => {
+                let page: usize = req["params"][2]["pageKey"]
+                    .as_str()
+                    .map_or(0, |k| k.parse().unwrap());
+                let mut list: Vec<Value> = (1..=self.spam)
+                    .map(|n| of(&format!("0x{n:040x}"), hex(n)))
+                    .chain([of(USDT, hex(self.usdt)), of(WETH, hex(0))])
+                    .skip(page * 100)
+                    .collect();
+                let more = list.len() > 100;
+                list.truncate(100);
+                let mut r = json!({"address": A1, "tokenBalances": list});
+                if more {
+                    r["pageKey"] = json!((page + 1).to_string());
+                }
+                ("page", r)
+            }
+            "alchemy_getTokenBalances" => {
+                assert_eq!(req["params"][1], json!([USDT, USDC]));
+                let list = [of(USDC, self.named.clone()), of(USDT, hex(self.usdt))];
+                ("official", json!({"address": A1, "tokenBalances": list}))
+            }
+            m => panic!("{m}"),
+        };
+        self.asked.lock().unwrap().push(asked.into());
+        Ok(json!({"jsonrpc": "2.0", "id": 1, "result": result}).to_string())
+    }
+}
+
+/// ADR-0178: anyone can send an address a token, so one in use for long holds hundreds. The
+/// list is cut then and says so, and what the address holds of the official tokens never is.
+#[tokio::test]
+async fn an_address_with_hundreds_of_tokens_still_shows_what_it_holds_of_the_official_ones() {
+    let ask = |spam, usdt, named: Value| async move {
+        let t = Arc::new(ManyTokens {
+            spam,
+            usdt,
+            named,
+            asked: Mutex::new(Vec::new()),
+        });
+        let source = key_source(Some("SECRET".into()));
+        let al = Alchemy::with_transport(ALCHEMY_HOST, "https://x", source, t.clone()).unpaced();
+        let b = al.token_balances(&eth(A1)).await;
+        let asked = t.asked.lock().unwrap().clone();
+        let count = |what: &str| asked.iter().filter(|a| *a == what).count();
+        (b, [count("page"), count("official"), count("name")])
+    };
+    let held = |b: &TokenBalances, c: &str| {
+        let of = |t: &&ct_core::TokenBalance| t.asset.contract.as_ref() == Some(&eth(c));
+        b.tokens.iter().find(of).map(|t| t.amount)
+    };
+    // As many as are listed: nothing is left out, and the list is all that is asked for.
+    let (b, asked) = ask(MAX_BALANCE_TOKENS - 1, 7, json!("0x0")).await;
+    let b = b.unwrap();
+    assert_eq!((b.tokens.len(), b.more), (MAX_BALANCE_TOKENS, false));
+    assert_eq!(held(&b, USDT), Some(7));
+    assert_eq!(asked, [2, 0, MAX_BALANCE_TOKENS]);
+    // One more: the official ones first, then the first of the list.
+    let (b, asked) = ask(MAX_BALANCE_TOKENS, 7, json!("0x5")).await;
+    let b = b.unwrap();
+    assert_eq!((b.tokens.len(), b.more), (MAX_BALANCE_TOKENS + 2, true));
+    assert_eq!((b.tokens[0].amount, b.tokens[1].amount), (7, 5));
+    assert_eq!((held(&b, USDT), held(&b, USDC)), (Some(7), Some(5)));
+    assert_eq!(b.tokens.iter().filter(|t| t.amount == 7).count(), 2);
+    assert_eq!(asked, [2, 1, MAX_BALANCE_TOKENS + 2]);
+    // Thousands: no more is read than with one too many. None held of an official one: not
+    // listed, as anywhere.
+    let (b, asked) = ask(5_000, 0, json!("0x0")).await;
+    let b = b.unwrap();
+    assert_eq!((b.tokens.len(), b.more), (MAX_BALANCE_TOKENS, true));
+    assert_eq!((held(&b, USDT), held(&b, USDC)), (None, None));
+    assert_eq!(asked, [2, 1, MAX_BALANCE_TOKENS]);
+    // A balance the source does not say is never "none".
+    let (b, _) = ask(5_000, 7, Value::Null).await;
+    assert!(b.unwrap_err().to_string().contains("none for"));
+}
+
+/// The same request as the source answers it: an amount for every contract named, zero written out
+/// where the address holds none of it.
+#[tokio::test]
+async fn the_official_tokens_asked_for_by_contract_are_each_answered() {
+    let al = api("balances_named");
+    let of = async |a: &str| al.official_balances(&eth(a)).await.unwrap();
+    assert_eq!(of(EOA).await, [(eth(USDT), 0), (eth(USDC), 0)]);
+    let held = [(eth(USDT), 362_290_488), (eth(USDC), 55_500_364)];
+    assert_eq!(of(NOT_LISTED).await, held);
 }
 
 #[tokio::test]

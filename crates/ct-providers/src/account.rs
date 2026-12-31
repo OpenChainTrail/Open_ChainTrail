@@ -8,7 +8,7 @@
 use async_trait::async_trait;
 use ct_core::{
     AccountSummary, AccountTx, Address, BridgersOrder, Chain, FeePage, FreezeList, FreezeState,
-    HistoryPage, OwnerRight, SignedTx, TokenBalance,
+    HistoryPage, OwnerRight, SignedTx, TokenBalances,
 };
 
 use crate::between::{Payments, PaymentsAsked};
@@ -131,9 +131,10 @@ pub trait AccountProvider: Send + Sync {
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage>;
 
     /// The address's current token balances (ERC-20, TRC-20), in the source's order, zero
-    /// balances left out. Spam tokens are included: callers flag look-alikes. Sources without
-    /// this answer `Unsupported`.
-    async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
+    /// balances left out. Spam tokens are included: callers flag look-alikes. Where a source
+    /// lists only so many, the answer says so, and an official token is never what is left out.
+    /// Sources without this answer `Unsupported`.
+    async fn token_balances(&self, address: &Address) -> Result<TokenBalances> {
         Err(ProviderError::Unsupported(format!(
             "{} does not list token balances of {address}",
             self.name()
@@ -297,7 +298,7 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
         (**self).recent(address, cursor).await
     }
-    async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
+    async fn token_balances(&self, address: &Address) -> Result<TokenBalances> {
         (**self).token_balances(address).await
     }
 
@@ -575,7 +576,7 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, self.default_order(), |p| p.recent(address, cursor))
     }
 
-    async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
+    async fn token_balances(&self, address: &Address) -> Result<TokenBalances> {
         try_each_account!(self, self.default_order(), |p| p.token_balances(address))
     }
 
@@ -721,7 +722,7 @@ impl AccountProvider for Stoppable<'_> {
         self.guard(self.inner.recent(address, cursor)).await
     }
 
-    async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
+    async fn token_balances(&self, address: &Address) -> Result<TokenBalances> {
         self.guard(self.inner.token_balances(address)).await
     }
 

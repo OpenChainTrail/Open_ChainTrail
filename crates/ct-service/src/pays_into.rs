@@ -21,7 +21,7 @@ use ct_labels::{Basis, LabelIndex};
 use ct_providers::{AccountProvider, BitcoinProvider};
 use ct_trace::TraceReport;
 use ct_trace::account::AccountTraceReport;
-use ct_trace::rules::{PAYS_INTO_MAX_READS, PAYS_INTO_MIN_SHARE_PERCENT};
+use ct_trace::rules::PAYS_INTO_MIN_SHARE_PERCENT;
 
 use crate::views::{AssetView, PaysIntoView, SwapVaultView};
 
@@ -87,7 +87,7 @@ fn published(labels: &LabelIndex, address: &Address) -> Option<String> {
 }
 
 /// The busy ends to look at: each address once, the largest first, those that hold at least
-/// [`PAYS_INTO_MIN_SHARE_PERCENT`] of the traced amount, at most [`PAYS_INTO_MAX_READS`].
+/// [`PAYS_INTO_MIN_SHARE_PERCENT`] of the traced amount.
 /// Each with the indexes of its leads and the asset of the largest.
 fn candidates(report: &AccountTraceReport) -> Vec<(Address, Vec<u32>, usize)> {
     let mut by: Vec<(Address, Vec<u32>, u128, usize)> = Vec::new();
@@ -112,7 +112,6 @@ fn candidates(report: &AccountTraceReport) -> Vec<(Address, Vec<u32>, usize)> {
             >= u128::from(PAYS_INTO_MIN_SHARE_PERCENT).saturating_mul(report.seed_amount)
     });
     by.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.1.cmp(&b.1)));
-    by.truncate(PAYS_INTO_MAX_READS);
     by.into_iter().map(|c| (c.0, c.1, c.3)).collect()
 }
 
@@ -258,7 +257,6 @@ fn bitcoin_candidates(report: &TraceReport) -> Vec<(Address, Vec<u32>)> {
             >= u128::from(PAYS_INTO_MIN_SHARE_PERCENT) * u128::from(report.seed_amount)
     });
     by.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.1.cmp(&b.1)));
-    by.truncate(PAYS_INTO_MAX_READS);
     by.into_iter().map(|c| (c.0, c.1)).collect()
 }
 
@@ -573,7 +571,7 @@ mod tests {
     }
 
     #[test]
-    fn only_busy_ends_with_a_share_are_looked_at_and_no_more_than_the_limit() {
+    fn every_busy_end_with_a_share_is_looked_at_the_largest_first() {
         let mut r = report();
         let busy = Claim::Inference {
             heuristic: BUSY_WALLET_HEURISTIC.into(),
@@ -583,7 +581,7 @@ mod tests {
         let base = r.leads[0].clone();
         r.leads.clear();
         r.seed_amount = 1_000;
-        for (i, share) in [400u128, 49, 50, 300, 60, 100].into_iter().enumerate() {
+        for (i, share) in [400u128, 49, 50, 280, 60, 100, 55].into_iter().enumerate() {
             let mut l = base.clone();
             l.address =
                 Some(Address::parse(Chain::Ethereum, &format!("0x{:040x}", i + 1)).unwrap());
@@ -596,10 +594,9 @@ mod tests {
         r.leads[4].address = r.leads[2].address.clone();
         let found = candidates(&r);
         let shown: Vec<Vec<u32>> = found.iter().map(|c| c.1.clone()).collect();
-        // 400; 50 + 60 at one address; 100. The 49 alone is under 5%.
-        assert_eq!(shown, vec![vec![0], vec![2, 4], vec![5]]);
+        // 400; 50 + 60 at one address; 100; and the fourth, 55 (ADR-0178). The 49 alone is under 5%.
+        assert_eq!(shown, vec![vec![0], vec![2, 4], vec![5], vec![6]]);
         assert_eq!(found[1].2, 4, "the larger lead's asset is read");
-        assert!(found.len() <= PAYS_INTO_MAX_READS);
     }
 }
 

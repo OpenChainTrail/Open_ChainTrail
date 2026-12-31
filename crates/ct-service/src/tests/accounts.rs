@@ -521,10 +521,7 @@ impl AccountProvider for OnlyPayments {
     ) -> ct_providers::Result<ct_core::HistoryPage> {
         self.0.recent(a, c).await
     }
-    async fn token_balances(
-        &self,
-        _: &Address,
-    ) -> ct_providers::Result<Vec<ct_core::TokenBalance>> {
+    async fn token_balances(&self, _: &Address) -> ct_providers::Result<ct_core::TokenBalances> {
         std::future::pending().await
     }
     async fn freeze_state(

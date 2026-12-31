@@ -470,7 +470,7 @@
         "At least 3 of those payments went to wallets known to be the exchange's, and what was paid to anyone else is at most one part in 10 of everything paid out. These are facts read from the ledger and the label data.",
         "A wallet counts as the exchange's own by a label of an exchange at Medium or above, all such labels naming one exchange (a wallet number after the name, as in \"Binance 14\", is not part of the name); an address a label calls a customer's deposit address does not count.",
         "On Bitcoin the newest page of the address's history is read. A payment is an output of a confirmed transaction that spends from the address, to an address that transaction does not spend from, and only wallets known to be the exchange's own count, not its customers' deposit addresses.",
-        "Looked for on a forward Tron, Ethereum or Bitcoin trace only (the chains it was measured on), at the 3 largest busy ends that hold at least 5% of the traced amount. On Ethereum only where a token reached the end: a busy wallet's ether history takes minutes to read.",
+        "Looked for on a forward Tron, Ethereum or Bitcoin trace only (the chains it was measured on), at every busy end that holds at least 5% of the traced amount. On Ethereum only where a token reached the end: a busy wallet's ether history takes minutes to read.",
         "That the address is held at the exchange is an inference and always Low: shown as \"possibly\", it stops no trace, changes no amount or end, and the end keeps its own name."
       ]
     },
@@ -488,7 +488,7 @@
         "The loan lies at most 180 days before the first or after the last day the lender was seen so: such wallets are replaced.",
         "Nothing is said where lenders of two companies lent to the address, where it paid USDT to an address labelled as another company's, or where it paid more than 10 addresses.",
         "High only where the lender was seen in at least 2 periods, and never surer than the lender's own label.",
-        "Looked for on a forward Tron trace only, at the 3 largest ends no label names that hold at least 5% of the traced amount, on the newest page of each one's transactions.",
+        "Looked for on a forward Tron trace only, at every end no label names that holds at least 5% of the traced amount, on the newest page of each one's transactions.",
         "Shown as \"possibly\" beside the end: it stops no trace and changes no amount or end."
       ]
     },

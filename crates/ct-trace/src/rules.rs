@@ -97,17 +97,14 @@ pub const PAYOUT_CHAIN_MIN_SHARE_PERCENT: u64 = 5;
 
 /// "Possibly an address at a named exchange" (TRACING.md §4.7, ADR-0100) is looked for only
 /// at a busy end that holds at least this share of the traced amount
-/// (`ct_service::pays_into`, which uses these constants).
+/// (`ct_service::pays_into`, which uses this constant). One page is read for each, and by the
+/// share alone no trace has more than twenty (ADR-0178: the three largest only, before).
 pub const PAYS_INTO_MIN_SHARE_PERCENT: u64 = 5;
-/// Busy ends of one trace it is looked for at, the largest first: one page is read for each.
-pub const PAYS_INTO_MAX_READS: usize = 3;
 
 /// "Possibly a deposit address, by who pays its fees" (TRACING.md §4.13, ADR-0150) is looked for
 /// only at an unnamed end that holds at least this share of the traced amount
-/// (`ct_service::fee_payer`, which uses these constants).
+/// (`ct_service::fee_payer`, which uses this constant). One page is read for each.
 pub const FEE_PAYER_MIN_SHARE_PERCENT: u64 = 5;
-/// Ends of one trace it is looked for at, the largest first: one page is read for each.
-pub const FEE_PAYER_MAX_READS: usize = 3;
 
 /// "Possibly the payment made for it" (TRACING.md §4.10, ADR-0134) is looked for only this long
 /// after a payment into a swap service: before, its payout may still be to come, or be missing
@@ -1163,8 +1160,8 @@ fn possible_patterns() -> Vec<Rule> {
                  its customers' deposit addresses."
                     .into(),
                 format!(
-                    "Looked for on a forward Tron, Ethereum or Bitcoin trace only (the chains it was measured on), at the {PAYS_INTO_MAX_READS} largest \
-                     busy ends that hold at least {PAYS_INTO_MIN_SHARE_PERCENT}% of the traced amount. On Ethereum only where a token \
+                    "Looked for on a forward Tron, Ethereum or Bitcoin trace only (the chains it was measured on), at every \
+                     busy end that holds at least {PAYS_INTO_MIN_SHARE_PERCENT}% of the traced amount. On Ethereum only where a token \
                      reached the end: a busy wallet's ether history takes minutes to read."
                 ),
                 "That the address is held at the exchange is an inference and always Low: shown as \"possibly\", \
@@ -1260,8 +1257,8 @@ fn fees_paid_by_one_companys_wallet() -> Rule {
                  the lender's own label."
             ),
             format!(
-                "Looked for on a forward Tron trace only, at the {FEE_PAYER_MAX_READS} largest ends no label names that \
-                 hold at least {FEE_PAYER_MIN_SHARE_PERCENT}% of the traced amount, on the newest page of each one's transactions."
+                "Looked for on a forward Tron trace only, at every end no label names that \
+                 holds at least {FEE_PAYER_MIN_SHARE_PERCENT}% of the traced amount, on the newest page of each one's transactions."
             ),
             "Shown as \"possibly\" beside the end: it stops no trace and changes no amount or end.".into(),
         ],

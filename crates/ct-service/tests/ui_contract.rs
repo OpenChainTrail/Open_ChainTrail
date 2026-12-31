@@ -475,3 +475,37 @@ fn client_ts_sends_the_servers_header_names() {
         );
     }
 }
+
+/// What a trace reads and how far it goes unless the person says otherwise is written out in
+/// `route.ts` too, for the form and for telling a changed limit from a usual one: both sides hold
+/// the same numbers.
+#[test]
+fn route_ts_has_the_engines_usual_limits() {
+    use ct_trace::account::{ADDRESSES_PER_FURTHER_START, AccountTraceConfig};
+    use ct_trace::{TXS_PER_FURTHER_START, TraceConfig, btc::MAX_STARTS};
+    let route = read("app/ui/src/lib/route.ts");
+    let written = |name: &str| -> u64 {
+        let prefix = format!("export const {name} = ");
+        route
+            .lines()
+            .find_map(|l| l.strip_prefix(prefix.as_str()))
+            .and_then(|v| v.trim_end_matches(';').replace('_', "").parse().ok())
+            .unwrap_or_else(|| panic!("{name} not found in route.ts"))
+    };
+    let (btc, account) = (TraceConfig::default(), AccountTraceConfig::default());
+    for (name, value) in [
+        ("DEFAULT_MAX_HOPS", u64::from(btc.max_hops)),
+        ("DEFAULT_MAX_HOPS", u64::from(account.max_hops)),
+        ("DEFAULT_MAX_TXS", u64::from(btc.max_txs)),
+        ("TXS_PER_FURTHER_START", u64::from(TXS_PER_FURTHER_START)),
+        ("DEFAULT_MAX_ADDRESSES", u64::from(account.max_addresses)),
+        (
+            "ADDRESSES_PER_FURTHER_START",
+            u64::from(ADDRESSES_PER_FURTHER_START),
+        ),
+        ("DEFAULT_MAX_HISTORY", u64::from(account.max_history)),
+        ("MAX_STARTS", MAX_STARTS as u64),
+    ] {
+        assert_eq!(written(name), value, "{name}");
+    }
+}

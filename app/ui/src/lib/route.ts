@@ -477,6 +477,16 @@ export function href(route: Route): string {
 /** Account trace limits used when a link does not give them (the engine's defaults). */
 export const DEFAULT_MAX_ADDRESSES = 60;
 export const DEFAULT_MAX_HISTORY = 2_000;
+/** Address histories more for each address paid after the first, where several payments are traced together (ADR-0178). */
+export const ADDRESSES_PER_FURTHER_START = 15;
+
+/** The address histories a trace from these payments reads at most, unless set: several payments to one address are one history. */
+export function usualAddresses(paid: string[]): number {
+  const different = new Set(paid.map((a) => a.trim()).filter(Boolean).map((a) => (/^0x/i.test(a) ? a.toLowerCase() : a)));
+  return Math.min(2_000, DEFAULT_MAX_ADDRESSES + ADDRESSES_PER_FURTHER_START * Math.max(0, different.size - 1));
+}
+
+const paidBy = (p: AccountTraceParams) => [p.to, ...(p.more ?? []).map((m) => m.to)];
 
 /** Two account trace links describe the same trace (ignoring order, case, defaults, `run`). */
 export function sameAccountTrace(a: AccountTraceParams, b: AccountTraceParams): boolean {
@@ -489,7 +499,7 @@ export function sameAccountTrace(a: AccountTraceParams, b: AccountTraceParams): 
       p.direction,
       p.rule ?? "pro_rata",
       p.maxHops ?? DEFAULT_MAX_HOPS,
-      p.maxAddresses ?? DEFAULT_MAX_ADDRESSES,
+      p.maxAddresses ?? usualAddresses(paidBy(p)),
       p.maxHistory ?? DEFAULT_MAX_HISTORY,
       p.min ?? "",
       p.checkAddresses === false ? "0" : "",
@@ -617,6 +627,14 @@ export function paramsForSeed(seed: string, direction: Direction): TraceParams |
 /** Trace limits used when a link does not give them. */
 export const DEFAULT_MAX_HOPS = 8;
 export const DEFAULT_MAX_TXS = 100;
+/** Transactions more for each payment after the first, where several are traced together (ADR-0178). */
+export const TXS_PER_FURTHER_START = 50;
+
+/** The transactions a Bitcoin trace from this many payments reads at most, unless set. */
+export const usualTxs = (payments: number): number => Math.min(5_000, DEFAULT_MAX_TXS + TXS_PER_FURTHER_START * Math.max(0, payments - 1));
+
+/** What a trace link's own number of payments makes usual: transactions, or address histories. */
+export const usualReads = (p: TraceParams | AccountTraceParams): number => ("txid" in p ? usualTxs(1 + (p.more?.length ?? 0)) : usualAddresses(paidBy(p)));
 
 /** Two trace links describe the same trace (ignoring parameter order, defaults and `run`). */
 export function sameTrace(a: TraceParams, b: TraceParams): boolean {
@@ -627,7 +645,7 @@ export function sameTrace(a: TraceParams, b: TraceParams): boolean {
       p.to ?? "",
       p.direction,
       p.maxHops ?? DEFAULT_MAX_HOPS,
-      p.maxTxs ?? DEFAULT_MAX_TXS,
+      p.maxTxs ?? usualReads(p),
       p.minBtc ?? "",
       p.checkAddresses === false ? "0" : "",
       p.share ?? "",

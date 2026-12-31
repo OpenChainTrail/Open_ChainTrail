@@ -7,6 +7,8 @@
   {"list": "list-102", "entity": "MEXC", "only": ["3G8QVrLYMeXRgQAKmeUQAH9f9tJeY3nnhn", "3NiyWUtR8D9DVd1MMXohCzgcxX5KJxbe83"]},
   {"list": "list-102", "entity": "WazirX"},
   {"list": "list-105", "entity": "Coinbase", "only": ["0x5eb8825ca3cc1d3ac309abac112e97e90dbdc5e3", "0x98f62d5e3cc0cab1ebc5fa6acac9b66a430788f2", "0xb56658564a2381d6664850c2c14a5dedb11b4963", "0xce4066e366442441d67c20cf1395229e718495c4", "0xd09f4caee8b4b2a08008b8ba86a6076c4bad1142"]},
+  {"list": "list-105", "entity": "Crypto.com", "only": ["12xjTvg1aqK9Jc46N4cxTLiKnCWnDwD4S9"]},
+  {"list": "list-105", "entity": "KuCoin", "only": ["bc1qx65xcxz6dfsge2g4eaerercslh83y66wrpm79r"]},
   {"list": "list-112", "entity": "NDAX"},
   {"list": "list-133", "entity": "Bybit"},
   {"list": "list-133", "entity": "Coinbase"},

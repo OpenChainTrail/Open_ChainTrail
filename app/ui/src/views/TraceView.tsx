@@ -15,7 +15,6 @@ import { addressPage } from "../lib/addressTyped";
 import { invalidProps, showFieldError } from "../lib/formError";
 import { extractId, formatBtc, formatElapsed, formatWait, formatInt, formatUnitsShort, shortSeed } from "../lib/format";
 import {
-  DEFAULT_MAX_TXS,
   type TraceParams,
   href,
   bareSeed,
@@ -23,8 +22,9 @@ import {
   parseRoute,
   sameTrace,
   moreUnreadable,
+  usualReads,
 } from "../lib/route";
-import { type BitcoinField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, toRequest } from "../lib/btcForm";
+import { type BitcoinField, type FormState, customLimits, filledRows, fromParams, toRequest, withDefaults, withPayments } from "../lib/btcForm";
 import { MoreBitcoinPayments } from "../components/MorePayments";
 import { useTraceRun } from "../components/traceRun";
 import { readingNow } from "../lib/progress";
@@ -88,7 +88,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
           target: { page: "trace", params },
           same: (r) => r.page === "trace" && r.params !== null && sameTrace(r.params, params),
           id: req.txid,
-          budget: req.max_txs ?? DEFAULT_MAX_TXS,
+          budget: req.max_txs ?? usualReads(params),
           // The limits that are not the defaults are part of its name: the same payment traced
           // twice with different limits is two lines in the strip.
           title: (listed) => `${listed ?? "Trace"}, Bitcoin${limits.length ? ` (${limits.join(", ")})` : ""}`,
@@ -140,8 +140,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       const limit = k === "maxHops" || k === "maxTxs" || k === "minBtc" || k === "checkAddresses";
       const reset = k === "txid" && f.linkLimits && extractId(String(v)) !== extractId(f.txid);
       return {
-        ...f,
-        ...(reset ? { ...DEFAULT_LIMITS, linkLimits: false } : {}),
+        ...(k === "more" ? withPayments(f, (v as FormState["more"]) ?? []) : reset ? withDefaults(f) : f),
         [k]: v,
         ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, pastStart: undefined, chained: undefined, matched: undefined } : {}),
         ...(limit ? { linkLimits: false } : {}),
@@ -254,7 +253,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
               type="button"
               className="btn subtle"
               disabled={running}
-              onClick={() => setForm((f) => ({ ...f, ...DEFAULT_LIMITS, linkLimits: false }))}
+              onClick={() => setForm(withDefaults)}
             >
               Use the defaults
             </button>

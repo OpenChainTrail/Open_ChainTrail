@@ -876,7 +876,7 @@ which payment in it answers. An address whose own payments carry those notes is 
 **Where it is asked.** In a forward trace, on the page the deposit rule reads (§3.3a "Deposit forwarding": the same
 conditions, the same one request, the same count), after a name by a company's key (§3.6) and before the deposit rule. The coin ends
 there, and the answer is kept for the trace like that rule's. At a **busy** address the trace ends as before, "Likely service (busy wallet)": the page is
-then read beside the trace (§4.7), for ends that hold at least 10% of the traced amount, at most three, and a vault found there is said beside the result. It
+then read beside the trace, for the same ends as in §4.7 (5% of the traced amount or more), and a vault found there is said beside the result. It
 is not in the trace's record, and "Verify facts" does not check it. The Bitcoin address page asks it of the payments it shows, where no label names the address.
 
 **Exact rule** (`ct_heuristics::btc::swap_vault`), on a page of the address's history, leaving out what the deposit rule leaves out. A
