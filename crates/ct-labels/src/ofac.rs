@@ -64,15 +64,15 @@ pub fn pack_from_sdn_xml(xml: &str) -> Result<(PackFile, OfacStats), LabelError>
     loop {
         match reader.read_event().map_err(|e| err(&e))? {
             Event::Start(e) => {
-                path.push(String::from_utf8_lossy(e.local_name().as_ref()).into_owned());
+                path.push(e.local_name().as_ref().to_owned());
                 text.clear();
             }
-            Event::Text(t) => text.push_str(&t.decode().map_err(|e| err(&e))?),
+            Event::Text(t) => text.push_str(&t),
             Event::GeneralRef(r) => {
                 if let Some(c) = r.resolve_char_ref().map_err(|e| err(&e))? {
                     text.push(c);
                 } else {
-                    text.push_str(match r.decode().map_err(|e| err(&e))?.as_ref() {
+                    text.push_str(match &*r {
                         "amp" => "&",
                         "lt" => "<",
                         "gt" => ">",

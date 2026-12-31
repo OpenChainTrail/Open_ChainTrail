@@ -51,9 +51,11 @@ PAYMENTS = {
     "base": {"name": "Base", "stored": "base-scenarios/002-withdrawal-forward", "needs": EVM, "helps": []},
 }
 
-# What may differ from the stored report. The command line has no option for the first. The other two count the
-# program's own work, which follows from how many rows a source gives at once and not from what they say.
-NOT_COMPARED = {"config.max_chain_steps", "stats.requests", "stats.addresses_checked"}
+# What may differ from the stored report. The command line has no option for the first two: the second says that a
+# rule newer than the stored report was asked (ADR-0156), and what the rule changes is compared like all else. The
+# other two count the program's own work, which follows from how many rows a source gives at once and not from what
+# they say.
+NOT_COMPARED = {"config.max_chain_steps", "config.batch_runs", "stats.requests", "stats.addresses_checked"}
 # This check runs without labels, since they change every week, but the withdrawals were stored with them. An end
 # that a label named is compared without what the label wrote.
 OF_A_LABEL = ("title", "category", "claim", "confidence", "bridge_exits")

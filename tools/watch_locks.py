@@ -261,7 +261,14 @@ def workflows_at(repo, commits):
         for commit in commits:
             lines = git("ls-tree", "-z", commit, f"{WORKFLOWS}/").split("\0")
             at[commit] = {line.partition("\t")[2]: line.split()[2] for line in lines if line}
+        lines = git("ls-tree", "-z", "main", f"{WORKFLOWS}/").split("\0")
+        at["main"] = {line.partition("\t")[2]: line.split()[2] for line in lines if line}
     return stood_at, at
+
+
+# The one workflow made to run from a branch: a delivery of labels starts it there, where it holds no key and only
+# starts itself again on main (ADR-0171). It is no news as long as the branch has main's own text of it.
+DELIVERY = (f"{WORKFLOWS}/label-take.yml", "labels/incoming")
 
 
 def look_at_branches(repo, now, since):
@@ -290,6 +297,8 @@ def look_at_branches(repo, now, since):
         path, branch = run["path"].partition("@")[0], run["head_branch"]
         name = at[run["head_sha"]].get(path)
         if run["head_sha"] in stood_at or name is None or (path, branch) in said:
+            continue
+        if (path, branch) == DELIVERY and name == at["main"].get(path):
             continue
         if name not in rights:
             text = base64.b64decode(gh(f"repos/{repo}/git/blobs/{name}")["content"])
