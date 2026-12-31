@@ -112,6 +112,12 @@ writes this table from the code and fails when a constant has no row here.
 | Wallet that pays in batches, named by the payment that ends the run: share the change before it held, at least | 90% | `BATCH_END_CHANGE_PCT` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Wallet that pays in batches, named by that payment: it follows within | 72 hours | `BATCH_END_WITHIN` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Wallet that pays in batches, not named by that payment: equal outputs in it, at least | 5 | `BATCH_END_EQUAL_OUTPUTS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
+| Change that comes home: coins the first payment spends, unless all are of one address, at most | 3 | `HOME_MAX_INPUTS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: the change is spent within | 48 hours | `HOME_SPENT_WITHIN` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: payments out of the change alone that are followed, at most | 8 | `HOME_RUN_STEPS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: payments read that made the other coins, at most | 8 | `HOME_COINS_READ` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: one of them was made within | 72 hours | `HOME_COINS_WITHIN` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: answers read for one payment, at most | 60 | `HOME_READS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Swap network's vault: noted payments out, at least | 10 | `VAULT_MIN_NOTED` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | Swap network's vault: orders that name one network, at least | 3 | `VAULT_MIN_ORDERS` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | Swap network's vault: Maya's among the orders that name either network, at least | 5% | `VAULT_MAYA_ORDERS_PERCENT` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
@@ -388,6 +394,12 @@ Some companies pay a few customers at a time, each payment out of the last one's
 different receivers, each within 24 hours of the last, the trace ends there, Medium, forward only (ADR-0156). A guard keeps
 out what looks like one person dividing their own money.
 [Exactly](tracing/HEURISTICS_BITCOIN.md#34b-a-wallet-that-pays-many-people-in-batches).
+
+### 3.4c The change comes home
+Some exchanges spend a customer's deposit alone on other customers, so nothing beside it names them. The change of that payment goes to a new
+address, and the wallet's next payment gathers it with the company's other coins. From there the trace names the wallet and ends: "Likely ‹service›:
+the change went to its wallet", at most Medium, forward only (ADR-0180).
+[Exactly](tracing/HEURISTICS_BITCOIN.md#34c-the-change-comes-home).
 
 ### 3.5 Are these wallets connected?
 A page of its own that compares 2 to 20 addresses and changes no trace. One key behind both is High; spent together, the change of one's payment, and

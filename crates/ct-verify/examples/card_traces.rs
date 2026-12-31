@@ -2,10 +2,11 @@
 //! rule as it is and with the change card (ADR-0123), on the same facts: each request is
 //! answered from the trace's recording, and what only the card needs is read live into a cache.
 //!
-//! `cargo run --release -p ct-verify --example card_traces -- CACHE.sqlite OUT_DIR [--full] [--batches] [ID…]`
+//! `cargo run --release -p ct-verify --example card_traces -- CACHE.sqlite OUT_DIR [--full] [--batches|--home] [ID…]`
 //! `--full` runs them at the app's own limits instead of the stored ones, which reads the most
 //! live: one request a second, the traces most likely to change first, then every seventh.
-//! `--batches` compares the rule on batch after batch (ADR-0156) instead of the card, forward traces only.
+//! `--batches` compares the rule on batch after batch (ADR-0156) instead of the card, `--home` the one on
+//! where the change went (ADR-0180) with the rest as the app has it; forward traces only.
 
 #[path = "../tests/short/mod.rs"]
 mod short;
@@ -24,6 +25,14 @@ use ct_trace::testing::{Recording, Replay};
 use ct_trace::{Direction, FlowRole, Seed, TraceConfig, TraceReport, trace_bitcoin};
 use futures_util::StreamExt;
 use short::Trace;
+
+/// The rule compared.
+#[derive(Clone, Copy, PartialEq)]
+enum Rule {
+    Card,
+    Batches,
+    Home,
+}
 
 struct Both<'a> {
     stored: Replay,
@@ -182,8 +191,12 @@ fn ends(r: &TraceReport) -> BTreeMap<(String, String), u64> {
 async fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let full = args.iter().any(|a| a == "--full");
-    let batches = args.iter().any(|a| a == "--batches");
-    args.retain(|a| a != "--full" && a != "--batches");
+    let rule = match &args {
+        a if a.iter().any(|a| a == "--batches") => Rule::Batches,
+        a if a.iter().any(|a| a == "--home") => Rule::Home,
+        _ => Rule::Card,
+    };
+    args.retain(|a| !["--full", "--batches", "--home"].contains(&a.as_str()));
     let (cache, dir) = (Path::new(&args[0]), Path::new(&args[1]));
     std::fs::create_dir_all(dir).unwrap();
     let http = HttpClient::new(HttpConfig {
@@ -223,9 +236,9 @@ async fn main() {
         order(&mut all);
     }
     all.retain(|t| args.len() <= 2 || args[2..].iter().any(|a| t.0.contains(a.as_str())));
-    all.retain(|t| !batches || t.2.direction == Direction::Forward);
+    all.retain(|t| rule == Rule::Card || t.2.direction == Direction::Forward);
     let compared = futures_util::stream::iter(all)
-        .map(|t| compare(t, &live, &labels, dir, batches))
+        .map(|t| compare(t, &live, &labels, dir, rule))
         .buffer_unordered(if full { 4 } else { 1 });
     let mut compared = std::pin::pin!(compared);
     let (mut changed, mut n) = (0, 0);
@@ -266,7 +279,7 @@ async fn compare(
     live: &dyn BitcoinProvider,
     labels: &LabelIndex,
     dir: &Path,
-    batches: bool,
+    rule: Rule,
 ) -> Option<bool> {
     let mut both = Vec::new();
     let mut asked = Vec::new();
@@ -277,8 +290,13 @@ async fn compare(
             asked: Default::default(),
         };
         let config = TraceConfig {
-            change_card: if batches { config.change_card } else { on },
-            batch_runs: batches && on,
+            change_card: match rule {
+                Rule::Card => on,
+                Rule::Batches => config.change_card,
+                Rule::Home => true,
+            },
+            batch_runs: rule == Rule::Home || (rule == Rule::Batches && on),
+            change_home: rule == Rule::Home && on,
             ..config.clone()
         };
         match trace_bitcoin(&p, labels, seed.clone(), config, &mut |_| {}).await {

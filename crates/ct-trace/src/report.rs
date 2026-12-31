@@ -57,6 +57,11 @@ pub struct TraceConfig {
     /// payments past the one that spent the coin.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub batch_runs: bool,
+    /// Forward: name the wallet that spent a coin by the company its change goes home to
+    /// (TRACING.md §3.4c, ADR-0180), which reads up to
+    /// [`ct_heuristics::btc::change_home::HOME_READS`] answers for a payment.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub change_home: bool,
     /// Forward: labels beside a start address do not end the trace there (TRACING.md §2, ADR-0162):
     /// the person was shown that end and asked to go on through the service.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -79,6 +84,7 @@ impl Default for TraceConfig {
             max_chain_steps: None,
             change_card: false,
             batch_runs: false,
+            change_home: false,
             past_start: false,
         }
     }

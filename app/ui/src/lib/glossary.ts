@@ -407,6 +407,15 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     see: ["busy", "change", "endpoint"],
     words: ["pays many people in batches"],
   },
+  {
+    id: "change-home",
+    term: "Named by where the change went",
+    group: "trace",
+    short: "Some exchanges spend a customer's deposit on other customers at once. The change of that payment then joins the exchange's other coins, and that is how the deposit is named. Likely, not certain.",
+    rules: ["label.change_home"],
+    see: ["batch-wallet", "change", "endpoint"],
+    words: ["the change went to its wallet"],
+  },
 
   // ---- Bitcoin --------------------------------------------------------------------------
   {

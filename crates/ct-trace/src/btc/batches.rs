@@ -167,7 +167,7 @@ impl Tracer<'_> {
     }
 
     /// A payment that labels show to be a perpetrator's or a listed person's own.
-    fn not_the_wallets(&self, tx: &UtxoTx) -> bool {
+    pub(super) fn not_the_wallets(&self, tx: &UtxoTx) -> bool {
         self.perpetrator_inputs(tx)
             .is_some_and(|(_, n, d)| n * 2 >= d)
             || tx
@@ -178,7 +178,7 @@ impl Tracer<'_> {
 
     /// A payment of the run, read outside the trace's budget as a sample is. `None` where that
     /// allowance is used up: the rule is then not asked, and the coin followed as without it.
-    async fn looked_at(&mut self, txid: &str) -> Result<Option<UtxoTx>, StopReason> {
+    pub(super) async fn looked_at(&mut self, txid: &str) -> Result<Option<UtxoTx>, StopReason> {
         if let Some(t) = self.txs.get(txid).or_else(|| self.samples.get(txid)) {
             return Ok(Some(t.clone()));
         }
@@ -214,7 +214,7 @@ impl Tracer<'_> {
     }
 }
 
-fn unread(e: &ct_providers::ProviderError) -> StopReason {
+pub(super) fn unread(e: &ct_providers::ProviderError) -> StopReason {
     stop_reason(
         e,
         "could not read the next payments of the wallet that spent this",

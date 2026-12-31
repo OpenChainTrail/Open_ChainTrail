@@ -498,6 +498,8 @@ export interface TraceConfig {
   change_card?: boolean;
   /** Receivers counted over a run of a wallet's payments (ADR-0156). */
   batch_runs?: boolean;
+  /** A wallet named by the company its change goes home to (ADR-0180). */
+  change_home?: boolean;
   /** Asked to go on past an end at the start itself (ADR-0162). */
   past_start?: boolean;
 }

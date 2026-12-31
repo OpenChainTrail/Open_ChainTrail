@@ -9,8 +9,8 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 use ct_core::{
-    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, TxHabits,
-    TxOutput, UtxoTx,
+    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, ScriptType,
+    TxHabits, TxOutput, UtxoTx,
 };
 use ct_heuristics::btc::coinjoin::is_standard_denomination;
 use ct_heuristics::btc::connect::{joint, joint_but_for_price};
@@ -36,6 +36,7 @@ mod ahead;
 mod backward;
 mod batches;
 pub mod change;
+mod change_home;
 mod forward;
 mod keys;
 
@@ -680,6 +681,8 @@ struct Tracer<'a> {
     compared: HashMap<String, TxHabits>,
     /// The wallet found behind a payment by its next payments, per payment (`btc/batches.rs`).
     batch_payers: HashMap<String, Option<batches::BatchPayer>>,
+    /// The company a payment's change led to, per payment and address type (`btc/change_home.rs`).
+    homes: HashMap<(String, ScriptType), Option<change_home::Home>>,
     /// The keys seen in the transactions read, which can name an address (ADR-0132).
     keys: keys::KeyNames,
 }
@@ -1091,6 +1094,7 @@ impl<'a> Tracer<'a> {
             followed_from: 0,
             compared: HashMap::new(),
             batch_payers: HashMap::new(),
+            homes: HashMap::new(),
             keys: keys::KeyNames::default(),
         }
     }
@@ -1256,9 +1260,33 @@ impl<'a> Tracer<'a> {
     }
 
     async fn spend_of(&mut self, txid: &str, vout: u32) -> Result<OutputSpend, ProviderError> {
-        let as_of = self.config.as_of_height;
-        // As of a block: a spend in a later block (or not yet confirmed) had not happened.
-        let by_then = |s: OutputSpend| match as_of {
+        // The address's page, read just before, often holds the spending transaction.
+        if !self.spends.contains_key(txid)
+            && let Some(s) = self.provider.known_spend(txid, vout).await
+        {
+            return Ok(self.by_then(s));
+        }
+        (self.spends_of(txid).await?.get(vout as usize))
+            .cloned()
+            .ok_or_else(|| ProviderError::BadResponse {
+                source_name: self.provider.name().to_string(),
+                detail: format!("no spend record for {txid}:{vout}"),
+            })
+    }
+
+    /// What spent each output of `txid`, in output order.
+    async fn spends_of(&mut self, txid: &str) -> Result<&[OutputSpend], ProviderError> {
+        if !self.spends.contains_key(txid) {
+            let s = self.provider.outspends(txid).await?;
+            let s = s.into_iter().map(|s| self.by_then(s)).collect();
+            self.spends.insert(txid.to_string(), s);
+        }
+        Ok(&self.spends[txid])
+    }
+
+    /// As of a block: a spend in a later block (or not yet confirmed) had not happened.
+    fn by_then(&self, s: OutputSpend) -> OutputSpend {
+        match self.config.as_of_height {
             Some(h) if s.spent && s.block.as_ref().is_none_or(|b| b.height > h) => OutputSpend {
                 spent: false,
                 spending_txid: None,
@@ -1266,23 +1294,7 @@ impl<'a> Tracer<'a> {
                 block: None,
             },
             _ => s,
-        };
-        if !self.spends.contains_key(txid) {
-            // The address's page, read just before, often holds the spending transaction.
-            if let Some(s) = self.provider.known_spend(txid, vout).await {
-                return Ok(by_then(s));
-            }
-            let s = self.provider.outspends(txid).await?;
-            let s: Vec<OutputSpend> = s.into_iter().map(by_then).collect();
-            self.spends.insert(txid.to_string(), s);
         }
-        self.spends[txid]
-            .get(vout as usize)
-            .cloned()
-            .ok_or_else(|| ProviderError::BadResponse {
-                source_name: self.provider.name().to_string(),
-                detail: format!("no spend record for {txid}:{vout}"),
-            })
     }
 
     /// Endpoint check for an address: labels first, then behaviour.
