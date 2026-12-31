@@ -394,8 +394,13 @@
     },
     "agreed-061": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "agreed-066": {
       "read": "2026-12-31",
@@ -469,8 +474,13 @@
     },
     "agreed-101": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "agreed-106": {
       "read": "2026-12-27",
@@ -559,8 +569,13 @@
     },
     "agreed-151": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_txs)"
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "agreed-156": {
       "read": "2026-12-27",
@@ -595,8 +610,8 @@
     },
     "agreed-176": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
     },
     "agreed-181": {
       "read": "2026-12-31",
@@ -690,8 +705,13 @@
     },
     "agreed-231": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "agreed-236": {
       "read": "2026-12-27",
@@ -725,13 +745,18 @@
     },
     "agreed-251": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "agreed-256": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_txs)"
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
     },
     "agreed-261": {
       "read": "2026-12-27",
@@ -1315,8 +1340,7 @@
     },
     "own-001": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right"
     },
     "own-002": {
       "read": "2026-12-31",
@@ -1324,8 +1348,7 @@
     },
     "own-003": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right"
     },
     "own-004": {
       "read": "2026-12-31",
@@ -1385,8 +1408,7 @@
     },
     "own-018": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right"
     },
     "own-019": {
       "read": "2026-12-31",
@@ -1431,13 +1453,11 @@
     },
     "own-029": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right"
     },
     "own-030": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right"
     },
     "own-031": {
       "read": "2026-12-31",
@@ -1449,13 +1469,11 @@
     },
     "own-033": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right"
     },
     "own-034": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right"
     },
     "own-035": {
       "read": "2026-12-27",
@@ -1496,13 +1514,11 @@
     },
     "own-044": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right"
     },
     "own-045": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right"
     },
     "own-046": {
       "read": "2026-12-31",
@@ -1718,13 +1734,22 @@
     },
     "stated-001": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
     },
     "stated-002": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "wrong",
+      "named": [
+        [
+          "Huobi",
+          7
+        ],
+        [
+          "Bybit",
+          1
+        ]
+      ]
     },
     "stated-003": {
       "read": "2026-12-31",
@@ -1738,13 +1763,22 @@
     },
     "stated-004": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "no_name",
+      "why": "went past, to an unnamed service"
     },
     "stated-005": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right",
+      "named": [
+        [
+          "Coinbase",
+          999
+        ],
+        [
+          "Bybit",
+          0
+        ]
+      ]
     },
     "stated-006": {
       "read": "2026-12-31",
@@ -1763,13 +1797,44 @@
     },
     "stated-008": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "wrong",
+      "named": [
+        [
+          "Paxos",
+          2
+        ],
+        [
+          "Coinbase",
+          1
+        ]
+      ]
     },
     "stated-009": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "no_name",
+      "named": [
+        [
+          "Coinbase",
+          6
+        ],
+        [
+          "Robinhood",
+          5
+        ],
+        [
+          "CoinsPaid",
+          2
+        ],
+        [
+          "ChangeNOW",
+          1
+        ],
+        [
+          "Kraken",
+          0
+        ]
+      ],
+      "why": "the right name on less than half of it"
     },
     "stated-010": {
       "read": "2026-12-27",
@@ -1803,8 +1868,13 @@
     },
     "stated-014": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "stated-015": {
       "read": "2026-12-27",
@@ -1993,8 +2063,13 @@
     },
     "stated-035": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "right",
+      "named": [
+        [
+          "Coinbase",
+          1000
+        ]
+      ]
     },
     "stated-038": {
       "read": "2026-12-31",
@@ -2129,8 +2204,8 @@
     },
     "stated-066": {
       "read": "2026-12-31",
-      "verdict": "not_decided",
-      "why": "needs reading again (bitcoin address_start)"
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
     },
     "stated-067": {
       "read": "2026-12-27",
