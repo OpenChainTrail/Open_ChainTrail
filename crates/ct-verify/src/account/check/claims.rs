@@ -48,15 +48,6 @@ pub(super) fn kind_name(k: &TransferKind) -> &'static str {
     }
 }
 
-/// A transfer kind from its name in a [`MoveKey`].
-pub(super) fn kind_of(name: &str) -> TransferKind {
-    match name {
-        "native" => TransferKind::Native,
-        "internal" => TransferKind::Internal,
-        _ => TransferKind::Token,
-    }
-}
-
 pub(super) fn transfer_key(t: &Transfer) -> MoveKey {
     (
         t.tx_hash.clone(),

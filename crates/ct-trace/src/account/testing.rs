@@ -126,7 +126,7 @@ pub struct MemoryAccount {
     /// Native movements whose other side is not an address (ADR-0039), by address: on the
     /// first page of its native history.
     pub unaddressed: HashMap<Address, Vec<ct_core::UnaddressedNative>>,
-    /// Answers [`AccountProvider::transfers_past`], as Tronscan does.
+    /// Answers [`AccountProvider::transfers_past`].
     pub lists_from_an_offset: bool,
     /// The transactions an address sent, by the key that signed them (Tron).
     pub signed: HashMap<Address, Vec<ct_core::SignedTx>>,
@@ -655,8 +655,7 @@ pub struct AccountRecording {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tx_sources: Option<std::collections::BTreeMap<String, String>>,
     /// The source that answered each address's facts (keyed by address), as
-    /// `AccountProvider::account_sourced` names it (Tron: Tronscan first, TronGrid where it
-    /// fails). `None` in recordings made before it was kept.
+    /// `AccountProvider::account_sourced` names it (older Tron recordings: Tronscan). `None` in recordings made before it was kept.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account_sources: Option<std::collections::BTreeMap<String, String>>,
     /// Bridge deposits' arrivals read on the chains they went to (ADR-0026), checked there by

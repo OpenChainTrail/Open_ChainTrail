@@ -220,7 +220,8 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     action: "Lookups and traces",
     hosts: [
       { host: "api.trongrid.io", what: "transactions, addresses and histories", key: "optional" },
-      { host: "apilist.tronscanapi.com", what: "address details and block heights", key: "optional" },
+      { host: "tron-mainnet.g.alchemy.com", what: "transactions, when TronGrid does not answer", key: "optional" },
+      { host: "api.zan.top", what: "the same without an Alchemy key, or when Alchemy does not answer" },
       { host: "tron-rpc.publicnode.com", what: "an address page's USDT freeze list, asked again" },
       SWAP_NODE,
       PAYOUT_ETHEREUM,
@@ -235,7 +236,8 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     action: "Verify facts",
     hosts: [
       { host: "api.trongrid.io", what: "the node's own copy of each fact", key: "optional" },
-      { host: "apilist.tronscanapi.com", what: "the same from a second operator", key: "optional" },
+      { host: "tron-mainnet.g.alchemy.com", what: "the same from a second company, with your Alchemy key", key: "optional" },
+      { host: "api.zan.top", what: "the same without an Alchemy key, or when Alchemy does not answer" },
     ],
   },
   {

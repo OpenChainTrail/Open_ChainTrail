@@ -73,7 +73,7 @@ try {
   // Host names as words of the text, compared whole (never as substrings of a longer name).
   const hostsIn = (text) => new Set(text.match(/[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi) ?? []);
   const tronHosts = hostsIn(tron);
-  check(tronHosts.has("api.trongrid.io") && tronHosts.has("apilist.tronscanapi.com"), "the Tron part names TronGrid and Tronscan");
+  check(tronHosts.has("api.trongrid.io") && tronHosts.has("tron-mainnet.g.alchemy.com") && tronHosts.has("api.zan.top"), "the Tron part names TronGrid, Alchemy and ZAN");
   await page.getByText("With your own API key, and the lookups").click();
   await page.evaluate(() => document.querySelectorAll('section[aria-labelledby="who-sees"] details').forEach((d) => (d.open = true)));
   const who = await page.innerText('section[aria-labelledby="who-sees"]');

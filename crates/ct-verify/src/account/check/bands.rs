@@ -36,7 +36,7 @@ pub(super) const BUSY_HIGH: u64 = 10_000;
 
 /// The busy-wallet band of a count: 0 below Medium, 1 Medium, 2 High
 /// (`ct_heuristics::account::service_from_account`).
-fn band(activity: u64) -> u8 {
+pub(super) fn band(activity: u64) -> u8 {
     if activity >= BUSY_HIGH {
         2
     } else if activity >= BUSY_MEDIUM {
@@ -65,13 +65,15 @@ pub(super) struct Bands {
     pub(super) notes: Vec<String>,
 }
 
-/// The band a source puts an address in, up to block `tip`. Each count is asked for a step of
+/// The band a source puts an address in, up to block `tip` (counted no further than Medium where
+/// the trace says no more than "at least": `to_medium`). Each count is asked for a step of
 /// [`COUNT_STEP`] at a time (a counting source goes on from where it stopped), and `tick` told
 /// the work each step took, so a busy address's long count shows its progress (ADR-0093).
 async fn source_band(
     s: &dyn FactSource,
     address: &str,
     tip: u64,
+    to_medium: bool,
     tick: &mut (dyn FnMut(u64) + Send),
 ) -> ct_providers::Result<u8> {
     let tx_m = counted_at_least(s, address, Activity::Transactions, BUSY_MEDIUM, tip, tick).await?;
@@ -79,6 +81,9 @@ async fn source_band(
         counted_at_least(s, address, Activity::TokenTransfers, BUSY_MEDIUM, tip, tick).await?;
     if !tx_m && !tok_m {
         return Ok(0);
+    }
+    if to_medium {
+        return Ok(1);
     }
     let tx_h =
         tx_m && counted_at_least(s, address, Activity::Transactions, BUSY_HIGH, tip, tick).await?;
@@ -138,8 +143,9 @@ pub(super) async fn activity_bands(
         problems: Vec::new(),
         notes: Vec::new(),
     };
+    let to_medium = recorded == 1 && (a.tx_count_at_least || a.token_transfer_count_at_least);
     for s in sources {
-        match source_band(*s, address, tip, tick).await {
+        match source_band(*s, address, tip, to_medium, tick).await {
             Ok(b) if b == recorded => out.counted = true,
             Ok(b) => {
                 out.counted = true;

@@ -1,6 +1,6 @@
 //! How much of the free keys our own tests and measuring tools may use in one run.
 //!
-//! The four keyed sources give a free allowance (Alchemy by the month, the others by the day)
+//! The three keyed sources give a free allowance (Alchemy by the month, the others by the day)
 //! that every tool, the accuracy gate and the reviews share. The readers keep to a pace, which
 //! says nothing about the sum: on 2026-12-27 one tool had read for ten hours, well inside its
 //! pace, and used more than a quarter of Alchemy's month before anybody saw it.
@@ -25,20 +25,23 @@ pub enum Source {
     Alchemy,
     Infura,
     TronGrid,
-    Tronscan,
 }
 
-use Source::{Alchemy, Infura, TronGrid, Tronscan};
+use Source::{Alchemy, Infura, TronGrid};
+
+/// How many there are.
+const SOURCES: usize = Source::ALL.len();
+/// What Alchemy charges for one call to its Tron node (its table of prices, read 2026-12-31).
+const TRON_NODE_CALL: u64 = 20;
 
 impl Source {
-    pub const ALL: [Source; 4] = [Alchemy, Infura, TronGrid, Tronscan];
+    pub const ALL: [Source; 3] = [Alchemy, Infura, TronGrid];
 
     fn name(self) -> &'static str {
         match self {
             Alchemy => "Alchemy",
             Infura => "Infura",
             TronGrid => "TronGrid",
-            Tronscan => "Tronscan",
         }
     }
 
@@ -47,17 +50,15 @@ impl Source {
         match self {
             Alchemy => "compute units",
             Infura => "credits",
-            TronGrid | Tronscan => "requests",
+            TronGrid => "requests",
         }
     }
 
-    /// The free allowance and what it is for (docs/DATA_SOURCES.md; Tronscan's is what its free
-    /// key was seen to be given).
+    /// The free allowance and what it is for (docs/DATA_SOURCES.md).
     fn free(self) -> (u64, &'static str) {
         match self {
             Alchemy => (30_000_000, "month"),
             Infura | TronGrid => (3_000_000, "day"),
-            Tronscan => (100_000, "day"),
         }
     }
 
@@ -68,7 +69,6 @@ impl Source {
             Alchemy => 1_000_000,
             Infura => 2_500_000,
             TronGrid => 1_000_000,
-            Tronscan => 50_000,
         }
     }
 
@@ -78,7 +78,6 @@ impl Source {
             Alchemy => "CT_MOST_ALCHEMY",
             Infura => "CT_MOST_INFURA",
             TronGrid => "CT_MOST_TRONGRID",
-            Tronscan => "CT_MOST_TRONSCAN",
         }
     }
 
@@ -91,7 +90,6 @@ impl Source {
     fn of(host: &str) -> Option<Source> {
         match host {
             crate::TRONGRID_HOST => Some(TronGrid),
-            crate::TRONSCAN_HOST => Some(Tronscan),
             h if h.ends_with(".g.alchemy.com") => Some(Alchemy),
             h if h.ends_with(".infura.io") => Some(Infura),
             _ => None,
@@ -105,16 +103,21 @@ impl Source {
             (Infura, "eth_getLogs") => 255,
             (Infura, "eth_getBlockReceipts") => 1_000,
             (Infura, _) => 80,
-            (TronGrid | Tronscan, _) => 1,
+            (TronGrid, _) => 1,
         }
     }
 }
 
 /// The source `url` goes to and what the request costs there: a batch costs its calls.
 fn price(url: &str, body: Option<&str>) -> Option<(Source, u64)> {
-    let source = Source::of(reqwest::Url::parse(url).ok()?.host_str()?)?;
-    if matches!(source, TronGrid | Tronscan) {
+    let url = reqwest::Url::parse(url).ok()?;
+    let host = url.host_str()?;
+    let source = Source::of(host)?;
+    if source == TronGrid {
         return Some((source, 1));
+    }
+    if host == crate::ALCHEMY_TRON_HOST {
+        return Some((source, TRON_NODE_CALL));
     }
     let body: serde_json::Value = serde_json::from_str(body.unwrap_or_default()).ok()?;
     let one = |call: &serde_json::Value| source.cost(call["method"].as_str().unwrap_or_default());
@@ -128,8 +131,8 @@ fn price(url: &str, body: Option<&str>) -> Option<(Source, u64)> {
 /// Units used, and the most that may be, by [`Source::ALL`]'s order.
 #[derive(Default)]
 struct Meter {
-    used: Mutex<[u64; 4]>,
-    most: [u64; 4],
+    used: Mutex<[u64; SOURCES]>,
+    most: [u64; SOURCES],
 }
 
 impl Meter {
@@ -174,7 +177,7 @@ pub fn spend(url: &str, body: Option<&str>) {
         source.name(),
         source.variable()
     ));
-    for line in counts(meter, [0; 4]) {
+    for line in counts(meter, [0; SOURCES]) {
         say(&line);
     }
     std::process::exit(STOPPED);
@@ -215,7 +218,7 @@ fn amount(source: Source, n: u64) -> String {
 }
 
 /// What was used since `before`, a line for each source that was asked.
-fn counts(meter: &Meter, before: [u64; 4]) -> Vec<String> {
+fn counts(meter: &Meter, before: [u64; SOURCES]) -> Vec<String> {
     let used = |s: Source| meter.used(s) - before[s as usize];
     let lines: Vec<String> = Source::ALL
         .into_iter()
@@ -253,7 +256,7 @@ fn plan(meter: &Meter, expected: &[(Source, u64)]) -> Vec<String> {
 }
 
 /// What all of a run will have used, from what its first `done` cases took.
-fn projection(meter: &Meter, before: [u64; 4], done: u64, all: u64) -> Vec<String> {
+fn projection(meter: &Meter, before: [u64; SOURCES], done: u64, all: u64) -> Vec<String> {
     let line = |s: Source| {
         let left = meter.used(s).checked_sub(before[s as usize])?;
         let rest = left.checked_div(done)? * all.saturating_sub(done);
@@ -282,7 +285,7 @@ fn most_from(s: Source, text: Option<&str>) -> Result<u64, String> {
 /// nothing: call [`Watch::finish`] before it).
 pub struct Watch {
     meter: &'static Meter,
-    before: [u64; 4],
+    before: [u64; SOURCES],
     done: u64,
 }
 
@@ -347,7 +350,7 @@ mod tests {
 
     fn meter(most: u64) -> Meter {
         Meter {
-            most: [most; 4],
+            most: [most; SOURCES],
             ..Default::default()
         }
     }
@@ -374,10 +377,16 @@ mod tests {
                 Some((TronGrid, 1)),
             ),
             (
-                "https://apilist.tronscanapi.com/api/x",
+                "https://tron-mainnet.g.alchemy.com/v2/key/wallet/gettransactionbyid?value=0",
                 None,
-                Some((Tronscan, 1)),
+                Some((Alchemy, 20)),
             ),
+            (
+                "https://tron-mainnet.g.alchemy.com/v2/key/wallet/triggerconstantcontract",
+                Some("{}"),
+                Some((Alchemy, 20)),
+            ),
+            ("https://api.zan.top/tron-mainnet/wallet/x", None, None),
             ("https://mempool.space/api/tx/1", None, None),
             ("https://infura.io.example.org/", Some(receipt), None),
         ] {
@@ -415,25 +424,25 @@ mod tests {
         );
         assert!(plan(&m, &[])[0].ends_with("reaches in 66 minutes"));
         assert_eq!(
-            counts(&m, [0; 4]),
+            counts(&m, [0; SOURCES]),
             ["used: nothing at the sources with a key"]
         );
-        assert!(m.take(Alchemy, 510_000) && m.take(Tronscan, 5));
+        assert!(m.take(Alchemy, 510_000) && m.take(TronGrid, 5));
         assert_eq!(
-            counts(&m, [0; 4]),
+            counts(&m, [0; SOURCES]),
             [
                 "used at Alchemy: 510,000 compute units (1.7% of the free month)",
-                "used at Tronscan: 5 requests (under 0.1% of the free day)"
+                "used at TronGrid: 5 requests (under 0.1% of the free day)"
             ]
         );
         // 3 of 59 cases took 510,000: the names test of 2026-12-27.
-        let said = projection(&m, [0; 4], 3, 59);
+        let said = projection(&m, [0; SOURCES], 3, 59);
         assert!(
             said[0].contains("about 10,030,000") && said[0].contains("MORE"),
             "{said:?}"
         );
         assert!(
-            said[1].starts_with("Tronscan") && !said[1].contains("MORE"),
+            said[1].starts_with("TronGrid") && !said[1].contains("MORE"),
             "{said:?}"
         );
     }

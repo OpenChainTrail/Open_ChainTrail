@@ -379,7 +379,7 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
                 </details>
               )}
             </section>
-            {tx.block && <p className="small muted">Block hash {shortId(tx.block.hash)}</p>}
+            {tx.block?.hash && <p className="small muted">Block hash {shortId(tx.block.hash)}</p>}
             <SourceLine chain={chain} loaded={tx} />
           </>
         )}

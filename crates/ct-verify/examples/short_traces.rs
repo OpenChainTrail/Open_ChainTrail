@@ -5,7 +5,7 @@
 //! ```sh
 //! cargo run -p ct-verify --example short_traces -- bitcoin 150
 //! CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo run -p ct-verify --example short_traces -- ethereum 40
-//! CT_TRONGRID_KEY=… CT_TRONSCAN_KEY=… cargo run -p ct-verify --example short_traces -- tron 40
+//! CT_TRONGRID_KEY=… CT_ALCHEMY_KEY=… cargo run -p ct-verify --example short_traces -- tron 40
 //! ```
 //!
 //! Every choice is fixed by hashes (which blocks, which transactions in them), and every
@@ -70,7 +70,7 @@ const BTC_EQUAL_TO: u64 = 877_000;
 const BTC_CHECK_SECS: u64 = 240;
 const ACCOUNT_CHECK_SECS: u64 = 180;
 /// Seconds the account checks take for each transaction a recording holds (three paced
-/// node calls on Infura; two node calls and a Tronscan call on Tron, with keys): a candidate
+/// node calls on Infura; two node calls at each of two companies on Tron, with keys): a candidate
 /// estimated over the budget is not checked at all, so it spends no quota.
 const ETH_SECS_PER_TX: f64 = 1.56;
 /// Seconds a Bitcoin check takes per request (one host paced at 4 a second).
@@ -341,12 +341,7 @@ fn today() -> String {
 /// Keys never reach the manifest, the files or the terminal.
 fn redact(s: &str) -> String {
     let mut out = s.to_string();
-    for var in [
-        "CT_ALCHEMY_KEY",
-        "CT_INFURA_KEY",
-        "CT_TRONGRID_KEY",
-        "CT_TRONSCAN_KEY",
-    ] {
+    for var in ["CT_ALCHEMY_KEY", "CT_INFURA_KEY", "CT_TRONGRID_KEY"] {
         if let Some(k) = env_key(var) {
             out = out.replace(&k, "[key]");
         }
@@ -719,27 +714,13 @@ impl Sampler {
         }
         let [lo, hi] = self.manifest.heights;
         let keys = ct_providers::HostKeys::default();
-        ct_providers::set_tron_keys(
-            &keys,
-            env_key("CT_TRONGRID_KEY"),
-            env_key("CT_TRONSCAN_KEY"),
-        );
-        let http = ct_providers::http_client_with_keys(keys).map_err(|e| e.to_string())?;
-        let live = ct_providers::FallbackAccount::new(vec![
-            Box::new(
-                ct_providers::TronGrid::mainnet(http.clone())
-                    .with_tronscan_heights(
-                        "apilist.tronscanapi.com",
-                        "https://apilist.tronscanapi.com",
-                    )
-                    .with_page_rows(PAGE_ROWS),
-            ),
-            Box::new(ct_providers::Tronscan::mainnet(http.clone())),
-        ])
-        .with_account_order(&[1, 0]);
+        ct_providers::set_tron_keys(&keys, env_key("CT_TRONGRID_KEY"), env_key("CT_ALCHEMY_KEY"));
+        let http = ct_providers::http_client_with_keys(keys.clone()).map_err(|e| e.to_string())?;
+        // TronGrid alone (its lists are the only ones), the pages short.
+        let live = ct_providers::TronGrid::mainnet(http.clone()).with_page_rows(PAGE_ROWS);
         let sources_owned: Vec<Box<dyn FactSource>> = vec![
             Box::new(ct_verify::account::tron::TronNode::trongrid(http.clone())),
-            Box::new(ct_verify::account::tron::Tronscan::mainnet(http)),
+            Box::new(ct_verify::account::tron::TronNode::second(http, &keys).await),
         ];
         let sources: Vec<&dyn FactSource> = sources_owned.iter().map(|s| s.as_ref()).collect();
         self.accounts(&STRATA, lo, hi, "tron", &live, &sources, |s, height| {

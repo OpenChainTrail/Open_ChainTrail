@@ -1,6 +1,6 @@
 //! The user's settings, kept on this computer (`settings.json` in the app's data folder): the
 //! Alchemy key Ethereum is read with and the Infura key its facts are verified with
-//! (ADR-0023), and the optional TronGrid and Tronscan keys that raise their limits
+//! (ADR-0023), and the optional TronGrid key that raises its limits
 //! (ADR-0020), and FastNEAR's, which does the same for NEAR's ledger (ADR-0125). A key is never
 //! sent to the UI or written to a log; on Linux and macOS the file is readable by its owner only.
 //! Beside them the switch of the weekly label update (ADR-0130).
@@ -28,9 +28,6 @@ pub struct Settings {
     /// TronGrid's key (optional): sent to api.trongrid.io in a header (ADR-0020).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trongrid_key: Option<String>,
-    /// Tronscan's key (optional): sent to apilist.tronscanapi.com in a header (ADR-0020).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tronscan_key: Option<String>,
     /// FastNEAR's key (optional): sent to its hosts in a header (ADR-0125).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fastnear_key: Option<String>,
@@ -48,22 +45,20 @@ pub struct Settings {
 }
 
 impl Settings {
-    fn keys_mut(&mut self) -> [&mut Option<String>; 5] {
+    fn keys_mut(&mut self) -> [&mut Option<String>; 4] {
         [
             &mut self.alchemy_key,
             &mut self.infura_key,
             &mut self.trongrid_key,
-            &mut self.tronscan_key,
             &mut self.fastnear_key,
         ]
     }
 
-    fn keys(&self) -> [&Option<String>; 5] {
+    fn keys(&self) -> [&Option<String>; 4] {
         [
             &self.alchemy_key,
             &self.infura_key,
             &self.trongrid_key,
-            &self.tronscan_key,
             &self.fastnear_key,
         ]
     }
@@ -118,7 +113,6 @@ impl std::fmt::Debug for Settings {
             .field("alchemy_key", &set(&self.alchemy_key))
             .field("infura_key", &set(&self.infura_key))
             .field("trongrid_key", &set(&self.trongrid_key))
-            .field("tronscan_key", &set(&self.tronscan_key))
             .field("fastnear_key", &set(&self.fastnear_key))
             .field("proxy", &set(&self.proxy))
             .field("label_updates", &self.label_updates)
@@ -134,12 +128,11 @@ pub struct SettingsStore {
 }
 
 /// Top-level names of `settings.json` this version keeps. Any other name is a key of a
-/// source the app no longer uses (ADR-0023) and is dropped from the file.
-const KNOWN: [&str; 8] = [
+/// source the app no longer uses (ADR-0023, ADR-0179) and is dropped from the file.
+const KNOWN: [&str; 7] = [
     "alchemy_key",
     "infura_key",
     "trongrid_key",
-    "tronscan_key",
     "fastnear_key",
     "proxy",
     "label_updates",
@@ -254,9 +247,26 @@ impl SettingsStore {
             .as_object()
             .is_some_and(|o| o.keys().any(|k| !KNOWN.contains(&k.as_str())))
         {
-            let _ = self.save(&s);
+            self.write_again();
         }
         Ok(s)
+    }
+
+    /// The file as it is now, written without what this version does not know: under the locks of
+    /// [`SettingsStore::update`], so that a change another window makes meanwhile is never lost. Where
+    /// one is under way it is left to that change, or to the next reading.
+    fn write_again(&self) {
+        let Some(p) = &self.path else { return };
+        let Ok(_one) = WRITING.try_lock() else {
+            return;
+        };
+        let Ok(_lock) = crate::fsutil::FileLock::acquire(p.with_extension("lock"), "busy") else {
+            return;
+        };
+        let now = std::fs::read(p).ok();
+        if let Some(s) = now.and_then(|b| serde_json::from_slice::<Settings>(&b).ok()) {
+            let _ = self.save(&s);
+        }
     }
 
     /// The folder of a settings file that is there and cannot be read as settings, or `None`
@@ -559,8 +569,16 @@ mod tests {
         )
         .unwrap();
         let store = SettingsStore::new(Some(path.clone()));
-        assert_eq!(store.load().alchemy_key.as_deref(), Some("A"));
-        let text = std::fs::read_to_string(&path).unwrap();
+        // While another test changes its settings, the writing is left to the next reading.
+        let mut text = String::new();
+        for _ in 0..500 {
+            assert_eq!(store.load().alchemy_key.as_deref(), Some("A"));
+            text = std::fs::read_to_string(&path).unwrap();
+            if !text.contains(&old) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
         assert!(!text.contains(&old), "{text}");
         assert!(text.contains("alchemy_key"));
     }
@@ -627,7 +645,7 @@ mod tests {
                                 0 => s.alchemy_key = v,
                                 1 => s.infura_key = v,
                                 2 => s.trongrid_key = v,
-                                _ => s.tronscan_key = v,
+                                _ => s.fastnear_key = v,
                             })
                             .unwrap();
                     }
@@ -641,7 +659,18 @@ mod tests {
         assert_eq!(s.alchemy_key.as_deref(), Some("0-9"));
         assert_eq!(s.infura_key.as_deref(), Some("1-9"));
         assert_eq!(s.trongrid_key.as_deref(), Some("2-9"));
-        assert_eq!(s.tronscan_key.as_deref(), Some("3-9"));
+        assert_eq!(s.fastnear_key.as_deref(), Some("3-9"));
+    }
+
+    /// Tronscan's key, which an earlier version kept (ADR-0179), leaves the file.
+    #[test]
+    fn the_key_of_a_source_no_longer_used_is_dropped() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        std::fs::write(&path, r#"{"trongrid_key":"GRID","tronscan_key":"SCAN"}"#).unwrap();
+        let s = SettingsStore::new(Some(path.clone())).load();
+        assert_eq!(s.trongrid_key.as_deref(), Some("GRID"));
+        assert!(!std::fs::read_to_string(&path).unwrap().contains("SCAN"));
     }
 
     #[test]
@@ -664,7 +693,7 @@ mod tests {
         std::fs::read_to_string(dir.join("settings.json")).unwrap_or_default()
     }
 
-    const OLD_FILE: &str = r#"{"alchemy_key":"ALCHEMYKEY","tronscan_key":"TRONKEY","proxy":"socks5h://127.0.0.1:9050","label_updates":false}"#;
+    const OLD_FILE: &str = r#"{"alchemy_key":"ALCHEMYKEY","fastnear_key":"TRONKEY","proxy":"socks5h://127.0.0.1:9050","label_updates":false}"#;
 
     #[test]
     fn keys_an_earlier_version_saved_move_into_the_keychain_and_leave_the_file() {
@@ -673,7 +702,7 @@ mod tests {
         let store = started(dir.path(), &keychain);
         let s = store.load();
         assert_eq!(s.alchemy_key.as_deref(), Some("ALCHEMYKEY"));
-        assert_eq!(s.tronscan_key.as_deref(), Some("TRONKEY"));
+        assert_eq!(s.fastnear_key.as_deref(), Some("TRONKEY"));
         assert_eq!(s.proxy.as_deref(), Some("socks5h://127.0.0.1:9050"));
         assert_eq!(s.label_updates, Some(false));
         assert!(store.keys_kept().in_keychain && store.keys_kept().problem.is_none());
@@ -709,10 +738,10 @@ mod tests {
             store
                 .update(|s| s.infura_key = Some("INFURA".into()))
                 .unwrap();
-            store.update(|s| s.tronscan_key = None).unwrap();
+            store.update(|s| s.fastnear_key = None).unwrap();
             let s = store.load();
             assert_eq!(s.infura_key.as_deref(), Some("INFURA"));
-            assert!(s.tronscan_key.is_none() && !file(dir.path()).contains("TRONKEY"));
+            assert!(s.fastnear_key.is_none() && !file(dir.path()).contains("TRONKEY"));
             // It opens at a later start: they move then.
             keychain.fail(None);
             let store = started(dir.path(), &keychain);
@@ -778,7 +807,7 @@ mod tests {
         store.open_keychain().unwrap();
         let s = store.load();
         assert_eq!(s.alchemy_key.as_deref(), Some("NEWER"));
-        assert_eq!(s.tronscan_key.as_deref(), Some("TRONKEY"));
+        assert_eq!(s.fastnear_key.as_deref(), Some("TRONKEY"));
         assert!(store.keys_kept().in_keychain && !file(dir.path()).contains("NEWER"));
     }
 
@@ -806,8 +835,8 @@ mod tests {
         store.update(|s| s.alchemy_key = None).unwrap();
         assert!(!keychain.text().contains("ALCHEMYKEY"));
         assert!(other.load().alchemy_key.is_none());
-        other.update(|s| s.tronscan_key = None).unwrap();
-        assert!(store.load().tronscan_key.is_none());
+        other.update(|s| s.fastnear_key = None).unwrap();
+        assert!(store.load().fastnear_key.is_none());
         assert!(keychain.entries.lock().unwrap().is_empty());
         assert!(!file(dir.path()).contains("keys_in_keychain"));
     }

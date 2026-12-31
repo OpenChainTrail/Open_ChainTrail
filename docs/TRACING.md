@@ -564,9 +564,8 @@ Each case file quotes the document and states exactly what is and is not verifie
 - **Off-chain exchanges / instant swappers:** the link between deposit and withdrawal is
   inside the service. Matching by amount and time is reported as *probable* at best.
 - **Tron token histories cost extra requests on the free APIs:** TronGrid's TRC-20 lists
-  give no block numbers, so the heights of incoming transfers come from Tronscan's transfer
-  list (50 a request, about 1 a second) and, where Tronscan does not list them, one lookup
-  each (about 2 a second). A first trace through busy Tron addresses can still take a
+  give no block numbers. They come from the times and a built-in calendar of Tron's blocks (ADR-0179);
+  past its end, from the node's block headers. A first trace through busy Tron addresses can still take a
   minute or more; the local cache makes repeats instant.
 - **Ether moved by contracts on Arbitrum One and OP Mainnet** (ADR-0026): the free source
   does not list internal transfers there. Each native history page is checked against the

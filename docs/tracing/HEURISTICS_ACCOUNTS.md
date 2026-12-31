@@ -54,7 +54,7 @@ How account traces work is decided in ADR-0012; in short (implemented in
   number each address's own transfers in a transaction, so two senders' payments to one address
   can both be index 0 in their senders' histories. Tron sources also number one transaction's
   transfers differently (TronGrid's lookups number event logs, its TRC-20 lists an address's own
-  transfers; Tronscan uses its own order): a seed transfer (numbered by the lookup) and a
+  transfers): a seed transfer (numbered by the lookup) and a
   transfer reached from a history are the same transfer also when their indexes differ, if
   their transaction, block, other side and amount agree. In a history, a transfer whose index
   differs is found by its transaction, other side and amount, and each is found once: two

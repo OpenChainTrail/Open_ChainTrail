@@ -31,7 +31,6 @@ pub mod saved_swaps;
 pub mod sourcify;
 pub mod thornode;
 pub mod trongrid;
-pub mod tronscan;
 mod window;
 pub mod withdrawals;
 
@@ -84,20 +83,20 @@ pub use requests::{
 pub use saved_swaps::{SAVED_SWAPS_HOST, SavedSwaps};
 pub use sourcify::{SIGNATURES_HOST, SOURCIFY_HOST, Sourcify};
 pub use thornode::{THORNODE_HOST, ThorNode};
-pub use trongrid::TronGrid;
-pub use tronscan::Tronscan;
+pub use trongrid::{ALCHEMY_TRON_HOST, ALCHEMY_TRON_URL, TronGrid, ZAN_HOST, ZAN_TRON_URL};
 
-/// Minimum gap between requests to each free account-chain source. Conservative:
-/// api.trongrid.io and apilist.tronscanapi.com publish no keyless limit.
+/// Minimum gap between requests to each free account-chain source. Conservative: api.trongrid.io
+/// publishes no keyless limit.
 pub const PUBLIC_HOST_INTERVALS: &[(&str, std::time::Duration)] = &[
     // About 2 requests a second: a long trace at 3-5 a second was refused so often that it
     // took three times as long (2026-11-29). The client also slows a host down by itself
     // when it refuses (see `http`).
     ("api.trongrid.io", std::time::Duration::from_millis(500)),
-    (
-        "apilist.tronscanapi.com",
-        std::time::Duration::from_millis(1000),
-    ),
+    // Other companies' Tron nodes (ADR-0179). Alchemy's: ten calls of 20 compute units a second,
+    // of the 500 its free plan allows. ZAN's open one took one request a second and refused two in
+    // fifty at 0.6 seconds, four in forty at 0.35 (2026-12-31).
+    (ALCHEMY_TRON_HOST, std::time::Duration::from_millis(100)),
+    (ZAN_HOST, std::time::Duration::from_millis(1250)),
     // Infura's free plan (the Ethereum verifier, ADR-0023): 500 credits a second; a log
     // search costs 255, a node call 80. About two requests a second stays under it.
     ("mainnet.infura.io", std::time::Duration::from_millis(520)),
@@ -130,20 +129,15 @@ pub const PUBLIC_HOST_TIMEOUTS: &[(&str, std::time::Duration)] = &[];
 
 /// TronGrid's host: the user's optional free key (ADR-0020) goes to it in [`TRON_KEY_HEADER`].
 pub const TRONGRID_HOST: &str = "api.trongrid.io";
-/// Tronscan's API host: the user's optional free key (ADR-0020) goes to it in
-/// [`TRON_KEY_HEADER`].
-pub const TRONSCAN_HOST: &str = "apilist.tronscanapi.com";
-/// The header both TronGrid and Tronscan read a key from (a made-up key: HTTP 401
-/// `{"Error":"ApiKey not exists"}` from both, checked 2026-12-07).
+/// The header TronGrid reads a key from (a made-up key: HTTP 401
+/// `{"Error":"ApiKey not exists"}`, checked 2026-12-07).
 pub const TRON_KEY_HEADER: &str = "TRON-PRO-API-KEY";
 
 /// Gaps between requests while a key is set for a host (ADR-0020), measured with real free
-/// keys on 2026-12-07 (DATA_SOURCES.md): neither publishes fixed numbers. Going over locks a
-/// key out for a while ("…suspended for 30 s" from TronGrid above about 3 a second;
-/// "frequency limit(5) … suspended for 17 s" from Tronscan), so these stay below.
+/// keys on 2026-12-07 (DATA_SOURCES.md). TronGrid publishes no fixed number; going over locks a
+/// key out for a while ("…suspended for 30 s" above about 3 a second), so this stays below.
 pub const KEYED_HOST_INTERVALS: &[(&str, std::time::Duration)] = &[
     (TRONGRID_HOST, std::time::Duration::from_millis(250)),
-    (TRONSCAN_HOST, std::time::Duration::from_millis(250)),
     // FastNEAR's free plan: up to 1,000 requests a minute with a key, for all its hosts.
     (NEAR_TRANSFERS_HOST, std::time::Duration::from_millis(200)),
     (NEAR_TX_HOST, std::time::Duration::from_millis(200)),
@@ -222,14 +216,26 @@ pub fn is_near_key(key: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
 }
 
-/// Send the user's Tron keys from now on (`None`: no key for that host).
-pub fn set_tron_keys(keys: &HostKeys, trongrid: Option<String>, tronscan: Option<String>) {
-    keys.set(TRONGRID_HOST, TRON_KEY_HEADER, trongrid);
-    keys.set(TRONSCAN_HOST, TRON_KEY_HEADER, tronscan);
+/// Send the user's TronGrid key from now on (`None`: none).
+pub fn set_trongrid_key(keys: &HostKeys, key: Option<String>) {
+    keys.set(TRONGRID_HOST, TRON_KEY_HEADER, key);
 }
 
-/// Whether `key` has the shape of a TronGrid or Tronscan key (both are UUIDs today; a
-/// little looser, so a format change does not lock users out).
+/// Send the user's Alchemy key to Alchemy's Tron node too from now on (`None`: none). Its other
+/// networks are given the key with each request ([`KeySource`]).
+pub fn set_alchemy_tron_key(keys: &HostKeys, key: Option<String>) {
+    let value = key.map(|k| format!("Bearer {}", k.trim()));
+    keys.set(ALCHEMY_TRON_HOST, "Authorization", value);
+}
+
+/// Both keys Tron is read faster with: TronGrid's and Alchemy's.
+pub fn set_tron_keys(keys: &HostKeys, trongrid: Option<String>, alchemy: Option<String>) {
+    set_trongrid_key(keys, trongrid);
+    set_alchemy_tron_key(keys, alchemy);
+}
+
+/// Whether `key` has the shape of a TronGrid key (a UUID today; a little looser, so a format
+/// change does not lock users out).
 pub fn is_tron_key(key: &str) -> bool {
     (20..=64).contains(&key.len())
         && key
@@ -288,22 +294,17 @@ pub fn evm_provider(chain: ct_core::Chain, http: HttpClient, key: KeySource) -> 
     Some(Alchemy::on(net, key, http.clone()).with_names(std::sync::Arc::new(Sourcify::new(http))))
 }
 
-/// Tron from api.trongrid.io with apilist.tronscanapi.com as fallback (for `account`,
-/// `tx` and the tip; Tronscan cannot page history). `account` asks Tronscan first: it
-/// counts activity exactly, TronGrid only up to one page. TronGrid takes TRC-20 rows' block
-/// heights from Tronscan's transfer list (50 a request instead of one lookup each)
-/// and a transaction's block id from Tronscan's block list.
+/// Tron from api.trongrid.io. Where it is down or its day is used up, another company's node gives
+/// single transactions and the newest block (ADR-0179): Alchemy's with the user's key, else ZAN's
+/// open one. Histories, counts and balances are TronGrid's alone.
 pub fn tron_provider(http: HttpClient) -> FallbackAccount {
+    let keys = http.keys().clone();
+    let node = std::sync::Arc::new(http.clone());
     FallbackAccount::new(vec![
-        Box::new(
-            TronGrid::mainnet(http.clone())
-                .with_tronscan_heights("apilist.tronscanapi.com", "https://apilist.tronscanapi.com")
-                .with_tronscan_blocks("apilist.tronscanapi.com", "https://apilist.tronscanapi.com")
-                .with_listed_heights(),
-        ),
-        Box::new(Tronscan::mainnet(http)),
+        Box::new(TronGrid::mainnet(http).with_listed_heights()),
+        Box::new(TronGrid::alchemy_node(node.clone(), keys)),
+        Box::new(TronGrid::zan_node(node)),
     ])
-    .with_account_order(&[1, 0])
 }
 
 /// [`tron_provider`] with its own [`default_http_client`].

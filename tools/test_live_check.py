@@ -317,7 +317,7 @@ class Tries(unittest.TestCase):
 
     def test_a_chain_gets_its_own_keys_and_none_is_kept(self):
         keys = {"CT_ALCHEMY_KEY": "alchemy-secret", "CT_INFURA_KEY": "infura-secret",
-                "CT_TRONGRID_KEY": "trongrid-secret", "CT_TRONSCAN_KEY": "tronscan-secret"}
+                "CT_TRONGRID_KEY": "trongrid-secret"}
         self.will("btc", (answer(of("btc")["report"]), "", 0))
         refused = "Error: https://x/v3/infura-secret: request rejected by x: HTTP 401: alchemy-secret"
         self.will("eth", ("", refused, 0), ("", refused, 0))
@@ -326,7 +326,7 @@ class Tries(unittest.TestCase):
         result = self.run_it("btc", "eth", "tron", **keys)
         self.assertEqual(json.loads(self.kept("btc-1.keys")), {})
         self.assertEqual(sorted(json.loads(self.kept("eth-1.keys"))), ["CT_ALCHEMY_KEY", "CT_INFURA_KEY"])
-        self.assertEqual(sorted(json.loads(self.kept("tron-2.keys"))), ["CT_TRONGRID_KEY", "CT_TRONSCAN_KEY"])
+        self.assertEqual(sorted(json.loads(self.kept("tron-2.keys"))), ["CT_ALCHEMY_KEY", "CT_TRONGRID_KEY"])
         self.assertIn("see <key>", self.kept("out/tron-1.json"))
         kept = json.dumps(result) + self.said + live.table(result)
         for name in os.listdir(self.out):

@@ -348,7 +348,7 @@ impl AppService {
             &saved.alchemy_key,
             &saved.infura_key,
             &saved.trongrid_key,
-            &saved.tronscan_key,
+            &saved.fastnear_key,
         ]
         .into_iter()
         .filter_map(|k| k.as_deref())

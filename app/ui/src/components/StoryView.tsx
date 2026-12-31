@@ -225,7 +225,7 @@ export function StoryView({
   // the trace page: the saved one stays as it is.
   const again = useContext(SavedTraceContext)?.again;
   const keys = useKeys();
-  const tronKeys = keys !== null && keys.trongrid_key_set && keys.tronscan_key_set;
+  const tronKeys = keys !== null && keys.trongrid_key_set;
   const further = useMemo(() => {
     const here = again ?? parseRoute(window.location.hash);
     return known ? (readOn(t, here, tronKeys) ?? goOn(t, here)) : null;

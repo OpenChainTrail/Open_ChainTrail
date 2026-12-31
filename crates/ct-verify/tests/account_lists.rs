@@ -1,8 +1,7 @@
-//! A transaction confirmed by the history lists instead of on its own, and the quick check of
-//! the facts an answer rests on (ADR-0093), on scripted sources (no network): the lists save the
-//! requests, never a check: a wrong fact is still found.
+//! A history's list refused for the moment, the quick check of the facts an answer rests on
+//! (ADR-0093) and a long count's progress, on scripted sources (no network).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
@@ -14,7 +13,7 @@ use ct_verify::account::{
     Activity, AnswerFacts, FactSource, HistoryFacts, Listed, Move, Sees, Span, TxFacts,
     verify_account_recording, verify_account_recording_with,
 };
-use ct_verify::{CheckScope, Progress, Severity, Verification};
+use ct_verify::{CheckScope, Progress, Verification};
 
 const A: &str = "0x00000000000000000000000000000000000000a1";
 const B: &str = "0x00000000000000000000000000000000000000b2";
@@ -234,12 +233,9 @@ impl FactSource for Lister {
     }
 }
 
-/// A node: dates blocks from its headers (`time`), and answers transactions as the chain has
-/// them, with its own block times.
+/// A node: answers transactions as the chain has them.
 struct Node {
     chain: Vec<Transfer>,
-    time: fn(u64) -> u64,
-    dates: bool,
     tx_requests: AtomicUsize,
 }
 
@@ -247,8 +243,6 @@ impl Node {
     fn new(chain: Vec<Transfer>) -> Self {
         Node {
             chain,
-            time: time_of,
-            dates: true,
             tx_requests: AtomicUsize::new(0),
         }
     }
@@ -264,125 +258,16 @@ impl FactSource for Node {
     }
     async fn tx(&self, hash: &str, _: Option<u64>) -> Result<Option<TxFacts>> {
         self.tx_requests.fetch_add(1, Ordering::Relaxed);
-        Ok(facts_of(&self.chain, hash, self.time))
+        Ok(facts_of(&self.chain, hash, time_of))
     }
     async fn is_contract(&self, _: &str) -> Result<bool> {
         Ok(false)
-    }
-    async fn block_times(&self, blocks: &BTreeSet<u64>) -> Result<BTreeMap<u64, u64>> {
-        if !self.dates {
-            return Err(ProviderError::Unsupported("node: block times".into()));
-        }
-        Ok(blocks.iter().map(|b| (*b, (self.time)(*b))).collect())
     }
 }
 
 async fn verify(rec: &AccountRecording, lister: &Lister, node: &Node) -> Verification {
     let sources: [&dyn FactSource; 2] = [node, lister];
     verify_account_recording(rec, &sources, 0, &mut |_| {}).await
-}
-
-#[tokio::test]
-async fn rows_a_list_holds_and_a_node_dates_need_no_request_of_their_own() {
-    let (lister, node) = (Lister::new(chain()), Node::new(chain()));
-    let v = verify(&recording(chain()), &lister, &node).await;
-    assert!(v.passed(), "{:#?} {:?}", v.findings, v.gaps);
-    assert_eq!(v.transactions.checked, 2);
-    assert_eq!(v.transactions.agreed, 2);
-    assert_eq!(v.histories.agreed, 1);
-    // Confirmed by the list and the node's block times: no transaction asked for.
-    assert_eq!(lister.tx_requests.load(Ordering::Relaxed), 0);
-    assert_eq!(node.tx_requests.load(Ordering::Relaxed), 0);
-    assert!(
-        v.notes
-            .iter()
-            .any(|n| n.starts_with("2 transactions the trace read only in address histories were confirmed by the lists lister gives")
-                && n.contains("dated by node")),
-        "{:?}",
-        v.notes
-    );
-}
-
-#[tokio::test]
-async fn a_wrong_amount_is_not_confirmed_by_the_list_and_is_still_wrong() {
-    // The trace read 400 where the chain moved 500: the list does not hold that row, so the
-    // transaction is checked on its own, and it is wrong.
-    let mut rows = chain();
-    rows[0].amount.raw = 400;
-    let (lister, node) = (Lister::new(chain()), Node::new(chain()));
-    let v = verify(&recording(rows), &lister, &node).await;
-    assert!(!v.passed());
-    assert_eq!(v.transactions.mismatched, 1, "{:#?}", v.findings);
-    assert_eq!(v.transactions.agreed, 1, "{:#?}", v.findings);
-    assert!(
-        v.findings
-            .iter()
-            .any(|f| f.severity == Severity::Mismatch && f.subject == h(1))
-    );
-    // Only that one was asked for, of each source (and once more of the node, which confirms the
-    // row the history lacks: the list's 500).
-    assert_eq!(
-        (
-            lister.tx_requests.load(Ordering::Relaxed),
-            node.tx_requests.load(Ordering::Relaxed)
-        ),
-        (1, 2),
-        "{:#?}",
-        v.findings
-    );
-}
-
-#[tokio::test]
-async fn a_wrong_block_or_time_is_not_confirmed_by_the_list_and_is_still_wrong() {
-    let mut rows = chain();
-    rows[1].block_height = 111;
-    let v = verify(&recording(rows), &Lister::new(chain()), &Node::new(chain())).await;
-    assert_eq!(v.transactions.mismatched, 1, "{:#?}", v.findings);
-    let mut rows = chain();
-    rows[1].time += 1;
-    let v = verify(&recording(rows), &Lister::new(chain()), &Node::new(chain())).await;
-    assert_eq!(v.transactions.mismatched, 1, "{:#?}", v.findings);
-}
-
-#[tokio::test]
-async fn a_list_whose_block_the_node_dates_otherwise_confirms_nothing() {
-    // The list (and the trace's data, taken from it) put the second payment in block 110 at a
-    // time the node's block 110 does not have: the block is not the list's to confirm.
-    fn other(b: u64) -> u64 {
-        if b == 110 { time_of(b) + 9 } else { time_of(b) }
-    }
-    let lister = Lister::new(chain());
-    let mut node = Node::new(chain());
-    node.time = other;
-    let v = verify(&recording(chain()), &lister, &node).await;
-    assert!(!v.passed(), "{:#?}", v.findings);
-    assert_eq!(v.transactions.agreed, 1, "{:#?}", v.findings);
-    // Checked on its own: the node says another time, the list's source agrees: not verified.
-    assert_eq!(v.transactions.unverified, 1, "{:#?}", v.findings);
-    assert_eq!(node.tx_requests.load(Ordering::Relaxed), 1);
-}
-
-#[tokio::test]
-async fn without_a_node_that_dates_blocks_each_transaction_is_checked_on_its_own() {
-    let lister = Lister::new(chain());
-    let mut node = Node::new(chain());
-    node.dates = false;
-    let v = verify(&recording(chain()), &lister, &node).await;
-    assert!(v.passed(), "{:#?} {:?}", v.findings, v.gaps);
-    assert_eq!(v.transactions.agreed, 2);
-    assert_eq!(lister.tx_requests.load(Ordering::Relaxed), 2);
-    assert!(v.notes.is_empty(), "{:?}", v.notes);
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_history_no_source_could_list_leaves_every_transaction_to_its_own_check() {
-    let mut lister = Lister::new(chain());
-    lister.lists = false;
-    let node = Node::new(chain());
-    let v = verify(&recording(chain()), &lister, &node).await;
-    assert!(!v.passed());
-    assert_eq!(v.transactions.agreed, 2, "{:#?}", v.findings);
-    assert_eq!(lister.tx_requests.load(Ordering::Relaxed), 2);
 }
 
 #[tokio::test(start_paused = true)]
@@ -404,26 +289,6 @@ async fn a_list_refused_for_the_moment_is_asked_once_more() {
     assert_eq!((v.histories.checked, v.histories.unverified), (1, 1));
     assert_eq!(v.findings.len(), 1, "{:#?}", v.findings);
     assert_eq!(lister.list_requests.load(Ordering::Relaxed), 2);
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_tron_list_refused_is_asked_again_before_the_transactions_it_confirms() {
-    let mut lister = Lister::new(chain());
-    lister.refused = 1;
-    let node = Node::new(chain());
-    let mut rec = recording(chain());
-    rec.chain = Some(Chain::Tron);
-    let v = verify(&rec, &lister, &node).await;
-    assert_eq!(lister.list_requests.load(Ordering::Relaxed), 2);
-    // The list came the second time, so no transaction was asked for on its own.
-    assert_eq!(lister.tx_requests.load(Ordering::Relaxed), 0);
-    assert_eq!((v.transactions.agreed, v.histories.agreed), (2, 1));
-    // Refused both times: no third.
-    let mut lister = Lister::new(chain());
-    lister.refused = usize::MAX;
-    let v = verify(&rec, &lister, &node).await;
-    assert_eq!(lister.list_requests.load(Ordering::Relaxed), 2);
-    assert_eq!(v.histories.unverified, 1);
 }
 
 #[tokio::test]

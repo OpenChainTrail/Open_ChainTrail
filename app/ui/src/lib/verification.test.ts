@@ -207,10 +207,10 @@ describe("the progress of a facts check", () => {
     expect(verifyLeftText({ txs_examined: 3, pending: 6, leads: 0, seconds_left: null }, 30_000)).toBe("about a minute left");
   });
   it("says what it waits for in place of the time left", () => {
-    const p = { txs_examined: 12, pending: 28, leads: 0, checking: "addresses" as const, seconds_left: 90, waiting: { source: "Tronscan", seconds: 71 } };
-    expect(verifyProgressText(p)).toBe("12 of 40 checked; waiting for Tronscan to answer, 1 min");
+    const p = { txs_examined: 12, pending: 28, leads: 0, checking: "addresses" as const, seconds_left: 90, waiting: { source: "TronGrid", seconds: 71 } };
+    expect(verifyProgressText(p)).toBe("12 of 40 checked; waiting for TronGrid to answer, 1 min");
     expect(verifyLeftText(p, 60_000)).toBeNull();
-    expect(verifyProgressText({ ...p, waiting: { source: "Tronscan", seconds: 14 } })).toContain("to answer, 14 s");
+    expect(verifyProgressText({ ...p, waiting: { source: "TronGrid", seconds: 14 } })).toContain("to answer, 14 s");
     expect(verifyLeftText({ ...p, waiting: null }, 60_000)).toBe("about 2 minutes left");
   });
   it("says the second try, with its time, when no fact is left for the first time", () => {
@@ -234,7 +234,7 @@ describe("the progress of a facts check", () => {
     expect(beforeCheck({ all: { low: 30, high: 70 }, answer, payment: null, with_keys }).answer).toBeNull();
     expect(beforeCheck({ all: { low: 300, high: 700 }, answer: null, payment: null, with_keys }).answer).toBeNull();
     // A long Tron check without the two free keys says what they would make of it.
-    expect(beforeCheck({ all: { low: 584, high: 1636 }, answer: null, payment: null, with_keys: { low: 234, high: 701 } }, "tron").keys).toBe("With Tron's two free keys: 3 to 15 minutes.");
+    expect(beforeCheck({ all: { low: 584, high: 1636 }, answer: null, payment: null, with_keys: { low: 234, high: 701 } }, "tron").keys).toBe("With the free TronGrid and Alchemy keys: 3 to 15 minutes.");
     // A Tron check says before it starts that a busy wallet can make it long; the others do not.
     expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, payment: null, with_keys }, "tron").all).toBe("Checking every fact takes 1 to 3 minutes. A busy Tron wallet can make it much longer, up to about an hour.");
     expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, payment: null, with_keys }, "bitcoin").all).not.toMatch(/longer/);

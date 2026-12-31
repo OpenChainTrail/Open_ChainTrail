@@ -1,11 +1,11 @@
 //! TRX paid for a TRC-10 token at its sale (a transfer to the issuer) and TRX through a
 //! Bancor exchange (stated, its other side not an address), ADR-0039: the pages the reader
 //! made of them (copied from `ct-providers`' TronGrid tests, `participate` and `exchange`)
-//! checked against TronGrid's node and Tronscan's lists, on real responses. A stated movement
+//! checked against TronGrid's node and Alchemy's, which knows past balances, on real responses. A stated movement
 //! the chain does not hold, or one the history lacks, is wrong.
 //!
 //! Record missing responses once (live, one test at a time):
-//! `CT_RECORD_FIXTURES=1 cargo test -p ct-verify --test tron_trc10 -- --test-threads=1`
+//! `CT_RECORD_FIXTURES=1 CT_TRONGRID_KEY=… CT_ALCHEMY_KEY=… cargo test -p ct-verify --test tron_trc10 -- --test-threads=1`
 
 use std::sync::Arc;
 
@@ -13,7 +13,7 @@ use ct_core::HistoryPage;
 use ct_providers::Transport;
 use ct_trace::account::testing::AccountRecording;
 use ct_verify::account::FactSource;
-use ct_verify::account::tron::{TronNode, Tronscan};
+use ct_verify::account::tron::TronNode;
 use ct_verify::account::verify_account_recording;
 use ct_verify::{Severity, Verification};
 
@@ -60,13 +60,8 @@ async fn verify(rec: &AccountRecording) -> Verification {
         "https://api.trongrid.io",
         t.clone(),
     );
-    let scan = Tronscan::new(
-        "apilist.tronscanapi.com",
-        "https://apilist.tronscanapi.com",
-        t,
-    )
-    .with_lists("https://api.trongrid.io");
-    let s: [&dyn FactSource; 2] = [&node, &scan];
+    let other = TronNode::alchemy(t);
+    let s: [&dyn FactSource; 2] = [&node, &other];
     verify_account_recording(rec, &s, 0, &mut |_| {}).await
 }
 
@@ -78,7 +73,7 @@ async fn sales_and_exchanges_read_from_the_chain_are_confirmed() {
     // Two exchange transactions, the sale and the 9 TRX: each confirmed.
     assert_eq!(v.transactions.checked, 4, "{:#?}", v.findings);
     assert_eq!(v.transactions.agreed, 4, "{:#?}", v.findings);
-    // Each window listed whole by Tronscan, every exchange in it stated.
+    // Each window adds up to what the wallet held at its two ends (exchanges counted).
     assert_eq!(v.histories.checked, 2, "{:#?}", v.findings);
     assert_eq!(v.histories.agreed, 2, "{:#?}", v.findings);
 }
@@ -110,8 +105,9 @@ async fn a_wrong_amount_through_an_exchange_is_caught() {
 }
 
 #[tokio::test]
-async fn an_exchange_the_history_lacks_is_caught() {
-    // Read to the tip at its second exchange: Tronscan lists it, the history does not.
+async fn an_exchange_the_history_lacks_leaves_the_balance_unexplained() {
+    // Read to the tip at its second exchange, which the history does not hold: what the wallet held
+    // changed by more than the history says.
     let mut rec = recording();
     rec.tip_height = Some(4_026_145);
     let p = rec
@@ -124,9 +120,10 @@ async fn an_exchange_the_history_lacks_is_caught() {
     p.complete_to = Some(4_026_145);
     let v = verify(&rec).await;
     assert!(
-        v.findings.iter().any(|f| f.severity == Severity::Mismatch
-            && f.detail.contains("lacks: 119 of the native coin from")
-            && f.detail.contains("confirmed in the transaction")),
+        v.findings.iter().any(|f| f.severity == Severity::Unverified
+            && f.subject == EXCHANGER
+            && f.detail
+                .contains("the balance changed by -7, the history moved 112")),
         "{:#?}",
         v.findings
     );

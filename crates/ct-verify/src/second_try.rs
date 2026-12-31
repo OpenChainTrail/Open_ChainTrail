@@ -17,7 +17,7 @@ use ct_providers::{ProviderError, Result};
 use tokio::time::Instant;
 
 use crate::account::facts::{
-    Activity, BurnsAsked, Delivery, FactSource, HistoryFacts, Span, TxFacts, VerifiedName,
+    Activity, BurnsAsked, Delivery, FactSource, HistoryFacts, LifeRow, Span, TxFacts, VerifiedName,
 };
 use crate::btc::source::{Counts, MerkleProof, PageRow, ProofSource, Spend};
 
@@ -268,6 +268,10 @@ impl FactSource for Watched<'_, dyn FactSource + '_> {
         self.ask(self.source.name(), self.source.tx(hash, block))
             .await
     }
+    async fn token_tx(&self, hash: &str, block: Option<u64>) -> Result<Option<TxFacts>> {
+        self.ask(self.source.name(), self.source.token_tx(hash, block))
+            .await
+    }
     async fn is_contract(&self, address: &str) -> Result<bool> {
         self.ask(self.source.name(), self.source.is_contract(address))
             .await
@@ -294,6 +298,28 @@ impl FactSource for Watched<'_, dyn FactSource + '_> {
             self.source.token_balance_at(address, token, block),
         )
         .await
+    }
+    async fn token_balance_now(&self, address: &str, token: &str) -> Result<u128> {
+        let request = self.source.token_balance_now(address, token);
+        self.ask(self.source.name(), request).await
+    }
+    async fn token_life(
+        &self,
+        address: &str,
+        token: &str,
+        most: usize,
+    ) -> Result<Option<Vec<LifeRow>>> {
+        let request = self.source.token_life(address, token, most);
+        self.ask(self.source.name(), request).await
+    }
+    async fn counted_transactions(
+        &self,
+        address: &str,
+        to_block: u64,
+        n: usize,
+    ) -> Result<Vec<String>> {
+        let request = self.source.counted_transactions(address, to_block, n);
+        self.ask(self.source.name(), request).await
     }
     async fn nonce_at(&self, address: &str, block: u64) -> Result<u64> {
         self.ask(self.source.name(), self.source.nonce_at(address, block))

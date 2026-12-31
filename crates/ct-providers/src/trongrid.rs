@@ -18,11 +18,13 @@
 //! - A transaction's position in its block: `tx_index` is 0, and movements of different
 //!   transactions in one block are ordered by transaction hash (the real order is not known;
 //!   TronGrid itself lists them in varying order).
-//! - TRC-20 list rows have no block number and no event index: heights come from the blocks this
-//!   reader has already seen and Tron's 3-second slots (`slots`), then from a few
-//!   `gettransactioninfobyid`, Tronscan's list or the address's transaction list; a TRC-20 transfer's `index` in history is its position among
+//! - TRC-20 list rows have no block number and no event index: heights come from the list of
+//!   Tron's blocks this program holds (`blocks`, ADR-0179); after its last block, from the blocks this
+//!   reader has already seen and Tron's 3-second slots (`slots`), a few `gettransactioninfobyid` and
+//!   the address's transaction list. A TRC-20 transfer's `index` in history is its position among
 //!   the address's transfers of that transaction in TronGrid's order. `tx()` reports event
 //!   indexes from the logs.
+//! - How much an address did: counted from its two lists, exact below 1,000 (`counts`).
 //! - TRC-10 assets (`TransferAssetContract`, `call_token_value`) are ignored: only TRX and
 //!   TRC-20 are traced. Approval events are not transfers and are skipped. TRX paid for a
 //!   TRC-10 token at its sale (`ParticipateAssetIssueContract`) is a TRX transfer to the
@@ -55,9 +57,14 @@ use crate::prices::Prices;
 use crate::window::{self, Dir, Reach};
 
 mod between;
+mod blocks;
+mod counts;
 mod loans;
+mod node;
 mod prices;
 mod slots;
+
+pub use node::{ALCHEMY_TRON_HOST, ALCHEMY_TRON_URL, ZAN_HOST, ZAN_TRON_URL};
 
 /// Block-height lookups (`gettransactioninfobyid`) for TRC-20 rows run this many at a time.
 const HEIGHT_LOOKUPS_IN_FLIGHT: usize = 2;
@@ -65,13 +72,9 @@ const HEIGHT_LOOKUPS_IN_FLIGHT: usize = 2;
 /// lookups in one (`TronGrid::heights_by_slots`).
 const SLOT_ROUNDS: usize = 3;
 const SLOT_LOOKUPS: usize = 4;
-/// With a Tronscan height source: rows still without a height after the transaction list
-/// that are looked up one by one; more are asked from Tronscan's transfer list first.
-pub const TRONSCAN_HEIGHTS_MIN: usize = 3;
-/// Rows per request of Tronscan's transfer list (its maximum).
-const TRONSCAN_ROWS: usize = 50;
-/// Most Tronscan requests for the heights of one history page.
-const TRONSCAN_MAX_PAGES: usize = 8;
+/// Blocks still without a height from which the address's transaction list is asked before they
+/// are looked up one by one.
+const LIST_HEIGHTS_MIN: usize = 3;
 
 /// Rows asked per list request (TronGrid's maximum).
 pub const LIST_LIMIT: usize = 200;
@@ -93,10 +96,8 @@ pub struct TronGrid {
     http: Arc<dyn Transport>,
     limit: usize,
     page_rows: usize,
-    /// Tronscan (name, API root) for TRC-20 rows' block heights, 50 a request.
-    heights_from: Option<(String, String)>,
-    /// Where a transaction's block id is read first, if anywhere (see [`Self::with_tronscan_blocks`]).
-    blocks_from: Option<(String, String)>,
+    /// The blocks this program knows by their time (ADR-0179).
+    blocks: Option<&'static blocks::Blocks>,
     /// Whether each history page says how far it is complete (ADR-0088): the solidified
     /// block read before its lists, kept for [`LISTED_REUSE`].
     listed_heights: bool,
@@ -104,33 +105,18 @@ pub struct TronGrid {
     /// What the node said once and cannot change: solidified blocks' heights by their time, and
     /// tokens' decimals and symbols. A trace asks for the same ones again and again.
     seen: std::sync::Mutex<Seen>,
-}
-
-/// Whether `id` can be the id of Tron's block `height`: 32 bytes, the first eight the height.
-fn is_block_id(id: &str, height: u64) -> bool {
-    id.len() == 64
-        && id.bytes().all(|b| b.is_ascii_hexdigit())
-        && u64::from_str_radix(&id[..16], 16) == Ok(height)
-}
-
-/// Tronscan's answer about one block (`/api/block?number=`).
-#[derive(Deserialize)]
-struct TronscanBlocks {
-    #[serde(default)]
-    data: Vec<TronscanBlock>,
-}
-
-#[derive(Deserialize)]
-struct TronscanBlock {
-    number: u64,
-    hash: String,
-    /// Milliseconds.
-    timestamp: u64,
+    /// What it said of the addresses asked about lately ([`counts`]).
+    lately: std::sync::Mutex<counts::Kept>,
+    /// Set where this is another company's node and not TronGrid ([`node`]).
+    other: Option<node::Other>,
 }
 
 #[derive(Default)]
 struct Seen {
     heights: HashMap<u64, u64>,
+    /// A block it stated is not where the built-in list has it: another chain than the one the list
+    /// is of.
+    other_blocks: bool,
     tokens: HashMap<Address, Asset>,
 }
 
@@ -162,11 +148,12 @@ impl TronGrid {
             http,
             limit: LIST_LIMIT,
             page_rows: HISTORY_PAGE_ROWS,
-            heights_from: None,
-            blocks_from: None,
+            blocks: Some(blocks::listed()),
             listed_heights: false,
             listed: std::sync::Mutex::new(None),
             seen: std::sync::Mutex::default(),
+            lately: std::sync::Mutex::default(),
+            other: None,
         }
     }
 
@@ -185,10 +172,12 @@ impl TronGrid {
     /// movement up to it, and none later.
     pub async fn solidified_height(&self) -> Result<u64> {
         let b: BlockHeader = self.get("/walletsolidity/getblock?detail=false").await?;
-        b.block_header
-            .map(|h| h.raw_data.number)
-            .filter(|n| *n > 0)
-            .ok_or_else(|| self.bad("solidified block without a number"))
+        let raw = (b.block_header.map(|h| h.raw_data))
+            .filter(|raw| raw.number > 0)
+            .ok_or_else(|| self.bad("solidified block without a number"))?;
+        // One more block whose time is known: rows made after the built-in list end near it.
+        self.keep_heights(raw.timestamp.map(|ms| (ms, raw.number)));
+        Ok(raw.number)
     }
 
     /// The block a history page read now is complete to, read before its lists (`None`
@@ -216,27 +205,10 @@ impl TronGrid {
         Some(height.saturating_sub(crate::account::listing_margin(Chain::Tron)))
     }
 
-    /// Takes TRC-20 rows' block heights from Tronscan's transfer list (`name`, API root
-    /// `base`, e.g. apilist.tronscanapi.com) when a page has several rows without one: 50
-    /// rows a request instead of one transaction lookup each. A height is used only where
-    /// Tronscan lists the same transaction at the same block time; the rest are looked up.
-    pub fn with_tronscan_heights(
-        mut self,
-        name: impl Into<String>,
-        base: impl Into<String>,
-    ) -> Self {
-        self.heights_from = Some((name.into(), base.into().trim_end_matches('/').to_string()));
-        self
-    }
-
-    /// Takes a transaction's block id from Tronscan (`name`, API root `base`) where it lists the
-    /// block at the time the node states.
-    pub fn with_tronscan_blocks(
-        mut self,
-        name: impl Into<String>,
-        base: impl Into<String>,
-    ) -> Self {
-        self.blocks_from = Some((name.into(), base.into().trim_end_matches('/').to_string()));
+    /// Without the built-in list of Tron's blocks: every block's number is looked up, as those made
+    /// after the list are.
+    pub fn without_block_list(mut self) -> Self {
+        self.blocks = None;
         self
     }
 
@@ -251,13 +223,26 @@ impl TronGrid {
         (self.seen.lock()).unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// Keeps solidified blocks' heights by their time (in milliseconds).
+    fn kept(&self) -> std::sync::MutexGuard<'_, counts::Kept> {
+        (self.lately.lock()).unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Keeps solidified blocks' heights by their time (in milliseconds), as the source stated them.
     fn keep_heights(&self, blocks: impl IntoIterator<Item = (u64, u64)>) {
         let mut seen = self.seen();
         if seen.heights.len() > HEIGHTS_KEPT {
             seen.heights.clear();
         }
-        seen.heights.extend(blocks);
+        for (ms, block) in blocks {
+            let listed = self.blocks.and_then(|list| list.at(ms));
+            if listed.is_some_and(|b| b != block) && !seen.other_blocks {
+                tracing::warn!(
+                    "a block is not where the built-in list has it: blocks are looked up"
+                );
+                seen.other_blocks = true;
+            }
+            seen.heights.insert(ms, block);
+        }
     }
 
     fn bad(&self, detail: impl Into<String>) -> ProviderError {
@@ -268,6 +253,9 @@ impl TronGrid {
     }
 
     async fn get<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
+        if self.other.is_some() {
+            return self.node_call(path, None).await;
+        }
         get_json(
             self.http.as_ref(),
             &self.name,
@@ -419,19 +407,28 @@ impl TronGrid {
         }
     }
 
-    /// Block heights for TRC-20 rows (keyed by block timestamp): from the blocks already seen and
-    /// Tron's 3-second slots, with a few lookups where those leave a gap; then from Tronscan's
-    /// list; then from the address's transaction list over the same time range (the largest
-    /// answer of all, so the last list asked); then one lookup each for what is left.
+    /// Block heights for TRC-20 rows (keyed by block timestamp): from the list of Tron's blocks this
+    /// program holds (ADR-0179). For blocks made after that list, from the blocks already seen and
+    /// Tron's 3-second slots, with a few lookups where those leave a gap; then from the address's
+    /// transaction list over the same time range (the largest answer of all, so asked for once and
+    /// only where several are left); then by lookups until every one is known.
     async fn heights(
         &self,
         address: &Address,
-        token: Option<&Address>,
         rows: &[Trc20Row],
         known: HashMap<u64, u64>,
     ) -> Result<HashMap<u64, u64>> {
         self.keep_heights(known);
-        let mut known = self.seen().heights.clone();
+        let mut known = HashMap::new();
+        if let Some(list) = self.blocks.filter(|_| !self.seen().other_blocks) {
+            let dated = |r: &Trc20Row| Some((r.block_timestamp, list.at(r.block_timestamp)?));
+            known.extend(rows.iter().filter_map(dated));
+            known.extend([list.last()]);
+        }
+        if (rows.iter()).all(|r| known.contains_key(&r.block_timestamp)) {
+            return Ok(known);
+        }
+        known.extend(&self.seen().heights);
         let missing: BTreeMap<u64, &str> = rows
             .iter()
             .filter(|r| !known.contains_key(&r.block_timestamp))
@@ -443,34 +440,12 @@ impl TronGrid {
         ) else {
             return Ok(known);
         };
-        let blocks_left = |known: &HashMap<u64, u64>| {
-            (missing.keys())
-                .filter(|ts| !known.contains_key(ts))
-                .count()
-        };
-        self.heights_by_slots(rows, &missing, &mut known).await?;
-        if blocks_left(&known) >= TRONSCAN_HEIGHTS_MIN
-            && let Some((name, base)) = &self.heights_from
-        {
-            let left: Vec<&Trc20Row> = rows
-                .iter()
-                .filter(|r| !known.contains_key(&r.block_timestamp))
-                .collect();
-            match self
-                .tronscan_heights(name, base, address, token, &left)
-                .await
-            {
-                Ok(found) => {
-                    known.extend(found);
-                    slots::fill(&mut known, missing.keys().copied());
-                }
-                // The rest come from TronGrid.
-                Err(e) => {
-                    tracing::warn!(error = %crate::redact_ids(&e.to_string()), "Tronscan heights failed")
-                }
-            }
-        }
-        if blocks_left(&known) >= TRONSCAN_HEIGHTS_MIN {
+        self.heights_by_slots(&missing, &mut known, Some(SLOT_ROUNDS))
+            .await?;
+        let left = (missing.keys())
+            .filter(|ts| !known.contains_key(ts))
+            .count();
+        if left >= LIST_HEIGHTS_MIN {
             let q = ListQuery {
                 address,
                 list: List::Txs,
@@ -482,17 +457,8 @@ impl TronGrid {
                 .list_page::<TxRow>(&q, (Some(lo / 1000), Some(hi / 1000)), self.limit, None)
                 .await?;
             known.extend(txs.iter().map(|t| (t.block_timestamp, t.block_number)));
-            self.heights_by_slots(rows, &missing, &mut known).await?;
         }
-        let found = self
-            .heights_of(
-                missing
-                    .iter()
-                    .filter(|(ts, _)| !known.contains_key(ts))
-                    .map(|(ts, txid)| (*ts, *txid)),
-            )
-            .await?;
-        known.extend(found);
+        self.heights_by_slots(&missing, &mut known, None).await?;
         self.keep_heights(missing.keys().filter_map(|ts| Some((*ts, *known.get(ts)?))));
         Ok(known)
     }
@@ -500,37 +466,25 @@ impl TronGrid {
     /// Heights of the blocks in `missing` that follow from the heights in `known` and Tron's
     /// 3-second slots ([`slots`], ADR-0118), added to `known`. A block outside the known ones, or
     /// between two of them with a slot lost somewhere, has a few blocks looked up: the first
-    /// and the last, then the middle one of each such stretch. Where many stretches are
-    /// left (a history of a few movements a day), it stops: a list is cheaper there, and
-    /// so is one page of Tronscan's list where that holds all that is missing.
+    /// and the last, then the middle one of each such stretch, until all are known. With `rounds`
+    /// it stops after so many, and before one that would look up many blocks (a history of a
+    /// few movements a day): a list is cheaper there.
     async fn heights_by_slots(
         &self,
-        rows: &[Trc20Row],
         missing: &BTreeMap<u64, &str>,
         known: &mut HashMap<u64, u64>,
+        rounds: Option<usize>,
     ) -> Result<()> {
-        for _ in 0..SLOT_ROUNDS {
+        for round in 0.. {
             slots::fill(known, missing.keys().copied());
             let ask = slots::to_ask(known, missing.keys().copied());
-            let mut open = missing.keys().filter(|ts| !known.contains_key(ts));
-            let Some(first) = open.next() else {
-                break;
-            };
-            let last = open.next_back().unwrap_or(first);
-            let listed = rows
-                .iter()
-                .filter(|r| (first..=last).contains(&&r.block_timestamp))
-                .count();
-            if ask.len() > SLOT_LOOKUPS || (self.heights_from.is_some() && listed <= TRONSCAN_ROWS)
-            {
+            let enough = rounds.is_some_and(|most| round >= most || ask.len() > SLOT_LOOKUPS);
+            if ask.is_empty() || enough {
                 break;
             }
-            known.extend(
-                self.heights_of(ask.iter().map(|ts| (*ts, missing[ts])))
-                    .await?,
-            );
+            let found = self.heights_of(ask.iter().map(|ts| (*ts, missing[ts])));
+            known.extend(found.await?);
         }
-        slots::fill(known, missing.keys().copied());
         Ok(())
     }
 
@@ -551,85 +505,15 @@ impl TronGrid {
             .await
     }
 
-    /// Heights (by block timestamp) of `rows` from Tronscan's TRC-20 transfer list for the
-    /// same address, token and time range: only where Tronscan lists the same transaction
-    /// at the same block time.
-    async fn tronscan_heights(
-        &self,
-        name: &str,
-        base: &str,
-        address: &Address,
-        token: Option<&Address>,
-        rows: &[&Trc20Row],
-    ) -> Result<HashMap<u64, u64>> {
-        let want: HashMap<String, u64> = rows
-            .iter()
-            .map(|r| (r.transaction_id.to_ascii_lowercase(), r.block_timestamp))
-            .collect();
-        let (Some(lo), Some(hi)) = (
-            rows.iter().map(|r| r.block_timestamp).min(),
-            rows.iter().map(|r| r.block_timestamp).max(),
-        ) else {
-            return Ok(HashMap::new());
-        };
-        let blocks: HashSet<u64> = want.values().copied().collect();
-        let mut found: HashMap<u64, u64> = HashMap::new();
-        for page in 0..TRONSCAN_MAX_PAGES {
-            let mut url = format!(
-                "{base}/api/token_trc20/transfers?relatedAddress={address}&start_timestamp={lo}\
-                 &end_timestamp={hi}&limit={TRONSCAN_ROWS}&start={}",
-                page * TRONSCAN_ROWS
-            );
-            if let Some(t) = token {
-                url.push_str(&format!("&contract_address={t}"));
-            }
-            let list: TronscanTransfers = get_json(self.http.as_ref(), name, &url).await?;
-            let n = list.token_transfers.len();
-            for r in list.token_transfers {
-                if want.get(&r.transaction_id.to_ascii_lowercase()) == Some(&r.block_ts) {
-                    found.insert(r.block_ts, r.block);
-                }
-            }
-            if n < TRONSCAN_ROWS || blocks.iter().all(|b| found.contains_key(b)) {
-                break;
-            }
-        }
-        Ok(found)
-    }
-
-    /// Id and time (milliseconds) of block `n`, which holds `hash`: its time as the
-    /// transaction's info states it (`stated`), else as the block's own header does, never a
-    /// time the node did not give. The id is taken from Tronscan where it lists that block at
-    /// that very time (a block is among the dearest requests of TronGrid's allowance), else
-    /// from the node.
-    async fn block(&self, hash: &str, n: u64, stated: Option<u64>) -> Result<(String, u64)> {
-        if let (Some(ms), Some((name, base))) = (stated, &self.blocks_from) {
-            let url = format!("{base}/api/block?number={n}");
-            match get_json::<TronscanBlocks>(self.http.as_ref(), name, &url).await {
-                Ok(b) => {
-                    let listed = b
-                        .data
-                        .into_iter()
-                        .find(|b| b.number == n && b.timestamp == ms && is_block_id(&b.hash, n));
-                    if let Some(b) = listed {
-                        return Ok((b.hash.to_ascii_lowercase(), ms));
-                    }
-                }
-                Err(e) => {
-                    tracing::debug!(error = %crate::redact_ids(&e.to_string()), "block not read from Tronscan: asking the node");
-                }
-            }
-        }
+    /// When block `n`, which holds `hash`, was made (milliseconds), where the transaction's info
+    /// does not state it: as the block's own header does, never a time the node did not give.
+    async fn block_time(&self, hash: &str, n: u64) -> Result<u64> {
         let b: BlockHeader = self
             .get(&format!("/wallet/getblock?id_or_num={n}&detail=false"))
             .await?;
-        let id = b
-            .block_id
-            .ok_or_else(|| self.bad(format!("block {n} without an id")))?;
-        let ms = stated
-            .or(b.block_header.and_then(|h| h.raw_data.timestamp))
-            .ok_or_else(|| self.bad(format!("{hash}: block {n} without a block time")))?;
-        Ok((id.to_ascii_lowercase(), ms))
+        b.block_header
+            .and_then(|h| h.raw_data.timestamp)
+            .ok_or_else(|| self.bad(format!("{hash}: block {n} without a block time")))
     }
 
     /// `(timestamp, height)` of the block holding `txid`.
@@ -740,41 +624,66 @@ impl TronGrid {
             dir,
             only: None,
         };
-        // How far its lists are complete, read before them (ADR-0088).
-        let listed = self.listed_before().await;
-        let mut page = match list {
+        // Counted a moment ago to its end: its pages are cut from what was read then.
+        let lately = self.kept().get(address);
+        let whole = lately.as_ref();
+        let page = match list {
             List::Txs => {
-                let (mut rows, h) = self.window::<TxRow>(&q, from, self.limit).await?;
-                rows.retain(|r| window::on_page(dir, r.key(), h));
-                rows.sort_by_key(Keyed::key);
-                let (rows, h) = cut(rows, h, self.page_rows);
-                let most = rows.iter().map(Keyed::key).max();
-                let mut page = self.build_native(address, &rows, true).await?;
-                page.next = window::next_key(dir, from, most, h)
-                    .map(|k| window::encode_cursor(CURSOR_TAG, dir, k));
-                page
+                let whole = whole.and_then(|l| Some((l.txs.whole::<TxRow>()?, l.listed)));
+                let (rows, next, listed) = self.rows(&q, from, whole).await?;
+                self.keep_heights(rows.iter().map(|r| (r.block_timestamp, r.block_number)));
+                HistoryPage {
+                    next,
+                    complete_to: listed,
+                    ..self.build_native(address, &rows, true).await?
+                }
             }
             List::Trc20 => {
-                let (mut rows, h) = self.window::<Trc20Row>(&q, from, self.limit).await?;
-                rows.retain(|r| window::on_page(dir, r.key(), h));
-                rows.sort_by_key(Keyed::key);
-                let (rows, h) = cut(rows, h, self.page_rows);
-                let most = rows.iter().map(Keyed::key).max();
-                let heights = self.heights(address, token, &rows, HashMap::new()).await?;
-                let mut page = HistoryPage {
+                let whole = whole.and_then(|l| Some((l.tokens.whole::<Trc20Row>()?, l.listed)));
+                let whole = whole.map(|(mut rows, listed)| {
+                    rows.retain(|r| token.is_some_and(|t| r.token_info.address == t.as_str()));
+                    (rows, listed)
+                });
+                let (rows, next, listed) = self.rows(&q, from, whole).await?;
+                let heights = self.heights(address, &rows, HashMap::new()).await?;
+                HistoryPage {
                     transfers: self.build_trc20(address, &rows, &heights)?,
+                    next,
+                    complete_to: listed,
                     ..HistoryPage::default()
-                };
-                page.next = window::next_key(dir, from, most, h)
-                    .map(|k| window::encode_cursor(CURSOR_TAG, dir, k));
-                page
+                }
             }
         };
+        let mut page = page;
         sort_transfers(&mut page.transfers);
         page.fees
             .sort_by(|a, b| (a.block_height, &a.tx_hash).cmp(&(b.block_height, &b.tx_hash)));
-        page.complete_to = listed;
         Ok(page)
+    }
+
+    /// The rows of one history page, oldest first, the cursor of the next page, and the block the
+    /// list is complete to (ADR-0088, read before the list): `whole` (every row of the list, with that
+    /// block) where it was read a moment ago.
+    async fn rows<R: DeserializeOwned + Keyed>(
+        &self,
+        q: &ListQuery<'_>,
+        from: Option<u64>,
+        whole: Option<(Vec<R>, Option<u64>)>,
+    ) -> Result<(Vec<R>, Option<String>, Option<u64>)> {
+        let ((mut rows, h), listed) = match whole {
+            Some((rows, listed)) => (first_rows(rows, from, self.limit), listed),
+            None => {
+                let listed = self.listed_before().await;
+                (self.window::<R>(q, from, self.limit).await?, listed)
+            }
+        };
+        rows.retain(|r| window::on_page(q.dir, r.key(), h));
+        rows.sort_by_key(Keyed::key);
+        let (rows, h) = cut(rows, h, self.page_rows);
+        let most = rows.iter().map(Keyed::key).max();
+        let next = window::next_key(q.dir, from, most, h)
+            .map(|k| window::encode_cursor(CURSOR_TAG, q.dir, k));
+        Ok((rows, next, listed))
     }
 
     /// Newest-first page of TRX and every TRC-20 token.
@@ -805,7 +714,7 @@ impl TronGrid {
             .iter()
             .map(|t| (t.block_timestamp, t.block_number))
             .collect();
-        let heights = self.heights(address, None, &tokens, known).await?;
+        let heights = self.heights(address, &tokens, known).await?;
         let native = self.build_native(address, &txs, false).await?;
         let mut transfers = native.transfers;
         transfers.extend(self.build_trc20(address, &tokens, &heights)?);
@@ -1063,6 +972,12 @@ impl TronGrid {
         if ask.is_empty() {
             return Ok(out);
         }
+        if self.other.is_some() {
+            let found = self.tokens_by_call(&ask).await?;
+            self.seen().tokens.extend(found.clone());
+            out.extend(found);
+            return Ok(out);
+        }
         #[derive(Deserialize)]
         struct Info {
             contract_address: String,
@@ -1103,21 +1018,24 @@ impl TronGrid {
         }
         Ok(out)
     }
+}
 
-    /// Rows of one newest page, and whether the page was full (so the count is a lower bound).
-    async fn counts(&self, address: &Address, list: List) -> Result<(u64, bool)> {
-        let q = ListQuery {
-            address,
-            list,
-            token: None,
-            dir: Dir::Desc,
-            only: None,
-        };
-        let (rows, _, _) = self
-            .list_page::<serde_json::Value>(&q, (None, None), self.limit, None)
-            .await?;
-        Ok((rows.len() as u64, rows.len() >= self.limit))
+/// What [`TronGrid::window`] answers, oldest first, cut from every row of the list: the same rows and
+/// reach as the source would give, so that a page never depends on what was asked before.
+fn first_rows<R: Keyed>(mut rows: Vec<R>, from: Option<u64>, limit: usize) -> (Vec<R>, Reach) {
+    rows.retain(|r| from.is_none_or(|f| r.key() >= f));
+    rows.sort_by_key(Keyed::key);
+    if rows.len() <= limit {
+        return (rows, Reach::End);
     }
+    let last = rows[limit - 1].key();
+    let block = from.filter(|f| *f == last);
+    if block.is_some() {
+        rows.retain(|r| r.key() == last);
+    } else {
+        rows.truncate(limit);
+    }
+    (rows, window::complete_through(Dir::Asc, Some(last), block))
 }
 
 /// Keep at most `rows` movements, ending after the block of the last kept one.
@@ -1395,20 +1313,6 @@ struct Trc20Row {
     value: String,
 }
 
-/// Tronscan `/api/token_trc20/transfers` (only what the heights need).
-#[derive(Debug, Deserialize)]
-struct TronscanTransfers {
-    #[serde(default)]
-    token_transfers: Vec<TronscanTransfer>,
-}
-
-#[derive(Debug, Deserialize)]
-struct TronscanTransfer {
-    transaction_id: String,
-    block_ts: u64,
-    block: u64,
-}
-
 /// `/wallet/gettransactionbyid`: `{}` when unknown.
 #[derive(Debug, Deserialize)]
 struct WalletTx {
@@ -1474,8 +1378,6 @@ struct TxInfo {
 
 #[derive(Debug, Deserialize)]
 struct BlockHeader {
-    #[serde(rename = "blockID", default)]
-    block_id: Option<String>,
     block_header: Option<BlockHeaderInner>,
 }
 
@@ -1493,7 +1395,7 @@ struct BlockRaw {
     timestamp: Option<u64>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct V1Account {
     #[serde(default)]
     balance: Option<u64>,
@@ -1510,13 +1412,13 @@ struct V1Account {
     owner_permission: Option<OwnerPermission>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct OwnerPermission {
     threshold: u64,
     keys: Vec<WeightedKey>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 struct WeightedKey {
     address: String,
     weight: u64,
@@ -1538,6 +1440,60 @@ struct WalletContract {
 const CALLER: &str = "T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb";
 
 impl TronGrid {
+    /// The word a token's contract answers now to a question about `holder`.
+    async fn contract_word(&self, token: &Address, ask: &str, holder: &Address) -> Result<String> {
+        let holder_hex = holder
+            .account_hex()
+            .ok_or_else(|| self.bad(format!("{holder} is not a Tron address")))?;
+        let body = serde_json::json!({
+            "owner_address": CALLER,
+            "contract_address": token.as_str(),
+            "function_selector": ask,
+            "parameter": format!("{holder_hex:0>64}"),
+            "visible": true,
+        })
+        .to_string();
+        let path = "/wallet/triggerconstantcontract";
+        let v: serde_json::Value = self.node_call(path, Some(&body)).await?;
+        // A call that failed can still carry a word, which answers nothing.
+        let failed = v["transaction"]["ret"][0]["ret"]
+            .as_str()
+            .is_some_and(|r| r != "SUCESS" && r != "SUCCESS");
+        if failed || v["result"]["result"].as_bool() != Some(true) {
+            return Err(self.bad(format!("{ask}: {}", v["result"])));
+        }
+        Ok(v["constant_result"][0]
+            .as_str()
+            .unwrap_or_default()
+            .to_string())
+    }
+
+    /// The official tokens an address without an account holds: a token paid to a new address does
+    /// not activate it, so only the tokens' contracts know.
+    async fn held_without_account(&self, address: &Address) -> Result<TokenBalances> {
+        let mut held = TokenBalances::default();
+        for asset in Asset::well_known_tokens() {
+            let Some(token) = asset
+                .contract
+                .clone()
+                .filter(|_| asset.chain == Chain::Tron)
+            else {
+                continue;
+            };
+            let word = self
+                .contract_word(&token, "balanceOf(address)", address)
+                .await?;
+            let amount = u128::from_str_radix(&word, 16)
+                .ok()
+                .filter(|_| word.len() == 64)
+                .ok_or_else(|| self.bad(format!("balanceOf: {word:?} is not an amount")))?;
+            if amount > 0 {
+                held.tokens.push(TokenBalance { asset, amount });
+            }
+        }
+        Ok(held)
+    }
+
     /// Whether `holder` is on the freeze `list` now (ADR-0051): the token contract's own answer
     /// through the node's constant call. Tron nodes answer no historic calls, so no block and
     /// no listing are given.
@@ -1551,24 +1507,7 @@ impl TronGrid {
             ct_core::asset::USDC_IS_BLACKLISTED => "isBlacklisted(address)",
             other => return Err(self.bad(format!("unknown freeze call {other}"))),
         };
-        let holder_hex = holder
-            .account_hex()
-            .ok_or_else(|| self.bad(format!("{holder} is not a Tron address")))?;
-        let body = serde_json::json!({
-            "owner_address": CALLER,
-            "contract_address": token.as_str(),
-            "function_selector": selector,
-            "parameter": format!("{holder_hex:0>64}"),
-            "visible": true,
-        })
-        .to_string();
-        let url = format!("{}/wallet/triggerconstantcontract", self.base);
-        let text = self.http.post_json_text(&self.name, &url, &body).await?;
-        let v: serde_json::Value = crate::http::decode_json(&self.name, &url, &text)?;
-        if v["result"]["result"].as_bool() != Some(true) {
-            return Err(self.bad(format!("{} freeze list: {}", list.issuer, v["result"])));
-        }
-        let word = v["constant_result"][0].as_str().unwrap_or_default();
+        let word = self.contract_word(token, selector, holder).await?;
         let listed = match word.trim_start_matches('0') {
             _ if word.len() != 64 => None,
             "" => Some(false),
@@ -1607,11 +1546,12 @@ impl AccountProvider for TronGrid {
             .ok_or_else(|| self.bad("latest block without a number"))
     }
 
-    /// Activity counts from TronGrid are lower bounds: it has no counters, so they are the
-    /// rows of one newest page (exact below the page size, 200). Tronscan counts exactly.
+    /// TronGrid has no counters: its activity is counted from its lists, exact below 1,000 and "at
+    /// least 1,000" from there on ([`counts`]).
     async fn account(&self, address: &Address) -> Result<AccountSummary> {
+        self.needs_lists()?;
         require_chain(Chain::Tron, address)?;
-        let accounts: V1Accounts = self.get(&format!("/v1/accounts/{address}")).await?;
+        let lately = self.lately(address).await?;
         let mut summary = AccountSummary {
             address: address.clone(),
             is_contract: false,
@@ -1626,8 +1566,13 @@ impl AccountProvider for TronGrid {
             first_seen: None,
             last_seen: None,
         };
-        // Not activated yet: never received anything.
-        let Some(a) = accounts.data.into_iter().next() else {
+        (summary.tx_count, summary.tx_count_at_least) = lately.transactions();
+        (
+            summary.token_transfer_count,
+            summary.token_transfer_count_at_least,
+        ) = lately.transfers();
+        // Not activated yet: it never received TRX, but may have received tokens.
+        let Some(a) = &lately.account else {
             return Ok(summary);
         };
         summary.balance = u128::from(a.balance.unwrap_or(0));
@@ -1643,11 +1588,6 @@ impl AccountProvider for TronGrid {
                 .filter(|n| !n.trim().is_empty())
                 .map(|n| ct_core::text::given_name(&n));
         }
-        (summary.tx_count, summary.tx_count_at_least) = self.counts(address, List::Txs).await?;
-        (
-            summary.token_transfer_count,
-            summary.token_transfer_count_at_least,
-        ) = self.counts(address, List::Trc20).await?;
         Ok(summary)
     }
 
@@ -1659,10 +1599,10 @@ impl AccountProvider for TronGrid {
     }
 
     async fn token_balances(&self, address: &Address) -> Result<TokenBalances> {
+        self.needs_lists()?;
         require_chain(Chain::Tron, address)?;
-        let accounts: V1Accounts = self.get(&format!("/v1/accounts/{address}")).await?;
-        let Some(a) = accounts.data.into_iter().next() else {
-            return Ok(TokenBalances::default());
+        let Some(a) = self.v1_account(address).await? else {
+            return self.held_without_account(address).await;
         };
         let mut raw: Vec<(Address, String)> = Vec::new();
         for m in a.trc20 {
@@ -1704,6 +1644,7 @@ impl AccountProvider for TronGrid {
         token: Option<&Address>,
         cursor: Option<&str>,
     ) -> Result<HistoryPage> {
+        self.needs_lists()?;
         require_chain(Chain::Tron, address)?;
         if let Some(t) = token {
             require_chain(Chain::Tron, t)?;
@@ -1717,11 +1658,19 @@ impl AccountProvider for TronGrid {
         let by_id = format!("/wallet/gettransactionbyid?value={hash}");
         let (tx, info) =
             futures_util::future::join(self.get::<WalletTx>(&by_id), self.info(&hash)).await;
-        let tx = tx?;
+        let (tx, info) = (tx?, info?);
+        let whole = self.other.as_ref().is_none_or(|o| o.whole);
+        // A node that lacks some of the chain: what it does not hold may be there all the same, and a
+        // transaction whose block it does not know may well be in one.
+        if !whole && (tx.tx_id.is_none() || info.block_number.is_none()) {
+            return Err(ProviderError::NotHeld {
+                source_name: self.name.clone(),
+                detail: "it does not hold this transaction".into(),
+            });
+        }
         let (Some(_), Some(raw)) = (&tx.tx_id, tx.raw_data) else {
             return Err(ProviderError::NotFound(format!("Tron transaction {hash}")));
         };
-        let info = info?;
         let Some(c) = raw.contract.first() else {
             return Err(self.bad(format!("{hash}: transaction without a contract")));
         };
@@ -1745,10 +1694,15 @@ impl AccountProvider for TronGrid {
         let block = match info.block_number {
             None => None,
             Some(n) => {
-                let (id, ms) = self.block(&hash, n, info.block_time_stamp).await?;
+                let ms = match info.block_time_stamp {
+                    Some(ms) => ms,
+                    None => self.block_time(&hash, n).await?,
+                };
                 Some(BlockRef {
                     height: n,
-                    hash: id,
+                    // Neither half of the transaction states it, nothing rests on it, and a block
+                    // is among the dearest requests of TronGrid's allowance.
+                    hash: String::new(),
                     time: ms / 1000,
                 })
             }
@@ -1880,11 +1834,12 @@ impl AccountProvider for TronGrid {
             method,
             transfers,
             bridge_deposits: None,
-            internal_unlisted: false,
+            internal_unlisted: !whole && VM_CONTRACTS.contains(&c.kind.as_str()),
         })
     }
 
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
+        self.needs_lists()?;
         require_chain(Chain::Tron, address)?;
         let url = format!(
             "/v1/accounts/{address}/transactions?only_confirmed=true&only_from=true\
@@ -1903,7 +1858,13 @@ impl AccountProvider for TronGrid {
     }
 
     async fn fee_page(&self, address: &Address) -> Result<FeePage> {
+        self.needs_lists()?;
         require_chain(Chain::Tron, address)?;
+        if let Some(l) = self.kept().get(address) {
+            let newest = l.txs.rows.iter().take(self.limit).cloned().collect();
+            let more = l.txs.goes_on() || l.txs.rows.len() > self.limit;
+            return Ok(loans::fee_page(address, newest, more));
+        }
         let url = format!(
             "/v1/accounts/{address}/transactions?only_confirmed=true\
              &order_by=block_timestamp,desc&limit={LIST_LIMIT}"
@@ -1930,20 +1891,15 @@ impl AccountProvider for TronGrid {
     }
 
     async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
+        self.needs_lists()?;
         require_chain(Chain::Tron, address)?;
-        let url = format!("/v1/accounts/{address}");
-        let accounts: V1Accounts = self.get(&url).await?;
-        let Some(right) = accounts
-            .data
-            .into_iter()
-            .next()
-            .and_then(|a| a.owner_permission)
-        else {
+        let account = self.v1_account(address).await?;
+        let Some(right) = account.and_then(|a| a.owner_permission) else {
             return Ok(None);
         };
         let keys = right.keys.into_iter().map(|k| {
             let key = Address::parse(Chain::Tron, &k.address)
-                .map_err(|e| self.bad(format!("{url}: a key of the owner's right: {e}")))?;
+                .map_err(|e| self.bad(format!("{address}: a key of the owner's right: {e}")))?;
             Ok((key, k.weight))
         });
         Ok(Some(OwnerRight {
@@ -1953,15 +1909,18 @@ impl AccountProvider for TronGrid {
     }
 
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
+        self.needs_lists()?;
         require_chain(Chain::Tron, address)?;
         self.recent_page(address, cursor).await
     }
 
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
+        self.needs_lists()?;
         self.read_payments(asked).await
     }
 
     async fn prices_at(&self, time: u64) -> Result<Prices> {
+        self.needs_lists()?;
         self.read_prices(time).await
     }
 }

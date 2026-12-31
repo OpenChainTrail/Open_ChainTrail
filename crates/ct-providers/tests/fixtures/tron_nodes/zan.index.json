@@ -1,0 +1,20 @@
+{
+  "POST https://api.zan.top/tron-mainnet/wallet/triggerconstantcontract {\"contract_address\":\"TGbu32VEGpS4kDmjrmn5ZZJgUyHQiaweoq\",\"function_selector\":\"decimals()\",\"owner_address\":\"T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb\",\"visible\":true}": "zan-014.json",
+  "POST https://api.zan.top/tron-mainnet/wallet/triggerconstantcontract {\"contract_address\":\"TGbu32VEGpS4kDmjrmn5ZZJgUyHQiaweoq\",\"function_selector\":\"symbol()\",\"owner_address\":\"T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb\",\"visible\":true}": "zan-015.json",
+  "POST https://api.zan.top/tron-mainnet/wallet/triggerconstantcontract {\"contract_address\":\"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t\",\"function_selector\":\"isBlackListed(address)\",\"owner_address\":\"T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb\",\"parameter\":\"000000000000000000000000fe094f9015c710a1d864f13f3b12561034869392\",\"visible\":true}": "zan-001.json",
+  "https://api.zan.top/tron-mainnet/wallet/getblock?detail=false": "zan-000.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactionbyid?value=00b43c3a766b35c2e72fd5c695b46fb8de3f6b271b090cb61ba6ca5b585cb9ec": "zan-002.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactionbyid?value=1c0004bccd78c4be3b304ef5fd7824f9dea3a6a1340968f2fdbead864fa8e759": "zan-006.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactionbyid?value=1d7e3bf1c6c2d7a3dd28f53bff1eed2d622e69b012942dc28c32ac439dd88757": "zan-012.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactionbyid?value=74fa6211ac5295dcd6efc68761617112514c7341ba515fc1fd19a8f211427718": "zan-016.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactionbyid?value=78b5e1044c72e378d248dcadffa42556543ed03f18b1c38cbd1f1afddbfc9a3c": "zan-004.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactionbyid?value=abababababababababababababababababababababababababababababababab": "zan-010.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactionbyid?value=fb01a0f0eee8352a12723a80a379b1a3a452ff000768b71d59f96704791b615f": "zan-008.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactioninfobyid?value=00b43c3a766b35c2e72fd5c695b46fb8de3f6b271b090cb61ba6ca5b585cb9ec": "zan-003.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactioninfobyid?value=1c0004bccd78c4be3b304ef5fd7824f9dea3a6a1340968f2fdbead864fa8e759": "zan-007.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactioninfobyid?value=1d7e3bf1c6c2d7a3dd28f53bff1eed2d622e69b012942dc28c32ac439dd88757": "zan-013.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactioninfobyid?value=74fa6211ac5295dcd6efc68761617112514c7341ba515fc1fd19a8f211427718": "zan-017.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactioninfobyid?value=78b5e1044c72e378d248dcadffa42556543ed03f18b1c38cbd1f1afddbfc9a3c": "zan-005.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactioninfobyid?value=abababababababababababababababababababababababababababababababab": "zan-011.json",
+  "https://api.zan.top/tron-mainnet/wallet/gettransactioninfobyid?value=fb01a0f0eee8352a12723a80a379b1a3a452ff000768b71d59f96704791b615f": "zan-009.json"
+}

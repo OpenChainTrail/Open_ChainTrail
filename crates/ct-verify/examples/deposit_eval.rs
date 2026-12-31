@@ -3,7 +3,7 @@
 //! perpetrators' addresses as their sources list them (negatives).
 //!
 //! ```sh
-//! CT_ALCHEMY_KEY=… [CT_TRONGRID_KEY=… CT_TRONSCAN_KEY=…] cargo run -p ct-verify --example deposit_eval -- \
+//! CT_ALCHEMY_KEY=… [CT_TRONGRID_KEY=…] cargo run -p ct-verify --example deposit_eval -- \
 //!     <sample.jsonl> <results.jsonl> [cache.sqlite]
 //! ```
 //!
@@ -62,11 +62,7 @@ async fn main() -> Result<(), String> {
         None => None,
     };
     let keys = ct_providers::HostKeys::default();
-    ct_providers::set_tron_keys(
-        &keys,
-        env_key("CT_TRONGRID_KEY"),
-        env_key("CT_TRONSCAN_KEY"),
-    );
+    ct_providers::set_tron_keys(&keys, env_key("CT_TRONGRID_KEY"), env_key("CT_ALCHEMY_KEY"));
     let tron_http = ct_providers::http_client_with_keys(keys).map_err(|e| e.to_string())?;
     let tron: Box<dyn AccountProvider> = Box::new(CachedAccount::new(
         ct_providers::tron_provider(tron_http),

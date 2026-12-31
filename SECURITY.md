@@ -48,7 +48,7 @@ fact. These are serious bugs for this project, but they are not secrets.
 ## What is not in scope
 
 - The data sources themselves (mempool.space, blockstream.info, Alchemy, Infura, TronGrid,
-  Tronscan and the others in PRIVACY.md): report their problems to them.
+  ZAN and the others in PRIVACY.md): report their problems to them.
 - Someone who already runs programs as the same user on the computer reading that user's own
   files (PRIVACY.md says where the keys and cases are kept and recommends disk encryption).
 - Installers that are not code-signed yet: this is known and said in the README and every

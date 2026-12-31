@@ -761,7 +761,7 @@ fn family(p: BridgeProtocol) -> String {
 }
 
 /// The sources a set's facts are checked against, as the gate's tests build them.
-pub fn sources(net: Net) -> Result<Vec<Box<dyn FactSource>>, String> {
+pub async fn sources(net: Net) -> Result<Vec<Box<dyn FactSource>>, String> {
     use ct_verify::account::eth::EthRpc;
     match net {
         Net::Tron => {
@@ -769,12 +769,13 @@ pub fn sources(net: Net) -> Result<Vec<Box<dyn FactSource>>, String> {
             ct_providers::set_tron_keys(
                 &keys,
                 env_key("CT_TRONGRID_KEY"),
-                env_key("CT_TRONSCAN_KEY"),
+                env_key("CT_ALCHEMY_KEY"),
             );
-            let http = ct_providers::http_client_with_keys(keys).map_err(|e| e.to_string())?;
+            let http =
+                ct_providers::http_client_with_keys(keys.clone()).map_err(|e| e.to_string())?;
             Ok(vec![
                 Box::new(ct_verify::account::tron::TronNode::trongrid(http.clone())),
-                Box::new(ct_verify::account::tron::Tronscan::mainnet(http)),
+                Box::new(ct_verify::account::tron::TronNode::second(http, &keys).await),
             ])
         }
         Net::Ethereum => {
@@ -809,23 +810,11 @@ impl Sampler {
                 ct_providers::set_tron_keys(
                     &keys,
                     env_key("CT_TRONGRID_KEY"),
-                    env_key("CT_TRONSCAN_KEY"),
+                    env_key("CT_ALCHEMY_KEY"),
                 );
-                let http = ct_providers::http_client_with_keys(keys).map_err(|e| e.to_string())?;
-                Box::new(
-                    ct_providers::FallbackAccount::new(vec![
-                        Box::new(
-                            ct_providers::TronGrid::mainnet(http.clone())
-                                .with_tronscan_heights(
-                                    "apilist.tronscanapi.com",
-                                    "https://apilist.tronscanapi.com",
-                                )
-                                .with_page_rows(PAGE_ROWS),
-                        ),
-                        Box::new(ct_providers::Tronscan::mainnet(http.clone())),
-                    ])
-                    .with_account_order(&[1, 0]),
-                )
+                let http =
+                    ct_providers::http_client_with_keys(keys.clone()).map_err(|e| e.to_string())?;
+                Box::new(ct_providers::TronGrid::mainnet(http).with_page_rows(PAGE_ROWS))
             }
             _ => {
                 let key = env_key("CT_ALCHEMY_KEY").ok_or("set CT_ALCHEMY_KEY")?;
@@ -837,7 +826,7 @@ impl Sampler {
                 )
             }
         };
-        let sources_owned = sources(net)?;
+        let sources_owned = sources(net).await?;
         let sources: Vec<&dyn FactSource> = sources_owned.iter().map(|s| s.as_ref()).collect();
         let labels = ct_labels::LabelIndex::with_builtin().map_err(|e| e.to_string())?;
         for sc in SCENARIOS.iter().filter(|s| s.net == net) {

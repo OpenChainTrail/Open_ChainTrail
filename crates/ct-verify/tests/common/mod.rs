@@ -55,7 +55,13 @@ impl Fixtures {
             None if Self::recording() => {
                 let http = self
                     .live
-                    .get_or_init(|| async { ct_providers::default_http_client().unwrap() })
+                    .get_or_init(|| async {
+                        let keys = ct_providers::HostKeys::default();
+                        let key = |name: &str| std::env::var(name).ok().filter(|k| !k.is_empty());
+                        ct_providers::set_trongrid_key(&keys, key("CT_TRONGRID_KEY"));
+                        ct_providers::set_alchemy_tron_key(&keys, key("CT_ALCHEMY_KEY"));
+                        ct_providers::http_client_with_keys(keys).unwrap()
+                    })
                     .await;
                 let body = match live(http).await {
                     Ok(b) => b,
@@ -64,7 +70,7 @@ impl Fixtures {
                 };
                 // A "slow down" answer that comes as HTTP 200 is not data: never saved, so
                 // the next attempt asks again.
-                if body.contains("rate limit reached") {
+                if body.contains("rate limit reached") || body.contains("limit exceeded") {
                     return Ok(body);
                 }
                 // Merge with what other tests saved meanwhile, then write.

@@ -43,6 +43,12 @@ impl Listing {
                         h.first,
                         s.name()
                     ));
+                } else if s.chain() == ct_core::Chain::Tron {
+                    self.balance_notes.push(format!(
+                        "its TRX history (blocks {} to {to_block}) checked by the balance at both ends ({}): what it moved adds up to the change, so nothing is missing, unless it adds up to nothing or to a change that is no listed movement",
+                        h.first,
+                        s.name()
+                    ));
                 }
             }
             Ok(Some(gap)) => {
@@ -55,6 +61,18 @@ impl Listing {
                 self.unavailable.push(e.to_string());
             }
         }
+    }
+
+    /// It was checked by what all its movements add up to, said in `how`.
+    pub(super) fn by_sum(&mut self, how: String) {
+        self.listed = true;
+        self.balance_notes.push(how);
+    }
+
+    /// It could not be checked, for the reason `why`.
+    pub(super) fn gap(&mut self, why: String) {
+        self.listed = true;
+        self.balance_gaps.push(why);
     }
 
     /// The history's outcome when no source listed anything it lacks.

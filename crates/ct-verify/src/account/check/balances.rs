@@ -93,6 +93,24 @@ pub(super) async fn balance_check_history(
             .filter(|tx| within(tx)),
     );
     let sent = sent_txs.len() as u64;
+    // TRX through a Bancor exchange, which names no address on the other side (ADR-0039).
+    let stated: i128 = h
+        .unaddressed
+        .iter()
+        .filter(|(tx, _, _)| within(tx))
+        .map(|(_, inflow, x)| if *inflow { *x as i128 } else { -(*x as i128) })
+        .sum();
+    if s.chain() == ct_core::Chain::Tron {
+        // No account on Tron counts what it sent.
+        let listed = moved_in - moved_out - fees + stated;
+        return Ok((changed != listed).then(|| {
+            format!(
+                "its TRX history (blocks {} to {to_block}) is not confirmed by {}: the balance changed by {changed}, the history moved {listed} (in {moved_in}, out {moved_out}, fees {fees}); TRX staked, unstaked or earned as a reward changes a balance and is in no list of payments",
+                h.first,
+                s.name()
+            )
+        }));
+    }
     let nonce_before = match h.first.checked_sub(1) {
         Some(b) => s.nonce_at(a, b).await?,
         None => 0,

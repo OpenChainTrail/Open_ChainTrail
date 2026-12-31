@@ -116,12 +116,13 @@ async fn trx_history_first_pages() {
 
 #[tokio::test]
 async fn usdt_history_with_block_heights() {
-    let (t, _) = api("usdt_history");
+    let (t, f) = api("usdt_history");
     let t = t.with_page_rows(50);
     let me = tron(ACCOUNT);
     let usdt = tron(USDT);
     let pages = all_pages(&t, &me, Some(&usdt)).await;
-    assert_eq!(pages.len(), 1);
+    // The blocks are in the built-in list: nothing is asked but the payments.
+    assert_eq!((pages.len(), f.requested("https://")), (1, 1));
     let page = &pages[0];
     assert!(page.fees.is_empty());
     let rows: Vec<(u64, String)> = page
@@ -132,8 +133,6 @@ async fn usdt_history_with_block_heights() {
             (t.block_height, format!("{sign}{}", t.amount))
         })
         .collect();
-    // Heights of the last two come from transaction info; Tronscan lists the same blocks
-    // (10878950 and 21979962).
     let r = |b, a: &str| (b, a.to_string());
     assert_eq!(
         rows,
@@ -189,7 +188,7 @@ async fn recent_activity_newest_first() {
 
 #[tokio::test]
 async fn trx_transfer() {
-    let (t, _) = api("tx_trx");
+    let (t, f) = api("tx_trx");
     let tx = t.tx(TRX_TX).await.unwrap();
     assert!(tx.success);
     assert_eq!(tx.chain, Chain::Tron);
@@ -200,38 +199,9 @@ async fn trx_transfer() {
     let b = tx.block.unwrap();
     assert_eq!(b.height, 5_251_381);
     assert_eq!(b.time, 1_545_806_358);
-    assert_eq!(b.hash.len(), 64);
-}
-
-/// A transaction's block id from Tronscan is the node's, and saves the node's block request;
-/// a block listed at another time, or under an id that cannot be that block's, is not taken.
-#[tokio::test]
-async fn a_block_id_from_tronscan_is_the_node_s_or_not_taken() {
-    use crate::fixtures::Altered;
-    const SCAN: &str = "apilist.tronscanapi.com";
-    let node = api("tx_trx").0.tx(TRX_TX).await.unwrap().block.unwrap();
-    let (t, f) = api("tx_block_listed");
-    let t = t.with_tronscan_blocks(SCAN, "https://apilist.tronscanapi.com");
-    assert_eq!(t.tx(TRX_TX).await.unwrap().block.unwrap(), node);
-    assert_eq!(f.requested("/api/block?number="), 1);
-    assert_eq!(f.requested("/wallet/getblock"), 0);
-    let alters: [fn(&mut serde_json::Value); 4] = [
-        |v| v["data"][0]["timestamp"] = 1.into(),
-        |v| v["data"][0]["hash"] = "00".repeat(32).into(),
-        |v| v["data"][0]["number"] = 7.into(),
-        |v| v["data"] = serde_json::Value::Null,
-    ];
-    for alter in alters {
-        let part = "/api/block?number=";
-        let inner = Fixtures::new("trongrid", "tx_block_refused");
-        let wrong = Arc::new(Altered { inner, part, alter });
-        let asked = wrong.clone();
-        let t = TronGrid::with_transport("api.trongrid.io", "https://api.trongrid.io", wrong)
-            .with_tronscan_blocks(SCAN, "https://apilist.tronscanapi.com");
-        assert_eq!(t.tx(TRX_TX).await.unwrap().block.unwrap(), node);
-        // The listing at another time still carries the right id: only the node's own answer counts.
-        assert_eq!(asked.inner.requested("/wallet/getblock"), 1);
-    }
+    // The block's id is in neither answer, and is not asked for on its own.
+    assert_eq!(b.hash, "");
+    assert_eq!((f.requested("/wallet/"), f.requested("getblock")), (2, 0));
 }
 
 #[tokio::test]
@@ -348,18 +318,159 @@ async fn trx_sent_along_with_a_contract_call() {
     );
 }
 
+/// The saved answers of a set, its lists cut after their first page.
+struct FirstPages(Fixtures);
+
+#[async_trait]
+impl Transport for FirstPages {
+    async fn get_text(&self, source_name: &str, url: &str) -> Result<String> {
+        if url.contains("&fingerprint=") {
+            return Ok(r#"{"data":[],"success":true,"meta":{}}"#.into());
+        }
+        self.0.get_text(source_name, url).await
+    }
+}
+
 #[tokio::test]
 async fn contract_and_account_summaries() {
-    let (t, _) = api("accounts");
-    let t = t.with_page_rows(50);
+    let first = Arc::new(FirstPages(Fixtures::new("trongrid", "accounts")));
+    let t = TronGrid::with_transport("api.trongrid.io", "https://api.trongrid.io", first)
+        .with_page_rows(50);
     let usdt = t.account(&tron(USDT)).await.unwrap();
     assert!(usdt.is_contract);
     assert_eq!(usdt.contract_name.as_deref(), Some("TetherToken"));
     let acc = t.account(&tron(ACCOUNT)).await.unwrap();
     assert!(!acc.is_contract);
     assert_eq!(acc.first_seen, Some(1_545_806_355));
-    // A lower bound: one newest page.
-    assert_eq!(acc.tx_count, 50);
+    // The pages of this set: fifty transactions and as many tokens.
+    assert!((50..=100).contains(&acc.tx_count) && !acc.tx_count_at_least);
+}
+
+/// Target Property 36 whole, as TronGrid gave it on 2026-12-31: its lists are read to their end, so
+/// every number is the exact one, and its histories ask for nothing more.
+#[tokio::test]
+async fn a_quiet_account_is_counted_exactly_and_its_lists_are_used_again() {
+    let (t, f) = api("quiet_account");
+    let me = tron("TL192dbA29m2pyaug7m7gHCurzGbzFnLEx");
+    let s = t.account(&me).await.unwrap();
+    // Eight payments of tokens, and seventeen transactions that moved none.
+    assert_eq!((s.token_transfer_count, s.tx_count), (8, 25));
+    assert!(!s.token_transfer_count_at_least && !s.tx_count_at_least);
+    assert_eq!(f.requested("https://"), 3);
+    let all = t.history(&me, None, None).await.unwrap();
+    let usdt = t.history(&me, Some(&tron(USDT)), None).await.unwrap();
+    assert_eq!((all.transfers.len(), usdt.transfers.len()), (13, 6));
+    assert_eq!((&all.next, &usdt.next), (&None, &None));
+    let fees = t.fee_page(&me).await.unwrap();
+    assert_eq!(f.requested("https://"), 3);
+    // Read page by page they are the same.
+    let (fresh, _) = api("quiet_account");
+    assert_eq!(fresh.history(&me, None, None).await.unwrap(), all);
+    assert_eq!(
+        fresh.history(&me, Some(&tron(USDT)), None).await.unwrap(),
+        usdt
+    );
+    assert_eq!(fresh.fee_page(&me).await.unwrap(), fees);
+}
+
+/// The nodes that stand in for TronGrid, with their real answers of 2026-12-31.
+fn node(set: &str) -> (TronGrid, Arc<Fixtures>) {
+    let f = Arc::new(Fixtures::new("tron_nodes", set));
+    let keys = crate::HostKeys::default();
+    crate::set_alchemy_tron_key(&keys, Some("a-key".into()));
+    let t = match set {
+        "alchemy" => TronGrid::alchemy_node(f.clone(), keys),
+        _ => TronGrid::zan_node(f.clone()),
+    };
+    (t, f)
+}
+
+/// Single payments read from another company's node are TronGrid's, down to the last digit; a token
+/// is called what its contract says ("Pearl"), where TronGrid's list has it in capitals.
+#[tokio::test]
+async fn another_node_gives_the_transactions_trongrid_gives() {
+    let told = |mut tx: AccountTx| {
+        for t in &mut tx.transfers {
+            t.asset.symbol = t.asset.symbol.to_uppercase();
+        }
+        tx
+    };
+    for (set, tx) in [
+        ("tx_trx", TRX_TX),
+        ("tx_usdt", USDT_TX),
+        ("tx_failed", FAILED_TX),
+        ("tx_internal", INTERNAL_TX),
+        ("tx_call_value", BUY_TOKEN_TX),
+    ] {
+        let first = told(api(set).0.tx(tx).await.unwrap());
+        let (alchemy, _) = node("alchemy");
+        let second = told(alchemy.tx(tx).await.unwrap());
+        assert_eq!(second, first, "{set} at Alchemy");
+        // ZAN's keeps no payments made by contracts, and says so of every contract call.
+        let mut without = first.clone();
+        without
+            .transfers
+            .retain(|t| t.kind != TransferKind::Internal);
+        without.internal_unlisted = set != "tx_trx";
+        let (zan, _) = node("zan");
+        assert_eq!(told(zan.tx(tx).await.unwrap()), without, "{set} at ZAN");
+    }
+}
+
+/// What a node does not hold is no "there is no such transaction", unless it holds them all.
+#[tokio::test]
+async fn a_transaction_a_node_does_not_hold_is_not_said_to_be_missing() {
+    let nowhere = "ab".repeat(32);
+    let (zan, _) = node("zan");
+    for tx in [EARLY_TX, &nowhere] {
+        let e = zan.tx(tx).await.unwrap_err();
+        assert!(matches!(e, ProviderError::NotHeld { .. }), "{e}");
+    }
+    let (alchemy, _) = node("alchemy");
+    assert_eq!(
+        alchemy.tx(EARLY_TX).await.unwrap(),
+        api("early").0.tx(EARLY_TX).await.unwrap()
+    );
+    let e = alchemy.tx(&nowhere).await.unwrap_err();
+    assert!(matches!(e, ProviderError::NotFound(_)), "{e}");
+}
+
+/// A node says the newest block and what a contract answers now. Lists of an address's movements,
+/// and what is only in them, it has none; and Alchemy's is not asked without a key.
+#[tokio::test]
+async fn a_node_offers_no_lists_and_none_is_asked_without_its_key() {
+    let me = tron(ACCOUNT);
+    let usdt = tron(USDT);
+    let list = &Asset::freeze_lists(Chain::Tron)[0];
+    for set in ["alchemy", "zan"] {
+        let (t, f) = node(set);
+        assert!(t.tip_height().await.unwrap() > 89_000_000);
+        let frozen = tron("TZ8Rni5ixMx6SKVFY4Qz7QdZYnbtRuGCVR");
+        assert!(t.freeze_state(list, &frozen).await.unwrap().listed);
+        let asked = f.requested("");
+        let errors = [
+            t.account(&me).await.err(),
+            t.history(&me, None, None).await.err(),
+            t.history(&me, Some(&usdt), None).await.err(),
+            t.recent(&me, None).await.err(),
+            t.token_balances(&me).await.err(),
+            t.signed_by(&me).await.err(),
+            t.own_signature(&me).await.err(),
+            t.fee_page(&me).await.err(),
+            t.owner_right(&me).await.err(),
+            t.prices_at(NOON).await.err(),
+        ];
+        for e in errors {
+            let e = e.expect("a node has no lists");
+            assert!(matches!(e, ProviderError::Unsupported(_)), "{e}");
+        }
+        assert_eq!(f.requested(""), asked);
+    }
+    let f = Arc::new(Fixtures::new("tron_nodes", "alchemy"));
+    let keyless = TronGrid::alchemy_node(f.clone(), crate::HostKeys::default());
+    let e = keyless.tx(USDT_TX).await.unwrap_err();
+    assert!(matches!(e, ProviderError::Unsupported(_)), "{e}");
+    assert_eq!(f.requested(""), 0);
 }
 
 #[test]
@@ -398,18 +509,17 @@ async fn live_trongrid() {
 /// received from others, so its transaction list gives no TRC-20 heights.
 const DEPOSIT: &str = "TKmyTRdBaKXviN5MCJHD7nvfmoSTQ6zzmS";
 
-/// TRC-20 heights from Tronscan's transfer list (one request) equal the heights from one
-/// transaction lookup each.
+/// The block numbers the built-in list gives a history's payments are those the node gives for each
+/// (ADR-0179); with it, the list of payments is the only request.
 #[tokio::test]
-async fn trc20_heights_from_tronscan_match_lookups() {
+async fn the_blocks_of_the_built_in_list_are_those_the_node_gives() {
     let me = tron(DEPOSIT);
     let usdt = tron(USDT);
-    let (slow, fs) = api("heights_lookups");
-    let by_lookup = all_pages(&slow, &me, Some(&usdt)).await;
-    let (fast, ff) = api("heights_tronscan");
-    let fast =
-        fast.with_tronscan_heights("apilist.tronscanapi.com", "https://apilist.tronscanapi.com");
-    let by_tronscan = all_pages(&fast, &me, Some(&usdt)).await;
+    let (asking, fs) = api("heights_lookups");
+    let asking = asking.without_block_list();
+    let looked_up = all_pages(&asking, &me, Some(&usdt)).await;
+    let (listed, ff) = api("heights_lookups");
+    let listed = all_pages(&listed, &me, Some(&usdt)).await;
     let heights = |pages: &[HistoryPage]| -> Vec<(String, u64)> {
         pages
             .iter()
@@ -417,11 +527,10 @@ async fn trc20_heights_from_tronscan_match_lookups() {
             .map(|t| (t.tx_hash.clone(), t.block_height))
             .collect()
     };
-    assert!(heights(&by_lookup).len() >= TRONSCAN_HEIGHTS_MIN);
-    assert_eq!(heights(&by_lookup), heights(&by_tronscan));
-    assert!(fs.requested("gettransactioninfobyid") >= TRONSCAN_HEIGHTS_MIN);
-    assert_eq!(ff.requested("gettransactioninfobyid"), 0);
-    assert_eq!(ff.requested("token_trc20/transfers"), 1);
+    assert!(heights(&looked_up).len() >= 5);
+    assert_eq!(heights(&looked_up), heights(&listed));
+    assert!(fs.requested("gettransactioninfobyid") > 0);
+    assert_eq!((ff.requested("https://"), listed.len()), (1, 1));
 }
 
 /// Target Property 36 (Hamas donations affidavit) holds one TRC-20 token (a look-alike's
@@ -909,6 +1018,35 @@ impl Transport for Says {
     async fn get_text(&self, _: &str, _: &str) -> Result<String> {
         Ok(self.0.to_string())
     }
+}
+
+/// An address TronGrid has no account for, that holds `1f4` (500) of each token asked about.
+struct NoAccount;
+
+#[async_trait]
+impl Transport for NoAccount {
+    async fn get_text(&self, _: &str, _: &str) -> Result<String> {
+        Ok(r#"{"data":[],"success":true}"#.into())
+    }
+    async fn post_json_text(&self, _: &str, url: &str, body: &str) -> Result<String> {
+        assert!(url.ends_with("/wallet/triggerconstantcontract") && body.contains("balanceOf"));
+        let word = format!("{:0>64}", "1f4");
+        Ok(format!(
+            r#"{{"result":{{"result":true}},"constant_result":["{word}"]}}"#
+        ))
+    }
+}
+
+/// A new address that only received USDT has no account, and what it holds is shown.
+#[tokio::test]
+async fn an_address_without_an_account_shows_the_tokens_it_holds() {
+    let t = TronGrid::with_transport("t", "https://t", Arc::new(NoAccount));
+    let held = t
+        .token_balances(&tron("THveZzpunqVpyp6JRzXozV1oHV28yxY28b"))
+        .await;
+    let held = held.unwrap().tokens;
+    let usdt = held.iter().find(|b| b.asset.symbol == "USDT").unwrap();
+    assert_eq!(usdt.amount, 500);
 }
 
 /// A call that pays in a TRC-10 token (here wrapping BTT) gives the token's id as a number,

@@ -22,7 +22,7 @@ use std::time::Instant;
 use ct_providers::allowance;
 use ct_verify::account::FactSource;
 use ct_verify::account::eth::EthRpc;
-use ct_verify::account::tron::{TronNode, Tronscan};
+use ct_verify::account::tron::TronNode;
 use ct_verify::btc::{EsploraProofs, ProofSource};
 use ct_verify::{Severity, Tally, Verification};
 use short::Trace;
@@ -128,7 +128,7 @@ fn eth_key(var: &str) -> String {
         .unwrap_or_else(|| panic!("set {var}: nothing else checks these Ethereum facts"))
 }
 
-fn tron_sources() -> (TronNode, Tronscan, ct_providers::HttpClient) {
+async fn tron_sources() -> (TronNode, TronNode, ct_providers::HttpClient) {
     let env = |name: &str| {
         std::env::var(name)
             .ok()
@@ -136,28 +136,28 @@ fn tron_sources() -> (TronNode, Tronscan, ct_providers::HttpClient) {
             .filter(|k| !k.is_empty())
     };
     let keys = ct_providers::HostKeys::default();
-    ct_providers::set_tron_keys(&keys, env("CT_TRONGRID_KEY"), env("CT_TRONSCAN_KEY"));
-    let http = ct_providers::http_client_with_keys(keys).unwrap();
+    ct_providers::set_tron_keys(&keys, env("CT_TRONGRID_KEY"), env("CT_ALCHEMY_KEY"));
+    let http = ct_providers::http_client_with_keys(keys.clone()).unwrap();
     (
         TronNode::trongrid(http.clone()),
-        Tronscan::mainnet(http.clone()),
+        TronNode::second(http.clone(), &keys).await,
         http,
     )
 }
 
 #[tokio::test]
-#[ignore = "live: checks the Tron short traces against the TronGrid node API and Tronscan"]
+#[ignore = "live: checks the Tron short traces against the TronGrid node API and another company's node"]
 async fn tron_short_traces_have_no_wrong_facts() {
-    let (node, scan, http) = tron_sources();
-    let sources: [&dyn FactSource; 2] = [&node, &scan];
+    let (node, other, http) = tron_sources().await;
+    let sources: [&dyn FactSource; 2] = [&node, &other];
     check_set("tron", &http, async |t: &Trace| account(t, &sources).await).await;
 }
 
 #[tokio::test]
-#[ignore = "live: checks the Tron scenario set (ADR-0035 A.14) against the TronGrid node API and Tronscan"]
+#[ignore = "live: checks the Tron scenario set (ADR-0035 A.14) against the TronGrid node API and another company's node"]
 async fn tron_scenarios_have_no_wrong_facts() {
-    let (node, scan, http) = tron_sources();
-    let sources: [&dyn FactSource; 2] = [&node, &scan];
+    let (node, other, http) = tron_sources().await;
+    let sources: [&dyn FactSource; 2] = [&node, &other];
     check_set("tron-scenarios", &http, async |t: &Trace| {
         account(t, &sources).await
     })

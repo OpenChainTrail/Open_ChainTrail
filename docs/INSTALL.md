@@ -53,12 +53,12 @@ under *Artifacts*. GitHub shows it only to signed-in users, and keeps it for 7 d
 Bitcoin and Tron need no key ([ADR-0023](decisions/0023-alchemy-reads-infura-verifies.md)).
 
 - **Alchemy**, to trace Ethereum, Arbitrum One, OP Mainnet and Base: a free key from dashboard.alchemy.com, no card
-  needed. For the three rollups, enable those networks in your Alchemy app. Add it under *Settings*, or set
+  needed. For the three rollups, and to check more of a Tron trace, enable those networks in your Alchemy app. Add it under *Settings*, or set
   `CT_ALCHEMY_KEY` for the command line.
 - **Infura**, for *Verify facts* on those chains: a free key from app.infura.io (`CT_INFURA_KEY`), with the Arbitrum,
   Optimism and Base networks allowed. Without it, Ethereum facts older than about a week, and any fact on the
   rollups, are not checked.
-- **TronGrid and Tronscan**, optional: they make Tron faster
+- **TronGrid**, optional: it makes Tron faster
   ([ADR-0020](decisions/0020-optional-tron-keys.md)).
 
 ## A first test
