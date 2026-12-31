@@ -3,7 +3,7 @@ id = "list-111"
 title = "Labels, list-111"
 source = "Ask with this list's number and the address"
 licence = "Addresses and names of services (facts); required credits are in the third-party notices"
-as_of = "2026-12-27"
+as_of = "2026-12-31"
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -555,15 +555,8 @@ role = "wallet that collects customers' deposits"
 bitcoin = [
     "bc1q44qdl2ra35jzvy7tnyp83nxnrpup25pzpn5uwk",
     "bc1q622ptg5zgdqea9dft62jkx7lghgpgcendac8p8",
-    "bc1qumgxafldvga4hkspej6u8zre0w7jwvd508rkj7",
-]
-
-[[group]]
-entity = "GMO Coin"
-confidence = "low"
-role = "wallet that collects customers' deposits"
-bitcoin = [
     "bc1qm62mzdhmp839spp0x6etjgwq089uqwnu5rl5ph",
+    "bc1qumgxafldvga4hkspej6u8zre0w7jwvd508rkj7",
     "bc1qy9capy3xxe4mwxal3cemy2zq6qrnaurd73c3dn",
 ]
 
@@ -973,6 +966,7 @@ ethereum = [
 entity = "Boerse Stuttgart Digital"
 role = "hot wallet"
 bitcoin = [
+    "3NWndKFmvV6cJ6ENgXVeaDTo3mBfAvr27H",
     "bc1qx50zkrplewc060xjyljjhlem90vcrpxn08ayks",
 ]
 
@@ -1090,6 +1084,7 @@ bitcoin = [
 entity = "Kraken"
 role = "wallet of the exchange"
 bitcoin = [
+    "bc1p82w6q4t2ekvpvn7lnn5fvrlmjy807fxghrat32733vhuqmqvec8qsaklxx",
     "bc1prfc8w34rjnmdvs2h9jrhtprcs36ag0td7zet6xxg5e36n76ag9csl90y55",
 ]
 
@@ -1298,4 +1293,145 @@ category = "dex"
 role = "a trading firm's contract that fills swaps"
 ethereum = [
     "0xa8c1c98aaf99a5dfc907d61b892b2ad624901185",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "hot wallet"
+bitcoin = [
+    "1EEqRvnS7XqMoXDcaGL7bLS3hzZi1qUZm1",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+bitcoin = [
+    "3JEk9g87E9CEnxNWk1foxyVW27YEAmqaWQ",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "wallet that collected customers' deposits"
+bitcoin = [
+    "1AEFwvbQ11DiHC2QGQyGWP6kAXr5kvxwCE",
+]
+
+[[group]]
+entity = "BTC.com"
+category = "mining_pool"
+role = "wallet of the mining pool"
+bitcoin = [
+    "3FxUA8godrRmxgUaPv71b3XCUxcoCLtUx2",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "old cold wallet"
+bitcoin = [
+    "35hK24tcLEWcgNA4JxpvbkNkoAcDGqQPsP",
+]
+
+[[group]]
+entity = "Cobo"
+category = "wallet_service"
+confidence = "low"
+role = "wallet at the custodian, its own or a client's"
+caution = "The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+bitcoin = [
+    "3BPAodH6WkNQC8TUrnwFKhETiFacNUi68X",
+]
+
+[[group]]
+entity = "Binance US"
+role = "cold wallet"
+bitcoin = [
+    "12CEGvJfHFCVGGUBTTA5yUaPHhchBPpuZK",
+]
+
+[[group]]
+entity = "Gemini"
+role = "wallet of the exchange"
+bitcoin = [
+    "bc1qpahh6v6v9s7uvxev2zx50wnz3u32h9lanpjx0e",
+]
+
+[[group]]
+entity = "Bitfinex"
+role = "cold wallet"
+bitcoin = [
+    "3D2oetdNuZUqQHPJmcMDDHYoqkyNVsFk9r",
+]
+
+[[group]]
+entity = "Coincheck"
+role = "wallet of the exchange"
+bitcoin = [
+    "1LV5y3NkVkmdWnF6xRCEXrAnUkRgge4KSq",
+    "1P9RQEr2XeE3PEb44ZE35sfZRRW1JHU8qx",
+    "bc1qvx4ara9g7jfcucz7s3k43wk6hma363l0e54vdd",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "wallet of the exchange"
+bitcoin = [
+    "3PttW2xqWU3BUeRkeUpK1snvpuyb8mKkP9",
+]
+
+[[group]]
+entity = "Bitcoin-24.com"
+role = "wallet that collected customers' deposits, 2013"
+bitcoin = [
+    "1AnixjBYxpTzAmfSa8kRdBiUaSGV2e9d26",
+]
+
+[[group]]
+entity = "Poloniex"
+role = "wallet that collected customers' deposits, 2017"
+bitcoin = [
+    "1L6zTihRVecCjisYkn6BuXKrwvg8hJFC4f",
+]
+
+[[group]]
+entity = "ASICMiner"
+category = "mining_pool"
+role = "wallet of the mining company"
+bitcoin = [
+    "115tTroRo3B9ZDQ6ATJGDCHcNEVbjJoZnF",
+]
+
+[[group]]
+entity = "BlockFi"
+category = "wallet_service"
+role = "hot wallet"
+bitcoin = [
+    "bc1qeskrez68qp79kjvmx5zlw32s3y9l4dscsnevsf",
+]
+
+[[group]]
+entity = "Foxbit"
+role = "hot wallet"
+bitcoin = [
+    "3QorgsdWKX2CvaMDPH5PvRchoz8s9GM2by",
+]
+
+[[group]]
+entity = "Airtm"
+role = "wallet that refills the payout wallet"
+bitcoin = [
+    "1PchPNfqoryzaB8ZWiVL3PNyiHjJSJBzzw",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "cold wallet"
+bitcoin = [
+    "18F838WD5oMiH5Rg7YWA1KMXwDUDSNq9R8",
+]
+
+[[group]]
+entity = "SafeTrade"
+role = "hot wallet, March 2021 to November 2026"
+ethereum = [
+    "0x54b50187becd0bbcfd52ec5d538433dab044d2a8",
 ]

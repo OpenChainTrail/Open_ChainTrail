@@ -95,10 +95,3 @@ role = "wallet the exchange's labelled addresses are swept into (inferred)"
 bitcoin = [
     "34dLz99jQp8VidJRjEMy8i9EQpLZVPuxKM",
 ]
-
-[[group]]
-entity = "Pionex"
-role = "wallet the exchange's labelled addresses are swept into (inferred)"
-bitcoin = [
-    "3DRoYsjP7LrSuaVshCYnUafc3d84xUWYEs",
-]

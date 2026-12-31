@@ -3,7 +3,7 @@ id = "list-104"
 title = "Labels, list-104"
 source = "Ask with this list's number and the address"
 licence = "Addresses and names of services (facts); required credits are in the third-party notices"
-as_of = "2026-12-27"
+as_of = "2026-12-31"
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1115,4 +1115,216 @@ role = "hot wallet of the payment company"
 caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Zero Hash pays out for other companies: a customer's account may be with one of those."
 bitcoin = [
     "bc1qsatlphjcgvzlt9xhsgn0dnjus5jgwg83dr05c6",
+]
+
+[[group]]
+entity = "Bithumb theft of 2018-06-19"
+category = "hack"
+role = "wallet the stolen bitcoin went to"
+caution = "OpenChainTrail's own reading of the ledger, not a court's finding."
+bitcoin = [
+    "31mk3cWwbRZSXTR5pZEHuiYZCvmRQsCHHz",
+    "32B9jEY47yhN1hL3ykih3RzfqqCT9LmYfj",
+    "32oG7niPUzoHVbwpGccJsY1qq382myWp1K",
+    "3382uP62BAPxCt3gBzdHTAqxjaDbVn1nEq",
+    "33P7gSzXxxJ4hvh18VgfYR4kcEWJctiD1X",
+    "33iwKFRRzjN5bevbYibDpi51nEsusiXNJF",
+    "344mwBQddM2dojdW7jrdzHv8KE6cM5rAbm",
+    "34PG985k4efChnAVP6CKaHxEG6kyEKi6ZX",
+    "34Zdt4ot4UrGhCMqCtLvjB3bNYVATZvgMZ",
+    "34muFC1sWsvJ5dzWCotNH4rpKSNfkSCYvD",
+    "353gp2Fpsrqz6cyrtFME8SLs9t6mSDL7f9",
+    "35SmvexeMxCqQv814UEWW52XzzsbaFQ3MK",
+    "35cKLjRjFhc1H9giLNFL9z2J5BxH6P1YJd",
+    "35cyag4YbRtvWewyia9qDRMrrEk4EJcx6s",
+    "35x1rrc1boZYrTafak49Z5NprR1xQsHXsM",
+    "36MVds9jUMHsDTvww9hzokSPffapHdT8Jm",
+    "36dTPqLGtQq6MKcfYj4A42DCMQeMTnCQJS",
+    "36f1wWQWsRx3S21cPZcmJfQrpiivBjYEGd",
+    "37BBUD2NBTFS25MVxJECu96mhGXPze9uUg",
+    "37S3cTHz28KMJDkm8bED2AHB1mFYoH5RpQ",
+    "37kKoxJSfXqfHDjMUg2DKFdzsYSAqy2djR",
+    "37uQ75BqJSwdCEHdv8c5ddGL5wmLNBHfoM",
+    "37uiBB5N76EXrNVxYmbL42AjnhUdrCk6qM",
+    "39HsrJpWXXCJE5RwnpDsx7ADqQMpNA3kYD",
+    "3A4poZSgZW96TQWBy2saXTreJNN4qodRTa",
+    "3AuYYvrrL3way1MweMzAmNFc4jCJJuHSpz",
+    "3B3uy2PFZGopZex8LiSEH91DeX8gXbKhUg",
+    "3B4RwUcq777PuLHhfTJMBiL2qnacbJJJpU",
+    "3B8wvJ6Kan8AMqAjiXFp4osHtZt7t7cMEP",
+    "3B9quRcburTUFzm3EoFDBCMTwAJaeafNJj",
+    "3ByXVfgx7yYcEMv4mvET2CmVRBe1Fn6pMf",
+    "3C2NRLQJehtmGL85MaRCWPnHStqcQu3nAR",
+    "3CS8pgFEzRAxLLKryuHcjMzivb8ijmtpbZ",
+    "3CXMKsfM6FjrWUdMPsijC8zpdKcqvq4imP",
+    "3DjdVF83hhXKXV8nUFWCF5chrdSAkgE6Ny",
+    "3Dn7kUxTtkkUdVeYQytFJMsgGGwidNwhH3",
+    "3E6C9mbvAZUfZbBK7qKxpH22kekbTPZ2Wv",
+    "3EUbDGSp7StaXdr91PuMFrZr3gBFH9ai3k",
+    "3Eeo7sRjfqsG7boUEhL7yBjm1byyjgSMKg",
+    "3F8kN4ZjwiHPE7QjiGAyQS4gDgEtDmjQ8a",
+    "3FAXeApjLi1U7PH6Z9eNLwHgSD6Uf1PLYS",
+    "3FZqDHFZkEcHGVk6Jw77T7Md6hUGAGLaeA",
+    "3FdrwSN9kbWahbz4gBuxMFgCnNa6m8E9Y9",
+    "3FjxXTFuGFotdcs5trkkh7Z9eDdTrz9opB",
+    "3G119u6RnFVy8q7Jo17h8Hy9zsHYDpjzW4",
+    "3H36ZQRkGUjjKjhuHcjyutN4SNc6QrGJAL",
+    "3HqHKjP3P9oz3t5xt2cKjdKkRz6vFZqehf",
+    "3HtMm1Lu6GGLHDF8j5LeM2rvc5VHA92FL4",
+    "3JVxZpeCS4Dg9nYfY1N268ZCzzRQDPqEbN",
+    "3JdgJrZXVJbkDHvvgQg5wQug6K1bAjGV7Y",
+    "3KD6R49iRPWMYjH51NUKNj8wXV7bn2kJcQ",
+    "3KLWkDqDiCyiSJFNUDrNUAP5xaWPLJWj7t",
+    "3KfNFwARpkFYfkqpAuJDsP3jN8dkZWyzLE",
+    "3LLdp2aqhc7iTFsTAnCsHYKau4tcwqoKJS",
+    "3LZ3vqEFsie9XH6S8VFKWHY4cwf83RDraV",
+    "3Lanijk32LYpSeJeGufXFMa2obweuRAFbG",
+    "3M1KaWxGaUp6DpwhhgUVGVzduUM1fTiPdy",
+    "3M3v1MHzMCzG8D1xnRb6EjWefo93UkkZQQ",
+    "3MjAc2PpUdBEvHM7GjyHDDtPiMFkWq9q6X",
+    "3MnMHWdJmSqDMgpE46TWUAm3Eq2g3UewQ5",
+    "3NcKdEKTfnxx1cT1osUCwN39ghdxKJykQh",
+    "3PdNC78HPpdXBWbKq6S5pBYUDzvQV9XdNV",
+    "3PvRHKvYBDEnekRrhcmUZZpjZJ7YCEjbg2",
+    "3PvtcJ1TzeGCmHnzXnhFe1ZLrgjwdGiqGm",
+    "3Pzj4oBQnDNQZehqPCSRzpKd8KrnNCyqPZ",
+    "3QQyf8dhvw3naEESyCEVsrM1HutsLvn7YT",
+    "3QZUKt8wv8XwvdYYQCdPN3pw9ZZnFKFr9z",
+    "3QhGGmXcGdrp4jXmXWFWrWHUQfX9QxQqmC",
+    "3QjYSBqkSEFSUC181RokKoB8gLSCXirwBg",
+]
+
+[[group]]
+entity = "Bithumb theft of 2018-06-19"
+category = "hack"
+role = "address the stolen bitcoin went through"
+caution = "OpenChainTrail's own reading of the ledger, not a court's finding."
+bitcoin = [
+    "32JaGu4fH3YDZwHNDLQDQAnqoB2TddxRTW",
+    "32wKRtVgQ7cLaTfE5FovGMTsUUTTXbwY6G",
+    "34BtYiPm4CXUKWRCnGDnoVToMzRLnX7N4Z",
+    "34epQDSpPcrDFpjmjTU8ug1bVnV95Qp9qA",
+    "34nhAsxamM3UHjrrqjVMLxubCWNXnR3TyQ",
+    "3573eMgF9KCQvsXsDrcEfmDwPGtpmBNvm1",
+    "35KfnE7VmNnMYQVe2Haj4qq4eCBe6JHxSz",
+    "35Pr4FmDA9QvLLcDbkn6b6Deaosc9y6DxX",
+    "35SwxvCM4xUHLjJ82RAM7iHFeVWPy5iaY5",
+    "37QPCpepQX4xfhM38pCe6KZcXdctWh93pD",
+    "38gSpP8ZhEc8EyVNLmN3SEzBVvpjm9jbS9",
+    "39EWoVWKSzqXFjyTs9uHpvRHQFSpuh4oiG",
+    "39LW5wXrxrJMwU5G4oURvbz3tC34JCVHkN",
+    "3C4qECywyyiVusXYcmFHUBEBM6vFaKZSaA",
+    "3D4Lm4rhDRMVaJTXqbuZyPYuuWxBaYJQ9w",
+    "3EDd4qmLrdntK9KbNgabYQap9FQAkzXpjd",
+    "3EHb46XHLYkHYSJsdukNmVH5esigCqNEQN",
+    "3F7huZQmaffnGm8aE8GNf4icw3P348JveU",
+    "3FDw8LxFo8GCDFsuzQXF6mojA5qyLxaySc",
+    "3G4xXgxWPvv1QUjqDXM4qhNVJYSgYjGdcn",
+    "3G6vaBPxdwinf1zZiFrxeoQW1PJBHGzfXz",
+    "3G85XDPCD3pb27jFfNWUgAPhtNMNycUDCM",
+    "3GWBmy6zyV1628auRyZDV5mhNFQTS7u8Qj",
+    "3L1LH5WAfZz2vnqDaSMQG8buNwSZo4WznS",
+    "3LqLa84cjN5AWDn1xDhkVTDvQWm81ovFD2",
+    "3MGxbY8dQpVpJSZJXXN9jhd83GpYxGADEd",
+    "3MkQcqEM96BRMF3oM7k7DsrbUJPQFQVW4U",
+    "3N3TkffD2ptmFrPunwJ6N3thfaMzdPV5mb",
+    "3P19i4jgz2WBKuJwBY4AHxKYiLbsaUMtiV",
+    "3PSgAJE2z8tCGb2qrffH1JPDVEXpDVTo3L",
+    "3PW7ryaCdNzVkKB8xiYNJh2jU3aumr8Pxg",
+    "3QFg5aMcch5HHnLRwj91GF6MX4MZTYfC6u",
+    "3QM7N4uJVG98e6d5Zr9DwkU2QWfQWxCqef",
+    "3QnabDgFTsuCzcXC9yvDtcfz9TVDTosotD",
+]
+
+[[group]]
+entity = "YoBit"
+role = "customer deposit address, used by the thieves of Bithumb's bitcoin in August 2018"
+bitcoin = [
+    "13jHABthiyHHtviHe9ZxjtK8KcEANzhjBT",
+    "13rgFLyKYQduTwhJkkD83WDLVNMXs4fwPp",
+    "1A6wuQGYPbEEb9cy76tdSQHmm5fi5wvzHK",
+    "1DBRZgDZYnmLWLUpLMgBo1P12v9TnCL8qr",
+    "1JquU8Hp6nAhom5c3UDBa9QM5iv1W2Wf2b",
+    "1JwpFNKhBMHytJZtJCe7NhZ8CCZNs69NJ1",
+]
+
+[[group]]
+entity = "SafeTrade"
+role = "hot wallet since November 2026"
+ethereum = [
+    "0x18d47ae0cfe9122fbeb9e825b383e70c006cbfe7",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "payout wallet"
+bitcoin = [
+    "bc1pfewahnqzlz2ga6yw88yskqjp8wqnqfrchwvu4ewwhmqg5k74nhzstxz4mm",
+]
+
+[[group]]
+entity = "Bitcoin Exchange Thailand (BX.in.th)"
+role = "storage wallet"
+bitcoin = [
+    "3QercMjovsSjuPtJSaYNpzMtgiRb5SJuVd",
+]
+
+[[group]]
+entity = "Airtm"
+role = "wallet of the service"
+bitcoin = [
+    "1JezCi8oBs4DsKCrtbLDTH5sPwy6TjGCTa",
+]
+
+[[group]]
+entity = "Ledn"
+category = "wallet_service"
+role = "wallet that collects customers' deposits"
+bitcoin = [
+    "3HPQs3vgD2RSx8EkgWfjeLaDQBFm41QywL",
+]
+
+[[group]]
+entity = "Ledn"
+category = "wallet_service"
+role = "wallet that collected customers' deposits, 2020 to 2022"
+bitcoin = [
+    "1A6Er6zJNRJy7DsuxjxPuLRQbf5U8kKbJT",
+]
+
+[[group]]
+entity = "NoOnes"
+role = "wallet that collects customers' deposits"
+bitcoin = [
+    "bc1qlrw7l3cv87kjal8juhl5345f59vd55emhgmskp",
+]
+
+[[group]]
+entity = "Quidax"
+role = "wallet that collects customers' deposits; it is the company's own address at Bitget"
+bitcoin = [
+    "16mJhtpeyctWvB8Y4oe8taTReWDiQ4KuAw",
+]
+
+[[group]]
+entity = "GMO Coin"
+role = "wallet that collects customers' deposits"
+bitcoin = [
+    "bc1qgj7hwly8u2a0kte6at85cn23ke0r4xvt767nd2",
+    "bc1qndyua2vu7f57sd8xee9qh0ea4pdtenkhpptv9e",
+]
+
+[[group]]
+entity = "GMO Coin"
+role = "hot wallet since October 2026"
+bitcoin = [
+    "bc1qumk0m2hwy2vvau9apm3j4q6shg4eylr7xjp6d0",
+]
+
+[[group]]
+entity = "Coinbase Prime"
+role = "customer deposit address"
+bitcoin = [
+    "3DRoYsjP7LrSuaVshCYnUafc3d84xUWYEs",
 ]
