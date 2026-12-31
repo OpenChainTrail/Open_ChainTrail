@@ -218,7 +218,7 @@ pub struct WithdrawalFact {
 }
 
 /// A range of blocks, both ends included. The times (Unix seconds) are those of the two end
-/// blocks when known; a source that filters by time (Tronscan) uses them, or looks them up.
+/// blocks when known; a source that filters by time uses them, or looks them up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Span {
     pub from_block: u64,
@@ -235,6 +235,15 @@ pub struct Listed {
     /// The block's time as the list gives it (Unix seconds), when it gives one: a row the trace
     /// read is confirmed by a list only where the list states its time too (ADR-0093).
     pub time: Option<u64>,
+    pub m: Move,
+}
+
+/// One transfer of a token in a wallet's whole list of it, which states a time but no block.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LifeRow {
+    pub tx_hash: String,
+    /// Unix seconds.
+    pub time: u64,
     pub m: Move,
 }
 
@@ -291,6 +300,11 @@ pub trait FactSource: Send + Sync {
     /// transaction is not on its chain (`block`: the block the trace's data names), never
     /// because its history does not reach that far (that is an error).
     async fn tx(&self, hash: &str, block: Option<u64>) -> Result<Option<TxFacts>>;
+    /// The same for a claim of token transfers alone: a source may leave out what the coin itself
+    /// did, and says so (`sees`), where that spares it a request.
+    async fn token_tx(&self, hash: &str, block: Option<u64>) -> Result<Option<TxFacts>> {
+        self.tx(hash, block).await
+    }
     /// Whether the address holds contract code now.
     async fn is_contract(&self, address: &str) -> Result<bool>;
     /// Every movement of `address` in `token` (`None`: the native coin, with its internal
@@ -323,6 +337,43 @@ pub trait FactSource: Send + Sync {
         let _ = (address, token, block);
         Err(ProviderError::Unsupported(format!(
             "{}: token balances",
+            self.name()
+        )))
+    }
+    /// What `token`'s contract says `address` holds now (Tron, whose nodes keep no past token
+    /// balances; ADR-0179).
+    async fn token_balance_now(&self, address: &str, token: &str) -> Result<u128> {
+        let _ = (address, token);
+        Err(ProviderError::Unsupported(format!(
+            "{}: token balances",
+            self.name()
+        )))
+    }
+    /// Every transfer of `token` from or to `address` there ever was, as this source lists them;
+    /// `None` where there are more than `most` (ADR-0179).
+    async fn token_life(
+        &self,
+        address: &str,
+        token: &str,
+        most: usize,
+    ) -> Result<Option<Vec<LifeRow>>> {
+        let _ = (address, token, most);
+        Err(ProviderError::Unsupported(format!(
+            "{}: whole lists of a token",
+            self.name()
+        )))
+    }
+    /// Up to `n` of the transactions this source counted for `address` up to `to_block`
+    /// ([`FactSource::activity_at_least`]), drawn from all of them (ADR-0179).
+    async fn counted_transactions(
+        &self,
+        address: &str,
+        to_block: u64,
+        n: usize,
+    ) -> Result<Vec<String>> {
+        let _ = (address, to_block, n);
+        Err(ProviderError::Unsupported(format!(
+            "{}: the transactions counted",
             self.name()
         )))
     }

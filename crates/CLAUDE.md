@@ -14,8 +14,8 @@ A new file worth finding gets a row here; CI fails when a named file is gone.
 | Bridge deposits from receipts, a file per bridge | `bridges.rs`, `bridges/zksync.rs`, `bridges/hop.rs`, `bridges/synapse.rs`, `bridges/wormhole.rs`, `alchemy/zk_chains.rs`, `alchemy/synapse.rs`, `alchemy/wormhole.rs` | 0025, 0028, 0030 to 0033 |
 | Arrivals on the rollups; withdrawals and their finalization | `alchemy/arrivals.rs`, `withdrawals.rs`, `alchemy/finalizations.rs` | 0026, 0027 |
 | Circle's CCTP | `bridges/cctp.rs`, `alchemy/cctp.rs` | 0117 |
+| Tron; block heights from times; who signed | `trongrid.rs`, `trongrid/blocks.rs`, `trongrid/counts.rs`, `trongrid/node.rs`, `trongrid/slots.rs`, `trongrid/signer.rs`, `trongrid/loans.rs` | 0020, 0039, 0121, 0150, 0179 |
 | Relay's payments and their answers, by call data | `alchemy/relay.rs` | 0180 |
-| Tron; block heights from times; who signed | `trongrid.rs`, `trongrid/slots.rs`, `trongrid/signer.rs`, `trongrid/loans.rs`, `tronscan.rs` | 0020, 0039, 0118, 0121, 0150 |
 | Issuer freeze lists | `alchemy/freezes.rs`, `trongrid.rs` | 0051 |
 | Bitcoin: two Esplora hosts, reading ahead, payments between two times | `esplora.rs`, `bitcoin.rs`, `ahead.rs`, `esplora/between.rs`, `esplora/raw_block.rs` | 0113, 0119, 0134 |
 | Account traces: reading ahead | `account_ahead.rs` | 0160 |
@@ -78,7 +78,7 @@ The desktop shell (`app/src-tauri`) opens outside pages in the person's browser 
 
 ## Checking (`ct-verify`)
 It shares nothing with the readers but the HTTP client. Bitcoin: `btc/check.rs`, `btc/plan.rs`, `btc/share.rs` (both sources side by
-side, ADR-0122), `btc/keys.rs`. Accounts: `account/check/` with `balances.rs`, `lists.rs` (busy Tron traces by their lists, ADR-0093),
+side, ADR-0122), `btc/keys.rs`. Accounts: `account/check/` with `balances.rs`, `life.rs` (a Tron token history by the wallet's whole life, ADR-0179),
 `long.rs`, `loans.rs`, `signed.rs`; `account/eth.rs` and `account/eth/` with a decoder of its own per bridge. `second_try.rs`
 asks once more at the end; `answer.rs` is the quick check's plan.
 
@@ -95,7 +95,7 @@ The rules of the short-trace set and the error rates are fixed: change them only
 ## Commands
 
 ```sh
-# Looking and tracing. eth, arb, op and base need CT_ALCHEMY_KEY; CT_TRONGRID_KEY and CT_TRONSCAN_KEY make tron faster
+# Looking and tracing. eth, arb, op and base need CT_ALCHEMY_KEY; CT_TRONGRID_KEY makes tron faster
 cargo run -p ct-cli -- btc|eth|tron|arb|op|base address <addr> | tx <id>
 cargo run -p ct-cli -- btc trace <txid> [--vout N | --to ADDR] [--also …] [--backward] [--verify]
 cargo run -p ct-cli -- eth|tron trace <hash> --to ADDR [--token CONTRACT] [--backward] [--rule pro-rata|fifo|lifo|libr|poison] [--verify]

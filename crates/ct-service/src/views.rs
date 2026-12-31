@@ -695,11 +695,6 @@ pub struct SettingsView {
     /// After a change: what TronGrid said when the key was tried.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub trongrid_check: Option<String>,
-    pub tronscan_key_set: bool,
-    pub tronscan_key_end: Option<String>,
-    /// After a change: what Tronscan said when the key was tried.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub tronscan_check: Option<String>,
     pub fastnear_key_set: bool,
     pub fastnear_key_end: Option<String>,
     /// After a change: what FastNEAR said when the key was tried.
@@ -767,8 +762,7 @@ pub struct SetAlchemyKeyRequest {
     pub key: String,
 }
 
-/// Save (or, empty, remove) the TronGrid or the Tronscan key (one request type, two
-/// commands).
+/// Save (or, empty, remove) the TronGrid key.
 #[derive(Debug, Clone, Deserialize)]
 pub struct SetTronKeyRequest {
     pub key: String,

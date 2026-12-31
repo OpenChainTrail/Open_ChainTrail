@@ -23,7 +23,7 @@ use std::path::PathBuf;
 use ct_providers::allowance;
 use ct_trace::account::testing::AccountRecording;
 use ct_verify::account::eth::EthRpc;
-use ct_verify::account::tron::{TronNode, Tronscan};
+use ct_verify::account::tron::TronNode;
 use ct_verify::account::{FactSource, verify_account_recording};
 use ct_verify::{Finding, Severity};
 
@@ -67,7 +67,7 @@ async fn tron_golden_recordings_have_no_wrong_facts() {
 
 /// The HTTP client with the optional Tron keys from the environment (ADR-0020): the gate
 /// sets them, and they make the Tron checks faster.
-fn http_client() -> ct_providers::HttpClient {
+fn http_client() -> (ct_providers::HttpClient, ct_providers::HostKeys) {
     let env = |name: &str| {
         std::env::var(name)
             .ok()
@@ -75,15 +75,16 @@ fn http_client() -> ct_providers::HttpClient {
             .filter(|k| !k.is_empty())
     };
     let keys = ct_providers::HostKeys::default();
-    ct_providers::set_tron_keys(&keys, env("CT_TRONGRID_KEY"), env("CT_TRONSCAN_KEY"));
-    ct_providers::http_client_with_keys(keys).unwrap()
+    ct_providers::set_tron_keys(&keys, env("CT_TRONGRID_KEY"), env("CT_ALCHEMY_KEY"));
+    let http = ct_providers::http_client_with_keys(keys.clone()).unwrap();
+    (http, keys)
 }
 
 async fn check_goldens(tron_only: bool) {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ct-trace/tests/golden/account");
-    let http = http_client();
+    let (http, keys) = http_client();
     let node = TronNode::trongrid(http.clone());
-    let scan = Tronscan::mainnet(http.clone());
+    let other = TronNode::second(http.clone(), &keys).await;
     let infura = std::env::var("CT_INFURA_KEY")
         .ok()
         .filter(|k| !k.is_empty())
@@ -118,7 +119,7 @@ async fn check_goldens(tron_only: bool) {
         let tron = tron_only;
         cases += 1;
         let sources: Vec<&dyn FactSource> = if tron {
-            vec![&node, &scan]
+            vec![&node, &other]
         } else {
             // Read from Alchemy: Infura checks it; read before: Alchemy does.
             let from_alchemy = rec.tx_source.as_deref() == Some(ct_providers::ALCHEMY_HOST);

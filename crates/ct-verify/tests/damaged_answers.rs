@@ -13,7 +13,7 @@ use ct_trace::account::{AccountSeed, AccountTraceConfig, trace_account};
 use ct_trace::testing::{Recording, Replay};
 use ct_trace::{Direction, NoLabels, Seed, TraceConfig, trace_bitcoin};
 use ct_verify::account::eth::EthRpc;
-use ct_verify::account::tron::{TRONGRID_NODE, TronNode, Tronscan};
+use ct_verify::account::tron::{TRONGRID_NODE, TronNode};
 use ct_verify::account::{Activity, FactSource, Span, verify_account_recording};
 use ct_verify::btc::{EsploraProofs, ProofSource, header, raw, script, verify_recording};
 
@@ -68,7 +68,7 @@ async fn ask(s: &dyn FactSource, chain: Chain, set: &Set, dice: &mut Dice) {
         return;
     };
     let top = [21_000_000, 71_413_650, 300_000_000][dice.below(3)];
-    match dice.below(8) {
+    match dice.below(10) {
         0 => drop(s.is_contract(a).await),
         1 => drop(s.balance_at(a, top).await),
         2 => drop(s.token_balance_at(a, token, top).await),
@@ -79,6 +79,8 @@ async fn ask(s: &dyn FactSource, chain: Chain, set: &Set, dice: &mut Dice) {
                 .await,
         ),
         6 => drop(s.transfers_at_least(a, token, 60, top).await),
+        7 => drop(s.token_life(a, token, 60).await),
+        8 => drop(s.token_balance_now(a, token).await),
         _ => {
             let span = Span {
                 from_block: top - 200_000,
@@ -92,12 +94,13 @@ async fn ask(s: &dyn FactSource, chain: Chain, set: &Set, dice: &mut Dice) {
     }
 }
 
-fn tron(t: Arc<Damaged>) -> (TronNode, Tronscan) {
-    let (grid, scan) = ("https://api.trongrid.io", "https://apilist.tronscanapi.com");
-    (
+fn tron(t: Arc<Damaged>) -> [TronNode; 3] {
+    let grid = "https://api.trongrid.io";
+    [
         TronNode::new(TRONGRID_NODE, grid, t.clone()).with_lists(),
-        Tronscan::new("apilist.tronscanapi.com", scan, t).with_lists(grid),
-    )
+        TronNode::alchemy(t.clone()),
+        TronNode::zan(t),
+    ]
 }
 
 #[tokio::test(start_paused = true)]
@@ -106,9 +109,8 @@ async fn tron_checkers_survive_damaged_answers() {
     survives(rounds(1_500), async |seed| {
         let mut dice = Dice::new(seed);
         let set = dice.pick(&sets).unwrap();
-        let (node, scan) = tron(Arc::new(Damaged::new(set.clone(), seed)));
-        let s: [&dyn FactSource; 2] = [&node, &scan];
-        ask(s[dice.below(2)], Chain::Tron, set, &mut dice).await;
+        let s = tron(Arc::new(Damaged::new(set.clone(), seed)));
+        ask(&s[dice.below(3)], Chain::Tron, set, &mut dice).await;
     })
     .await;
 }
@@ -229,7 +231,7 @@ async fn whole_checks_survive_damaged_data() {
             else {
                 return;
             };
-            let (a, b) = tron(Arc::new(Damaged::new(facts.clone(), seed)));
+            let [a, b, _] = tron(Arc::new(Damaged::new(facts.clone(), seed)));
             let s: [&dyn FactSource; 2] = [&a, &b];
             let _ = verify_account_recording(&rec, &s, 0, &mut |_| {}).await;
         }

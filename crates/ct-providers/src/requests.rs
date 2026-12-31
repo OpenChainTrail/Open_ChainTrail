@@ -393,9 +393,9 @@ mod tests {
         let log = RequestLog::new();
         assert_eq!(log.waiting(), None);
         with_request_log(&log, async {
-            let first = asking("Tronscan");
+            let first = asking("ZAN");
             let second = asking("TronGrid");
-            assert_eq!(log.waiting().unwrap().0, "Tronscan");
+            assert_eq!(log.waiting().unwrap().0, "ZAN");
             drop(first);
             assert_eq!(log.waiting().unwrap().0, "TronGrid");
             drop(second);
@@ -403,7 +403,7 @@ mod tests {
         })
         .await;
         // Outside any log nothing is noted.
-        let _none = asking("Tronscan");
+        let _none = asking("ZAN");
         assert_eq!(log.waiting(), None);
     }
 

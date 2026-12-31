@@ -1,24 +1,24 @@
 //! One run of the checker: what it has found, how far it is, and what it asks for again.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use ct_providers::TransfersPast;
 use ct_trace::CheckStep;
 use ct_trace::account::testing::{AccountRecording, FeeLoanFact};
 
-use crate::account::facts::{FactSource, Span};
+use crate::account::facts::FactSource;
 use crate::report::{Finding, Progress, Severity, Tally, Verification};
 use crate::second_try::{self, Failures};
 
-use super::claims::{Claim, block_of};
+use super::claims::Claim;
 use super::histories::History;
-use super::history_check::{ListAnswer, history_span, list_history};
+use super::history_check::{history_span, list_history};
 use super::plan::{
-    BALANCE_WORK, LOAN_WORK, SIGNER_WORK, TX_WORK, account_work, block_times, list_work, long_work,
+    BALANCE_WORK, LOAN_WORK, SIGNER_WORK, account_work, block_times, list_work, long_work, tx_work,
 };
 use super::sources::no_source_gap;
-use super::transactions::tx_checkers;
+use super::transactions::ask_tx;
 
 /// One run of the checks on an account recording: what is found so far, and the progress
 /// every step reports as it goes.
@@ -27,8 +27,6 @@ pub(super) struct AccountRun<'r, 'p> {
     pub(super) failures: &'p Failures,
     /// Facts left unverified while a source refused for the moment: asked once more at the end.
     pub(super) held: Vec<Held<'p>>,
-    /// The histories (by place) whose lists had their second try before the transactions.
-    pub(super) relisted: HashSet<usize>,
     /// What the gaps say of whole kinds of fact, told at the end ([`AccountRun::gaps`]).
     pub(super) activity: AskedFor,
     pub(super) balance_checked: bool,
@@ -52,6 +50,32 @@ pub(super) struct AccountRun<'r, 'p> {
 pub(super) struct AskedFor {
     pub(super) needed: bool,
     pub(super) counted: bool,
+    /// Tron's, counted again from the lists the trace counted (ADR-0179), by address, so that a
+    /// second try counts none twice; for a busy one, the payments looked up and who showed them.
+    pub(super) again: BTreeMap<String, Option<(usize, String)>>,
+}
+
+impl AskedFor {
+    /// What such a count rests on, said once for all of them.
+    fn note(&self) -> Option<String> {
+        let drawn: Vec<&(usize, String)> = self.again.values().flatten().collect();
+        let (busy, payments) = (drawn.len(), drawn.iter().map(|d| d.0).sum::<usize>());
+        (!self.again.is_empty()).then(|| {
+            let by: BTreeSet<&str> = drawn.iter().map(|d| d.1.as_str()).collect();
+            let looked_up = if busy == 0 {
+                String::new()
+            } else {
+                format!(
+                    "; for the {busy} counted as busy, {payments} of the counted transactions were looked up and found at {}",
+                    by.into_iter().collect::<Vec<_>>().join(" and ")
+                )
+            };
+            format!(
+                "how many payments {} addresses had was counted again from TronGrid's lists, the only ones there are without another key{looked_up}: that a wallet is quiet rests on TronGrid alone",
+                self.again.len()
+            )
+        })
+    }
 }
 
 /// The sources a run asks, and what it compares them with.
@@ -80,9 +104,9 @@ pub(super) enum Fact<'p> {
 }
 
 impl Fact<'_> {
-    pub(super) fn work(&self) -> u64 {
+    pub(super) fn work(&self, rec: &AccountRecording) -> u64 {
         match self {
-            Fact::Tx(..) => TX_WORK,
+            Fact::Tx(..) => tx_work(rec),
             Fact::Address(_, a) => account_work(a),
             Fact::Balance(..) => BALANCE_WORK,
             Fact::History(h) => list_work(h),
@@ -195,7 +219,7 @@ impl<'p> AccountRun<'_, 'p> {
             return;
         }
         if !self.should_stop() {
-            self.work_total += held.iter().map(|h| h.fact.work()).sum::<u64>();
+            self.work_total += held.iter().map(|h| h.fact.work(self.rec)).sum::<u64>();
             self.report(CheckStep::SecondTry);
             self.failures.pause(self.stop).await;
         }
@@ -208,16 +232,10 @@ impl<'p> AccountRun<'_, 'p> {
                 self.out.findings.extend(h.findings);
             } else {
                 let m = self.mark();
-                let until = self.work_done + h.fact.work();
+                let until = self.work_done + h.fact.work(self.rec);
                 match h.fact {
                     Fact::Tx(hash, claim) => {
-                        let block = block_of(claim);
-                        let answer = futures_util::future::join_all(
-                            tx_checkers(self.rec, asked.fact_sources, hash)
-                                .into_iter()
-                                .map(|s| s.tx(hash, block)),
-                        )
-                        .await;
+                        let answer = ask_tx(self.rec, hash, claim, asked).await;
                         self.check_tx(hash, claim, answer, asked).await;
                     }
                     Fact::Address(address, a) => self.check_address(address, a, asked).await,
@@ -246,52 +264,12 @@ impl<'p> AccountRun<'_, 'p> {
         }
     }
 
-    /// The histories a source did not list for a passing reason, asked for once more after a
-    /// pause, before the transactions: one list missing would have every transaction the lists
-    /// confirm checked on its own, thousands of requests instead of one page. This is their
-    /// second try: none follows at the end.
-    pub(super) async fn list_again(
-        &mut self,
-        histories: &[History],
-        listers: &[&dyn FactSource],
-        lists: &mut [(Option<Span>, Vec<ListAnswer>)],
-    ) {
-        let failed = |answers: &[ListAnswer]| {
-            answers
-                .iter()
-                .any(|a| a.as_ref().is_err_and(|e| e.is_transient()))
-        };
-        let again: Vec<usize> = (0..lists.len().min(histories.len()))
-            .filter(|i| failed(&lists[*i].1))
-            .collect();
-        if again.is_empty() || self.should_stop() {
-            return;
-        }
-        self.relisted = again.iter().copied().collect();
-        self.work_total += again.iter().map(|i| list_work(&histories[*i])).sum::<u64>();
-        self.report(CheckStep::SecondTry);
-        self.failures.pause(self.stop).await;
-        let mut failed_in_a_row = 0;
-        for i in again {
-            if !self.should_stop() && failed_in_a_row < second_try::GIVE_UP_AFTER {
-                let answers = list_history(&histories[i], listers, lists[i].0).await;
-                failed_in_a_row = if failed(&answers) {
-                    failed_in_a_row + 1
-                } else {
-                    0
-                };
-                lists[i].1 = answers;
-            }
-            self.worked(list_work(&histories[i]));
-            self.report(CheckStep::SecondTry);
-        }
-    }
-
     /// The kinds of fact no source could check, once every fact has had its tries. A stopped
     /// run has a gap of its own ([`AccountRun::finish`]); a history no source could list is said
     /// there too.
     pub(super) fn gaps(&mut self, balances: bool, histories: usize) {
         let whole = !self.stopped;
+        self.out.notes.extend(self.activity.note());
         let no_list = whole && histories > 0 && !self.listed_any;
         for (missing, what) in [
             (
@@ -332,5 +310,22 @@ impl<'p> AccountRun<'_, 'p> {
             ));
         }
         self.out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An address counted at both tries is one address in the note.
+    #[test]
+    fn a_second_try_counts_no_address_twice() {
+        let mut asked = AskedFor::default();
+        asked.again.insert("a".into(), Some((5, "ZAN".into())));
+        asked.again.insert("a".into(), None);
+        asked.again.insert("a".into(), Some((5, "ZAN".into())));
+        let note = asked.note().unwrap();
+        assert!(note.contains("how many payments 1 addresses had"), "{note}");
+        assert!(note.contains("for the 1 counted as busy, 5 of"), "{note}");
     }
 }

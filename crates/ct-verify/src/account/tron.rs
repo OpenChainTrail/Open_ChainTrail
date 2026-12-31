@@ -1,12 +1,13 @@
-//! Tron: the TronGrid full node API (`/wallet/…`) and Tronscan, each parsed here
-//! independently.
+//! Tron, parsed here independently of the readers: TronGrid's node API (`/wallet/…`) with its lists,
+//! and another company's node (Alchemy's or ZAN's, ADR-0179).
 //!
-//! - Transactions: the node's own view (raw bytes checked against the id) and Tronscan's.
-//! - Whole histories: Tronscan's lists (another operator's index; the trace reads TronGrid's
-//!   `/v1` lists): `/api/token_trc20/transfers`, and for TRX `/api/transaction` (transfers,
-//!   TRX sent with contract calls, fees) with `/api/internal-transaction`.
-//! - Activity counts: TronGrid's `/v1` lists, counted the way the recorded counts (Tronscan's
-//!   account view) count.
+//! - Transactions: each node's own view, its raw bytes checked against the id. TronGrid's proves what is
+//!   hashed; the other company's checks the rest.
+//! - Whole histories: TRX by what the other node says the wallet held at both ends; a token by
+//!   TronGrid's whole list of it, whose sum must be what the token's contract says the wallet holds.
+//! - Activity counts: TronGrid's `/v1` lists.
+
+mod second;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -19,8 +20,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use super::facts::{
-    Activity, FactSource, HistoryFacts, Listed, ListedFee, Move, Sees, Span, TxFacts,
-    UnaddressedFact, hex_u128, word_address,
+    Activity, FactSource, LifeRow, Move, Sees, TxFacts, UnaddressedFact, hex_u128, word_address,
 };
 
 /// Milliseconds between Tron's block slots (java-tron's `BLOCK_PRODUCED_INTERVAL`).
@@ -30,20 +30,13 @@ const TRANSFER_TOPIC: &str = "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628
 
 /// TronGrid's largest `/v1` list page.
 const TRONGRID_PAGE: usize = 200;
-/// Tronscan's largest list page, and how far it pages by offset into one listing: `start`
-/// + `limit` at most 10,000 (both measured 2026-12-05).
-const TRONSCAN_PAGE: usize = 50;
-const TRONSCAN_REACH: usize = 10_000;
-/// Seconds a Tronscan time window is widened by at each end; rows are then kept by block,
-/// so a block time a little off cannot cut a span short.
-const WINDOW_MARGIN_S: u64 = 60;
 
 /// Whether a transaction in a block executed, from its recorded result (`contractRet`) and
 /// whether the virtual machine ran it (a contract call or creation). A system contract (a TRX
 /// or TRC-10 transfer, a vote, a freeze) is in a block only once it executed: one that fails
 /// its checks is refused, never recorded as failed. Its result was not written before the
 /// virtual machine (October 2018), and two block producers wrote `DEFAULT` in June 2019
-/// (Tronscan's lists show that, its transaction pages `SUCCESS`); any other value on a system
+/// (a node leaves it out); any other value on a system
 /// contract, or a contract call without a result, is an error, never a guess.
 fn executed(source: &str, hash: &str, result: Option<&str>, vm: bool) -> Result<bool> {
     match (result, vm) {
@@ -63,84 +56,13 @@ fn executed(source: &str, hash: &str, result: Option<&str>, vm: bool) -> Result<
     }
 }
 
-/// The fee a transaction paid (sun, every part), from a node's transaction info, which leaves
-/// a zero fee out.
-async fn node_fee(transport: &dyn Transport, source: &str, node: &str, hash: &str) -> Result<u128> {
-    let url = format!("{node}/wallet/gettransactioninfobyid?value={hash}");
-    let body = transport.get_text(source, &url).await?;
-    let info: Value =
-        serde_json::from_str(&body).map_err(|e| bad(source, format!("{hash} info: {e}")))?;
-    if info["id"].as_str() != Some(hash) {
-        return Err(bad(source, format!("{hash}: not in the node's answer")));
-    }
-    match &info["fee"] {
-        Value::Null => Ok(0),
-        f => u128_of(f).ok_or_else(|| bad(source, format!("{hash}: no fee"))),
-    }
-}
-
-/// Contract types of the Bancor exchanges (TRX and TRC-10 tokens in a pool, ADR-0039), by
-/// name and by Tronscan's number.
-const EXCHANGE_TYPES: [(&str, u64); 4] = [
-    ("ExchangeCreateContract", 41),
-    ("ExchangeInjectContract", 42),
-    ("ExchangeWithdrawContract", 43),
-    ("ExchangeTransactionContract", 44),
+/// Contract types of the Bancor exchanges (TRX and TRC-10 tokens in a pool, ADR-0039).
+const EXCHANGE_TYPES: [&str; 4] = [
+    "ExchangeCreateContract",
+    "ExchangeInjectContract",
+    "ExchangeWithdrawContract",
+    "ExchangeTransactionContract",
 ];
-
-/// The TRX a Bancor exchange transaction moved, from Tronscan's transaction view alone
-/// (ADR-0039): TRX the contract names (`"_"`), or a sale's `exchange_received_amount` when
-/// its `exchange_info` pairs TRX. `None`: the view does not say (the other side of an
-/// injection or a withdrawal); `Some(empty)`: no TRX moved, or not an exchange transaction.
-fn scan_exchange_leg(t: &Value) -> Option<Vec<UnaddressedFact>> {
-    let Some(kind) = t["contractType"].as_u64() else {
-        return Some(Vec::new());
-    };
-    if !EXCHANGE_TYPES.iter().any(|(_, k)| *k == kind) {
-        return Some(Vec::new());
-    }
-    let owner = t["ownerAddress"].as_str()?.to_string();
-    let d = &t["contractData"];
-    let trx = |x: &Value| x.as_str() == Some("_");
-    let leg = |inflow: bool, amount: Option<u128>| {
-        let amount = amount?;
-        Some(
-            (amount > 0)
-                .then(|| UnaddressedFact {
-                    owner: owner.clone(),
-                    inflow,
-                    amount,
-                })
-                .into_iter()
-                .collect(),
-        )
-    };
-    if kind == 41 {
-        return if trx(&d["first_token_id"]) {
-            leg(false, u128_of(&d["first_token_balance"]))
-        } else if trx(&d["second_token_id"]) {
-            leg(false, u128_of(&d["second_token_balance"]))
-        } else {
-            None
-        };
-    }
-    if trx(&d["token_id"]) {
-        return leg(kind == 43, u128_of(&d["quant"]));
-    }
-    if kind != 44 {
-        return None;
-    }
-    let e = &t["exchange_info"];
-    let pairs_trx = [&e["first_token_name"], &e["second_token_name"]]
-        .iter()
-        .any(|n| trx(n));
-    if !pairs_trx {
-        // Said only where the view names the pair.
-        return (e["first_token_name"].is_string() && e["second_token_name"].is_string())
-            .then(Vec::new);
-    }
-    leg(true, u128_of(&t["exchange_received_amount"]))
-}
 
 /// The TRX a Bancor exchange transaction moved between its sender and the exchange's pool,
 /// from a node's own answers (token ids in hex: TRX is `5f`, the bytes of `"_"`), as
@@ -167,7 +89,7 @@ async fn node_exchange_leg(
     let Some(kind) = c["type"].as_str() else {
         return Err(bad(source, format!("{hash}: no contract")));
     };
-    if !EXCHANGE_TYPES.iter().any(|(k, _)| *k == kind) {
+    if !EXCHANGE_TYPES.contains(&kind) {
         return Ok(None);
     }
     let v = &c["parameter"]["value"];
@@ -224,27 +146,17 @@ async fn node_exchange_leg(
     leg(into.unwrap_or(true), num(&info[key], key)?)
 }
 
-/// A block's timestamp (Unix ms) from a node's header-only block view.
-async fn block_time_ms(
-    transport: &dyn Transport,
-    source: &str,
-    node: &str,
-    num: u64,
-) -> Result<u64> {
-    let url = format!("{node}/wallet/getblock?id_or_num={num}&detail=false");
-    let body = transport.get_text(source, &url).await?;
-    let b: Value =
-        serde_json::from_str(&body).map_err(|e| bad(source, format!("block {num}: {e}")))?;
+/// A block's timestamp (Unix ms) from a node's header-only block view; `None`: the node shows no
+/// such block.
+fn header_time_ms(source: &str, num: u64, b: &Value) -> Result<Option<u64>> {
     let raw = &b["block_header"]["raw_data"];
     // Block 0 has no number field.
     if raw["number"].as_u64().unwrap_or(0) != num {
-        return Err(bad(
-            source,
-            format!("block {num}: not in the node's answer"),
-        ));
+        return Ok(None);
     }
     raw["timestamp"]
         .as_u64()
+        .map(Some)
         .ok_or_else(|| bad(source, format!("block {num}: no timestamp")))
 }
 
@@ -453,6 +365,8 @@ pub struct TronNode {
     base: String,
     transport: Arc<dyn Transport>,
     lists: bool,
+    /// Another company's node than the one the trace reads.
+    second: Option<second::Second>,
     page: usize,
     /// Counts so far, by (address, block): the busy-wallet check asks for 1,000, then 10,000.
     tallies: Mutex<HashMap<(String, u64), ActivityTally>>,
@@ -470,6 +384,7 @@ impl TronNode {
             base: base.into().trim_end_matches('/').to_string(),
             transport,
             lists: false,
+            second: None,
             page: TRONGRID_PAGE,
             tallies: Mutex::new(HashMap::new()),
         }
@@ -478,6 +393,46 @@ impl TronNode {
     /// TronGrid, with its account lists.
     pub fn trongrid(http: HttpClient) -> Self {
         Self::new(TRONGRID_NODE, "https://api.trongrid.io", Arc::new(http)).with_lists()
+    }
+
+    /// Alchemy's node, whose key `transport` sends in a header: every transaction, with what contracts
+    /// paid out, and past TRX balances.
+    pub fn alchemy(transport: Arc<dyn Transport>) -> Self {
+        let (name, base) = (
+            ct_providers::ALCHEMY_TRON_HOST,
+            ct_providers::ALCHEMY_TRON_URL,
+        );
+        TronNode {
+            second: Some(second::ALCHEMY),
+            ..Self::new(name, base, transport)
+        }
+    }
+
+    /// ZAN's open node: no payments made by contracts, no past balances, about one request a second.
+    pub fn zan(transport: Arc<dyn Transport>) -> Self {
+        let (name, base) = (ct_providers::ZAN_HOST, ct_providers::ZAN_TRON_URL);
+        TronNode {
+            second: Some(second::ZAN),
+            ..Self::new(name, base, transport)
+        }
+    }
+
+    /// The node of another company to check with: Alchemy's where `keys` (those `http` sends) hold the
+    /// user's key for it and it answers to that (Tron is switched on by app there), else ZAN's.
+    pub async fn second(http: HttpClient, keys: &ct_providers::HostKeys) -> Self {
+        let http: Arc<dyn Transport> = Arc::new(http);
+        if keys.has(ct_providers::ALCHEMY_TRON_HOST) {
+            let node = Self::alchemy(http.clone());
+            if !matches!(node.answers().await, Err(ProviderError::Rejected { .. })) {
+                return node;
+            }
+        }
+        Self::zan(http)
+    }
+
+    /// Whether the node answers: its newest block, asked for.
+    pub async fn answers(&self) -> Result<()> {
+        self.get("/wallet/getblock?detail=false").await.map(drop)
     }
 
     /// Count activity from the `/v1` account lists this host serves (TronGrid's index).
@@ -493,6 +448,9 @@ impl TronNode {
     }
 
     async fn get(&self, path: &str) -> Result<Value> {
+        if self.second.is_some() {
+            return self.asked_again(path, None).await;
+        }
         let url = format!("{}{path}", self.base);
         let body = self.transport.get_text(&self.name, &url).await?;
         serde_json::from_str(&body).map_err(|e| bad(&self.name, format!("{path}: {e}")))
@@ -500,7 +458,17 @@ impl TronNode {
 
     /// The timestamp (Unix ms) of block `num`.
     pub async fn block_time_ms(&self, num: u64) -> Result<u64> {
-        block_time_ms(self.transport.as_ref(), &self.name, &self.base, num).await
+        let path = format!("/wallet/getblock?id_or_num={num}&detail=false");
+        let mut b = self.get(&path).await?;
+        // One of several machines behind a public node can be some blocks behind the others.
+        if self.second.is_some() && header_time_ms(&self.name, num, &b)?.is_none() {
+            tokio::time::sleep(second::BEHIND).await;
+            b = self.get(&path).await?;
+        }
+        header_time_ms(&self.name, num, &b)?.ok_or_else(|| {
+            let why = format!("block {num}: not in the node's answer");
+            bad(&self.name, why)
+        })
     }
 
     /// The next page of the `/v1` list `list` (its path, and any filter of its own ending in
@@ -641,7 +609,7 @@ fn with_another<'r>(r: &'r Value, address: &str) -> Option<&'r str> {
 }
 
 /// Whether a row of TronGrid's transaction list is one of the address's transactions as
-/// Tronscan's account view counts them (the recorded count): every one but a resource
+/// the recorded count counts them: every one but a resource
 /// delegation another account made to it (measured 2026-12-05 on five addresses).
 fn counts_as_transaction(r: &Value, address: &str) -> bool {
     let c = &r["raw_data"]["contract"][0];
@@ -659,6 +627,12 @@ fn counts_as_transaction(r: &Value, address: &str) -> bool {
 
 #[derive(Deserialize)]
 struct Info {
+    #[serde(default)]
+    id: String,
+    /// "FAILED" where it failed.
+    result: Option<String>,
+    #[serde(default)]
+    receipt: Receipt,
     #[serde(rename = "blockNumber")]
     block_number: Option<u64>,
     #[serde(rename = "blockTimeStamp")]
@@ -669,6 +643,60 @@ struct Info {
     log: Vec<Log>,
     #[serde(default)]
     internal_transactions: Vec<Internal>,
+}
+
+#[derive(Deserialize, Default)]
+struct Receipt {
+    result: Option<String>,
+}
+
+impl Info {
+    /// The tokens its events moved and the TRX contracts paid out, added to `moves`.
+    fn moved(&self, moves: &mut Vec<Move>) {
+        for l in &self.log {
+            if l.topics.len() != 3 || l.topics[0] != TRANSFER_TOPIC || l.data.len() != 64 {
+                continue;
+            }
+            let (Some(f), Some(to), Some(token)) = (
+                word_address(&l.topics[1]),
+                word_address(&l.topics[2]),
+                hex::decode(&l.address)
+                    .ok()
+                    .and_then(|b| <[u8; 20]>::try_from(b).ok()),
+            ) else {
+                continue;
+            };
+            let Some(amount) = hex_u128(&l.data) else {
+                continue;
+            };
+            moves.push(Move {
+                kind: TransferKind::Token,
+                from: tron_address(&f),
+                to: tron_address(&to),
+                token: Some(tron_address(&token)),
+                amount,
+            });
+        }
+        for i in self.internal_transactions.iter().filter(|i| !i.rejected) {
+            let (Some(f), Some(to)) = (tron_from_hex41(&i.caller_address), tron_from_hex41(&i.to))
+            else {
+                continue;
+            };
+            for v in &i.values {
+                if v.token_id.is_none()
+                    && let Some(a) = v.value.filter(|a| *a > 0)
+                {
+                    moves.push(Move {
+                        kind: TransferKind::Internal,
+                        from: f.clone(),
+                        to: to.clone(),
+                        token: None,
+                        amount: a,
+                    });
+                }
+            }
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -722,6 +750,9 @@ impl TronNode {
             .get(&format!("/wallet/gettransactionbyid?value={hash}"))
             .await?;
         if t.as_object().is_some_and(|o| o.is_empty()) {
+            if self.second.is_some() {
+                return Err(self.not_held(hash));
+            }
             return Ok(None);
         }
         let raw_hex = t["raw_data_hex"]
@@ -735,6 +766,20 @@ impl TronNode {
             ));
         }
         Ok(Some((t, raw)))
+    }
+
+    /// What the node says became of a transaction, and the block it is in.
+    async fn info(&self, hash: &str) -> Result<(Info, u64)> {
+        let info: Info = serde_json::from_value(
+            self.get(&format!("/wallet/gettransactioninfobyid?value={hash}"))
+                .await?,
+        )
+        .map_err(|e| bad(&self.name, format!("{hash} info: {e}")))?;
+        match info.block_number {
+            Some(block) => Ok((info, block)),
+            None if self.second.is_some() => Err(self.not_held(hash)),
+            None => Err(bad(&self.name, format!("{hash}: no block (unconfirmed?)"))),
+        }
     }
 }
 
@@ -794,6 +839,41 @@ impl FactSource for TronNode {
                 format!("{hash}: a loan without its addresses"),
             )),
         }
+    }
+
+    /// Its events are in the one answer on what became of it; the signed bytes hold none of them.
+    async fn token_tx(&self, hash: &str, block: Option<u64>) -> Result<Option<TxFacts>> {
+        let hash = check_hash(hash)?;
+        let (info, block_height) = self.info(hash).await?;
+        if info.id != hash {
+            return Err(bad(
+                &self.name,
+                format!("{hash}: another transaction's answer"),
+            ));
+        }
+        // Old or unclear results are read whole.
+        if info.receipt.result.as_deref() != Some("SUCCESS") || info.result.is_some() {
+            return self.tx(hash, block).await;
+        }
+        let mut moves = Vec::new();
+        info.moved(&mut moves);
+        Ok(Some(TxFacts {
+            unaddressed: None,
+            block_height,
+            time: info.block_time_ms.map(|ms| ms / 1000),
+            tx_index: None,
+            success: true,
+            from: None,
+            fee: Some(info.fee),
+            moves,
+            sees: Sees {
+                native: false,
+                internal: self.second.is_none_or(|s| s.internal),
+                token: true,
+            },
+            delivered: Vec::new(),
+            deposits: None,
+        }))
     }
 
     async fn tx(&self, hash: &str, _block: Option<u64>) -> Result<Option<TxFacts>> {
@@ -873,63 +953,13 @@ impl FactSource for TronNode {
                 _ => {}
             }
         }
-        let info: Info = serde_json::from_value(
-            self.get(&format!("/wallet/gettransactioninfobyid?value={hash}"))
-                .await?,
-        )
-        .map_err(|e| bad(&self.name, format!("{hash} info: {e}")))?;
-        let Some(block_height) = info.block_number else {
-            return Err(bad(&self.name, format!("{hash}: no block (unconfirmed?)")));
-        };
+        let (info, block_height) = self.info(hash).await?;
         if success {
-            for l in &info.log {
-                if l.topics.len() != 3 || l.topics[0] != TRANSFER_TOPIC || l.data.len() != 64 {
-                    continue;
-                }
-                let (Some(f), Some(to), Some(token)) = (
-                    word_address(&l.topics[1]),
-                    word_address(&l.topics[2]),
-                    hex::decode(&l.address)
-                        .ok()
-                        .and_then(|b| <[u8; 20]>::try_from(b).ok()),
-                ) else {
-                    continue;
-                };
-                let Some(amount) = hex_u128(&l.data) else {
-                    continue;
-                };
-                moves.push(Move {
-                    kind: TransferKind::Token,
-                    from: tron_address(&f),
-                    to: tron_address(&to),
-                    token: Some(tron_address(&token)),
-                    amount,
-                });
-            }
-            for i in info.internal_transactions.iter().filter(|i| !i.rejected) {
-                let (Some(f), Some(to)) =
-                    (tron_from_hex41(&i.caller_address), tron_from_hex41(&i.to))
-                else {
-                    continue;
-                };
-                for v in &i.values {
-                    if v.token_id.is_none()
-                        && let Some(a) = v.value.filter(|a| *a > 0)
-                    {
-                        moves.push(Move {
-                            kind: TransferKind::Internal,
-                            from: f.clone(),
-                            to: to.clone(),
-                            token: None,
-                            amount: a,
-                        });
-                    }
-                }
-            }
+            info.moved(&mut moves);
         }
         // TRX through a Bancor exchange (ADR-0039), read by its own requests to the node.
         let unaddressed = match contract["type"].as_str() {
-            Some(k) if success && EXCHANGE_TYPES.iter().any(|(x, _)| *x == k) => {
+            Some(k) if success && EXCHANGE_TYPES.contains(&k) => {
                 node_exchange_leg(self.transport.as_ref(), &self.name, &self.base, hash)
                     .await?
                     .into_iter()
@@ -948,7 +978,7 @@ impl FactSource for TronNode {
             moves,
             sees: Sees {
                 native: true,
-                internal: true,
+                internal: self.second.is_none_or(|s| s.internal),
                 token: true,
             },
             deposits: None,
@@ -1024,7 +1054,41 @@ impl FactSource for TronNode {
         Ok(out)
     }
 
-    /// Counted from TronGrid's lists as the recorded counts (Tronscan's account view) count:
+    async fn balance_at(&self, address: &str, block: u64) -> Result<u128> {
+        self.trx_at(address, block).await
+    }
+
+    async fn token_balance_now(&self, address: &str, token: &str) -> Result<u128> {
+        self.token_now(address, token).await
+    }
+
+    async fn token_life(
+        &self,
+        address: &str,
+        token: &str,
+        most: usize,
+    ) -> Result<Option<Vec<LifeRow>>> {
+        self.token_rows(address, token, most).await
+    }
+
+    async fn counted_transactions(
+        &self,
+        address: &str,
+        to_block: u64,
+        n: usize,
+    ) -> Result<Vec<String>> {
+        let tallies = self.tallies.lock().unwrap();
+        let Some(tally) = tallies.get(&(address.to_string(), to_block)) else {
+            return Ok(Vec::new());
+        };
+        let mut ids: Vec<&String> = tally.ids.iter().collect();
+        ids.sort_unstable();
+        // Ids are hashes: evenly spaced in their order is a draw from the whole list.
+        let step = (ids.len() / n.max(1)).max(1);
+        Ok(ids.into_iter().step_by(step).take(n).cloned().collect())
+    }
+
+    /// Counted from TronGrid's lists as the reader counts:
     /// token transfers are the TRC-20 `Transfer` rows (not `Approval`); transactions are the
     /// distinct transactions of the transaction list (less resource delegations made to the
     /// address) and those in which it only receives a TRC-20 token, which that list leaves
@@ -1066,6 +1130,7 @@ impl FactSource for TronNode {
         }
         Ok(have >= n)
     }
+
     async fn activity_at_least(
         &self,
         address: &str,
@@ -1102,689 +1167,11 @@ impl FactSource for TronNode {
     }
 }
 
-/// Tronscan: another operator's index of the same chain. Its transaction view, and (with
-/// `with_lists`) its lists of an address's movements for whole-history checks.
-pub struct Tronscan {
-    name: String,
-    base: String,
-    transport: Arc<dyn Transport>,
-    /// A node API that dates blocks (Tronscan's lists filter by time); `None`: no lists.
-    node: Option<String>,
-    page: usize,
-}
-
-/// One of Tronscan's lists of an address's movements.
-struct ScanList {
-    /// Path and fixed query (address, token, order), without time window or paging.
-    query: String,
-    /// The field that holds the rows, and each row's time field (Unix ms).
-    rows: &'static str,
-    time: &'static str,
-    /// A row's identity (rows of one block are told apart by it).
-    key: fn(&Value) -> Option<String>,
-}
-
-/// The TRX a transaction row says it sent, and to whom (`None` where the row names no
-/// receiver); nothing for a transaction that sends no TRX to an address.
-fn trx_sent<'r>(name: &str, hash: &str, r: &'r Value) -> Result<Option<(Option<&'r str>, u128)>> {
-    let data = &r["contractData"];
-    Ok(match r["contractType"].as_u64() {
-        // TransferContract.
-        Some(1) => Some((
-            data["to_address"].as_str().or(r["toAddress"].as_str()),
-            u128_of(&data["amount"]).ok_or_else(|| bad(name, format!("{hash}: no amount")))?,
-        )),
-        // TriggerSmartContract: TRX sent with the call.
-        Some(31) => Some((
-            data["contract_address"].as_str(),
-            u128_of(&data["call_value"]).unwrap_or(0),
-        )),
-        // CreateSmartContract: TRX sent to the new contract.
-        Some(30) => Some((
-            r["toAddress"]
-                .as_str()
-                .filter(|a| !a.is_empty())
-                .or(data["contract_address"].as_str()),
-            u128_of(&data["new_contract"]["call_value"])
-                .or_else(|| u128_of(&data["call_value"]))
-                .unwrap_or(0),
-        )),
-        // ParticipateAssetIssueContract: TRX paid for a TRC-10 token at its sale, to
-        // its issuer (ADR-0039); the row's own `amount` is the tokens bought.
-        Some(9) => Some((
-            data["to_address"].as_str().or(r["toAddress"].as_str()),
-            u128_of(&data["amount"]).ok_or_else(|| bad(name, format!("{hash}: no amount")))?,
-        )),
-        // TRC-10, staking, votes, account changes: no TRX transfer.
-        _ => None,
-    })
-}
-
-/// The values an internal transfer's row states: token (`"_"` for TRX) and amount.
-fn values_of(r: &Value) -> Vec<(Option<&str>, Option<u128>)> {
-    match r["valueInfoList"].as_array() {
-        Some(list) => list
-            .iter()
-            .map(|e| {
-                (
-                    e["tokenInfo"]["tokenId"]
-                        .as_str()
-                        .or(e["token_id"].as_str()),
-                    u128_of(&e["callValue"]).or_else(|| u128_of(&e["call_value"])),
-                )
-            })
-            .collect(),
-        None => vec![(r["token_id"].as_str(), u128_of(&r["call_value"]))],
-    }
-}
-
-impl Tronscan {
-    /// Tronscan at `base`, for its transaction view only.
-    pub fn new(
-        name: impl Into<String>,
-        base: impl Into<String>,
-        transport: Arc<dyn Transport>,
-    ) -> Self {
-        Tronscan {
-            name: name.into(),
-            base: base.into().trim_end_matches('/').to_string(),
-            transport,
-            node: None,
-            page: TRONSCAN_PAGE,
-        }
-    }
-
-    /// Tronscan's public API, with its lists (blocks dated by TronGrid's node API).
-    pub fn mainnet(http: HttpClient) -> Self {
-        Self::new(
-            "apilist.tronscanapi.com",
-            "https://apilist.tronscanapi.com",
-            Arc::new(http),
-        )
-        .with_lists("https://api.trongrid.io")
-    }
-
-    /// List address histories, dating blocks with the node API at `node` (`/wallet/getblock`)
-    /// where the trace's data does not.
-    pub fn with_lists(mut self, node: impl Into<String>) -> Self {
-        self.node = Some(node.into().trim_end_matches('/').to_string());
-        self
-    }
-
-    async fn get(&self, path: &str) -> Result<Value> {
-        let url = format!("{}{path}", self.base);
-        let body = self.transport.get_text(&self.name, &url).await?;
-        serde_json::from_str(&body).map_err(|e| bad(&self.name, format!("{path}: {e}")))
-    }
-
-    /// The time window (Unix ms, both ends included) that holds a span's blocks, widened.
-    async fn window(&self, node: &str, span: Span) -> Result<(u64, u64)> {
-        let time = async |t: Option<u64>, block: u64| match t {
-            Some(t) => Ok(t),
-            None => {
-                Ok(block_time_ms(self.transport.as_ref(), &self.name, node, block).await? / 1000)
-            }
-        };
-        let from = if span.from_block == 0 {
-            0
-        } else {
-            time(span.from_time, span.from_block).await?
-        };
-        let to = time(span.to_time, span.to_block).await?;
-        Ok((
-            from.saturating_sub(WINDOW_MARGIN_S).saturating_mul(1000),
-            to.saturating_add(WINDOW_MARGIN_S)
-                .saturating_mul(1000)
-                .saturating_add(999),
-        ))
-    }
-
-    /// One page of a list in a time window from offset `start`: newest first, every row in
-    /// the window, or an error.
-    async fn page(&self, l: &ScanList, lo: u64, hi: u64, start: usize) -> Result<Vec<Value>> {
-        let path = format!(
-            "{}&start_timestamp={lo}&end_timestamp={hi}&limit={}&start={start}",
-            l.query, self.page
-        );
-        let mut v = self.get(&path).await?;
-        let Some(Value::Array(rows)) = v.get_mut(l.rows).map(Value::take) else {
-            return Err(bad(&self.name, format!("{path}: no {}", l.rows)));
-        };
-        if rows.len() > self.page {
-            return Err(bad(&self.name, format!("{path}: more rows than asked for")));
-        }
-        let mut last = u64::MAX;
-        for r in &rows {
-            let t = r[l.time]
-                .as_u64()
-                .ok_or_else(|| bad(&self.name, format!("{path}: a row without its time")))?;
-            if t < lo || t > hi {
-                return Err(bad(
-                    &self.name,
-                    format!("{path}: a row outside the time asked for"),
-                ));
-            }
-            if t > last {
-                return Err(bad(&self.name, format!("{path}: rows not newest first")));
-            }
-            last = t;
-        }
-        Ok(rows)
-    }
-
-    /// Every row of a list at time `t` (one block), by offset. Tronscan does not say how it
-    /// orders rows of one time, so no row may repeat across pages: rows that do mean the order
-    /// changed between requests, and some may have been missed.
-    async fn one_time(&self, l: &ScanList, t: u64) -> Result<Vec<Value>> {
-        let mut rows = Vec::new();
-        let mut keys = HashSet::new();
-        for start in (0..).step_by(self.page) {
-            if start + self.page > TRONSCAN_REACH {
-                return Err(bad(
-                    &self.name,
-                    format!(
-                        "{}: more rows in the block at {t} than it can page through",
-                        l.query
-                    ),
-                ));
-            }
-            let part = self.page(l, t, t, start).await?;
-            let n = part.len();
-            for r in part {
-                let k = (l.key)(&r)
-                    .ok_or_else(|| bad(&self.name, format!("{}: a row without its id", l.query)))?;
-                if !keys.insert(k.clone()) {
-                    return Err(bad(
-                        &self.name,
-                        format!(
-                            "{}: rows of the block at {t} repeat between pages ({k})",
-                            l.query
-                        ),
-                    ));
-                }
-                rows.push(r);
-            }
-            if n < self.page {
-                return Ok(rows);
-            }
-        }
-        unreachable!("the offsets end at its reach")
-    }
-
-    /// Every row of a list in a time window (Unix ms, both ends included). Tronscan pages
-    /// by offset, a few rows at a time, no further than its first 10,000, and does not say how
-    /// it orders rows of one time; so each request starts from the newest time not yet read
-    /// whole, and the rows of the oldest time on a full page are read again with the next.
-    async fn list(&self, l: &ScanList, lo: u64, mut hi: u64) -> Result<Vec<Value>> {
-        let time = |r: &Value| r[l.time].as_u64().unwrap_or(0);
-        let mut out = Vec::new();
-        loop {
-            let page = self.page(l, lo, hi, 0).await?;
-            if page.len() < self.page {
-                out.extend(page);
-                return Ok(out);
-            }
-            let (newest, oldest) = (time(&page[0]), time(&page[page.len() - 1]));
-            if newest > oldest {
-                out.extend(page.into_iter().filter(|r| time(r) > oldest));
-                hi = oldest;
-            } else {
-                // A whole page of one block.
-                out.extend(self.one_time(l, oldest).await?);
-                if oldest <= lo {
-                    return Ok(out);
-                }
-                hi = oldest - 1;
-            }
-        }
-    }
-
-    /// TRX: transfers and TRX sent with contract calls (`/api/transaction`, with the fees the
-    /// address paid), and internal transfers (`/api/internal-transaction`), classified as the
-    /// trace's TronGrid history classifies them.
-    async fn native_history(&self, address: &str, node: &str, span: Span) -> Result<HistoryFacts> {
-        let (lo, hi) = self.window(node, span).await?;
-        let in_span = |b: u64| (span.from_block..=span.to_block).contains(&b);
-        let name = self.name.as_str();
-        let txs = self
-            .list(
-                &ScanList {
-                    query: format!("/api/transaction?address={address}&sort=-timestamp"),
-                    rows: "data",
-                    time: "timestamp",
-                    key: |r| r["hash"].as_str().map(str::to_string),
-                },
-                lo,
-                hi,
-            )
-            .await?;
-        let mut moves = Vec::new();
-        let mut fees = Vec::new();
-        let mut unaddressed = Vec::new();
-        let mut seen = HashSet::new();
-        for r in &txs {
-            let hash = r["hash"]
-                .as_str()
-                .ok_or_else(|| bad(name, "a transaction row without its hash"))?;
-            let block = r["block"]
-                .as_u64()
-                .ok_or_else(|| bad(name, format!("{hash}: no block")))?;
-            if !in_span(block) || !seen.insert(hash) {
-                continue;
-            }
-            let owner = r["ownerAddress"]
-                .as_str()
-                .ok_or_else(|| bad(name, format!("{hash}: no sender")))?;
-            // The fee is the sender's, paid whether or not the transaction succeeded.
-            if owner == address {
-                let fee = self.paid_fee(r, hash, node).await?;
-                if fee > 0 {
-                    fees.push(ListedFee {
-                        tx_hash: hash.to_string(),
-                        block,
-                        time: r["timestamp"].as_u64().map(|t| t / 1000),
-                        amount: fee,
-                    });
-                }
-            }
-            let vm = matches!(r["contractType"].as_u64(), Some(30 | 31));
-            if !executed(name, hash, r["contractRet"].as_str(), vm)? {
-                continue;
-            }
-            // TRX through a Bancor exchange (ADR-0039): no address on the other side.
-            if owner == address
-                && r["contractType"]
-                    .as_u64()
-                    .is_some_and(|k| EXCHANGE_TYPES.iter().any(|(_, x)| *x == k))
-            {
-                let leg = match scan_exchange_leg(r) {
-                    // TRX named in the row itself (`"_"`); otherwise the node says.
-                    Some(legs) if legs.iter().all(|l| l.owner == address) && !legs.is_empty() => {
-                        legs.into_iter().next()
-                    }
-                    _ => node_exchange_leg(self.transport.as_ref(), name, node, hash).await?,
-                };
-                if let Some(l) = leg {
-                    unaddressed.push((hash.to_string(), block, l));
-                }
-            }
-            let top = trx_sent(name, hash, r)?;
-            if let Some((to, amount)) = top.filter(|(_, a)| *a > 0) {
-                let to =
-                    to.ok_or_else(|| bad(name, format!("{hash}: TRX sent, receiver not named")))?;
-                if owner == address || to == address {
-                    moves.push(Listed {
-                        tx_hash: hash.to_string(),
-                        block,
-                        time: r["timestamp"].as_u64().map(|t| t / 1000),
-                        m: Move {
-                            kind: TransferKind::Native,
-                            from: owner.to_string(),
-                            to: to.to_string(),
-                            token: None,
-                            amount,
-                        },
-                    });
-                }
-            }
-        }
-        self.internal_moves(address, span, (lo, hi), &mut moves)
-            .await?;
-        Ok(HistoryFacts {
-            unaddressed,
-            moves,
-            fees,
-            sees: Sees {
-                native: true,
-                internal: true,
-                token: false,
-            },
-            sees_fees: true,
-        })
-    }
-
-    /// The fee of a transaction row, as Tronscan states it or, where it does not, the node.
-    async fn paid_fee(&self, r: &Value, hash: &str, node: &str) -> Result<u128> {
-        let name = self.name.as_str();
-        Ok(match u128_of(&r["cost"]["fee"]) {
-            Some(fee) => fee,
-            // Older rows (mid-2021 and before) carry the parts of the fee but not
-            // their total, which also holds fees no part names (a new account's):
-            // the node's total, which must hold at least the parts Tronscan names.
-            None => {
-                let total = node_fee(self.transport.as_ref(), name, node, hash).await?;
-                let parts: u128 = ["net_fee", "energy_fee", "multi_sign_fee", "memoFee"]
-                    .iter()
-                    .filter_map(|k| u128_of(&r["cost"][*k]))
-                    .sum();
-                if total < parts {
-                    return Err(bad(
-                        name,
-                        format!(
-                            "{hash}: a fee of {total} by the node, of {parts} by its parts here"
-                        ),
-                    ));
-                }
-                total
-            }
-        })
-    }
-
-    /// Internal transfers of TRX (`/api/internal-transaction`) added to `moves`.
-    async fn internal_moves(
-        &self,
-        address: &str,
-        span: Span,
-        (lo, hi): (u64, u64),
-        moves: &mut Vec<Listed>,
-    ) -> Result<()> {
-        let in_span = |b: u64| (span.from_block..=span.to_block).contains(&b);
-        let name = self.name.as_str();
-        let internal = self
-            .list(
-                &ScanList {
-                    query: format!("/api/internal-transaction?address={address}"),
-                    rows: "data",
-                    time: "timestamp",
-                    key: |r| r["internal_hash"].as_str().map(str::to_string),
-                },
-                lo,
-                hi,
-            )
-            .await?;
-        let mut seen = HashSet::new();
-        for r in &internal {
-            let hash = r["hash"]
-                .as_str()
-                .ok_or_else(|| bad(name, "an internal transfer row without its hash"))?;
-            let block = r["block"]
-                .as_u64()
-                .ok_or_else(|| bad(name, format!("{hash}: no block")))?;
-            let id = r["internal_hash"].as_str().unwrap_or_default();
-            if !in_span(block) || !seen.insert(id) {
-                continue;
-            }
-            // Rejected (its transaction failed or reverted it): no TRX moved.
-            if r["rejected"].as_bool() != Some(false) || r["result"].as_str() != Some("SUCCESS") {
-                continue;
-            }
-            let (Some(from), Some(to)) = (r["from"].as_str(), r["to"].as_str()) else {
-                return Err(bad(
-                    name,
-                    format!("{hash}: an internal transfer without its ends"),
-                ));
-            };
-            if from != address && to != address {
-                continue;
-            }
-            // TRX only ("_"), as in the trace's history; TRC-10 values are skipped.
-            for (token, amount) in values_of(r) {
-                if token == Some("_")
-                    && let Some(a) = amount.filter(|a| *a > 0)
-                {
-                    moves.push(Listed {
-                        tx_hash: hash.to_string(),
-                        block,
-                        time: r["timestamp"].as_u64().map(|t| t / 1000),
-                        m: Move {
-                            kind: TransferKind::Internal,
-                            from: from.to_string(),
-                            to: to.to_string(),
-                            token: None,
-                            amount: a,
-                        },
-                    });
-                }
-            }
-        }
-        Ok(())
-    }
-
-    /// TRC-20 transfers of one token (`/api/token_trc20/transfers`).
-    async fn token_history(
-        &self,
-        address: &str,
-        token: &str,
-        node: &str,
-        span: Span,
-    ) -> Result<HistoryFacts> {
-        let (lo, hi) = self.window(node, span).await?;
-        let name = self.name.as_str();
-        let rows = self
-            .list(
-                &ScanList {
-                    query: format!(
-                        "/api/token_trc20/transfers?relatedAddress={address}&contract_address={token}"
-                    ),
-                    rows: "token_transfers",
-                    time: "block_ts",
-                    key: |r| {
-                        Some(format!(
-                            "{}|{}|{}|{}",
-                            r["transaction_id"].as_str()?,
-                            r["from_address"].as_str()?,
-                            r["to_address"].as_str()?,
-                            r["quant"].as_str()?
-                        ))
-                    },
-                },
-                lo,
-                hi,
-            )
-            .await?;
-        let mut moves = Vec::new();
-        for r in &rows {
-            let hash = r["transaction_id"]
-                .as_str()
-                .ok_or_else(|| bad(name, "a transfer row without its transaction"))?;
-            let block = r["block"]
-                .as_u64()
-                .ok_or_else(|| bad(name, format!("{hash}: no block")))?;
-            if !(span.from_block..=span.to_block).contains(&block) {
-                continue;
-            }
-            if r["event_type"].as_str().is_some_and(|e| e != "Transfer")
-                || r["contractRet"].as_str() != Some("SUCCESS")
-                || r["finalResult"].as_str().is_some_and(|f| f != "SUCCESS")
-                || r["revert"].as_bool() == Some(true)
-            {
-                continue;
-            }
-            if r["contract_address"].as_str() != Some(token) {
-                return Err(bad(
-                    name,
-                    format!("{hash}: a transfer of another token listed"),
-                ));
-            }
-            let (Some(from), Some(to)) = (r["from_address"].as_str(), r["to_address"].as_str())
-            else {
-                return Err(bad(name, format!("{hash}: a transfer without its ends")));
-            };
-            let amount = u128_of(&r["quant"])
-                .ok_or_else(|| bad(name, format!("{hash}: amount not readable")))?;
-            if from == address || to == address {
-                moves.push(Listed {
-                    tx_hash: hash.to_string(),
-                    block,
-                    time: r["block_ts"].as_u64().map(|t| t / 1000),
-                    m: Move {
-                        kind: TransferKind::Token,
-                        from: from.to_string(),
-                        to: to.to_string(),
-                        token: Some(token.to_string()),
-                        amount,
-                    },
-                });
-            }
-        }
-        Ok(HistoryFacts {
-            unaddressed: Vec::new(),
-            moves,
-            fees: Vec::new(),
-            sees: Sees {
-                native: false,
-                internal: false,
-                token: true,
-            },
-            sees_fees: false,
-        })
-    }
-}
-
 fn u128_of(v: &Value) -> Option<u128> {
     match v {
         Value::Number(n) => n.as_u64().map(u128::from),
         Value::String(s) => s.parse().ok(),
         _ => None,
-    }
-}
-
-#[async_trait]
-impl FactSource for Tronscan {
-    fn name(&self) -> &str {
-        &self.name
-    }
-
-    fn chain(&self) -> Chain {
-        Chain::Tron
-    }
-
-    async fn tx(&self, hash: &str, _block: Option<u64>) -> Result<Option<TxFacts>> {
-        let hash = check_hash(hash)?;
-        let url = format!("{}/api/transaction-info?hash={hash}", self.base);
-        let body = self.transport.get_text(&self.name, &url).await?;
-        let t: Value =
-            serde_json::from_str(&body).map_err(|e| bad(&self.name, format!("{hash}: {e}")))?;
-        if t.get("hash").and_then(Value::as_str) != Some(hash) {
-            return Ok(None);
-        }
-        let block_height = t["block"]
-            .as_u64()
-            .ok_or_else(|| bad(&self.name, format!("{hash}: no block")))?;
-        let success = executed(
-            &self.name,
-            hash,
-            t["contractRet"].as_str(),
-            matches!(t["contractType"].as_u64(), Some(30 | 31)),
-        )?;
-        let from = t["ownerAddress"].as_str().map(str::to_string);
-        let mut moves = Vec::new();
-        if success {
-            let data = &t["contractData"];
-            let native = match t["contractType"].as_u64() {
-                Some(1) => t["toAddress"].as_str().zip(u128_of(&data["amount"])),
-                // TRX paid for a TRC-10 token at its sale, to its issuer (ADR-0039); the row's
-                // own `amount` is the tokens bought.
-                Some(9) => data["to_address"]
-                    .as_str()
-                    .or(t["toAddress"].as_str())
-                    .zip(u128_of(&data["amount"])),
-                Some(31) => data["contract_address"]
-                    .as_str()
-                    .zip(u128_of(&data["call_value"])),
-                _ => None,
-            };
-            if let (Some(f), Some((to, a))) = (from.clone(), native.filter(|(_, a)| *a > 0)) {
-                moves.push(Move {
-                    kind: TransferKind::Native,
-                    from: f,
-                    to: to.to_string(),
-                    token: None,
-                    amount: a,
-                });
-            }
-            for x in t["trc20TransferInfo"].as_array().into_iter().flatten() {
-                // The list can hold a token's other events too: only a transfer moves it.
-                if x["type"].as_str().is_some_and(|k| k != "Transfer") {
-                    continue;
-                }
-                let (Some(f), Some(to), Some(c), Some(a)) = (
-                    x["from_address"].as_str(),
-                    x["to_address"].as_str(),
-                    x["contract_address"].as_str(),
-                    u128_of(&x["amount_str"]),
-                ) else {
-                    continue;
-                };
-                moves.push(Move {
-                    kind: TransferKind::Token,
-                    from: f.into(),
-                    to: to.into(),
-                    token: Some(c.into()),
-                    amount: a,
-                });
-            }
-        }
-        let unaddressed = if success {
-            scan_exchange_leg(&t)
-        } else {
-            Some(Vec::new())
-        };
-        let c = &t["cost"];
-        let fee = ["fee", "net_fee", "energy_fee", "multi_sign_fee", "memoFee"]
-            .iter()
-            .map(|k| u128_of(&c[k]).unwrap_or(0))
-            .sum();
-        Ok(Some(TxFacts {
-            unaddressed,
-            block_height,
-            time: t["timestamp"].as_u64().map(|ms| ms / 1000),
-            tx_index: None,
-            success,
-            from,
-            fee: Some(fee),
-            moves,
-            // Its internal-transfer list is not read here.
-            sees: Sees {
-                native: true,
-                internal: false,
-                token: true,
-            },
-            deposits: None,
-            delivered: Vec::new(),
-        }))
-    }
-
-    async fn is_contract(&self, _address: &str) -> Result<bool> {
-        Err(ProviderError::Unsupported(format!(
-            "{}: contract check",
-            self.name
-        )))
-    }
-
-    async fn history(
-        &self,
-        address: &str,
-        token: Option<&str>,
-        span: Span,
-    ) -> Result<HistoryFacts> {
-        let Some(node) = self.node.as_deref() else {
-            return Err(ProviderError::Unsupported(format!(
-                "{}: address histories",
-                self.name
-            )));
-        };
-        check_address(address)?;
-        if span.to_block < span.from_block {
-            return Ok(HistoryFacts {
-                unaddressed: Vec::new(),
-                moves: Vec::new(),
-                fees: Vec::new(),
-                sees: Sees {
-                    native: token.is_none(),
-                    internal: token.is_none(),
-                    token: token.is_some(),
-                },
-                sees_fees: token.is_none(),
-            });
-        }
-        match token {
-            None => self.native_history(address, node, span).await,
-            Some(t) => {
-                self.token_history(address, check_address(t)?, node, span)
-                    .await
-            }
-        }
     }
 }
 
@@ -1968,210 +1355,11 @@ mod results {
 
 #[cfg(test)]
 mod tests {
-    //! Tronscan's paging on a scripted list: windows are read whole at any page size, and a
-    //! list that cannot be read whole is an error, never a short list.
+    //! Block headers as a scripted chain has them.
 
     use std::sync::Mutex;
 
     use super::*;
-
-    /// A list of (time, id) rows served the way Tronscan serves its lists: newest first, by
-    /// time window and offset, no further than its reach. With `unstable`, rows of one time
-    /// come in a different order on every other request.
-    struct Scripted {
-        rows: Vec<(u64, String)>,
-        unstable: bool,
-        requests: Mutex<u64>,
-    }
-
-    impl Scripted {
-        fn new(times: &[(u64, usize)], unstable: bool) -> Arc<Self> {
-            let mut rows = Vec::new();
-            for (t, n) in times {
-                for i in 0..*n {
-                    rows.push((*t, format!("{t}-{i:05}")));
-                }
-            }
-            rows.sort_by_key(|r| std::cmp::Reverse(r.0));
-            Arc::new(Scripted {
-                rows,
-                unstable,
-                requests: Mutex::new(0),
-            })
-        }
-
-        fn expected(&self, lo: u64, hi: u64) -> Vec<String> {
-            let mut v: Vec<String> = self
-                .rows
-                .iter()
-                .filter(|(x, _)| (lo..=hi).contains(x))
-                .map(|(_, id)| id.clone())
-                .collect();
-            v.sort();
-            v
-        }
-    }
-
-    #[async_trait]
-    impl Transport for Scripted {
-        async fn get_text(&self, _: &str, url: &str) -> Result<String> {
-            let q = |k: &str| -> usize {
-                url.split(['?', '&'])
-                    .find_map(|p| p.strip_prefix(&format!("{k}=")))
-                    .unwrap()
-                    .parse()
-                    .unwrap()
-            };
-            let (lo, hi) = (q("start_timestamp") as u64, q("end_timestamp") as u64);
-            let (limit, start) = (q("limit"), q("start"));
-            let mut n = self.requests.lock().unwrap();
-            *n += 1;
-            let mut rows: Vec<&(u64, String)> = self
-                .rows
-                .iter()
-                .filter(|(t, _)| (lo..=hi).contains(t))
-                .collect();
-            if self.unstable && n.is_multiple_of(2) {
-                // Same times, ties reversed.
-                rows.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)));
-            }
-            let end = (start + limit).min(rows.len()).min(TRONSCAN_REACH);
-            let page: Vec<Value> = rows
-                .get(start.min(end)..end)
-                .unwrap_or_default()
-                .iter()
-                .map(|(t, id)| serde_json::json!({ "t": t, "id": id }))
-                .collect();
-            Ok(serde_json::json!({ "data": page }).to_string())
-        }
-    }
-
-    fn scan(t: Arc<Scripted>, page: usize) -> Tronscan {
-        let mut s = Tronscan::new("scripted", "https://scan.example", t);
-        s.page = page;
-        s
-    }
-
-    fn list() -> ScanList {
-        ScanList {
-            query: "/api/x?address=A".into(),
-            rows: "data",
-            time: "t",
-            key: |r| r["id"].as_str().map(str::to_string),
-        }
-    }
-
-    fn ids(rows: &[Value]) -> Vec<String> {
-        let mut v: Vec<String> = rows
-            .iter()
-            .map(|r| r["id"].as_str().unwrap().into())
-            .collect();
-        v.sort();
-        v
-    }
-
-    #[tokio::test]
-    async fn a_window_is_read_whole_at_any_page_size() {
-        // Blocks with one row, a few, and more than a page; some outside the window.
-        let times = [
-            (400, 2),
-            (300, 1),
-            (297, 7),
-            (294, 3),
-            (291, 1),
-            (288, 12),
-            (100, 4),
-            (40, 3),
-        ];
-        for page in 1..=9 {
-            for unstable in [false, true] {
-                let t = Scripted::new(&times, unstable);
-                match scan(t.clone(), page).list(&list(), 100, 300).await {
-                    Ok(rows) => assert_eq!(ids(&rows), t.expected(100, 300), "page {page}"),
-                    // Ties reordered between requests within one block: refused, not short.
-                    Err(e) => {
-                        assert!(unstable, "page {page}: {e}");
-                        assert!(e.to_string().contains("repeat"), "{e}");
-                    }
-                }
-            }
-        }
-    }
-
-    #[tokio::test]
-    async fn ties_reordered_between_requests_are_harmless_across_blocks() {
-        // No block holds more rows than a page: each request starts again at a block
-        // boundary, so the order of ties never matters.
-        let times = [(310, 3), (307, 2), (304, 3), (301, 1), (298, 3), (295, 2)];
-        let t = Scripted::new(&times, true);
-        let rows = scan(t.clone(), 4).list(&list(), 0, 1000).await.unwrap();
-        assert_eq!(ids(&rows), t.expected(0, 1000));
-    }
-
-    #[tokio::test]
-    async fn a_block_beyond_its_reach_is_an_error() {
-        let t = Scripted::new(&[(500, TRONSCAN_REACH + 1), (497, 3)], false);
-        let e = scan(t, TRONSCAN_PAGE)
-            .list(&list(), 0, 1000)
-            .await
-            .unwrap_err();
-        assert!(e.to_string().contains("more rows in the block"), "{e}");
-    }
-
-    /// A source whose answer is always the same.
-    struct Fixed(&'static str);
-
-    #[async_trait]
-    impl Transport for Fixed {
-        async fn get_text(&self, _: &str, _: &str) -> Result<String> {
-            Ok(self.0.to_string())
-        }
-    }
-
-    #[tokio::test]
-    async fn rows_out_of_order_or_outside_the_window_are_errors() {
-        for (body, says) in [
-            (
-                r#"{"data":[{"t":10,"id":"a"},{"t":12,"id":"b"}]}"#,
-                "newest first",
-            ),
-            (
-                r#"{"data":[{"t":10,"id":"a"},{"t":2,"id":"b"}]}"#,
-                "outside",
-            ),
-            (
-                r#"{"data":[{"t":10,"id":"a"},{"id":"b"}]}"#,
-                "without its time",
-            ),
-            (r#"{"message":"slow down"}"#, "no data"),
-            (r#""slow down""#, "no data"),
-        ] {
-            let s = Tronscan::new("fixed", "https://scan.example", Arc::new(Fixed(body)));
-            let e = s.list(&list(), 5, 20).await.unwrap_err();
-            assert!(e.to_string().contains(says), "{body}: {e}");
-        }
-    }
-
-    #[tokio::test]
-    async fn without_a_node_tronscan_lists_nothing_and_a_node_without_lists_counts_nothing() {
-        let span = Span {
-            from_block: 0,
-            to_block: 10,
-            from_time: Some(0),
-            to_time: Some(30),
-        };
-        let s = Tronscan::new("fixed", "https://scan.example", Arc::new(Fixed("{}")));
-        let a = "TBqMnLpeUFNMtHvxRXfWnmejTUHGVjtQia";
-        assert!(matches!(
-            s.history(a, None, span).await,
-            Err(ProviderError::Unsupported(_))
-        ));
-        let n = TronNode::new("fixed", "https://node.example", Arc::new(Fixed("{}")));
-        assert!(matches!(
-            n.activity_at_least(a, Activity::Transactions, 1, 10).await,
-            Err(ProviderError::Unsupported(_))
-        ));
-    }
 
     /// Block headers as a scripted chain has them: block `n` at `time(n)` ms; the blocks read.
     struct Headers {

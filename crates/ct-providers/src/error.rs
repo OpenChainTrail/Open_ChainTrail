@@ -98,6 +98,20 @@ impl ProviderError {
         )
     }
 
+    /// Where every source failed, how much this failure says of why, against another's: that a source
+    /// does not offer a call or does not hold what was asked says less than a real failure, and a
+    /// day's allowance used up (with the hour it is new) says most of those. An answer such as "not
+    /// found" says more than any failure.
+    pub(crate) fn tells(&self) -> u8 {
+        match self {
+            ProviderError::Unsupported(_) => 0,
+            ProviderError::NotHeld { .. } => 1,
+            ProviderError::DayUsedUp(_) => 3,
+            e if e.should_fall_back() => 2,
+            _ => 4,
+        }
+    }
+
     /// Whether another provider might succeed where this one failed.
     pub fn should_fall_back(&self) -> bool {
         matches!(

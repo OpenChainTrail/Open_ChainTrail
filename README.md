@@ -89,7 +89,7 @@ asked, and *Settings → Who sees your lookups* lists them in the app.
 - **Arbitrum One, OP Mainnet, Base:** arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com,
   base-mainnet.g.alchemy.com, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io.
 - **Contract names there:** sourcify.dev, api.4byte.sourcify.dev.
-- **Tron:** api.trongrid.io, apilist.tronscanapi.com, tron-rpc.publicnode.com.
+- **Tron:** api.trongrid.io, tron-mainnet.g.alchemy.com, api.zan.top, tron-rpc.publicnode.com.
 - **Only when a forward trace pays into THORChain** (a network that swaps coins across chains): gateway.liquify.com,
   and the hosts above of the chain it paid out on. **Into FixedFloat or SideShift:** the hosts above of Bitcoin,
   Ethereum and Tron, for what the service paid out around then; into SideShift also raw.githubusercontent.com, for
@@ -118,4 +118,4 @@ your own use of it ([DATA_SOURCES.md](docs/DATA_SOURCES.md)).
 
 Apache License 2.0, see [LICENSE](LICENSE). Third-party components and label data, with their licences and credits,
 are in [THIRD_PARTY_NOTICES.md](app/src-tauri/THIRD_PARTY_NOTICES.md), which is installed with the app. Thanks for
-free public access to mempool.space, Blockstream, Alchemy, Infura, TronGrid, Tronscan, publicnode.com and Sourcify.
+free public access to mempool.space, Blockstream, Alchemy, Infura, TronGrid, ZAN, publicnode.com and Sourcify.

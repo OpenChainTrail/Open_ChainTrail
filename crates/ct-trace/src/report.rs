@@ -395,7 +395,7 @@ pub struct StillToRead {
 /// The source a check waits for.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Waiting {
-    /// Its name ("Tronscan").
+    /// Its name ("TronGrid").
     pub source: String,
     /// Seconds since it was asked.
     pub seconds: u64,

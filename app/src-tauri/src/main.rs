@@ -260,14 +260,6 @@ async fn settings_set_trongrid_key(
 }
 
 #[tauri::command]
-async fn settings_set_tronscan_key(
-    service: State<'_, AppService>,
-    req: ct_service::views::SetTronKeyRequest,
-) -> Res<ct_service::views::SettingsView> {
-    caught(service.settings_set_tronscan_key(req)).await
-}
-
-#[tauri::command]
 async fn settings_set_fastnear_key(
     service: State<'_, AppService>,
     req: ct_service::views::SetFastNearKeyRequest,
@@ -812,7 +804,6 @@ fn main() {
             settings_set_infura_key,
             settings_set_alchemy_key,
             settings_set_trongrid_key,
-            settings_set_tronscan_key,
             settings_set_fastnear_key,
             settings_set_proxy,
             settings_set_aside,

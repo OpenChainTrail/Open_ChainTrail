@@ -12,17 +12,17 @@ use crate::views::CheckBand;
 
 /// Seconds a unit of work (about one request) takes on a chain, from a quick to a slow run.
 /// Bitcoin: 8,421 requests in 35 minutes, the two hosts asked one after the other, each at most
-/// every 250 ms. Tron with both optional keys (`keyed`): 0.4 with light answers, 1.2 for a busy
-/// address's count pages (ADR-0093, "Measured"). Tron without them: the hosts are asked once or
-/// twice a second and refuse now and then; 123 units took 280 s on 2026-12-22 (2.3 a unit), and
-/// 584 units 1,235 s at a steady pace (2.1 a unit; 328 s with a TronGrid key).
+/// every 250 ms. Tron with TronGrid's and Alchemy's keys (`keyed`), on 2026-12-31: 452 units, nearly
+/// all transactions, took 97 s (0.2 a unit), checks of 9 to 63 units 0.3 to 0.8 a unit. Tron
+/// without them waits for the open node, which takes over a second to answer and refuses one in
+/// seven: 2 a unit where a transaction takes one question, over 3.3 where it takes two.
 /// Ethereum and the rollups: Infura's free plan, about two requests a second, several
 /// transactions at once.
 fn seconds_a_unit(chain: Chain, keyed: bool) -> (f64, f64) {
     match chain {
         Chain::Bitcoin => (0.2, 0.5),
-        Chain::Tron if keyed => (0.4, 1.2),
-        Chain::Tron => (1.0, 2.8),
+        Chain::Tron if keyed => (0.2, 0.9),
+        Chain::Tron => (1.5, 4.0),
         Chain::Ethereum | Chain::Arbitrum | Chain::Optimism | Chain::Base => (0.3, 0.9),
     }
 }
@@ -32,7 +32,7 @@ fn seconds_a_unit(chain: Chain, keyed: bool) -> (f64, f64) {
 const SHARED_UNITS: u64 = 1_000;
 
 /// How long `work` units take on `chain`, from a quick to a slow run. `keyed`: the optional
-/// keys that raise a chain's limits are set (Tron's two; nothing on the other chains).
+/// keys that raise a chain's limits are set (Tron's two, of which one is Alchemy's; nothing on the other chains).
 pub(crate) fn band(chain: Chain, keyed: bool, work: u64) -> CheckBand {
     let (low, high) = seconds_a_unit(chain, keyed);
     let shared = match chain {
@@ -205,19 +205,21 @@ mod tests {
         // The check an outside reader timed: 8,421 requests, 35 minutes.
         let b = band(Chain::Bitcoin, true, 8_421);
         assert!((b.low..=b.high).contains(&(35 * 60)), "{b:?}");
-        // The Tron check of ADR-0093: about 830 requests, 464 to 508 s.
         let b = band(Chain::Bitcoin, true, 487);
         assert!(b.low <= 52 && b.high >= 102, "{b:?}");
-        let b = band(Chain::Tron, true, 830);
-        assert!(b.low <= 464 && b.high >= 508, "{b:?}");
+        // Tron with both keys: a busy wallet's 416 transactions.
+        let b = band(Chain::Tron, true, 452);
+        assert!(b.low <= 97 && b.high >= 97, "{b:?}");
         assert_eq!(
             band(Chain::Ethereum, true, 0),
             CheckBand { low: 0, high: 0 }
         );
-        // Without Tron's keys the hosts answer more slowly: the check of 2026-12-22 took 280 s.
-        let b = band(Chain::Tron, false, 123);
-        assert!(b.low <= 280 && 280 <= b.high, "{b:?}");
-        assert!(band(Chain::Tron, true, 123).high < 280);
+        // Without the keys the open node is waited for.
+        for (units, took) in [(45, 92), (63, 197)] {
+            let b = band(Chain::Tron, false, units);
+            assert!(b.low <= took && took <= b.high, "{b:?}");
+            assert!(band(Chain::Tron, true, units).high < took);
+        }
     }
 
     #[test]
@@ -319,14 +321,14 @@ mod tests {
 
     #[test]
     fn a_wait_is_said_only_when_nothing_moves_and_a_source_was_asked() {
-        let asked = |s| Some(("Tronscan".to_string(), SECOND * s));
+        let asked = |s| Some(("ZAN".to_string(), SECOND * s));
         assert_eq!(waiting(SECOND * 60, None), None);
         assert_eq!(waiting(SECOND * 60, asked(2)), None);
         assert_eq!(waiting(SECOND * 2, asked(60)), None);
         assert_eq!(
             waiting(SECOND * 62, asked(61)),
             Some(Waiting {
-                source: "Tronscan".into(),
+                source: "ZAN".into(),
                 seconds: 61
             })
         );
