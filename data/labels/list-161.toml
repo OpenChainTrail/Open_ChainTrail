@@ -3,7 +3,7 @@ id = "list-161"
 title = "Labels, list-161"
 source = "Ask with this list's number and the address"
 licence = "Addresses and names of services (facts); required credits are in the third-party notices"
-as_of = "2026-12-30"
+as_of = "2026-12-31"
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -91,8 +91,8 @@ role = "customer deposit address"
 caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its players."
 file = "list-161-007.bin"
 chain = "ethereum"
-count = 11677
-sha3_256 = "57b4a4d923d215a7d17837e66d46598ad1a2a23a0749a8e1a985b88c66cd6f0c"
+count = 11676
+sha3_256 = "e3bad29b3336de749c63640e57275728dfb677494929df31c2931b1e0cb43313"
 
 [[set]]
 entity = "Acebet"
@@ -113,3 +113,609 @@ file = "list-161-009.bin"
 chain = "ethereum"
 count = 13570
 sha3_256 = "b4960316fd4886581391c40f98fd5c22dc0e9b9c04a7b582664be5d92f386e79"
+
+[[set]]
+entity = "SafeTrade"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-010.bin"
+chain = "ethereum"
+count = 17694
+sha3_256 = "38f4eed4f5b89b87a41fec0d7a921ea8379e9f8972023315f2deecc83f6d7f54"
+
+[[set]]
+entity = "Bithumb"
+role = "customer deposit address, emptied by thieves in June 2018"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange held the coins; the address was given to one of its customers."
+file = "list-161-011.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 19812
+sha3_256 = "413b6b43b6c5e34a7ace9bc52f2853ca7746e971f686153b45e3368d8ea7ba82"
+key_bytes = 8
+sample = [
+    "111v5aQEf1kfg5GHAXNgpRZMHz2C5P8gN",
+    "1BDo6U1Q6dc2TrsxCZJbEVmLHfYZBZinKW",
+    "1QLaqZQWm8HV9MYncXGpwQiBfBCkUVunYU",
+]
+
+[[set]]
+entity = "796.com"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-012.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 247
+sha3_256 = "b3092ea4a2dd9ce6402deb18a816e49d24f342b7fbd822e8365a240ebecee1e2"
+key_bytes = 8
+sample = [
+    "16osc7gWqDVqhY28meJnVgdAcJYNNzmkB",
+    "1CyjGTa1pWVFaYq4piN2eKBp3r7YnH1psP",
+    "1QB9jwe6zdL3rF1Vs14dmqKhApuHbGm9kY",
+]
+
+[[set]]
+entity = "Bitbuy"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-013.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 31
+sha3_256 = "2df23ac57a87fae6324dda603ce842242ff31de691253f15bc0fd7cb63b8b264"
+key_bytes = 8
+sample = [
+    "31yxj9aBHjJXuAYM2vJftVtBSJyDv926ss",
+    "3H8AuCZxyytaMuHYXPmmbZatzjgRZSV1nw",
+    "3Qibt6WcQwWKbhmRp3fT4kXjj7B6ESCGQQ",
+]
+
+[[set]]
+entity = "Bitbuy"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-014.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 1770
+sha3_256 = "8433effe0e309effc8922d7c9e19f792e94c1a3fe429d00383ffc583b372a5aa"
+key_bytes = 8
+sample = [
+    "bc1qqqelq7d4fgfhlkrkslhyy3jyvls5c6gtt2y68w",
+    "bc1q037k4gu3fw0sye3ejsf5kzfturjpuanp78zf7g",
+    "bc1qllcun5maxc3pjfg3exu6vlcp57rzg6me0lsuf4",
+]
+
+[[set]]
+entity = "Bitbuy"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-015.bin"
+chain = "bitcoin"
+form = "p2wsh"
+count = 54
+sha3_256 = "a7d246668f367e6aa1ed1bd05218db48e4226cbb4ecab05d761515aee0e6fd86"
+key_bytes = 8
+sample = [
+    "bc1qq82muj7aqa9cu6j4y9gyhl39j9ssx04q6djfre74mkpqrqt23n7queetuj",
+    "bc1qkz3c458ftprrtw0g08yadkvdnu2ha75zp97nrh3ckqnxp040jl9qwzzpmv",
+    "bc1qluxcyzxs66p9t3rftlq2awdy2m29v44x0yxcmnu855f4edp86tlqf8ettv",
+]
+
+[[set]]
+entity = "Bitcoin-24.com"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-016.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 313
+sha3_256 = "508332292c9e2938b49feb3e13aa4019c4f69116cd9c85c4acb892a5d195b44d"
+key_bytes = 8
+sample = [
+    "1NW4ZkYPDoHU1i4sNfXisi8YBN4ycwWL7",
+    "1C3js9kNZSderntBx1PL2E3CCv4TFzAn1N",
+    "1Q9vvxMZ5rvZA8yLSvHD8TkWyUd5VKWaqi",
+]
+
+[[set]]
+entity = "Bithumb"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-017.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 33924
+sha3_256 = "222e12f2f1b0360dada3e09fb9d19879e2b16ba72a55adcb9221229df647b02c"
+key_bytes = 8
+sample = [
+    "112p4kFRPGLw6j6hZc8oAeM5E48tfgQb9",
+    "1DQsPn2BbhqqNn7iphMmdrqBpvmdW1zxiu",
+    "1QLbiE4j8JH5NDFeZhWkWhXMvqoYHU7ZJu",
+]
+
+[[set]]
+entity = "Bithumb"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-018.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 443
+sha3_256 = "45be91d83f41c8aab0f8dd2b3c1170a030e54c871a5c6c98ee12881531e3bca2"
+key_bytes = 8
+sample = [
+    "31h5yRif1cCbP3q65ES33EGVHmmLP1xGCJ",
+    "3CdmH3BLQma4M11fGXWNPyi12wtmYkmJdK",
+    "3R1ofSbpoTDJqhYEyLVu7tqCULvgrY4LHK",
+]
+
+[[set]]
+entity = "Bitkub"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-019.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 39132
+sha3_256 = "9d52ef3cebda8585cb2c6010df8e4daaf3b98301d7a0937a02cb9199fc0495c7"
+key_bytes = 8
+sample = [
+    "31h57TbWu3YzYGS5bjM3UM6n8qvTXQ2wNn",
+    "3DTQQQdKH6PQpQZg1Yb7mnr2voEonWYuaG",
+    "3R2cGQZrpSSX3QYHfcNp3aomLsAZbUA2v8",
+]
+
+[[set]]
+entity = "Bitkub"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-020.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 11562
+sha3_256 = "82d281ef270aec23f9668b3241b4975aa4021c6c51eb137e4d7425aea3cfc128"
+key_bytes = 8
+sample = [
+    "bc1qqqqlx57crkmfsvjnwcwtht9zld0rxe4nr98gzr",
+    "bc1qspnjphdu9dv9qr2r9rzvq6a2nfpuj3hzcdfck0",
+    "bc1qll79ywyvmfa4fjcjqnpntztylldeqnzjkzd04w",
+]
+
+[[set]]
+entity = "Brasil Bitcoin"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-021.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 13032
+sha3_256 = "6eae949232ec9034e0f72938b292745960f37022014d7d0247d6b40c78c4f5a5"
+key_bytes = 8
+sample = [
+    "115CQjkAA8gJ6uqB4k3Bs7ARUzJJccJ1W",
+    "1CeGRsFsezgnnqQMxBkw2RxynmQTWmdjQF",
+    "1QLYDWB5V2VFhxcMEjywUnqqBgETBckHHD",
+]
+
+[[set]]
+entity = "BTCC"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-022.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 19003
+sha3_256 = "0b28b7d68461b0dee658bb7f675453901cc28ce39b4aa8569cc0851923ac8c73"
+key_bytes = 8
+sample = [
+    "11EiMxPF2hEBWcNEMiVpwdCA6q8ieUn6o",
+    "1Cfm8XAvKjVSFNGdy4HpN2iQcrWRJ2CbKT",
+    "1QLaAWqd7WP213He5KqzD1uhneTMY3Nv5k",
+]
+
+[[set]]
+entity = "BtcTurk"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-023.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 86587
+sha3_256 = "2b8483f4bf70a03d15e710eb67e5c53e22a1e08ac3093c5e2df99ed61deb1991"
+key_bytes = 8
+sample = [
+    "31h3vhSYbr4yQoPJwyuZ8bJKuMLtBdWTKT",
+    "3DRxhFmWsGMBhUZCkjMQyD8vwc17VKJMen",
+    "3R2cUPdDfgMu2eBMjYPxzxt8aUvZY4cEAu",
+]
+
+[[set]]
+entity = "BtcTurk"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-024.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 104
+sha3_256 = "17e435fdc7c001f428fd5d834e993dc85070f8af64a305c7fd2c53cca7ff03b9"
+key_bytes = 8
+sample = [
+    "bc1qq4m5rx30m7rvfmeu43fev7dp3ux2wh78zawysq",
+    "bc1q3umwu0tj35ulv96g5z33ns7hdynfrprhuvtcgs",
+    "bc1qlgjaedx9pce0m00t8h9qzne7cpnlkhp3nepn92",
+]
+
+[[set]]
+entity = "BtcTurk"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-025.bin"
+chain = "bitcoin"
+form = "p2wsh"
+count = 25989
+sha3_256 = "9903ed2f3fb26d28f2c7052c73e89afd785eb0339ac3557d35f881998efa3339"
+key_bytes = 8
+sample = [
+    "bc1qqqqlnpf9csttl8vtte0qmzu27ju7gdrchzma22k985w84jjjv09qjw9p0r",
+    "bc1q0lkc6ml6wezfsga7refm3v59p8nt0z5y43q50vvmvn8ty50uln2ss65pzm",
+    "bc1qll7w0m5pvq5e428gfdwgksadtfzjuek8k32mzpp8w9s5seu47kss8e2kpk",
+]
+
+[[set]]
+entity = "Bybit"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-026.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 777
+sha3_256 = "3366118258793f82d953da266fd3cd8e5cd28059f9c7681b675b8307185ae907"
+key_bytes = 8
+sample = [
+    "11zDmYVtz5N1fUSiGxVmCzWxAfa4b65ym",
+    "1Cp3vtHwou5BjqNpTcbkTEFcZWYCKhrLFL",
+    "1QKqpuBkhgWjScis1dePJtTERn5xAt5Gp5",
+]
+
+[[set]]
+entity = "Celsius Network"
+category = "wallet_service"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The service holds the coins; the address was given to one of its customers."
+file = "list-161-027.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 43780
+sha3_256 = "023a3ad402fdc9675fd3d71641f94b62f13197128cba45cfec6334427c16c96d"
+key_bytes = 8
+sample = [
+    "115NjgdiNh4qFoBkq1cMwFRAz1K2yenfV",
+    "1CkA3SNyYttsepDYpDWPFNxDvvf5f18Pax",
+    "1QLaVcqoiaUBHe5zq3k7q3KM9xoiGRfF1Y",
+]
+
+[[set]]
+entity = "Celsius Network"
+category = "wallet_service"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The service holds the coins; the address was given to one of its customers."
+file = "list-161-028.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 218427
+sha3_256 = "e5f1056b18f6ae155997dfe2215afcd644e460c31bdd060d638dbc881e1dddbc"
+key_bytes = 8
+sample = [
+    "bc1qqqqzewyqtas38jhz583dxf2u484pvhm98ckxk9",
+    "bc1qsqh6nvl4vajag6tzrl0q27vdnwekqh95e4gv4u",
+    "bc1qlllhhl43hwxsrsjl3n7cguq3l709ckznvk4egv",
+]
+
+[[set]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given out for a swap: what is paid in leaves again as another coin."
+file = "list-161-029.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 3279604
+sha3_256 = "10154566dc0f4078ce9a765da7f432ebccaaaaad3d2c844bbf8c90f4203f5163"
+key_bytes = 8
+sample = [
+    "31h1xxP9w65MKEQgsdd3noMK4zeY5iH6a9",
+    "3DMqhaQQi1xpFkA3sQLGhXmZ6nAoT4ooK4",
+    "3R2cuGbUXRoeJuqDakzpVfnrjrbxFC1djW",
+]
+
+[[set]]
+entity = "Coinbase"
+role = "storage wallet"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange's own storage, not a customer's address."
+file = "list-161-030.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 2136
+sha3_256 = "a4b347b3571efc6d79e3dfc0d4a2bc95ed23f44cf4a0f70c68080eeff23d46a0"
+key_bytes = 8
+sample = [
+    "11C7SPmP674SJ8itTRbmzc8hTcYcsAYZm",
+    "1Cp5PAXX7LHwjnFCmAoS4ddupbSqnVrEfL",
+    "1QLKp5R8ijmN3uuKf4V7tHJesZKJCFpzmX",
+]
+
+[[set]]
+entity = "CoinDCX"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-031.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 25913
+sha3_256 = "8f9fd02dc57f4949f48f42b62adf2cc5c885671c7851c37c23637f735ecf21f4"
+key_bytes = 8
+sample = [
+    "bc1qqqrlrulztcdrqzauvh996txx2cw5zruw260y7j",
+    "bc1qsz0yqhcda76tl03h2ylajz676z9c6z847qr3pa",
+    "bc1qll773wzrrsk9qvhzsahzzjqxc529amq228me6v",
+]
+
+[[set]]
+entity = "Crypto.com"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-032.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 5328
+sha3_256 = "4899740f8cda1bc2412e492193e488a47ef12a7b32c0e9d5f2cac36fcc8c0186"
+key_bytes = 8
+sample = [
+    "11DLC6p7Hw5MbFGivcvC7iBaY2j5FKvv8",
+    "1CoesMx8UjqJFHaxUmm93rNtA4okRoCYHc",
+    "1QLHgEhfWFawu432w68cLNBcFkGwwZRDWh",
+]
+
+[[set]]
+entity = "Crypto.com"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-033.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 104543
+sha3_256 = "8ca443bc44dda8344358c760f76245ebcc2dbb7066916ab57d0fb07df1d58610"
+key_bytes = 8
+sample = [
+    "31h29EQ9np31Df52mnUAw95viMPXAkvEMZ",
+    "3DQA6oXsvk6upgb7VsFFjD4Vxsjee23E4V",
+    "3R2cYNhk3uSjxvkrhAEX2C8eoYNpGMZvbR",
+]
+
+[[set]]
+entity = "EXMO"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-034.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 40144
+sha3_256 = "f85100995d9d0b568791e5cc86a6c6a452017a34a8ae6d4fa1831cbc85543117"
+key_bytes = 8
+sample = [
+    "113G36W6dv1xaB9kwFgAdiveESTDiTgQJ",
+    "1CbDQDjCNW6QG9WgiaM8DqW8MdFoR1Zuhb",
+    "1QLbAiVa31gUCbfxAnRpckLEBPf8ahkKMw",
+]
+
+[[set]]
+entity = "GMO Coin"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-035.bin"
+chain = "bitcoin"
+form = "p2pkh"
+count = 77123
+sha3_256 = "c08378d08636077a0084d7603c896829502d0cd3dbb25aedecdf54f6343c3b3b"
+key_bytes = 8
+sample = [
+    "111R3PWh7YPDHuuXTUv4L7ysVqZKs811n",
+    "1Ckyp7CJhPqurUfG62wdUGa8nBU4ikYE17",
+    "1QLbwX4G9XbxoCtJQyJEDxbBr7cdY64bui",
+]
+
+[[set]]
+entity = "HitBTC or Changelly"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. HitBTC and Changelly use the same wallets, so which of the two gave the address out is not known."
+file = "list-161-036.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 292710
+sha3_256 = "8aece1695bb7b5637fc1251b37b070596a16db21be241e23daf1241610db784f"
+key_bytes = 8
+sample = [
+    "31h22am3gzKYxcg13Zac3jDLebYa6SecHv",
+    "3DMbhBkGDdJb5J25PExKEVUpMnp7boAhb5",
+    "3R2cKv4HRwC7RCad4XZ6AcE6JEHkkrMdWx",
+]
+
+[[set]]
+entity = "HitBTC or Changelly"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. HitBTC and Changelly use the same wallets, so which of the two gave the address out is not known."
+file = "list-161-037.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 206145
+sha3_256 = "ce5d7f4627a39fd67ffc3cac2d5a3d9b54bcc364ecf5664352d12441f41a9490"
+key_bytes = 8
+sample = [
+    "31h22rKQ1SnhGT7jmbr4Giy8rCnKySkaXU",
+    "3DMs9vkj3ps6UQaNtCikis4jGNgUS9VvXR",
+    "3R2cjMU6DRkG2rCPcTRx5mRofy7zx5HRoR",
+]
+
+[[set]]
+entity = "HitBTC or Changelly"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. HitBTC and Changelly use the same wallets, so which of the two gave the address out is not known."
+file = "list-161-038.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 9810
+sha3_256 = "a087cd351a4d55484a97ecb78c11bd582201f484cc8b9ec2863a1bf18c83fa90"
+key_bytes = 8
+sample = [
+    "bc1qqqgz5glgs20jx6sts6jak5fmg4tjvpvre7ds7e",
+    "bc1qsrau6eg22yurrfjyz3k775epxfc2s78elg9ngk",
+    "bc1qlllvgngqjl4td3gshm9m59dyfhysm5l6udn50k",
+]
+
+[[set]]
+entity = "Kraken"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-039.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 136
+sha3_256 = "d8b91bce36118f7d2e635d64a5cc0c8b36a718b764655cd54e1809ded773cea3"
+key_bytes = 8
+sample = [
+    "324FQrCuPnyNRjZtG2b7xy7nUpUUdnWXVt",
+    "3Cp6eNyfvbETEfLED9YbdLVkz2wTjZQfoV",
+    "3R1omTZFw24mGh4BYjuRwHJ2FtoNpb4ohC",
+]
+
+[[set]]
+entity = "Kraken"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-040.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 30710
+sha3_256 = "38550992408eec0e338ea07c4ded58eb38e00e64f1111f002f90d1d71ea6bdf7"
+key_bytes = 8
+sample = [
+    "bc1qqqppz53e0fyjualz705v8uy7z8lndt4dmmgvry",
+    "bc1q072g5pztw6h6me0n86xz6vlmejcur4tgyscd4m",
+    "bc1qlllz042rjkc4mcw5l03nk3t266ndagr0f23qds",
+]
+
+[[set]]
+entity = "KuCoin"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-041.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 737242
+sha3_256 = "6a45856cc454bc18d5a97c3fa448c22ac9eb3498b4d7506dd7b3dda08144c767"
+key_bytes = 8
+sample = [
+    "31h2ARH7rXwomf7zLK9XpaawVHdN69TXCR",
+    "3DMkM5urJHcFBdCYQYkJ9k8pENWc9ozEpD",
+    "3R2ctkqb5yK21HhxJb9fKGFBzbbsH7yamo",
+]
+
+[[set]]
+entity = "KuCoin"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-042.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 78291
+sha3_256 = "a275c11eb09b25bb8c2394f8b99a023c4bf5a4f9dbd21dda718cb65f94c3c450"
+key_bytes = 8
+sample = [
+    "bc1qqqqfuvqa9de64dnhtrslky2trzd385sfhs4mrj",
+    "bc1q0lu9cc7ectg9g45s5ay5gh20exj2razjwe4axd",
+    "bc1qlll3svpgufffw70tvqtxqy77nx6xyqut6jx5jm",
+]
+
+[[set]]
+entity = "Ledn"
+category = "wallet_service"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The service holds the coins; the address was given to one of its customers."
+file = "list-161-043.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 13636
+sha3_256 = "2f77bf4804266518d6621ab876c8f2112cbbc9f1b74514fdff057723b14bc786"
+key_bytes = 8
+sample = [
+    "31h3bquugookWRN2GoLYQSEy4Lc3D7ikB3",
+    "3DFz3SzgjsAiqgTCMw1nxCF5HZXqDgEYuW",
+    "3R2YkyiFhriyZZyr3j8WiTmkB1FfvaLYQ8",
+]
+
+[[set]]
+entity = "Ledn"
+category = "wallet_service"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The service holds the coins; the address was given to one of its customers."
+file = "list-161-044.bin"
+chain = "bitcoin"
+form = "p2wsh"
+count = 1351
+sha3_256 = "d1b90a2283eee257a90e53db2f4707827a9928f0e5bb79b7d02e5397a5700e36"
+key_bytes = 8
+sample = [
+    "bc1qqqxv4zu5grh6x2kgw8l69nxre7mmvm30evaphesqk2l9xpp67y9qsu4j50",
+    "bc1q0sv732zhfdv8n7v5d8w9e9cuzqtgaacdgc3ewy5z22kd6je02dfs249rkd",
+    "bc1ql7n58enr9d5lwj8225laagylwq5qlxrghp077z8n024c7as6nz6sh0u2tv",
+]
+
+[[set]]
+entity = "NoOnes"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The service holds the coins; the address was given to one of its customers."
+file = "list-161-045.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 106183
+sha3_256 = "7e607a2dbe472e2259f93b85a0c7b062bb0554dac983c88e356a53ad2addaaa6"
+key_bytes = 8
+sample = [
+    "bc1qqqqhy0m9gc6hwegqn6w8azfgzwr0q6sp6ka37p",
+    "bc1q07xdld74r0ch23q63tjavj7edccrws6xmumppc",
+    "bc1qlllhufdy2wszpaw8sjf6jmyz6f9payvxstulvu",
+]
+
+[[set]]
+entity = "Quidax"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-046.bin"
+chain = "bitcoin"
+form = "p2wpkh"
+count = 25884
+sha3_256 = "5dd5c129a24304c1da45ea066d69d306ddcfc66270ba7ecb78714d3dce8cd399"
+key_bytes = 8
+sample = [
+    "bc1qqqqxpsgy60fc8yj0sscr9nuvc2hyetsm52983v",
+    "bc1qszu7dyneugk5x0ahs0cq5s6aumx9xt60nzyajy",
+    "bc1qll7hpmah6zu4a5l37efgxz5spre02kvu9n5pwg",
+]
+
+[[set]]
+entity = "Unocoin"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The exchange holds the coins; the address was given to one of its customers."
+file = "list-161-047.bin"
+chain = "bitcoin"
+form = "p2sh"
+count = 354
+sha3_256 = "554fd78b23b634e12fd6a6d634025fd1ddafc5443a95eb5bd4332e28a9fec401"
+key_bytes = 8
+sample = [
+    "31p8tq5F42dL69eAyA4MADBoHB83yysGcq",
+    "3DANSHftY98PcCm3MyBdeWFitJincsJx3p",
+    "3R25sk7F7fzorhBZ2PDTr4Mq9MM8FBqVdY",
+]
