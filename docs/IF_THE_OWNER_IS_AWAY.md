@@ -11,9 +11,9 @@ under the same name. Never write a key anywhere else: one saved under Secrets an
 
 | Secret | What for | Without it |
 |---|---|---|
-| `CT_ALCHEMY_KEY` | Reads Ethereum, Arbitrum, OP Mainnet and Base (alchemy.com) | The gate fails: no release |
+| `CT_ALCHEMY_KEY` | Reads Ethereum, Arbitrum, OP Mainnet and Base, and checks Tron (alchemy.com) | The gate fails: no release |
 | `CT_INFURA_KEY` | The second source those are checked against (infura.io) | The gate fails: no release |
-| `CT_TRONGRID_KEY`, `CT_TRONSCAN_KEY` | Faster reading and checking of Tron | Slower only |
+| `CT_TRONGRID_KEY` | Faster reading and checking of Tron | Slower only |
 | `CT_BLOCKSTREAM_CLIENT_ID`, `CT_BLOCKSTREAM_CLIENT_SECRET` | Bitcoin's second source, through an account | The public address is asked, which is meant for light use |
 
 GitHub makes `GITHUB_TOKEN` itself. The variable `LABELS_AUTO_MERGE`, set to `off`, stops labels from merging by

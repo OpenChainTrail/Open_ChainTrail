@@ -148,13 +148,9 @@ is one to three lines; the detail belongs in a decision record. CI refuses this 
 - [ ] Gate re-runs: each gate job uploads a "wrong fact seen" marker parsed from its log, and
       `release.yml` refuses a commit when any attempt's jobs left one; until then the written rule in
       `accuracy-gate.yml` (a wrong fact is never re-run away) is what keeps it
-- [ ] Activity counts beside the history lists, or several at once (ADR-0093 "Measured": about 150 s more off a
-      busy Tron check; the address step has to run apart from the run's state). Looked at on 2026-12-20, not
-      done: the lists are Tronscan's (about 54 requests on the measured trace), so the time to win is TronGrid's on
-      both sides, the block headers `settle_by_lists` reads and the count pages; running them together means two
-      requests to TronGrid in flight at its pace. Whether TronGrid answers that without suspending the key, and
-      what it saves, only a live run with keys can show; `check_address` also writes the run's tallies and
-      progress as it goes and would first have to return its outcome instead
+- [ ] Tron after Tronscan (ADR-0179): a job that extends the block calendar (`tools/tron_blocks.py`) before a release; a
+      built-in list of busy Tron wallets, so that "quiet" no longer rests on TronGrid alone; the answers compared once
+      with BigQuery's copy of the chain
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 

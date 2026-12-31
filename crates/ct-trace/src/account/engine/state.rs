@@ -79,7 +79,7 @@ impl Colour {
 /// once; `event_of` keeps the matches made before. A transfer is only ever an event of its own
 /// transaction, other side and amount: sources do not always number a transaction's transfers
 /// alike (TronGrid's TRC-20 lists count an address's own transfers, its transaction lookup counts
-/// event logs; Tronscan lists them in its own order), so an equal index alone may be another
+/// event logs), so an equal index alone may be another
 /// transfer's. Two transfers of one transaction with the same sides and amount cannot be told
 /// apart, but they are two.
 pub(super) fn match_events(

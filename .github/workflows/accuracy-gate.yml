@@ -32,8 +32,8 @@ name: Accuracy gate
 # come on top). Two runs passed in the UTC day of 2026-12-11, so the Ethereum job can pass
 # about twice a day at most, less when the key is used elsewhere that day; if Infura says the
 # day's credits are spent (HTTP 402), re-run that job after 00:00 UTC.
-# The optional Tron keys (ADR-0020) make the Tron job faster; set CT_TRONGRID_KEY and
-# CT_TRONSCAN_KEY as secrets to use them.
+# The Tron job is faster with CT_TRONGRID_KEY (ADR-0020), and checks whole TRX histories only with
+# CT_ALCHEMY_KEY, whose app has Tron switched on (ADR-0179).
 #
 # Only from the Actions tab: a fork's pull request never sees the secrets, and the gate is
 # not something to run on every push (hours of the providers' free quota).
@@ -98,7 +98,6 @@ jobs:
           CT_ALCHEMY_KEY: ${{ secrets.CT_ALCHEMY_KEY }}
           CT_INFURA_KEY: ${{ secrets.CT_INFURA_KEY }}
           CT_TRONGRID_KEY: ${{ secrets.CT_TRONGRID_KEY }}
-          CT_TRONSCAN_KEY: ${{ secrets.CT_TRONSCAN_KEY }}
         shell: bash
         run: |
           set -o pipefail
@@ -111,7 +110,7 @@ jobs:
           # Matched as literal text (perl's \Q…\E), so a key holding /, ' or * is still
           # scrubbed and never runs as code.
           scrub() {
-            perl -pe 'BEGIN { @k = grep { length } @ENV{qw(CT_ALCHEMY_KEY CT_INFURA_KEY CT_TRONGRID_KEY CT_TRONSCAN_KEY)} } for my $k (@k) { s/\Q$k\E/[key]/g }'
+            perl -pe 'BEGIN { @k = grep { length } @ENV{qw(CT_ALCHEMY_KEY CT_INFURA_KEY CT_TRONGRID_KEY)} } for my $k (@k) { s/\Q$k\E/[key]/g }'
           }
           # One test at a time: they share the providers' rate limits.
           cargo test --locked -p ct-verify -- --ignored --nocapture --test-threads=1 "${CHAIN}_" 2>&1 | scrub | tee gate.log

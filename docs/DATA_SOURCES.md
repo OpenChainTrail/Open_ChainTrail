@@ -14,7 +14,7 @@ Sources used before and dropped: Etherscan (ADR-0022, ADR-0023) and eth.blocksco
 | Bitcoin | mempool.space (Esplora API) | blockstream.info (Esplora API) | No | Address stats, address txs (25/page), tx detail with prevouts, **outspends** (needed for forward tracing); historical BTC price in USD/CAD offered (not used: see Prices) |
 | Ethereum | **eth-mainnet.g.alchemy.com** (the user's free key; ADR-0023) | — (no fallback: without a key Ethereum stops and says so) | **Yes**: a free Alchemy key, saved in Settings or in place where a page asks for it (ADR-0042) | Native, internal and ERC-20 transfers, transactions (node receipts), address details, token balances. "Verify facts" checks it against Infura, with a second free key (below) |
 | Arbitrum One, OP Mainnet, Base | **arb-, opt-, base-mainnet.g.alchemy.com** (the same key; ADR-0026) | — | **Yes**: the Alchemy key, with these networks enabled in the user's Alchemy app | As Ethereum, but **no internal transfers on Arbitrum One and OP Mainnet** (Transfers API: "not supported for this network"; traces are a paid feature): native histories are checked against `eth_getBalance` and unlisted ether is reported. Base lists them |
-| Tron | api.trongrid.io | apilist.tronscanapi.com (account, tx, tip only) | No (optional free TronGrid and Tronscan keys in Settings; ADR-0020) | TRX transfers with internal transfers and fees, TRC-20 transfers, transaction info with event logs |
+| Tron | api.trongrid.io | tron-mainnet.g.alchemy.com with the user's Alchemy key, else api.zan.top (single transactions; ADR-0179) | No (an optional free TronGrid key in Settings; ADR-0020) | TRX transfers with internal transfers and fees, TRC-20 transfers, transaction info with event logs |
 
 ### Ethereum: eth-mainnet.g.alchemy.com (the reader, ADR-0023)
 
@@ -36,7 +36,7 @@ Code: `ct_providers::Alchemy`; as a second source for traces read before ADR-002
   than a quarter of the month unseen): the gate and the measuring tools count what each request costs, say
   before a run what it should use and after it what it used, and end the program before the request that
   would pass the run's most: 1,000,000 units at Alchemy, 2,500,000 credits at Infura, 1,000,000 requests at
-  TronGrid, 50,000 at Tronscan. `CT_MOST_ALCHEMY`, `CT_MOST_INFURA`, `CT_MOST_TRONGRID` and `CT_MOST_TRONSCAN` set
+  TronGrid. `CT_MOST_ALCHEMY`, `CT_MOST_INFURA` and `CT_MOST_TRONGRID` set
   another most for one run. The app counts and stops nothing (`ct_providers::allowance`).
 - **Histories:** `alchemy_getAssetTransfers`, 1,000 rows a page, oldest first. A `pageKey` lives 10 minutes, so pages end at block boundaries
   and cursors are block numbers. A list longer than 100,000 rows is an error, never a short list. `rawContract.value` is the exact amount in
@@ -77,9 +77,9 @@ Code: `crates/ct-verify/src/account/eth.rs`, `eth/infura.rs` and the balance che
 - **Terms** (MetaMask's, June 2026): the key is for one's own use, not to be sold or shared; no scraping except as a plan permits, no avoiding
   limits, no use of its marks. Nothing limits keeping or publishing chain data.
 
-### Tron: api.trongrid.io, apilist.tronscanapi.com
+### Tron: api.trongrid.io
 
-Code: `ct_providers::TronGrid`, `ct_providers::Tronscan`.
+Code: `ct_providers::TronGrid`; the other company's node, `trongrid/node.rs`.
 
 | Need | Endpoint |
 |---|---|
@@ -89,28 +89,26 @@ Code: `ct_providers::TronGrid`, `ct_providers::Tronscan`.
 | Block hash, tip | `/wallet/getblock?id_or_num=…&detail=false`, `/wallet/getblock?detail=false` |
 | Token decimals and symbol | `/v1/trc20/info?contract_list=…` |
 | Account, contract name, current TRC-20 balances (`trc20`) | `/v1/accounts/{a}`, `/wallet/getcontract?value=…&visible=true` |
-| Tronscan fallback | `/api/account?address=…`, `/api/contract?contract=…`, `/api/token_trc20/transfers?relatedAddress=…&limit=1`, `/api/transaction-info?hash=…`, `/api/block?number=…`, `/api/system/status` |
-| TRC-20 block heights (what Tron's 3-second slots do not give, 50 a request; ADR-0118) | Tronscan `/api/token_trc20/transfers?relatedAddress=…&contract_address=…&start_timestamp=…&end_timestamp=…&limit=50&start=…` |
-| Whether a token history is longer than a trace reads (one request; ADR-0118) | Tronscan `/api/token_trc20/transfers?relatedAddress=…&contract_address=…&limit=1&start=2100` (its `total` is not used: with a token filter it said 10,000 for every address asked) |
+| The same transaction at another company | `/wallet/gettransactionbyid`, `/wallet/gettransactioninfobyid` at `https://tron-mainnet.g.alchemy.com/v2/key` (the real key in a header) or `https://api.zan.top/tron-mainnet` |
+| TRC-20 block heights | none: a built-in calendar of the irregular gaps between blocks (`data/tron-blocks.bin`), past its end the node's headers |
+| How busy an address is | the two lists above, read only as far as the bands need (`trongrid/counts.rs`) |
 
-- **Pace without a key:** TronGrid one request in 500 ms, Tronscan one a second.
-- **Pace with a key** (`TRON-PRO-API-KEY`, a separate key for each, ADR-0020): 250 ms at both. Asked too fast, a key is locked out: TronGrid above
-  about 3 a second for 30 seconds, Tronscan above 5 a second for 17. A refusal that states its suspension is waited out once, with every
+- **Pace without a key:** one request in 500 ms.
+- **Pace with a key** (`TRON-PRO-API-KEY`, ADR-0020): 250 ms. Asked too fast, a key is locked out: above
+  about 3 a second for 30 seconds. A refusal that states its suspension is waited out once, with every
   request to that host held (`suspended_for` in `http.rs`).
 - **TronGrid counts credits, not requests:** a transaction or receipt passes every 0.25 s; a block by its number needs 0.5 s; its lists
   (`/v1/`) 650 ms; `/v1/accounts/{address}` 1.1 s (`KIND_GAPS`). JSON-RPC batches are refused at once. A key has 3,000,000 a day; the answer
-  "Exceed the user daily usage" cannot be waited out, so a look-up goes on at Tronscan (ADR-0155).
+  "Exceed the user daily usage" cannot be waited out, so a look-up goes on at the other company's node (ADR-0155).
 - **Order:** both lists sort by time only, and no endpoint gives a transaction's place in its block without the whole block.
   `min_timestamp` and `max_timestamp` compare by the second.
-- **TRC-20 list:** no block number and no event index; it also lists `Approval` (skipped). Heights follow from Tron's 3-second slots, then
-  from the account's transactions, Tronscan's list, and single look-ups (ADR-0118).
-- **Fees:** `ret[0].fee` and `fee` are the TRX burned by the sender. In Tronscan's `/api/transaction-info`, `cost.fee` is only the "other" part
-  (total = `net_fee` + `energy_fee` + `multi_sign_fee` + `memoFee` + `fee`); in its list rows it is the total, and rows of about mid-2021 and
-  before have none. Energy from staked or rented resources costs no TRX.
+- **TRC-20 list:** no block number and no event index; it also lists `Approval` (skipped). Heights follow from the
+  block calendar and Tron's 3-second slots (ADR-0179).
+- **Fees:** `ret[0].fee` and `fee` are the TRX burned by the sender. Energy from staked or rented resources costs no TRX.
 - **Results:** a system contract (TRX and TRC-10 transfers, votes, freezes) is in a block only once it executed. Its `contractRet` is missing up to
   block 3,111,652 and from two block producers in June 2019 (about blocks 10,403,100 to 10,465,000): such a transaction is read as executed. A
   system contract with any other result, or a contract call without one, is an error.
-- **Counts:** TronGrid has none (its summary counts one page of 200); Tronscan counts transactions and TRC-20 transfers.
+- **Counts:** TronGrid has none (its summary counts one page of 200), so its lists are counted, as far as the bands need.
 - **Payments between two times:** `only_from=true` leaves out what a contract itself paid inside calls, and what reached an address inside calls is
   only on the whole list, so that is the one read for payments in. Up to 25 lists of 200 rows a coin, never cached.
 - **Not in the history:** TRC-10 assets, staking, voting rewards and other balance changes that are no transfers.
@@ -119,10 +117,8 @@ Code: `ct_providers::TronGrid`, `ct_providers::Tronscan`.
 - **TronGrid's terms** (supplied by the owner, 2026-12-07): the API is meant for this use; no getting around limits; keys are not shared or
   resold, so the app ships none; no attribution asked. In a key's own settings the User-Agent, request and contract allowlists and JWT must stay
   off, or the app's requests are refused.
-- **Tronscan's terms** (of 2022-01-04, read 2026-12-13): section 6 forbids third-party applications **without prior written consent, which
-  ChainTrail does not have**. This is a known open risk; the owner chose on 2026-12-13 to keep it, as no free independent replacement was
-  found. Section 1 excludes residents of mainland China, Taiwan, Hong Kong, the United States and Singapore, and sanctioned parties: Settings
-  tells users to check. Its name is used in plain text only, its logo never; it is a cross-check, never trusted alone.
+- **Alchemy's Tron node:** 20 compute units a call. `getaccountbalance` names the block the balance last changed in, at or before the one asked.
+- **ZAN's node:** answers "cu limit exceeded" above about one request a second; the app keeps to 1.25 s.
 
 ### Bitcoin's two hosts
 
@@ -157,10 +153,11 @@ must hold every transfer the sources see touching that address, in that asset, i
 
 | Chain | Source | What it checks | Limits |
 |---|---|---|---|
-| Tron | api.trongrid.io's node (`/wallet/…`) | The raw transaction must hash to its id; sender, address paid and amount are compared with those bytes, so they are proved. Block, time, fee, success, events and internal transfers count only where Tronscan agrees too, else "checked by one source only" (ADR-0020 addendum) | Same operator as the lists the trace reads |
-| Tron | apilist.tronscanapi.com (`/api/transaction-info`) | Block, time, success, fee, TRX and TRC-20 transfers (not internal) | Another operator's index |
-| Tron | Tronscan's lists, read once before the transactions | Whole histories, and transactions read only in histories (ADR-0093); block times from the node's headers and the 3-second slots | Pages of 50, only the first 10,000 rows of a listing: every request restarts at a block boundary; what cannot be read whole is an error |
-| Tron | TronGrid's lists | Activity counts, as bands of 1,000 and 10,000 | Counts TronGrid itself gave are not checked |
+| Tron | api.trongrid.io's node (`/wallet/…`) | The raw transaction must hash to its id; sender, address paid and amount are compared with those bytes, so they are proved. Block, time, fee, success, events and internal transfers count only where the other company's node agrees too, else "checked by one source only" | Same operator as the lists the trace reads |
+| Tron | tron-mainnet.g.alchemy.com, with the Alchemy key | Everything of a transaction, internal transfers too; TRX balances at any block, so whole TRX histories; what a wallet holds of a token now | Tron must be switched on in the user's Alchemy app |
+| Tron | api.zan.top, without a key | Everything of a transaction but internal transfers; what a wallet holds of a token now | About one request a second. No past balances (it answers 0: never asked) |
+| Tron | TronGrid's lists of a token's whole life at an address | Token histories: in less out must be what the other node says it holds now (`check/life.rs`) | Up to 10,000 rows; longer is a stated gap |
+| Tron | TronGrid's lists | Activity counts, as bands of 1,000 and 10,000; for a busy address five listed transactions are looked up at the other node | That an address is quiet rests on TronGrid alone, and is said |
 | Ethereum | mainnet.infura.io, with a free key | Everything in the section above, for the whole history | No traces |
 | Ethereum | ethereum-rpc.publicnode.com, without a key | Block, time, position, sender, success, fee, value, `Transfer` and WETH events, contract flag | Receipts for about the last week, blocks from 15,500,000 on; older data is "not verified". Never internal transfers or histories |
 

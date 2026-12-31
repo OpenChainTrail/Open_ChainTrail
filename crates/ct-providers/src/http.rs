@@ -423,8 +423,8 @@ const MAX_BACKOFF: Duration = Duration::from_secs(30);
 /// success), so a long trace slows down instead of being refused again and again, and until
 /// when the host rests after it stopped answering (`HttpConfig::unreachable_rest`).
 ///
-/// `floor` is the extra gap a host that suspends its callers has shown it needs (TronGrid and
-/// Tronscan: a refusal there costs a stated suspension of seconds): the extra gap shrinks
+/// `floor` is the extra gap a host that suspends its callers has shown it needs (TronGrid:
+/// a refusal there costs a stated suspension of seconds): the extra gap shrinks
 /// back to it, not to nothing. Without it a long run sped up after every answer until it was
 /// suspended again, every few requests (a Tron facts check without a key spent two thirds of
 /// its twenty minutes in those waits, measured 2026-12-22). The floor gives way slowly, so a
@@ -850,7 +850,7 @@ impl HttpClient {
                     }
                     // The host only: a URL can hold a key (Infura puts it in the path).
                     tracing::debug!(%status, host, limited_tries, other_tries, "retrying");
-                    // TronGrid and Tronscan say how long they refuse ("… suspended for 30 s"):
+                    // TronGrid says how long it refuses ("… suspended for 30 s"):
                     // wait that long once, and hold every request to the host until then,
                     // instead of trying again and again into the suspension.
                     let stated = if limited { suspended_for(&said) } else { None };
@@ -1130,7 +1130,7 @@ fn parse_retry_after(resp: &reqwest::Response) -> Option<Duration> {
 /// source to fall back on, waiting minutes on this one helps no one).
 const MAX_SUSPENSION: Duration = Duration::from_secs(60);
 
-/// How long a refusal says the host suspends this client: TronGrid's and Tronscan's 429
+/// How long a refusal says the host suspends this client: TronGrid's 429
 /// bodies read "… and the query server is suspended for 30 s" (measured 2026-12-13), and
 /// the count goes down on each refused try. A second more, so the wait outlasts it.
 fn suspended_for(body: &str) -> Option<Duration> {
@@ -1389,8 +1389,8 @@ mod tests {
     fn a_stated_suspension_is_read() {
         let trongrid = r#"{"Error":"The user exceeds the frequency limit(500), and the query server is suspended for 30 s"}"#;
         assert_eq!(suspended_for(trongrid), Some(Duration::from_secs(31)));
-        let tronscan = "frequency limit(5), and the query server is suspended for 17 s";
-        assert_eq!(suspended_for(tronscan), Some(Duration::from_secs(18)));
+        let shorter = "frequency limit(5), and the query server is suspended for 17 s";
+        assert_eq!(suspended_for(shorter), Some(Duration::from_secs(18)));
         assert_eq!(suspended_for("suspended for 3600 s"), Some(MAX_SUSPENSION));
         assert_eq!(suspended_for("Too Many Requests"), None);
         assert_eq!(suspended_for("suspended for a while"), None);

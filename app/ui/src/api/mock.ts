@@ -150,7 +150,6 @@ function withEvidence(view: unknown): unknown {
 let mockAlchemyKey: string | null = null;
 let mockInfuraKey: string | null = null;
 let mockTronGridKey: string | null = null;
-let mockTronscanKey: string | null = null;
 let mockFastNearKey: string | null = null;
 let mockProxy: string | null = null;
 let mockDamaged = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).has("damaged");
@@ -213,8 +212,6 @@ function mockSettings() {
     infura_key_end: mockInfuraKey?.slice(-2) ?? null,
     trongrid_key_set: mockTronGridKey !== null,
     trongrid_key_end: mockTronGridKey?.slice(-2) ?? null,
-    tronscan_key_set: mockTronscanKey !== null,
-    tronscan_key_end: mockTronscanKey?.slice(-2) ?? null,
     fastnear_key_set: mockFastNearKey !== null,
     fastnear_key_end: mockFastNearKey?.slice(-2) ?? null,
     proxy: mockProxy,
@@ -605,22 +602,17 @@ export async function mockCall<K extends keyof Commands>(
         ...(mockAlchemyKey ? { alchemy_check: "Demo mode: the key was kept in this page only and not tried." } : {}),
       };
     }
-    case "settings_set_trongrid_key":
-    case "settings_set_tronscan_key": {
-      const grid = name === "settings_set_trongrid_key";
-      const label = grid ? "TronGrid" : "Tronscan";
+    case "settings_set_trongrid_key": {
       const key = String((req as { key: string }).key).trim();
       if (key && !/^[0-9A-Za-z_-]{20,64}$/.test(key))
         throw {
           kind: "invalid_input",
-          message: `That does not look like a ${label} API key (20 to 64 letters, digits, - or _).`,
+          message: "That does not look like a TronGrid API key (20 to 64 letters, digits, - or _).",
         };
-      if (grid) mockTronGridKey = key || null;
-      else mockTronscanKey = key || null;
-      const note = key ? "Demo mode: the key was kept in this page only and not tried." : undefined;
+      mockTronGridKey = key || null;
       return {
         ...mockSettings(),
-        ...(note ? (grid ? { trongrid_check: note } : { tronscan_check: note }) : {}),
+        ...(key ? { trongrid_check: "Demo mode: the key was kept in this page only and not tried." } : {}),
       };
     }
     case "settings_set_fastnear_key": {

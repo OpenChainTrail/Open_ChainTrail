@@ -9,7 +9,7 @@ must come out. When something else comes out, a source has changed its answers.
   live_check.py trace PROGRAM FOLDER   traces them; FOLDER gets result.json and every answer
   live_check.py report FOLDER          keeps the one issue about them (`--dry-run` changes nothing)
 
-`trace` finds its keys in CT_ALCHEMY_KEY, CT_INFURA_KEY, CT_TRONGRID_KEY and CT_TRONSCAN_KEY.
+`trace` finds its keys in CT_ALCHEMY_KEY, CT_INFURA_KEY and CT_TRONGRID_KEY.
 `report` needs GH_TOKEN, GITHUB_REPOSITORY and GITHUB_RUN_ID, and the `gh` command."""
 
 import datetime
@@ -41,7 +41,7 @@ PAYMENTS = {
     # USDT through two quiet addresses of 2020 to the step limit: 27 requests. The set's traces that end at a
     # busy wallet read hundreds of its movements first (more than nine minutes without a key).
     "tron": {"name": "Tron", "stored": "tron/035-usdt-forward", "needs": [],
-             "helps": ["CT_TRONGRID_KEY", "CT_TRONSCAN_KEY"]},
+             "helps": ["CT_ALCHEMY_KEY", "CT_TRONGRID_KEY"]},
     # Ether withdrawn to Ethereum: the only trace stored for this chain.
     "arb": {"name": "Arbitrum One", "stored": "arbitrum-scenarios/001-withdrawal-forward", "needs": EVM, "helps": []},
     # Ether a deposit on Ethereum credited, and ether the source does not list, placed by the balance.

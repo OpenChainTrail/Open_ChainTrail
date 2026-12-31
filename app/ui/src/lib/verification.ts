@@ -260,7 +260,7 @@ function shortTime(s: number): string {
   return s < 60 ? `${Math.floor(s)} s` : `${formatInt(Math.floor(s / 60))} min`;
 }
 
-/** "Waiting for Tronscan to answer, 1 min": said in place of a time left while a source does
+/** "Waiting for TronGrid to answer, 1 min": said in place of a time left while a source does
  * not answer, since nothing can say when it will. */
 export function waitingText(p: TraceProgress): string | null {
   return p.waiting ? `waiting for ${p.waiting.source} to answer, ${shortTime(p.waiting.seconds)}` : null;
@@ -325,9 +325,9 @@ export function shortCheck(plan: CheckPlanView): { scope: "answer" | "payment"; 
  * the facts behind the answer beside it (its own time). */
 export function beforeCheck(plan: CheckPlanView, chain?: Chain): { all: string; answer: string | null; payment: string | null; keys: string | null } {
   return {
-    // Without Tron's two free keys its hosts answer about once in two seconds, and no pacing of
+    // Without TronGrid's and Alchemy's free keys Tron's hosts answer about once a second, and no pacing of
     // ours changes that (measured 2026-12-22): the keys are what shortens a long check.
-    keys: plan.with_keys ? `With Tron's two free keys: ${bandText(plan.with_keys)}.` : null,
+    keys: plan.with_keys ? `With the free TronGrid and Alchemy keys: ${bandText(plan.with_keys)}.` : null,
     // The time is worked out from the trace's facts; on Tron a busy wallet's history can take far
     // longer than that, and nobody should learn it only while waiting.
     all: `Checking every fact takes ${bandText(plan.all)}.${chain === "tron" && plan.all.high < SAID_LONG ? ` ${TRON_CAN_BE_LONG}` : ""}`,

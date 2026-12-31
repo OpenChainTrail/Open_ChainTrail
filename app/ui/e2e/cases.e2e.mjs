@@ -827,7 +827,6 @@ try {
     { id: "alchemy-key", label: "Alchemy API key", shape: "20 to 64 letters", good: "alch_ABCDEFGHIJKLMNOPQRSTUV9876", end: "76", name: "Alchemy" },
     { id: "infura-key", label: "Infura API key", shape: "32 letters a-f", good: "0123456789abcdef0123456789ab5678", end: "78", name: "Infura" },
     { id: "trongrid-key", label: "TronGrid API key", shape: "20 to 64 letters", good: "0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3dAAAA", end: "AA", name: "TronGrid" },
-    { id: "tronscan-key", label: "Tronscan API key", shape: "20 to 64 letters", good: "9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8dBBBB", end: "BB", name: "Tronscan" },
     { id: "fastnear-key", label: "FastNEAR API key", shape: "16 to 200 letters", good: "not-a-real-fastnear-key-CC", end: "CC", name: "FastNEAR" },
   ]) {
     const sec = page.locator(`details[aria-labelledby="${k.id}"]`);
@@ -847,16 +846,7 @@ try {
     check(true, `the ${k.name} key can be removed`);
   }
 
-  // The Tron sections say how to get a key, and what each service's terms ask of the user.
-  const tronscanText = (await page.locator('details[aria-labelledby="tronscan-key"]').textContent()) ?? "";
-  check(
-    tronscanText.includes("open Developer, then API") && tronscanText.includes("Create API Key"),
-    "the Tronscan section gives the Developer → API → Create API Key steps",
-  );
-  check(
-    tronscanText.includes("sanctioned parties") && tronscanText.includes("with or without a key"),
-    "the Tronscan section says whom its terms exclude",
-  );
+  // The TronGrid section says how to set up its key.
   const trongridText = (await page.locator('details[aria-labelledby="trongrid-key"]').textContent()) ?? "";
   check(trongridText.includes("allowlists and JWT off"), "the TronGrid section says to leave allowlists and JWT off");
 

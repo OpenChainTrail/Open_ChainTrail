@@ -935,10 +935,6 @@ export interface SettingsView {
   trongrid_key_set: boolean;
   trongrid_key_end: string | null;
   trongrid_check?: string;
-  /** Optional Tronscan key (ADR-0020). */
-  tronscan_key_set: boolean;
-  tronscan_key_end: string | null;
-  tronscan_check?: string;
   /** Optional FastNEAR key (ADR-0125): more lookups of NEAR's ledger. */
   fastnear_key_set: boolean;
   fastnear_key_end: string | null;
@@ -1193,7 +1189,6 @@ export interface Commands {
   settings_set_alchemy_key: [{ key: string }, SettingsView];
   settings_set_infura_key: [{ key: string }, SettingsView];
   settings_set_trongrid_key: [{ key: string }, SettingsView];
-  settings_set_tronscan_key: [{ key: string }, SettingsView];
   settings_set_fastnear_key: [{ key: string }, SettingsView];
   settings_set_proxy: [{ proxy: string }, SettingsView];
   settings_set_aside: [Record<string, never>, SettingsView];

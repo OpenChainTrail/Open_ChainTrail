@@ -35,10 +35,10 @@ ChainTrail **fetches on demand** and **analyses locally**, caching what it fetch
 └───────────────────────────────────────────────▲───────────────────────────────────────────────────┘
                                                 │ HTTPS, free plans only
    Bitcoin: mempool.space, blockstream.info · Ethereum, Arbitrum, OP Mainnet, Base: Alchemy (user's key)
-   Tron: TronGrid, Tronscan · contract names: Sourcify
+   Tron: TronGrid · contract names: Sourcify
 
  ct-verify: "Verify facts" in the app (ct-service runs it) and the accuracy gate's tests. It checks facts
- against second sources, Infura (user's key) and publicnode for the account chains, both Esplora hosts for
+ against second sources, Infura (user's key) and publicnode for Ethereum and the rollups, Alchemy or ZAN for Tron, both Esplora hosts for
  Bitcoin. No trace reads through it, and it has its own
  requests, parsers and rules; only the HTTP client (pacing, proxy, list of requests) is the readers'.
  ct-cli: the same crates on the command line (`chaintrail`), including `serve`.
@@ -58,7 +58,7 @@ outspends. Account chains: `Transfer` with its `ChainPosition`, `FeePayment`, `A
 responses in `tests/fixtures`. Bitcoin reads two Esplora hosts. Ethereum and the rollups read Alchemy
 with the user's free key (`alchemy.rs`, `alchemy/`), including bridge deposits decoded from receipts
 (`bridges.rs`, `bridges/`) and rollup withdrawals (`withdrawals.rs`). Tron reads TronGrid, with
-Tronscan for some facts (`trongrid.rs`). Two services that swap coins across chains keep a public record of
+block numbers from a built-in calendar (`trongrid.rs`, `trongrid/blocks.rs`; ADR-0179). Two services that swap coins across chains keep a public record of
 each payment, read for the note beside a trace: THORChain's node (`thornode.rs`, ADR-0104) and NEAR's ledger for
 NEAR Intents (`near.rs`, ADR-0125). `http.rs` is the one shared client: per-host pacing, backoff
 on 429 and 5xx, keys only in headers, keys redacted from every error. `account_ahead.rs` fetches what an account trace says it will ask next (ADR-0160); `ahead.rs` asks for a Bitcoin
@@ -230,8 +230,8 @@ a time, and every string in it is checked for text that reads as something it is
 - One shared HTTP client with per-host pacing, backoff on 429 and 5xx, and the system's proxy and CA
   settings.
 - Bitcoin has a fallback: mempool.space and blockstream.info speak the same Esplora API. Ethereum and
-  the rollups have none: without an Alchemy key they stop and say so. Tron reads TronGrid, with
-  Tronscan for account counts, heights and some transactions.
+  the rollups have none: without an Alchemy key they stop and say so. Tron reads TronGrid; when it
+  does not answer, single transactions come from Alchemy's or ZAN's node.
 - Connecting to your own node is not supported yet (see the ROADMAP's "Later").
 - Which host sees which lookup is listed in [DATA_SOURCES.md](DATA_SOURCES.md).
 

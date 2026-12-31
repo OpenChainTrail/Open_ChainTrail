@@ -181,3 +181,4 @@ Accepted unless the line says otherwise.
 | [0175](0175-each-transfer-is-matched-once.md) | Each transfer and each bridge record is matched once |
 | [0176](0176-an-outside-reviewer-reads-code-first.md) | An outside reviewer reads code before it merges |
 | [0177](0177-a-payment-into-bridgers-on-tron-is-followed-by-its-order.md) | A payment into Bridgers on Tron followed by the order it writes |
+| [0179](0179-tron-without-tronscan.md) | Tron is read and checked without Tronscan |
