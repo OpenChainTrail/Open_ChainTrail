@@ -65,8 +65,9 @@ describe("the look past a sweep made by itself (ADR-0077 addendum)", () => {
     const at = (address: string, pct: bigint) => ({ ...own, address, equiv: (t.shareBase * pct) / 100n });
     const many = { ...t, leads: [...t.leads, at("0xsmall", 4n), at("0xa", 9n), at("0xb", 6n), at("0xb", 20n), at("0xc", 7n), at("0xd", 6n)] };
     const places = autoLookPlaces(many, i);
-    expect(places.map((p) => p.address)).toEqual([own.address, "0xb", "0xa"]);
-    expect(places).toHaveLength(LOOKS_MAX);
+    expect(places.map((p) => p.address)).toEqual([own.address, "0xb", "0xa", "0xc", "0xd"]);
+    const most = { ...t, leads: [...t.leads, ...Array.from({ length: 25 }, (_, n) => at(`0x${n}`, 5n))] };
+    expect(autoLookPlaces(most, i)).toHaveLength(LOOKS_MAX);
     // Two sweeps into one address are one look, at the larger payment, with their whole share.
     expect(places[1]).toMatchObject({ lead: t.leads.length + 3, share: "26.00%" });
     // Scraps not followed are the answer's first bar: the deposit address behind them is still looked at.

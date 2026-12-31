@@ -185,6 +185,17 @@ pub struct TokenBalance {
     pub amount: u128,
 }
 
+/// What an address holds of tokens now, as far as the source's list was read.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TokenBalances {
+    /// In the source's order, zero balances left out. The official tokens
+    /// ([`Asset::well_known_tokens`]) the address holds are always among them.
+    pub tokens: Vec<TokenBalance>,
+    /// It holds more tokens than these, none of them an official one.
+    #[serde(default)]
+    pub more: bool,
+}
+
 /// One transaction on an account chain with every value movement in it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AccountTx {

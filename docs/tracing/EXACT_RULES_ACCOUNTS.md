@@ -136,7 +136,9 @@ above 0 is traced on its own as in rule 1, with its own transaction's block time
 its share (0 when its start carries a mixing point, which it then carries too). The seed
 transfers of the trace are those of all starts, in the order of the starts; the traced amount
 is the sum of the starts' traced parts (refused if it cannot be added up), and the default
-minimum branch is taken from it. Forward, every start's recipient is a **seed address** (exempt
+minimum branch is taken from it. Unless `max-addresses` is set, it is 60 and
+`ADDRESSES_PER_FURTHER_START` (15) more for each different recipient after the first (ADR-0178);
+the app takes no more than 2,000. Forward, every start's recipient is a **seed address** (exempt
 wherever the rules exempt the seed address); backward, as from one start, no address is. The
 keys' asset is the first seed transfer's. The report's `seed` is "*N* starts: " then each start
 as "*transaction* → *recipient*", joined by "; ", then " (*symbol*)"; its seed transaction,

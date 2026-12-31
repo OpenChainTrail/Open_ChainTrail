@@ -23,11 +23,12 @@ import { reasons, ruleById } from "../lib/rules";
 import { LabelList } from "./AddressView";
 
 /** Current token balances: official tokens first; look-alikes flagged; the rest folded (anyone
- * can create a token and send it to any address, so most are spam). */
-function TokenBalances({ chain, tokens, error }: { chain: AccountChain; tokens?: TokenBalanceView[] | null; error?: string | null }) {
+ * can create a token and send it to any address, so most are spam). `more`: it holds others that
+ * are not listed, none of them official. */
+function TokenBalances({ chain, tokens, more, error }: { chain: AccountChain; tokens?: TokenBalanceView[] | null; more?: boolean; error?: string | null }) {
   if (error) return <p className="small muted">Token balances could not be listed ({error}).</p>;
   if (!tokens) return null;
-  if (tokens.length === 0) return <p className="small muted">No token balances.</p>;
+  if (tokens.length === 0 && !more) return <p className="small muted">No token balances.</p>;
   const rank = (t: TokenBalanceView) => ({ official: 0, lookalike: 1, other: 2, native: 3 })[tokenStatus(chain, t.asset)];
   const known = tokens.filter((t) => rank(t) < 2).sort((a, b) => rank(a) - rank(b));
   const other = tokens.filter((t) => rank(t) >= 2);
@@ -52,8 +53,8 @@ function TokenBalances({ chain, tokens, error }: { chain: AccountChain; tokens?:
       {other.length > 0 && (
         <details>
           <summary className="small">
-            {other.length} other token{other.length === 1 ? "" : "s"} (anyone can create a token and send it to any address: most are
-            worthless)
+            {more ? `The first ${other.length} of its other tokens` : `${other.length} other token${other.length === 1 ? "" : "s"}`} (anyone can
+            create a token and send it to any address: most are worthless)
           </summary>
           <table className="ledger">
             <tbody>{other.map(row)}</tbody>
@@ -182,7 +183,7 @@ function AddressFacts({
         <>
           {/* A token its issuer can freeze, still here and not frozen: said first (ADR-0084). */}
           <FreezeRouteNote chain={chain} view={held} who="This address" />
-          <TokenBalances chain={chain} tokens={held.tokens} error={held.tokens_error} />
+          <TokenBalances chain={chain} tokens={held.tokens} more={held.tokens_more} error={held.tokens_error} />
           <FreezeLists freezes={held.freezes} error={held.freezes_error} />
         </>
       )}

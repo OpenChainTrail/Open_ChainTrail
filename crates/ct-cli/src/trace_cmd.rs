@@ -20,7 +20,8 @@ pub struct TraceArgs {
     pub also: Vec<String>,
     pub backward: bool,
     pub max_hops: u32,
-    pub max_txs: u32,
+    /// `None`: what is usual for that many starts.
+    pub max_txs: Option<u32>,
     pub min_btc: Option<String>,
     pub no_address_checks: bool,
     /// Save every fetched response here, for offline replay (golden tests, bug reports).
@@ -88,7 +89,9 @@ pub async fn btc_trace(
             Direction::Forward
         },
         max_hops: args.max_hops,
-        max_txs: args.max_txs,
+        max_txs: args
+            .max_txs
+            .unwrap_or_else(|| TraceConfig::usual_txs(1 + args.also.len())),
         min_amount,
         check_addresses: !args.no_address_checks,
         as_of_height: args.as_of,

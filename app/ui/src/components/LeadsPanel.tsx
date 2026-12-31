@@ -534,7 +534,7 @@ function PassedThrough({ trace }: { trace: Trace }) {
         {trace.direction === "forward" ? "Passed through" : "Came through"} {rows.length === 1 ? "1 labelled address" : `${rows.length} labelled addresses`}
       </summary>
       <ul className="exposure-list">
-        {rows.slice(0, 5).map(({ l, amount }) => (
+        {rows.map(({ l, amount }) => (
           <li key={l.address} className="exposure-row static" title={l.address}>
             <span className="swatch" style={{ background: categoryColor(l.category) }} />
             <span className="exposure-name">

@@ -230,23 +230,20 @@ impl AppService {
         let _work = self.work();
         let p = self.account_provider(req.chain)?;
         let address = Address::parse(req.chain, req.address.trim())?;
-        let (tokens, tokens_error) = match p.token_balances(&address).await {
-            Ok(t) => (
-                Some(
-                    t.iter()
-                        .map(|b| TokenBalanceView {
-                            asset: AssetView::from(&b.asset),
-                            amount: b.amount,
-                        })
-                        .collect(),
-                ),
-                None,
-            ),
-            Err(e) => (None, Some(e.to_string())),
+        let (tokens, tokens_more, tokens_error) = match p.token_balances(&address).await {
+            Ok(t) => {
+                let list = t.tokens.iter().map(|b| TokenBalanceView {
+                    asset: AssetView::from(&b.asset),
+                    amount: b.amount,
+                });
+                (Some(list.collect()), t.more, None)
+            }
+            Err(e) => (None, false, Some(e.to_string())),
         };
         let (freezes, freezes_error) = self.freeze_views(p, &address).await;
         Ok(AccountHoldingsView {
             tokens,
+            tokens_more,
             tokens_error,
             freezes,
             freezes_error,
@@ -414,7 +411,7 @@ impl AppService {
             max_hops: req.max_hops.unwrap_or(defaults.max_hops).clamp(1, 100),
             max_addresses: req
                 .max_addresses
-                .unwrap_or(defaults.max_addresses)
+                .unwrap_or_else(|| seed.usual_addresses())
                 .clamp(1, 2_000),
             max_history: req
                 .max_history

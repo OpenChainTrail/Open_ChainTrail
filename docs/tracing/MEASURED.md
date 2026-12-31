@@ -4,6 +4,23 @@
 > sources that agree with themselves, and each part says what it does not show. The measured error rates are in
 > [ERROR_RATES.md](ERROR_RATES.md).
 
+## §2 Several payments in one trace
+
+**Measured** on Bitcoin (ADR-0178; the pass line fixed before). The payments into 40 wallets, 24 of them listed as thieves', scammers' or the like and 16 ordinary
+ones, were each read alone at up to 300 transactions, then traced together from those readings in groups of five and of twenty. The share of the money that
+stopped because the trace had read all it may:
+
+| Transactions more for each further payment | 5 payments (8 groups) | 20 payments (2 groups) |
+|---|---|---|
+| none: 100 in all, as before | 5.7% | 22.8% |
+| 10 | 3.9% | 2.5% |
+| 25 | 2.1% | 0% |
+| 50 | 0% | 0% |
+
+The line: under 1% on average, and more than 5% in at most one group of ten. So 50. The middle trace of five payments read 86 transactions either way, the longest 287.
+On the shorter traces of the names test 74 payments together lost 64% of the money to the limit, and 10 more each was enough. On the other chains only such short traces
+were tried: 30 payments lost nothing on Tron and 8% on Ethereum, and 5 addresses more for each was enough. 15 were taken, because a scam wallet's own trace reads more.
+
 ## §3.3b The wallet that spent the coin
 
 **Measured** on stored transactions of labelled addresses, one address hidden and named by the one paid
@@ -202,3 +219,7 @@ lenders and the gas payers together): 299,472 addresses named as the company the
 otherwise. The corrected rule for the list (95% over all periods together) was tested on 18
 further periods: 26 lenders right, none wrong. The 180 days, the 10 payees and the 2 periods are
 choices that only make the rule quieter; they were not measured.
+
+**Ends past the third** (ADR-0178; the pass line fixed before they were read). Until then this look and the one of §4.7 read only a trace's three largest ends. In the Tron
+traces of §4, 257 ends without a name held 5% or more of the money. The two looks together named 1 of the 215 among the first three and 1 of the 42 after them. The line
+was at least half as often, so every end of 5% or more is looked at now.

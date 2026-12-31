@@ -431,6 +431,8 @@ async fn token_balances_from_the_account() {
     let (t, f) = api("token_balances");
     let me = tron("TL192dbA29m2pyaug7m7gHCurzGbzFnLEx");
     let b = t.token_balances(&me).await.unwrap();
+    assert!(!b.more);
+    let b = b.tokens;
     assert_eq!(f.requested("/v1/accounts/TL192"), 1);
     assert_eq!(b.len(), 1, "{b:?}");
     assert_eq!(

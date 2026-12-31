@@ -2782,6 +2782,8 @@ export interface AccountAddressView {
 export interface AccountHoldingsView {
   /** Current token balances. Spam tokens are included: flag look-alikes. */
   tokens?: TokenBalanceView[] | null;
+  /** It holds more tokens than `tokens` lists, none of them an official one. */
+  tokens_more?: boolean;
   /** Why the token balances could not be listed. */
   tokens_error?: string | null;
   /** The official tokens' freeze lists, read now (ADR-0051). Absent or null:

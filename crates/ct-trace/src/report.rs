@@ -84,6 +84,21 @@ impl Default for TraceConfig {
     }
 }
 
+/// Transactions a trace from several payments may read for each payment after the first, beside
+/// the budget of a trace from one (ADR-0178): each start's own transaction counts in the budget,
+/// so with a hundred payments nothing would be left to follow them with.
+pub const TXS_PER_FURTHER_START: u32 = 50;
+
+impl TraceConfig {
+    /// The transaction budget of a trace from this many starts, unless one is set.
+    pub fn usual_txs(starts: usize) -> u32 {
+        let further = u32::try_from(starts.saturating_sub(1)).unwrap_or(u32::MAX);
+        TraceConfig::default()
+            .max_txs
+            .saturating_add(further.saturating_mul(TXS_PER_FURTHER_START))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "reason", content = "detail", rename_all = "snake_case")]
 pub enum StopReason {

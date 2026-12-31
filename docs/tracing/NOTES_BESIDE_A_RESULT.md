@@ -92,7 +92,7 @@ be found). Amounts whose sum does not fit 128 bits name nothing.
 chains it was measured on; Bitcoin: below; no other chain is read), for the leads whose claim is `service.busy_wallet`,
 taken together per address: the addresses whose leads hold at least
 `PAYS_INTO_MIN_SHARE_PERCENT` (5%) of the traced amount (seed equivalents), the largest
-first, at most `PAYS_INTO_MAX_READS` (3). For each, the first page of its history of the
+first (ADR-0178: every one of them, not the three largest). For each, the first page of its history of the
 asset of its largest lead is read through the trace's reader, as rule 2 reads a history's
 first page (the oldest movements). On Ethereum the page is read only where that asset is a
 token other than WETH: a page of a busy wallet's ether history asks the node about every
@@ -325,8 +325,8 @@ counts. A loan by a wallet that is not on the list (a market) neither helps nor 
 **When it is said** (`ct_service::fee_payer`): on a forward Tron trace, for the leads at an
 address without any label whose category is none or "unknown service", that are not burned and
 not at another start, taken together per address: those that hold at least
-`FEE_PAYER_MIN_SHARE_PERCENT` (5%) of the traced amount, the largest first, at most
-`FEE_PAYER_MAX_READS` (3), one request each. Where rule 15 or a label names the end, that name
+`FEE_PAYER_MIN_SHARE_PERCENT` (5%) of the traced amount, the largest first, one request
+each (ADR-0178). Where rule 15 or a label names the end, that name
 stands and nothing is read. Where §4.7 names another exchange for the same address, this note is
 dropped; where it names the same one, this note stands alone. A page that cannot be read gives
 no note, and **silence is no finding**: the lender may only be missing from the list.

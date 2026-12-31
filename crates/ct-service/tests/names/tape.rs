@@ -15,7 +15,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use async_trait::async_trait;
 use ct_core::{
     AccountSummary, AccountTx, Address, AddressSummary, Chain, FeePage, FreezeList, FreezeState,
-    HistoryPage, OutputSpend, OwnerRight, SignedTx, TokenBalance, TxHabits, UtxoTx,
+    HistoryPage, OutputSpend, OwnerRight, SignedTx, TokenBalances, TxHabits, UtxoTx,
 };
 use ct_providers::bitcoin::AddressStart;
 use ct_providers::{
@@ -313,7 +313,7 @@ impl AccountProvider for TapedAccount {
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
         taped!(self, self.chain, recent(address, cursor))
     }
-    async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
+    async fn token_balances(&self, address: &Address) -> Result<TokenBalances> {
         taped!(self, self.chain, token_balances(address))
     }
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
