@@ -1,4 +1,4 @@
-// A payment into a service that swaps coins across chains (ADR-0104, ADR-0125, ADR-0147): one line under
+// A payment into a service that swaps coins across chains (ADR-0104, ADR-0125, ADR-0147, ADR-0180): one line under
 // the service's row of the answer, and on click what its record says and what the other chain shows (ADR-0055,
 // ADR-0167). "Continue on …" is with what to do now. The report prints the same words.
 
@@ -10,7 +10,7 @@ export function SwapNotice({ note }: { note: SwapNote }) {
   return (
     <UnderRow
       className="swap-note"
-      label={`Swapped through ${note.found.service}`}
+      label={note.label ?? `Swapped through ${note.found.service}`}
       line={cellLine(note.cell)}
       warn={note.outs.some((o) => o.state === "differs") ? "The other chain does not show that payment." : undefined}
     >

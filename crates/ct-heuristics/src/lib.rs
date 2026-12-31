@@ -13,3 +13,4 @@ pub mod lookalike;
 pub mod one_key;
 pub mod payout_match;
 pub mod pays_into;
+pub mod relay;

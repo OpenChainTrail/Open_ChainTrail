@@ -14,6 +14,7 @@ A new file worth finding gets a row here; CI fails when a named file is gone.
 | Bridge deposits from receipts, a file per bridge | `bridges.rs`, `bridges/zksync.rs`, `bridges/hop.rs`, `bridges/synapse.rs`, `bridges/wormhole.rs`, `alchemy/zk_chains.rs`, `alchemy/synapse.rs`, `alchemy/wormhole.rs` | 0025, 0028, 0030 to 0033 |
 | Arrivals on the rollups; withdrawals and their finalization | `alchemy/arrivals.rs`, `withdrawals.rs`, `alchemy/finalizations.rs` | 0026, 0027 |
 | Circle's CCTP | `bridges/cctp.rs`, `alchemy/cctp.rs` | 0117 |
+| Relay's payments and their answers, by call data | `alchemy/relay.rs` | 0180 |
 | Tron; block heights from times; who signed | `trongrid.rs`, `trongrid/slots.rs`, `trongrid/signer.rs`, `trongrid/loans.rs`, `tronscan.rs` | 0020, 0039, 0118, 0121, 0150 |
 | Issuer freeze lists | `alchemy/freezes.rs`, `trongrid.rs` | 0051 |
 | Bitcoin: two Esplora hosts, reading ahead, payments between two times | `esplora.rs`, `bitcoin.rs`, `ahead.rs`, `esplora/between.rs`, `esplora/raw_block.rs` | 0113, 0119, 0134 |
@@ -59,7 +60,7 @@ contract with the UI. A note beside a trace changes no lead and no amount.
 |---|---|---|
 | A busy start; look-alikes; what labels say | `busy_start.rs`, `lookalike.rs`, `label_notes.rs` | 0066, 0059, 0083 |
 | "Possibly an address at"; who pays the fees; payout chains; round shares | `pays_into.rs`, `fee_payer.rs`, `payout_chain.rs`, `splits.rs` | 0100, 0150, 0098, 0144 |
-| Swaps through THORChain, NEAR Intents, Bridgers; vaults; who got the other coin | `swaps.rs`, `swaps/intents.rs`, `swaps/bridgers.rs`, `swaps/bridgers/orders.rs`, `swap_vault.rs`, `swap_payees.rs` | 0104, 0125, 0147, 0148, 0161, 0177 |
+| Swaps through THORChain, NEAR Intents, Bridgers, Relay; vaults; who got the other coin | `swaps.rs`, `swaps/intents.rs`, `swaps/bridgers.rs`, `swaps/bridgers/orders.rs`, `swaps/relay.rs`, `swap_vault.rs`, `swap_payees.rs` | 0104, 0125, 0147, 0148, 0161, 0177, 0180 |
 | FixedFloat and SideShift | `payout_match.rs`, `payout_match/listed.rs` | 0134, 0143 |
 | "Are these wallets connected?" | `connect.rs`, `connect/accounts.rs`, `connect/outward.rs`; the rules in `ct-heuristics/src/btc/connect.rs`, `connect/web.rs`, `account/connect.rs` | 0115, 0120, 0121, 0142 |
 | Freeze lists; worth in dollars; the payment a report opens with | `freezes.rs`, `worth.rs`, `start_payment.rs` | 0051, 0164 |

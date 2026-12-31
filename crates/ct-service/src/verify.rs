@@ -576,7 +576,30 @@ impl AppService {
             self.check_arrivals(recording, &settings.infura_key, &mut v, stop)
                 .await?;
         }
+        if !recording.relayed.is_empty() {
+            let chains = ct_verify::account::relayed_check_chains(recording);
+            let sources = self.infura_on(chains, &settings.infura_key)?;
+            let refs: Vec<&dyn FactSource> = sources.iter().map(|s| s.as_ref()).collect();
+            ct_verify::account::verify_relayed(recording, &refs, &mut v, stop).await;
+        }
         Ok(v)
+    }
+
+    /// Infura's node for each of these chains; none without its key.
+    fn infura_on(
+        &self,
+        chains: Vec<Chain>,
+        infura_key: &Option<String>,
+    ) -> Result<Vec<Box<dyn FactSource>>> {
+        let mut nodes: Vec<Box<dyn FactSource>> = Vec::new();
+        if let Some(k) = infura_key {
+            for c in chains {
+                if let Some(s) = EthRpc::infura_on(c, k.clone(), self.http()?) {
+                    nodes.push(Box::new(s));
+                }
+            }
+        }
+        Ok(nodes)
     }
 
     /// Bridge arrivals, on Infura's node for each chain they reached (ADR-0026).
@@ -587,15 +610,8 @@ impl AppService {
         v: &mut VerificationView,
         stop: &AtomicBool,
     ) -> Result<()> {
-        let mut l2: Vec<Box<dyn FactSource>> = Vec::new();
-        if let Some(k) = &infura_key {
-            let chains = ct_verify::account::arrival_check_chains(recording);
-            for c in chains {
-                if let Some(s) = EthRpc::infura_on(c, k.clone(), self.http()?) {
-                    l2.push(Box::new(s));
-                }
-            }
-        }
+        let chains = ct_verify::account::arrival_check_chains(recording);
+        let l2 = self.infura_on(chains, infura_key)?;
         let refs: Vec<&dyn FactSource> = l2.iter().map(|s| s.as_ref()).collect();
         ct_verify::account::verify_arrivals(recording, &refs, v, stop).await;
         Ok(())

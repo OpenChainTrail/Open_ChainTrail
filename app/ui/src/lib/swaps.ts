@@ -7,13 +7,15 @@
 // fits what the record says, which is an inference and said as one. Nothing here changes a lead,
 // an amount or an end of the trace: the trace still stops at the service, and "Continue on …"
 // starts a new trace on the other chain at the payment out. Of a third service, Bridgers, the Bitcoin
-// payment itself says where the money went or came from: lib/bridgers.ts (ADR-0147).
+// payment itself says where the money went or came from: lib/bridgers.ts (ADR-0147). A fourth, Relay, writes
+// one number on both chains: lib/relay.ts (ADR-0180).
 
 import type { Chain, SwapOutView, SwapView } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
 import { BRIDGERS, bridgersNote } from "./bridgers";
 import { formatUnits, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import type { Trace } from "./model";
+import { RELAY, relayNote } from "./relay";
 import type { Route } from "./route";
 
 /** THORChain's record writes hundred-millionths of a coin, whatever the coin (ADR-0104). */
@@ -76,6 +78,8 @@ export interface SwapNote {
   short: string;
   /** What it rests on, beside the heading. */
   basis: string;
+  /** The row's name under the answer, where it is not "Swapped through …". */
+  label?: string;
   /** For a table cell beside the end. */
   cell: string;
   outs: SwapOutLine[];
@@ -173,6 +177,7 @@ export function swapNotes(t: Trace): SwapNote[] {
   return (t.source.view.swaps ?? []).flatMap((found): SwapNote[] => {
     if ((found.back ?? false) !== back) return [];
     if (found.service === BRIDGERS) return bridgersNote(t, found);
+    if (found.service === RELAY) return relayNote(t, found);
     const leads = found.leads.filter((i) => i < t.leads.length);
     const e = found.service;
     const w = wordsOf(found);

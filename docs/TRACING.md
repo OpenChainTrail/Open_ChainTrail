@@ -183,6 +183,12 @@ writes this table from the code and fails when a constant has no row here.
 | Bridgers, backward: payment in before the payout's block, at most | 6 hours | `BRIDGERS_BACK_BEFORE` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
 | Bridgers, backward: payment in after it, at most | 10 minutes | `BRIDGERS_BACK_AFTER` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
 | Bridgers, backward: the stated amount, to one part in | 10,000 | `BRIDGERS_BACK_PART` | [ct-heuristics/bridgers.rs](../crates/ct-heuristics/src/bridgers.rs) | [§4.12](#412-a-payment-into-bridgers-or-out-of-it-the-payments-own-note-and-what-the-other-chain-shows-a-note-never-a-step) |
+| Relay: every transaction looked through before the payment's block, paid on Ethereum | 10 seconds | `RELAY_BEFORE_ETHEREUM` | [ct-heuristics/relay.rs](../crates/ct-heuristics/src/relay.rs) | [§4.14](#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step) |
+| Relay: the same, paid on a rollup | 2 seconds | `RELAY_BEFORE_ROLLUP` | [ct-heuristics/relay.rs](../crates/ct-heuristics/src/relay.rs) | [§4.14](#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step) |
+| Relay: after it, where Ethereum is on either side | 36 seconds | `RELAY_AFTER_ETHEREUM` | [ct-heuristics/relay.rs](../crates/ct-heuristics/src/relay.rs) | [§4.14](#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step) |
+| Relay: after it, from a rollup to a rollup | 6 seconds | `RELAY_AFTER_ROLLUP` | [ct-heuristics/relay.rs](../crates/ct-heuristics/src/relay.rs) | [§4.14](#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step) |
+| Relay: what reached the payer's own address, read from before the payment's block | 60 seconds | `RELAY_OWN_BEFORE` | [ct-heuristics/relay.rs](../crates/ct-heuristics/src/relay.rs) | [§4.14](#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step) |
+| Relay: the same, until after it | 600 seconds | `RELAY_OWN_AFTER` | [ct-heuristics/relay.rs](../crates/ct-heuristics/src/relay.rs) | [§4.14](#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -490,6 +496,11 @@ order's own amount (ADR-0177).
 On Tron a company lends its deposit addresses the energy for their fees. A loan from a wallet that lends to one company's addresses only says an
 address is possibly that company's, before its money moves on (ADR-0150).
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#413-possibly-a-deposit-address-by-who-pays-its-fees-a-note-never-a-stop).
+
+### 4.14 A payment into Relay: the number both chains carry (a note, never a step)
+Relay's contract gives every payment in a number of 32 bytes, and the transaction that pays out for it ends with the same one. So the payment out is known as a
+fact, whomever it went to (ADR-0180).
+[Exactly](tracing/NOTES_BESIDE_A_RESULT.md#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step).
 
 ## 5. Allocation in mixed wallets
 
