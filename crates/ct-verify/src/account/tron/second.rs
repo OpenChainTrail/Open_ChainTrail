@@ -251,6 +251,9 @@ mod tests {
         async fn get_text(&self, _: &str, _: &str) -> Result<String> {
             Ok(self.0.lock().unwrap().remove(0).to_string())
         }
+        async fn post_json_text(&self, h: &str, url: &str, _: &str) -> Result<String> {
+            self.get_text(h, url).await
+        }
     }
 
     /// "Too fast" in a block's place is waited out, and so is a machine that lacks the newest block.
