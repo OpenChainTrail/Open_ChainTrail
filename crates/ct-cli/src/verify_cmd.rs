@@ -241,6 +241,9 @@ pub fn render(v: &Verification) -> Result<String> {
             v.findings.len() - SHOW_FINDINGS
         )?;
     }
+    for n in &v.notes {
+        writeln!(out, "  note       {n}")?;
+    }
     let verdict = if v.passed() {
         "PASSED: no fact the trace read is wrong, and every one was checked".to_string()
     } else if v.count(Severity::Mismatch) == 0 && v.count(Severity::Unverified) == 0 {
