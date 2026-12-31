@@ -523,6 +523,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.4c"
                 ),
                 row!(
+                    "Change that comes home: addresses the first payment pays, at least",
+                    HOME_MIN_PAID,
+                    "3.4c"
+                ),
+                row!(
                     "Change that comes home: the change is spent within",
                     HOME_SPENT_WITHIN,
                     |v| format!("{} hours", v / 3_600),

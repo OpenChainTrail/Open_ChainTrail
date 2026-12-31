@@ -16,6 +16,9 @@ use super::spendable_outputs;
 
 /// A payment that spends coins of several addresses is asked with at most this many coins.
 pub const HOME_MAX_INPUTS: usize = 3;
+/// That payment pays at least this many different addresses: a company that pays customers, where a
+/// person pays one or two.
+pub const HOME_MIN_PAID: usize = 5;
 /// The change is spent within this many seconds (48 hours).
 pub const HOME_SPENT_WITHIN: u64 = 48 * 3_600;
 /// Payments the wallet makes out of its change alone that are followed, at most.
@@ -36,14 +39,14 @@ fn new_type(t: &ScriptType) -> bool {
     matches!(t, ScriptType::P2wpkh | ScriptType::P2wsh | ScriptType::P2tr)
 }
 
-/// Whether `tx` pays two different addresses or more.
-fn pays_two(tx: &UtxoTx) -> bool {
+/// How many different addresses `tx` pays.
+fn paid(tx: &UtxoTx) -> usize {
     let to: HashSet<&Address> = tx
         .outputs
         .iter()
         .filter_map(|o| o.address.as_ref())
         .collect();
-    to.len() >= 2
+    to.len()
 }
 
 /// Whether `tx` pays an address it spends from. Its change is there then, and what it pays a new
@@ -64,7 +67,7 @@ pub fn spends_one_address(tx: &UtxoTx) -> bool {
 pub fn asked(tx: &UtxoTx) -> bool {
     tx.block.is_some()
         && (tx.inputs.len() <= HOME_MAX_INPUTS || spends_one_address(tx))
-        && pays_two(tx)
+        && paid(tx) >= HOME_MIN_PAID
         && !change_came_back(tx)
         && joint_but_for_price(tx).is_none()
 }
@@ -144,7 +147,7 @@ pub fn next(first: &UtxoTx, next: &UtxoTx) -> Next {
     if next.block.is_none() || !alike(first, next) {
         Next::Nothing
     } else if spends_one_address(next) {
-        if pays_two(next) {
+        if paid(next) >= 2 {
             Next::GoesOn
         } else {
             Next::Nothing

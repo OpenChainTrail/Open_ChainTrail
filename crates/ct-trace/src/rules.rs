@@ -695,7 +695,7 @@ fn change_home() -> Rule {
         thresholds: vec![
             format!(
                 "The coin was at an address of an old type (1… or 3…). The payment that spent it spends coins of \
-                 one address or at most {HOME_MAX_INPUTS} coins, and pays two addresses or more."
+                 one address or at most {HOME_MAX_INPUTS} coins, and pays {HOME_MIN_PAID} addresses or more, none of them its own."
             ),
             format!(
                 "Its change is at an address of a newer type (bc1…) that received nothing else, spent within {} \

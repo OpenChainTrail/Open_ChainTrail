@@ -660,7 +660,7 @@ where the stop level is Medium or Low. It is asked for the transaction F that sp
 and the change address of a named service (§3.3b), before every other. *Alike* means: the same version, both or neither with a lock time other
 than 0, and the same sequence number of the first input as F. A *new type* is P2WPKH, P2WSH or P2TR.
 
-*F.* The coin is at a P2PKH or P2SH address; F is confirmed, spends at most 3 coins or coins of one address alone, pays at least 2 different
+*F.* The coin is at a P2PKH or P2SH address; F is confirmed, spends at most 3 coins or coins of one address alone, pays at least 5 different
 addresses, none of them one it spends from (its change would be there), and shows no sign of several parties (§3.5, without "an input address that gets back more"); none of its input addresses is a start address or
 has a label of any kind or level.
 

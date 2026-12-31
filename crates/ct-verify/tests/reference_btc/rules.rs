@@ -434,6 +434,8 @@ mutations! {
     /// §3.4c.
     home_four_in => "label: change home: asked for a payment of four coins",
     /// §3.4c.
+    home_four_paid => "label: change home: asked for a payment to four addresses",
+    /// §3.4c.
     home_one_out => "label: change home: a payment to one address in it",
     /// §3.4c.
     home_back => "label: change home: a payment that pays an address it spends from",
@@ -2095,12 +2097,17 @@ pub fn home_one_address(tx: &UtxoTx) -> bool {
 
 /// §3.4c: "at least 2 different addresses".
 pub fn home_pays_two(tx: &UtxoTx, m: &Muts) -> bool {
+    home_paid(tx) >= 2 || m.home_one_out
+}
+
+/// §3.4c: how many different addresses it pays.
+fn home_paid(tx: &UtxoTx) -> usize {
     let all: BTreeSet<&Address> = tx
         .outputs
         .iter()
         .filter_map(|o| o.address.as_ref())
         .collect();
-    all.len() >= 2 || m.home_one_out
+    all.len()
 }
 
 /// §3.4c: "none of them one it spends from".
@@ -2120,7 +2127,7 @@ pub fn home_begins(f: &UtxoTx, at: &ScriptType, m: &Muts) -> bool {
     ([ScriptType::P2pkh, ScriptType::P2sh].contains(at) || (m.home_new_type && home_new_type(at)))
         && f.block.is_some()
         && (f.inputs.len() <= most || home_one_address(f))
-        && home_pays_two(f, m)
+        && home_paid(f) >= if m.home_four_paid { 4 } else { 5 }
         && (!home_pays_itself(f) || m.home_back)
         && built_by_several(f, m).is_none()
 }

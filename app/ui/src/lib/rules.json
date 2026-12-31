@@ -231,7 +231,7 @@
       "name": "Named by where the wallet's change went",
       "section": "3.4c",
       "thresholds": [
-        "The coin was at an address of an old type (1… or 3…). The payment that spent it spends coins of one address or at most 3 coins, and pays two addresses or more.",
+        "The coin was at an address of an old type (1… or 3…). The payment that spent it spends coins of one address or at most 3 coins, and pays 5 addresses or more, none of them its own.",
         "Its change is at an address of a newer type (bc1…) that received nothing else, spent within 48 hours by a payment with the same version, the same use of the lock time and the same sequence number. Up to 8 more payments out of the change alone are followed.",
         "The payment that gathers the change spends coins of one named service, one of them at an address of the deposit's type, and shows no sign that several people built it.",
         "Of its other coins at addresses of the change's type, up to 8 are looked at: all come from payments put together the same way, at least one from another payer within 3 days, and no label among their payers names anybody else.",

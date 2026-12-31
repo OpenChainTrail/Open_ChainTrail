@@ -93,7 +93,7 @@ fn wallet(steps: u8) -> Vec<UtxoTx> {
     for k in 0..=steps {
         let id = txid(10 + u32::from(k));
         let change = addr(CHANGE + k);
-        let next = left - 203_000;
+        let next = left - 323_000;
         txs.push(tx(
             &id,
             120 + u64::from(k),
@@ -102,6 +102,8 @@ fn wallet(steps: u8) -> Vec<UtxoTx> {
                 (&addr(20 + 2 * k), 90_000),
                 (&change, next),
                 (&addr(21 + 2 * k), 110_000),
+                (&addr(40 + 2 * k), 60_000),
+                (&addr(41 + 2 * k), 60_000),
             ],
         ));
         (from, left, at) = ((id, 1), next, change);
@@ -224,16 +226,20 @@ async fn the_payment_that_spent_the_deposit() {
         .await
     );
     assert!(!after(FIRST, |t| t.outputs[1].script_type = ScriptType::P2sh).await);
-    // Two addresses paid or more.
-    let alone = |t: &mut UtxoTx| {
-        t.fee += t.outputs[0].value + t.outputs[2].value;
-        t.outputs[0].address = None;
-        t.outputs[2].address = None;
-        t.outputs[0].value = 0;
-        t.outputs[2].value = 0;
-        t.fee = t.total_in() - t.total_out();
-    };
-    assert!(!after(FIRST, alone).await);
+    // Five addresses paid or more: a company that pays customers.
+    assert!(
+        !after(FIRST, |t| t.outputs[4].address =
+            t.outputs[3].address.clone())
+        .await
+    );
+    // A later payment of the run pays two or more.
+    for (keeps, named) in [(2, true), (1, false)] {
+        let mut txs = wallet(1);
+        for at in [0, 2, 3, 4].into_iter().skip(keeps - 1) {
+            txs[FIRST + 1].outputs[at].address = None;
+        }
+        assert_eq!(names(txs, &company()).await, named, "{keeps}");
+    }
     // Money paid back to the deposit is the change: the new address is somebody else's.
     assert!(!after(FIRST, |t| t.outputs[2].address = Some(addr(D))).await);
     let mut txs = wallet(1);
