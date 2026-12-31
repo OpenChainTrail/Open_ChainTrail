@@ -743,11 +743,6 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "4.7"
                 ),
                 row!(
-                    "Possibly at an exchange: busy ends looked at, at most",
-                    PAYS_INTO_MAX_READS,
-                    "4.7"
-                ),
-                row!(
                     "Fees paid by a company's wallet: days a loan may lie outside its sightings, at most",
                     FEE_LENDER_GRACE_DAYS,
                     "4.13"
@@ -766,11 +761,6 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "Fees paid by a company's wallet: share of the traced amount, at least",
                     FEE_PAYER_MIN_SHARE_PERCENT,
                     |v| format!("{v}%"),
-                    "4.13"
-                ),
-                row!(
-                    "Fees paid by a company's wallet: ends looked at, at most",
-                    FEE_PAYER_MAX_READS,
                     "4.13"
                 ),
                 row!(

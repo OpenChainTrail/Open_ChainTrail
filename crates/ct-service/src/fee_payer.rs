@@ -13,14 +13,14 @@ use ct_labels::{FeeLender, LabelIndex, LabelRecord};
 use ct_providers::AccountProvider;
 use ct_trace::account::AccountTraceReport;
 use ct_trace::account::testing::{AccountRecording, FeeLoanFact};
-use ct_trace::rules::{FEE_PAYER_MAX_READS, FEE_PAYER_MIN_SHARE_PERCENT};
+use ct_trace::rules::FEE_PAYER_MIN_SHARE_PERCENT;
 use ct_trace::{LeadKind, StopReason};
 
 use crate::views::{FeePayerView, PaysIntoView};
 
 /// The ends to look at: those no label and no rule names, each address once, the largest first,
-/// that hold at least [`FEE_PAYER_MIN_SHARE_PERCENT`] of the traced amount, at most
-/// [`FEE_PAYER_MAX_READS`]. Each with the indexes of its leads.
+/// that hold at least [`FEE_PAYER_MIN_SHARE_PERCENT`] of the traced amount. Each with the indexes
+/// of its leads.
 fn candidates(labels: &LabelIndex, report: &AccountTraceReport) -> Vec<(Address, Vec<u32>)> {
     let mut by: Vec<(Address, Vec<u32>, u128)> = Vec::new();
     for (i, l) in report.leads.iter().enumerate() {
@@ -47,7 +47,6 @@ fn candidates(labels: &LabelIndex, report: &AccountTraceReport) -> Vec<(Address,
             >= u128::from(FEE_PAYER_MIN_SHARE_PERCENT).saturating_mul(report.seed_amount)
     });
     by.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.1.cmp(&b.1)));
-    by.truncate(FEE_PAYER_MAX_READS);
     by.into_iter().map(|c| (c.0, c.1)).collect()
 }
 
