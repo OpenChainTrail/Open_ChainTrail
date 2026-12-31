@@ -159,7 +159,8 @@ export function SettingsView({ section, version = null }: { section?: string; ve
             <>
               <p className="small" style={{ maxWidth: "75ch" }}>
                 Tron traces read from TronGrid, and <strong>Verify facts</strong> checks Tron facts against TronGrid's
-                node and another company's: Alchemy's with your Alchemy key, else ZAN's public one. TronGrid works
+                node and another company's: Alchemy's with your Alchemy key, or ZAN's public one without it or when Alchemy does
+                not answer. TronGrid works
                 without a key, but limits requests without one, so long Tron traces are slow. A free key raises the limit.
               </p>
               <ol className="small" style={{ display: "grid", gap: 4, margin: 0, paddingLeft: 20, maxWidth: "75ch" }}>

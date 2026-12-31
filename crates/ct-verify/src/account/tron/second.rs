@@ -153,6 +153,14 @@ impl TronNode {
         let v = self
             .asked_again("/walletsolidity/triggerconstantcontract", Some(&asked))
             .await?;
+        // A call that failed can still carry 32 bytes, which are no balance.
+        let ran = v["result"]["result"] == json!(true)
+            && v["transaction"]["ret"][0]["ret"]
+                .as_str()
+                .is_none_or(|r| r == "SUCESS" || r == "SUCCESS");
+        if !ran {
+            return Err(bad(&self.name, format!("{token}: balanceOf failed")));
+        }
         v["constant_result"][0]
             .as_str()
             .filter(|w| w.len() == 64)
@@ -290,5 +298,26 @@ mod tests {
         assert!(matches!(e, ProviderError::NotHeld { .. }), "{e}");
         let other = node(vec![answer(&"cd".repeat(32), r#"{"result":"SUCCESS"}"#)]);
         assert!(other.token_tx(&hash, None).await.is_err());
+    }
+
+    /// The 32 bytes of a call that failed are no balance: the same ones are where it ran.
+    #[tokio::test]
+    async fn a_failed_call_gives_no_balance() {
+        let answer = |ret: Value| -> &'static str {
+            let v = json!({
+                "result": { "result": true }, "transaction": { "ret": [ret] },
+                "constant_result": ["0".repeat(64)],
+            });
+            v.to_string().leak()
+        };
+        let node = |said| TronNode::zan(std::sync::Arc::new(Said(std::sync::Mutex::new(said))));
+        let (a, usdt) = (
+            "TBqMnLpeUFNMtHvxRXfWnmejTUHGVjtQia",
+            "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+        );
+        let ran = node(vec![answer(json!({}))]);
+        assert_eq!(ran.token_now(a, usdt).await.unwrap(), 0);
+        let failed = node(vec![answer(json!({ "ret": "FAILED" }))]);
+        assert!(failed.token_now(a, usdt).await.is_err());
     }
 }

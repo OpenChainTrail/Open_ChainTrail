@@ -1908,6 +1908,10 @@ mod tests {
                 ..Default::default()
             })
             .unwrap();
+        s.use_keys(&s.settings.load());
+        let sent = |host: &str| s.host_keys.has(host);
+        assert!(sent(ct_providers::ALCHEMY_TRON_HOST) && sent(ct_providers::TRONGRID_HOST));
+        assert!(sent(ct_providers::NEAR_TX_HOST));
         let v = s.settings_get();
         assert!(v.infura_key_set);
         assert_eq!(v.infura_key_end.as_deref(), Some("78"));
@@ -1953,8 +1957,8 @@ mod tests {
             .await
             .unwrap();
         assert!(!v.trongrid_key_set);
-        assert!(!s.host_keys.has(ct_providers::ALCHEMY_TRON_HOST));
-        assert!(!s.host_keys.has(ct_providers::TRONGRID_HOST));
+        assert!(!sent(ct_providers::ALCHEMY_TRON_HOST));
+        assert!(!sent(ct_providers::TRONGRID_HOST));
         // FastNEAR's likewise.
         assert_eq!(v.fastnear_key_end.as_deref(), Some("CC"));
         assert!(!serde_json::to_string(&v).unwrap().contains("not-a-real"));
@@ -1963,6 +1967,6 @@ mod tests {
         let e = set("not a key").await.unwrap_err();
         assert_eq!(e.kind, ErrorKind::InvalidInput);
         assert!(!set("").await.unwrap().fastnear_key_set);
-        assert!(!s.host_keys.has(ct_providers::NEAR_TX_HOST));
+        assert!(!sent(ct_providers::NEAR_TX_HOST));
     }
 }

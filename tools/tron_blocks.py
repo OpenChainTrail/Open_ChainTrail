@@ -8,9 +8,10 @@ The slots come from Google's public record of the chain (BigQuery, about 1.5 GB 
 terabyte a month a time). Save the answer of this question as a CSV file, then run this on it:
 
   WITH b AS (SELECT block_number AS n, UNIX_SECONDS(block_timestamp) AS t
-             FROM `bigquery-public-data.goog_blockchain_tron_mainnet_us.blocks`)
-  SELECT a.n AS n, a.t AS t, c.t - a.t AS gap FROM b AS a JOIN b AS c ON c.n = a.n + 1
-  WHERE c.t - a.t != 3 OR a.n = (SELECT MAX(n) - 1000 FROM b)
+             FROM `bigquery-public-data.goog_blockchain_tron_mainnet_us.blocks`),
+  g AS (SELECT a.n AS n, a.t AS t, c.t - a.t AS gap FROM b AS a JOIN b AS c ON c.n = a.n + 1),
+  l AS (SELECT MAX(n) AS n FROM g WHERE gap = 3 AND n <= (SELECT MAX(n) - 1000 FROM b))
+  SELECT g.n, g.t, g.gap FROM g, l WHERE g.n <= l.n AND (g.gap != 3 OR g.n = l.n)
 
   python3 tools/tron_blocks.py gaps.csv crates/ct-providers/data/tron-blocks.bin
 

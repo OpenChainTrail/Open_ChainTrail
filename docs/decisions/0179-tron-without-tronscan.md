@@ -24,11 +24,12 @@ replacement. No other free index of Tron offers all four. Each was replaced by w
    tokens alone takes one question instead of two, where the trace read no history of TRX: its events are in the answer on its outcome.
 5. **A token history is proved by the wallet's whole life.** All of a token's movements TronGrid lists for the address, in less out,
    must be what the token contract at the other company's node says it holds now; and every row of them in the stretch
-   the trace read must be in the trace. Up to 10,000 rows. A row that is missing could hide only where the missing ones add up to nothing.
+   the trace read must be in the trace. Up to 10,000 rows. That holds as long as only listed transfers changed the balance: missing rows could hide
+   where they add up to nothing, or to what the token charged or changed by itself. The result says so, and for TRX likewise.
    Longer lives are a stated gap: their payments are still checked one by one.
 6. **A TRX history is proved by the balance at both ends of it**, which only Alchemy's node keeps. Without the key it is a stated gap.
 7. **What rests on TronGrid alone is said.** Counts are counted again from its lists; for a busy wallet five of the listed
-   transactions, drawn at random, are looked up at the other node. That a wallet is quiet rests on TronGrid alone, and the
+   transactions, spread evenly over the list's ids, are looked up at the other node. That a wallet is quiet rests on TronGrid alone, and the
    result has a note for it. A wrong count can make a rule more or less sure; it changes no payment and no amount.
 
 A saved key for Tronscan is ignored, and dropped from the keychain at the next change of a key. Results saved earlier that name

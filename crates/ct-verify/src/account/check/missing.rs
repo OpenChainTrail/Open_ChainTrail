@@ -45,7 +45,7 @@ impl Listing {
                     ));
                 } else if s.chain() == ct_core::Chain::Tron {
                     self.balance_notes.push(format!(
-                        "its TRX history (blocks {} to {to_block}) checked by the balance at both ends ({}): what it moved adds up to the change, so nothing is missing but what would add up to nothing",
+                        "its TRX history (blocks {} to {to_block}) checked by the balance at both ends ({}): what it moved adds up to the change, so nothing is missing, unless it adds up to nothing or to a change that is no listed movement",
                         h.first,
                         s.name()
                     ));

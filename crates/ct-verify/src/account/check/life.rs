@@ -1,7 +1,7 @@
 //! A token's history on Tron, checked by the wallet's whole life (ADR-0179): no second company lists it
 //! without a key, but everything that ever came in, less everything that went out, must be what the
 //! token's contract says the wallet holds now. A list for which that holds lacks no transfer (but for
-//! some that add up to nothing), and the history the trace read must hold its part of it.
+//! some that add up to nothing, or to what the token changed by itself), and the history the trace read must hold its part of it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,17 +31,15 @@ pub(super) enum Life {
     Unchecked(String),
 }
 
-/// What the rows sum to: in, less out.
-fn net(rows: &[LifeRow], address: &str) -> i128 {
-    let signed = |r: &LifeRow| {
-        let x = i128::try_from(r.m.amount).unwrap_or(i128::MAX);
+/// What the rows sum to: in, less out. `None` where the amounts are too large to add up.
+fn net(rows: &[LifeRow], address: &str) -> Option<i128> {
+    rows.iter().try_fold(0i128, |sum, r| {
         match (r.m.from == address, r.m.to == address) {
-            (false, true) => x,
-            (true, false) => -x,
-            _ => 0,
+            (false, true) => sum.checked_add(i128::try_from(r.m.amount).ok()?),
+            (true, false) => sum.checked_sub(i128::try_from(r.m.amount).ok()?),
+            _ => Some(sum),
         }
-    };
-    rows.iter().map(signed).fold(0, i128::saturating_add)
+    })
 }
 
 /// The history `h` of a token against the wallet's whole list of it, itself held against what the
@@ -101,7 +99,7 @@ pub(super) async fn check_life(h: &History, sources: &[&dyn FactSource], span: S
         };
     };
     // A payment between the two questions is in one of them only: asked once more.
-    if i128::try_from(balance).ok() != Some(net(&rows, address))
+    if net(&rows, address).is_none_or(|sum| i128::try_from(balance) != Ok(sum))
         && let (Ok(Some(r)), Ok(b)) = (
             lister.token_life(address, token, LIFE_AT_MOST).await,
             node.token_balance_now(address, token).await,
@@ -109,8 +107,12 @@ pub(super) async fn check_life(h: &History, sources: &[&dyn FactSource], span: S
     {
         (rows, balance) = (r, b);
     }
-    let sum = net(&rows, address);
-    if i128::try_from(balance).ok() != Some(sum) {
+    let Some(sum) = net(&rows, address) else {
+        return Life::Unchecked(format!(
+            "its whole history of {token} cannot be checked: its amounts are too large to add up"
+        ));
+    };
+    if i128::try_from(balance) != Ok(sum) {
         return Life::Unchecked(format!(
             "its whole history of {token} is not confirmed by {}: the wallet holds {balance}, its {} transfers add up to {sum} (a token that charges on transfer or changes balances by itself can explain a difference)",
             node.name(),
@@ -132,7 +134,7 @@ pub(super) async fn check_life(h: &History, sources: &[&dyn FactSource], span: S
     let after = lacking(h, node, &rows, |t| reach < t && t <= end).await;
     Life::Read {
         how: format!(
-            "its history of {token} (blocks {} to {}) checked by the wallet's whole life: all its {} transfers add up to what the token's contract says it holds now ({}), so none is missing but some that would add up to nothing",
+            "its history of {token} (blocks {} to {}) checked by the wallet's whole life: all its {} transfers add up to what the token's contract says it holds now ({}), so none is missing, unless the missing ones add up to nothing or the token changed the balance by itself",
             h.first,
             h.reach,
             rows.len(),
@@ -185,5 +187,35 @@ async fn lacking(
         moves,
         fees: Vec::new(),
         unaddressed: Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::account::facts::Move;
+    use ct_core::TransferKind;
+
+    /// Amounts too large to add up give no sum, and not one cut short that could match.
+    #[test]
+    fn amounts_too_large_give_no_sum() {
+        let row = |from: &str, to: &str, amount| LifeRow {
+            tx_hash: "h".into(),
+            time: 1,
+            m: Move {
+                kind: TransferKind::Token,
+                from: from.into(),
+                to: to.into(),
+                token: Some("t".into()),
+                amount,
+            },
+        };
+        let most = i128::MAX as u128;
+        assert_eq!(net(&[row("b", "a", 5), row("a", "b", 3)], "a"), Some(2));
+        assert_eq!(
+            net(&[row("b", "a", most + 1), row("a", "b", most)], "a"),
+            None
+        );
+        assert_eq!(net(&[row("b", "a", most), row("b", "a", 1)], "a"), None);
     }
 }

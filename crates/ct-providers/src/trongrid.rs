@@ -1455,7 +1455,11 @@ impl TronGrid {
         .to_string();
         let path = "/wallet/triggerconstantcontract";
         let v: serde_json::Value = self.node_call(path, Some(&body)).await?;
-        if v["result"]["result"].as_bool() != Some(true) {
+        // A call that failed can still carry a word, which answers nothing.
+        let failed = v["transaction"]["ret"][0]["ret"]
+            .as_str()
+            .is_some_and(|r| r != "SUCESS" && r != "SUCCESS");
+        if failed || v["result"]["result"].as_bool() != Some(true) {
             return Err(self.bad(format!("{ask}: {}", v["result"])));
         }
         Ok(v["constant_result"][0]

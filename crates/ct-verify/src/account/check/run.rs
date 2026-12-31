@@ -1,6 +1,6 @@
 //! One run of the checker: what it has found, how far it is, and what it asks for again.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use ct_providers::TransfersPast;
@@ -50,29 +50,29 @@ pub(super) struct AccountRun<'r, 'p> {
 pub(super) struct AskedFor {
     pub(super) needed: bool,
     pub(super) counted: bool,
-    /// Tron's, counted again from the lists the trace counted (ADR-0179): in all, and of them the
-    /// busy ones, with the payments looked up for them and the sources that showed those.
-    pub(super) again: usize,
-    pub(super) drawn: (usize, usize),
-    pub(super) drawn_by: BTreeSet<String>,
+    /// Tron's, counted again from the lists the trace counted (ADR-0179), by address, so that a
+    /// second try counts none twice; for a busy one, the payments looked up and who showed them.
+    pub(super) again: BTreeMap<String, Option<(usize, String)>>,
 }
 
 impl AskedFor {
     /// What such a count rests on, said once for all of them.
     fn note(&self) -> Option<String> {
-        let (busy, payments) = self.drawn;
-        (self.again > 0).then(|| {
+        let drawn: Vec<&(usize, String)> = self.again.values().flatten().collect();
+        let (busy, payments) = (drawn.len(), drawn.iter().map(|d| d.0).sum::<usize>());
+        (!self.again.is_empty()).then(|| {
+            let by: BTreeSet<&str> = drawn.iter().map(|d| d.1.as_str()).collect();
             let looked_up = if busy == 0 {
                 String::new()
             } else {
                 format!(
                     "; for the {busy} counted as busy, {payments} of the counted transactions were looked up and found at {}",
-                    self.drawn_by.iter().cloned().collect::<Vec<_>>().join(" and ")
+                    by.into_iter().collect::<Vec<_>>().join(" and ")
                 )
             };
             format!(
                 "how many payments {} addresses had was counted again from TronGrid's lists, the only ones there are without another key{looked_up}: that a wallet is quiet rests on TronGrid alone",
-                self.again
+                self.again.len()
             )
         })
     }
@@ -310,5 +310,22 @@ impl<'p> AccountRun<'_, 'p> {
             ));
         }
         self.out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An address counted at both tries is one address in the note.
+    #[test]
+    fn a_second_try_counts_no_address_twice() {
+        let mut asked = AskedFor::default();
+        asked.again.insert("a".into(), Some((5, "ZAN".into())));
+        asked.again.insert("a".into(), None);
+        asked.again.insert("a".into(), Some((5, "ZAN".into())));
+        let note = asked.note().unwrap();
+        assert!(note.contains("how many payments 1 addresses had"), "{note}");
+        assert!(note.contains("for the 1 counted as busy, 5 of"), "{note}");
     }
 }

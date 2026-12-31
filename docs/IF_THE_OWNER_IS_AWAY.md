@@ -55,7 +55,8 @@ GitHub stops scheduled runs after 60 days without a commit: switch them on again
 ## How to release
 The full rules are [ADR-0034](decisions/0034-release-pipeline.md). All from the Actions tab, on one commit of `main`:
 1. Raise the version in every manifest (`python3 -B tools/check_versions.py` names one that was missed), date the
-   entry in [CHANGELOG.md](../CHANGELOG.md), merge.
+   entry in [CHANGELOG.md](../CHANGELOG.md), merge. With it, make the list of Tron's empty slots again
+   (`tools/tron_blocks.py` says how); an old one makes the app slower and never wrong.
 2. Wait until "CI" and "macOS tests" have passed on that commit.
 3. Run "Accuracy gate" on it: about six hours, at most twice a day (free quotas). A part that ran out of time may
    be run again. **A part that found a wrong fact may not:** find the bug, and start over with a new commit.

@@ -162,7 +162,7 @@ impl<'p> AccountRun<'_, 'p> {
         asked: &Asked<'_>,
         counters: &[&dyn FactSource],
     ) -> Option<String> {
-        self.activity.again += 1;
+        self.activity.again.insert(address.to_string(), None);
         if band(a.tx_count.max(a.token_transfer_count)) == 0 {
             return None;
         }
@@ -196,9 +196,8 @@ impl<'p> AccountRun<'_, 'p> {
                 }
             }
             if found == drawn.len() && here {
-                self.activity.drawn.0 += 1;
-                self.activity.drawn.1 += found;
-                self.activity.drawn_by.insert(s.name().to_string());
+                let shown = Some((found, s.name().to_string()));
+                self.activity.again.insert(address.to_string(), shown);
                 return None;
             }
         }
