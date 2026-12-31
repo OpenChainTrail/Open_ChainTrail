@@ -3,7 +3,7 @@ id = "list-105"
 title = "Labels, list-105"
 source = "Ask with this list's number and the address"
 licence = "Addresses and names of services (facts); required credits are in the third-party notices"
-as_of = "2026-12-27"
+as_of = "2026-12-31"
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -3812,11 +3812,12 @@ bitcoin = [
 
 [[group]]
 entity = "BtcTurk"
-confidence = "low"
-role = "collecting address at the service"
-caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. It may be a business customer's own account there rather than a wallet the service runs."
+role = "wallet that collected customers' deposits"
 bitcoin = [
     "bc1qaz39ya2tv43jrsy048yq0pdj3mxa6yumq4xmt4",
+]
+ethereum = [
+    "0xb89be6b34d61576e78be45f2e7958ec54427b11f",
 ]
 
 [[group]]
@@ -3830,18 +3831,14 @@ bitcoin = [
 
 [[group]]
 entity = "Crypto.com"
-confidence = "low"
-role = "collecting address at the service"
-caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. It may be a business customer's own account there rather than a wallet the service runs."
+role = "wallet that collected customers' deposits"
 bitcoin = [
     "12xjTvg1aqK9Jc46N4cxTLiKnCWnDwD4S9",
 ]
 
 [[group]]
 entity = "KuCoin"
-confidence = "low"
-role = "collecting address at the service"
-caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. It may be a business customer's own account there rather than a wallet the service runs."
+role = "wallet that collected customers' deposits"
 bitcoin = [
     "bc1qx65xcxz6dfsge2g4eaerercslh83y66wrpm79r",
 ]
@@ -6317,13 +6314,6 @@ confidence = "low"
 role = "wallet that probably collected customers' deposits"
 ethereum = [
     "0xcd312aa4aabbee2d0cd9e1f228ea2cb32fce218d",
-]
-
-[[group]]
-entity = "BtcTurk"
-role = "wallet that collected customers' deposits"
-ethereum = [
-    "0xb89be6b34d61576e78be45f2e7958ec54427b11f",
 ]
 
 [[group]]
@@ -45244,4 +45234,88 @@ category = "bridge"
 role = "contract that paid out swaps until August 2026"
 ethereum = [
     "0xb685760ebd368a891f27ae547391f4e2a289895b",
+]
+
+[[group]]
+entity = "BlockFi"
+category = "wallet_service"
+role = "storage wallet"
+bitcoin = [
+    "bc1q7xa6hs9v83876qt6vwk8ycpzqs2yayv3utvctz",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "storage wallet (then Huobi)"
+bitcoin = [
+    "32MKGhKdTqEQZrrtd7iemEETz8bn7CJEaW",
+    "3KgtbGgaX2ngstNpvyv7LwpHSweVeqGbpM",
+]
+
+[[group]]
+entity = "Brasil Bitcoin"
+role = "wallet that collected customers' deposits"
+bitcoin = [
+    "3DUZvKWuN8GtCGdC59knkhqbuU2vKZPPSk",
+]
+
+[[group]]
+entity = "Brasil Bitcoin"
+role = "wallet that collected customers' deposits, 2019"
+bitcoin = [
+    "3Eg7Z4WaHKbiCtA14R6wT95RWbGsyryWnC",
+]
+
+[[group]]
+entity = "Celsius Network"
+category = "wallet_service"
+role = "payout wallet, until June 2022"
+bitcoin = [
+    "bc1qfpv7fjkkag4e85kwuc4d6ghpu5fsesyn2363kv",
+    "bc1qq9tk3uhcx58y5qvmzs50nhs49m0pdkmrfpkzs4",
+    "bc1qrnn4wfhgz2e0etek66sh3n9l6k99alxk044mhr",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "wallet between the main wallet and accounts at exchanges"
+bitcoin = [
+    "3BGYoBi4LbdMC6FVMNZ4vxN9jVPEUUWJjM",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "hot wallet for USDT on Bitcoin, until 2023"
+bitcoin = [
+    "115E3baxJZsJHeTay1jvUh3nSTHBJhkskc",
+    "16bUGjvunVp7LqygLHrTvHyvbvfeuRCWAh",
+]
+
+[[group]]
+entity = "HitBTC or Changelly"
+role = "hot wallet, October 2017 to August 2025"
+bitcoin = [
+    "17JRuZyQoA7uyZarmDGmSGtvksYcYLBhrX",
+]
+
+[[group]]
+entity = "EXMO"
+role = "payout wallet, 2015"
+bitcoin = [
+    "1QF4gwQi3bfU8gMEFnudYroHcdnzizXgFz",
+]
+
+[[group]]
+entity = "EXMO"
+role = "hot wallet, August 2015"
+bitcoin = [
+    "1JdksKvCsKQqkTRBVDPDurJX3bv6DKxv8f",
+]
+
+[[group]]
+entity = "EXMO"
+role = "wallet that collected customers' deposits, December 2017"
+bitcoin = [
+    "1LApZ4cAv5VsJzHS44V4A8wsvW7meBHg6H",
 ]
