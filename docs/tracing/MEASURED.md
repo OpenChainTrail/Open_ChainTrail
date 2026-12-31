@@ -75,6 +75,17 @@ disagreed (1,411 of them THORChain's; the test had asked for 30 of Maya's and ha
 94 vaults of Maya in the study's list and of 100 drawn from THORChain's, without any label: 104 kept the ten payments, 100 were given the right network,
 none the wrong one, 4 none. Of four vaults of test networks none was given a name.
 
+## §4 How far a trace goes on Tron
+
+**The step limit (8).** The app's own engine and labels, USDT, 158 wallets (124 of them scams or seized), the pass line fixed before they were read: at 5, 8, 12,
+16 and 24 steps a named exchange held 12.5, 12.6, 12.6, 12.6 and 12.6% of the listed wallets' money. Under 1% of it was stopped by the limit, and 120 addresses
+read instead of 60 found nothing more. So 8 stays. Bitcoin and Ethereum were not measured.
+
+**The busy-wallet stop (1,000 payments)** is what ends most traces: four fifths of the scam wallets' money, most of it at wallets with fewer than 10,000. A first look,
+with no pass line: stopping at 10,000 instead raised the money at a named exchange from 13 to 24% (29 wallets) and took up to 20 minutes a trace. But of
+20 known services with 1,000 to 10,000 payments whose own name was taken out, 5 were followed on to another exchange's name. So the limit stays until a
+sign tells a service's wallet from a person's; "Trace onward" goes past one by hand.
+
 ## §4.7 On Tron and Ethereum
 
 **Measured** (ADR-0100; `crates/ct-verify/tests/named_service.rs` recomputes it offline from
