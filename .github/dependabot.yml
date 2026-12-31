@@ -31,6 +31,10 @@ updates:
       # Moves when the AI sessions' ready-made browser does: another version does not find it, and no
       # session could run the browser checks. Compare with `npm ls -g playwright` there.
       - dependency-name: playwright
+      # Version 6 leaves out the .woff files that the PDF reports are written with (app/ui/src/lib/fonts.ts)
+      # and draws from a font with other characters in it.
+      - dependency-name: "@fontsource/*"
+        update-types: ["version-update:semver-major"]
       # Draws two side routes of a demo trace the other way up (see components/layoutWork.ts).
       - dependency-name: "@dagrejs/dagre"
         versions: ["3.1.4", "3.1.5"]
