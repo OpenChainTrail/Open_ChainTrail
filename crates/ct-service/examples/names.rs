@@ -6,7 +6,10 @@
 //!   yet (named: those, again) and keeps everything the app asked for in `tests/names/read`.
 //!   Keys as everywhere: `CT_ALCHEMY_KEY`, `CT_TRONGRID_KEY`, `CT_TRONSCAN_KEY`;
 //! - `names show ID…` prints what the app answered in those cases, end by end, from what was
-//!   read: for reading a wrong name by hand. No request.
+//!   read: for reading a wrong name by hand. No request;
+//! - `names app ID…` is `show` with the lists that rest on documents left on, and only the cases'
+//!   own addresses hidden: closer to what the app says of a neighbour of theirs. It measures
+//!   nothing, since the same documents may stand behind both sides.
 //!
 //! Where a case starts: one payment before the address D. The payments into D that are tried
 //! are the one the document gives, then the oldest, up to [`TRIES`]; the first whose trace
@@ -462,6 +465,19 @@ async fn show(app: &App, case: &Case) {
     for (amount, what) in ends.iter().take(25) {
         println!("  {amount} {what}");
     }
+    // What the end at the case's own address rests on.
+    let d = case.address();
+    let claim = match &view {
+        names::View::Bitcoin(v) => (v.report.leads.iter())
+            .find(|l| l.address.as_ref() == Some(&d))
+            .map(|l| &l.claim),
+        names::View::Account(v) => (v.report.leads.iter())
+            .find(|l| l.address.as_ref() == Some(&d))
+            .map(|l| &l.claim),
+    };
+    if let Some(claim) = claim {
+        println!("  at the address: {claim:?}");
+    }
 }
 
 #[tokio::main]
@@ -480,10 +496,16 @@ async fn main() {
         std::fs::write(names::folder().join("cases.json"), text).expect("written");
         return;
     }
-    if args.first().is_some_and(|a| a == "show") {
+    if let Some(what) = args.first().filter(|a| *a == "show" || *a == "app") {
         let cases = names::cases();
+        let index = match what.as_str() {
+            "app" => ct_labels::LabelIndex::with_builtin()
+                .expect("the built-in labels")
+                .without(cases.iter().map(Case::address), |_| false),
+            _ => names::labels(&cases),
+        };
         let dir = std::env::temp_dir().join(format!("names-{}", std::process::id()));
-        let app = App::new(&dir, names::labels(&cases), Live::default());
+        let app = App::new(&dir, index, Live::default());
         for case in cases.iter().filter(|c| args.contains(&c.id)) {
             show(&app, case).await;
         }

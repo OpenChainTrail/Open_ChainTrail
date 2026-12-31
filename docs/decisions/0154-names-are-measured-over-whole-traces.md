@@ -26,7 +26,8 @@ papers that describe a wallet as a person's own.
 3. **The app itself runs,** with its normal settings and labels and the notes it says beside a trace. Everything it reads is saved, so a case runs again
    with no request. Left out: the swap networks' own records and arrivals on other chains.
 4. **Off:** every case's address in every pack; the three court packs and the one made from them; every group or set of a project-made pack whose note
-   says it rests on a court document or on those packs, also where it names other sources beside them.
+   says it rests on a court document or on those packs, also where it names other sources beside them. The lists here carry no such notes (ADR-0171):
+   `data/labels/names-test-off.json` says which those are. It is made from the full records and arrives with them.
 5. **Judged by the money that went through the address.** *Wrong*: another service's name holds more of it than the right one, however little.
    *Right*: the right name holds at least half. *No name*: the rest. *Not decided*: the money never moved on, no trace gets there, or a source failed;
    listed, not counted. At a person's own wallet a service's name there is wrong. "Possibly" is counted apart, never as a name.
@@ -51,6 +52,10 @@ papers that describe a wallet as a person's own.
 - **One case read again from another payment** (2026-12-28): *stated-054*. ADR-0162 ends the first trace at Paxful, whose wallet the money was paid into whole and
   which then paid 31 receivers in one payment, the address among them. That is where such a trace should end, so by point 2 a later payment into the address was taken; the
   answer is Binance as before. That payment too goes to many receivers at once: the case shows that the address is named, not that the money before it was the customer's.
+
+- **Blind for two days** (2026-12-29 to 12-31). The test found the labels of point 4 by words in their notes. The notes left the lists on the 29th
+  (ADR-0171), nothing failed, and labels that may rest on the cases' own documents were on. No result was published from it. With them on, 26 more Bitcoin
+  cases seem to get their name; with them off again 5 do, all from newer labels. The test now fails where a list or a name that is to be off is not found.
 
 ## No longer independent
 - *stated-031, 035, 039, 055, 065, 066, 071* (2026-12-27): their missing names led to ADR-0159. *ordered-006* and *ordered-009* got their names from it unasked.

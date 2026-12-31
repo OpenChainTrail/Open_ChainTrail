@@ -27,26 +27,52 @@ use tape::{Kept, Tape, TapedAccount, TapedBitcoin};
 /// from them.
 pub const PACKS_OFF: [&str; 4] = ["list-023", "list-025", "list-024", "list-018"];
 
-/// Words in a label's note that say the label rests on a court document or on those packs. A
-/// group or set of any project-made (`derived`) pack that says so is off as well, also where it
-/// names other packs beside them: a name the document may have given is not used to measure it.
-const RESTS_ON: [&str; 2] = ["court", "filing"];
+/// One service's labels in a list made by this project that may rest on a case's own document, also
+/// where they rest on other things beside it: a name the document may have given is not used to
+/// measure it. The lists do not say so themselves (ADR-0171): `data/labels/names-test-off.json`
+/// does, which arrives with them.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Off {
+    pub list: String,
+    pub entity: String,
+    /// Only these addresses, where the rest of the service's labels in that list stand on their
+    /// own; they are hidden whichever list has them, because a long list is on or off as a whole.
+    #[serde(default)]
+    pub only: Vec<String>,
+}
+
+/// The rows of that file, read once.
+pub fn also_off() -> &'static [Off] {
+    static ROWS: std::sync::OnceLock<Vec<Off>> = std::sync::OnceLock::new();
+    ROWS.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../../data/labels/names-test-off.json"))
+            .expect("readable rows")
+    })
+}
+
+impl Off {
+    pub fn is(&self, l: &LabelRecord) -> bool {
+        self.only.is_empty() && self.list == l.pack_id && self.entity == l.entity
+    }
+}
 
 /// Whether a label is off in the names test, whatever address it is for.
 pub fn off(l: &LabelRecord) -> bool {
-    if PACKS_OFF.contains(&l.pack_id.as_str()) {
-        return true;
-    }
-    let note = l.note.as_deref().unwrap_or_default().to_lowercase();
-    l.basis == Some(ct_labels::Basis::Derived) && RESTS_ON.iter().any(|w| note.contains(w))
+    PACKS_OFF.contains(&l.pack_id.as_str()) || also_off().iter().any(|o| o.is(l))
 }
 
 /// The built-in labels as the names test uses them: without [`off`], and with nothing known of
 /// any case's address, whichever pack lists it.
 pub fn labels(cases: &[Case]) -> LabelIndex {
+    let only = also_off().iter().flat_map(|o| &o.only).map(|a| {
+        [Chain::Bitcoin, Chain::Tron, Chain::Ethereum]
+            .iter()
+            .find_map(|c| Address::parse(*c, a).ok())
+            .expect("an address")
+    });
     LabelIndex::with_builtin()
         .expect("the built-in labels")
-        .without(cases.iter().map(Case::address), off)
+        .without(cases.iter().map(Case::address).chain(only), off)
 }
 
 /// Where a case's truth comes from.

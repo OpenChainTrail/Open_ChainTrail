@@ -73,7 +73,11 @@ async fn again(app: &App, case: &Case) -> Option<Outcome> {
             let view = app.trace(case.chain, start).await;
             match (view, app.tape.misses().into_keys().next()) {
                 (_, Some(miss)) => {
-                    let what = miss.split('"').next().unwrap_or_default().trim();
+                    let what = miss
+                        .split(['"', '{', '['])
+                        .next()
+                        .unwrap_or_default()
+                        .trim();
                     Judged::not_decided(format!("{READ_AGAIN} ({what})"))
                 }
                 (Err(e), None) => Judged::not_decided(e),
@@ -386,6 +390,28 @@ fn the_case_list_holds_together() {
         let name = f.unwrap().file_name().into_string().unwrap();
         let id = name.strip_suffix(".json.gz").expect("a saved case");
         assert!(ids.contains(id), "{name} is of no case");
+    }
+}
+
+/// The labels that may rest on a case's document are really switched off. From 2026-12-29 to
+/// 12-31 they were not, and nothing failed (ADR-0154).
+#[test]
+fn what_is_to_be_off_is_in_the_lists() {
+    let packs: Vec<ct_labels::PackFile> = ct_labels::builtin_packs()
+        .iter()
+        .map(|(name, text)| ct_labels::PackFile::parse(text, name).expect("a built-in list"))
+        .collect();
+    let holds = |list: &str, entity: Option<&str>| {
+        packs.iter().filter(|p| p.pack.id == list).any(|p| {
+            let is = |e: &str| entity.is_none_or(|x| x == e);
+            p.groups.iter().any(|g| is(&g.entity)) || p.sets.iter().any(|s| is(&s.entity))
+        })
+    };
+    for list in names::PACKS_OFF {
+        assert!(holds(list, None), "{list} is not there: what is off now?");
+    }
+    for o in names::also_off() {
+        assert!(holds(&o.list, Some(&o.entity)), "{o:?} is not there");
     }
 }
 
