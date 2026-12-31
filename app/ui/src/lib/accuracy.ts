@@ -219,6 +219,8 @@ export function itemsForRules(ruleIds: Iterable<string>): AccuracyItem[] {
 export const TRIED: Record<string, string> = {
   "label.same_wallet":
     "On Bitcoin addresses whose own label was hidden, spent in payments that also pay back to a labelled address, the rule named the right service in 286 of 286 cases (docs/decisions/0139). Somebody had already labelled every one of them, so this is no rate for other addresses, and the rule's other forms were not part of it.",
+  "label.change_home":
+    "On 81 days of Bitcoin chosen at random, the rule named 11,311 wallets of labelled companies rightly and 13 wrongly (docs/decisions/0180). Eight in ten were Coinbase's. A private person's wallet has no label to compare with, so this is no rate for those: they were checked by another sign, written up in the same record.",
 };
 
 /** The measured rate in words, or why there is none, in plain language. */

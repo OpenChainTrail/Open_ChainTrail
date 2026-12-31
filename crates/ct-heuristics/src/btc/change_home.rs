@@ -47,7 +47,8 @@ fn pays_two(tx: &UtxoTx) -> bool {
 }
 
 /// Whether `tx` pays an address it spends from. Its change is there then, and what it pays a new
-/// address is a payment to somebody.
+/// address is a payment to somebody. (Later payments of a run spend from new addresses, which received
+/// nothing else.)
 fn change_came_back(tx: &UtxoTx) -> bool {
     let from: HashSet<&Address> = tx.input_addresses().into_iter().collect();
     (tx.outputs.iter()).any(|o| o.address.as_ref().is_some_and(|a| from.contains(a)))
@@ -143,7 +144,7 @@ pub fn next(first: &UtxoTx, next: &UtxoTx) -> Next {
     if next.block.is_none() || !alike(first, next) {
         Next::Nothing
     } else if spends_one_address(next) {
-        if pays_two(next) && !change_came_back(next) {
+        if pays_two(next) {
             Next::GoesOn
         } else {
             Next::Nothing

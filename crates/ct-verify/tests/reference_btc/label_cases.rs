@@ -1399,7 +1399,7 @@ fn batches(w: &mut World, turn: usize) -> Case {
 /// coins at once or some payments later; one condition decides per variant.
 fn homes(w: &mut World, turn: usize) -> Case {
     use ScriptType::{P2pkh, P2sh, P2tr, P2wpkh};
-    let v = turn % 50;
+    let v = turn % 49;
     let old = if turn.is_multiple_of(3) { P2sh } else { P2pkh };
     let mut h = 1_000;
     let mut put: Vec<(Address, Put)> = Vec::new();
@@ -1455,7 +1455,7 @@ fn homes(w: &mut World, turn: usize) -> Case {
         put.push((d.clone(), ALPHA_LOW));
     }
     let steps = match v {
-        6 | 7 | 41 | 42 | 49 => 1,
+        6 | 7 | 41 | 42 => 1,
         8 => 8,
         9 => 9,
         10 | 46 => 7,
@@ -1482,10 +1482,9 @@ fn homes(w: &mut World, turn: usize) -> Case {
             _ => P2wpkh,
         };
         let mut left = total - 100_000 - k - 150_000 - 2_000;
-        // 48, 49: it pays its own address, which is where its change is then.
+        // 48: it pays its own address, which is where its change is then.
         outs.push(match v {
             48 => old_out(&d, 150_000),
-            49 if k == 1 => out(&own[0], 150_000),
             _ => old_out(&b, 150_000),
         });
         if v == 13 {
@@ -1635,7 +1634,7 @@ fn homes(w: &mut World, turn: usize) -> Case {
         },
     );
     let mut cfg = config(w, Direction::Forward);
-    cfg.change_home = v != 0 || turn % 100 == 0;
+    cfg.change_home = v != 0 || turn % 98 == 0;
     cfg.max_txs = if v == 43 { 3 } else { 100 };
     labelled(w, "homes", Seed::Tx { txid: seed }, cfg, &put)
 }

@@ -178,7 +178,7 @@ impl Tracer<'_> {
 
     /// A payment of the run, read outside the trace's budget as a sample is. `None` where that
     /// allowance is used up: the rule is then not asked, and the coin followed as without it.
-    pub(super) async fn looked_at(&mut self, txid: &str) -> Result<Option<UtxoTx>, StopReason> {
+    async fn looked_at(&mut self, txid: &str) -> Result<Option<UtxoTx>, StopReason> {
         if let Some(t) = self.txs.get(txid).or_else(|| self.samples.get(txid)) {
             return Ok(Some(t.clone()));
         }

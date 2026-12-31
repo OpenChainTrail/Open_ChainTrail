@@ -92,7 +92,7 @@ impl Tracer<'_> {
                     return Ok(None);
                 }
                 reads += 1;
-                let Some(n) = self.looked_at(&c.spent_by).await? else {
+                let Some(n) = self.home_tx(&c.spent_by).await? else {
                     return Ok(None);
                 };
                 if inconsistent(&n) || self.not_the_wallets(&n) {
@@ -147,7 +147,7 @@ impl Tracer<'_> {
                 return Ok(None);
             }
             *reads += 1;
-            let Some(other) = self.looked_at(&txid).await? else {
+            let Some(other) = self.home_tx(&txid).await? else {
                 // The allowance is used up: that ends the search as the last reading does.
                 *reads = HOME_READS;
                 return Ok(None);
@@ -196,6 +196,21 @@ impl Tracer<'_> {
                 .into(),
         );
         Ok(Some(Home { label, evidence }))
+    }
+
+    /// A payment the rule reads: outside the trace's budget, and with an allowance of its own, so that
+    /// the samples of the other rules do not run out through it. `None` where it is used up.
+    async fn home_tx(&mut self, txid: &str) -> Result<Option<UtxoTx>, StopReason> {
+        let known = [&self.txs, &self.samples, &self.home_txs];
+        if let Some(t) = known.iter().find_map(|m| m.get(txid)) {
+            return Ok(Some(t.clone()));
+        }
+        if self.home_txs.len() as u32 >= self.config.max_txs {
+            return Ok(None);
+        }
+        let t = (self.provider.tx(txid).await).map_err(|e| unread(&e))?;
+        self.home_txs.insert(txid.to_string(), t.clone());
+        Ok(Some(t))
     }
 
     /// The one service the labels in `home` name, the wallet's `own` addresses left out: at least

@@ -670,7 +670,7 @@ block) at most 48 hours after T by block time. The transactions N that spend the
 first output counts as the change C.
 - Passed over: an N that pays out more than its inputs; one with an input at a start address, or half of whose input addresses or more carry labels of
   a perpetrator or of any other holder whose own wallet is followed (§2, "Labels during a trace"); one that is not alike.
-- N spends coins of one address alone: if it pays at least 2 different addresses, not C's among them, the run has at most 8 transactions and C's address is new, the run
+- N spends coins of one address alone: if it pays at least 2 different addresses, the run has at most 8 transactions and C's address is new, the run
   with N added is asked later in the same way, after every run found before it. Otherwise it is passed over.
 - N spends coins of several addresses: it is passed over if it spends more than one of the outputs looked at or shows a sign of
   several parties (as for F). Otherwise it is asked for the name, and the first N that gives one ends the search.
@@ -687,8 +687,9 @@ first output counts as the change C.
 5. C's address is new.
 
 **Reading.** At most 60 answers for one F: the spends of a transaction's outputs, a transaction and an address's activity count one each, also where they were
-read before. Where the 61st would be needed the rule says nothing. A transaction not read before is read as a sample (§2, "Transactions fetched only to look at"),
-an address's activity as an address check; past either allowance the rule says nothing (for an address: it is not new). One that cannot be read ends the coin as
+read before. Where the 61st would be needed the rule says nothing. A transaction not fetched, nor sampled (§2), nor read by this
+rule before is read outside the budget with an allowance of the rule's own, at most `max_txs` in a trace, so that the samples of the other rules do not
+run out through it; they do not use what it read. An address's activity is an address check. Past either allowance the rule says nothing (for an address: it is not new). One that cannot be read ends the coin as
 not followed, with "could not read the next payments of the wallet that spent this" (for an address, as for any address check). The answer is kept per F and address type.
 
 **Measured** on 27 unseen spans of three days: [MEASURED.md](MEASURED.md#34c-the-change-comes-home).

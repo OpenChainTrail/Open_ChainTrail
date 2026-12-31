@@ -362,8 +362,12 @@ async fn account_starts(p: &dyn AccountProvider, case: &Case) -> Result<Vec<Star
 
 /// Runs the trace until everything it asks is on the tape: the app reads ahead, so a run with
 /// other timings asks a little more. `Err` starting with "!" is a source's failure: try later.
+/// Answers read for this case earlier the same day are used again.
 async fn read(app: &App, case: &Case, start: &Start) -> Result<(Kept, names::View), String> {
-    app.tape.put(Kept::default());
+    let earlier = names::load(&case.id)
+        .filter(|r| r.read == today() && r.start.as_ref() == Some(start))
+        .map(|r| r.kept);
+    app.tape.put(earlier.unwrap_or_default());
     app.trace(case.chain, start).await?;
     for _ in 0..4 {
         let kept = app.tape.used();

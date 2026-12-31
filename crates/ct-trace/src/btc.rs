@@ -683,6 +683,8 @@ struct Tracer<'a> {
     batch_payers: HashMap<String, Option<batches::BatchPayer>>,
     /// The company a payment's change led to, per payment and address type (`btc/change_home.rs`).
     homes: HashMap<(String, ScriptType), Option<change_home::Home>>,
+    /// The transactions that rule read, which have an allowance of their own.
+    home_txs: HashMap<String, UtxoTx>,
     /// The keys seen in the transactions read, which can name an address (ADR-0132).
     keys: keys::KeyNames,
 }
@@ -1095,6 +1097,7 @@ impl<'a> Tracer<'a> {
             compared: HashMap::new(),
             batch_payers: HashMap::new(),
             homes: HashMap::new(),
+            home_txs: HashMap::new(),
             keys: keys::KeyNames::default(),
         }
     }

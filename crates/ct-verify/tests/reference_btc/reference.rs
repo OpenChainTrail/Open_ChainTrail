@@ -323,6 +323,8 @@ struct St<'a> {
     txs_examined: u32,
     chain_txs: u32,
     sampled: HashMap<String, UtxoTx>,
+    /// §3.4c "Reading": what that rule read, an allowance of its own.
+    home_read: HashMap<String, UtxoTx>,
     spends: HashMap<String, Vec<OutputSpend>>,
     /// The guess used per transaction, where the card was asked (§3.2).
     guesses: HashMap<String, rules::Guess>,
@@ -408,6 +410,7 @@ pub fn trace(
         txs_examined: 0,
         chain_txs: 0,
         sampled: HashMap::new(),
+        home_read: HashMap::new(),
         spends: HashMap::new(),
         guesses: HashMap::new(),
         checks: HashMap::new(),
@@ -2691,10 +2694,12 @@ impl St<'_> {
             return Ok(None);
         }
         *left -= 1;
-        if let Some(t) = self.fetched.get(id).or_else(|| self.sampled.get(id)) {
+        if let Some(t) = (self.fetched.get(id).or_else(|| self.sampled.get(id)))
+            .or_else(|| self.home_read.get(id))
+        {
             return Ok(Some(t.clone()));
         }
-        if self.sampled.len() as u32 >= self.max_txs {
+        if self.home_read.len() as u32 >= self.max_txs {
             self.hit("home: past the allowance");
             *left = 0;
             return Ok(None);
@@ -2702,7 +2707,7 @@ impl St<'_> {
         let t = self.data.tx(id).map_err(|e| {
             format!("could not read the next payments of the wallet that spent this: {e}")
         })?;
-        self.sampled.insert(id.into(), t.clone());
+        self.home_read.insert(id.into(), t.clone());
         Ok(Some(t))
     }
 
@@ -2794,7 +2799,6 @@ impl St<'_> {
                 all.push(c.clone());
                 if rules::home_one_address(&n) {
                     if rules::home_pays_two(&n, m)
-                        && (!rules::home_pays_itself(&n) || m.home_back_way)
                         && txs.len() <= if m.home_nine { 9 } else { 8 }
                         && (self.home_new(&a, &mut left)? || m.home_used_way)
                     {

@@ -29,6 +29,15 @@ address put in.
   are half of the 150 and only 1 is Coinbase's, though it would name Coinbase most often after Kraken. Most labels on both sides
   rest on shared spends themselves; only 3 cases are free of that, all right. Any such payment, without the conditions: 581 right, 319 wrong.
 
+## §3.4c The change comes home
+
+**Measured**, rule and pass marks written down before the days were drawn (ADR-0180):
+- *Whose wallet?* 27 unseen spans of three days, 2018 to 2026: 11,311 payers of labelled companies named right, 13 wrong. Without Coinbase 2,089 and 8, over 35
+  companies. By names from outside the ledger alone 410 and 11.
+- *With how many other payers beside it,* without Coinbase: 3 or more, 989 right and 3 wrong; 1 or 2, 1,171 and 5. Both are Medium.
+- *A person's own wallet?* SECOND_SHORT
+- *Tried and left out:* a change that keeps its old address type (24 right, 107 wrong), an address used before, every day before 2018.
+
 ## §3.5 Are these wallets connected
 
 **Measured** on 52 whole days of the Bitcoin chain from 2013 to 2026, on pairs of addresses that labels of other

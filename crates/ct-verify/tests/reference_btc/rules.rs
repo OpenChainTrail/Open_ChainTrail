@@ -438,8 +438,6 @@ mutations! {
     /// §3.4c.
     home_back => "label: change home: a payment that pays an address it spends from",
     /// §3.4c.
-    home_back_way => "label: change home: gone on with a payment that pays its own address",
-    /// §3.4c.
     home_labelled => "label: change home: asked though a spent address has a label",
     /// §3.4c.
     home_old_change => "label: change home: the change at an address of any type",
