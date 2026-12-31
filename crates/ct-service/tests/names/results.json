@@ -2,6 +2,7 @@
   "explained": {
     "ordered-014": "No label names the deposit address or the wallet it was emptied into, so the trace goes on through it, and two fifths of the money reach a wallet of Huobi's five payments after the address. Open: ROADMAP, Accuracy control.",
     "ordered-022": "The address is itself a wallet that pays out to about 200 addresses at a time, and the app says so: a service, without a name. The names hold 1% of the money, on side branches.",
+    "ordered-038": "Two names of one company: the document names the company (Yolo Group), the label its casino (Bitcasino), whose wallet the deposit address paid the money on to in one step. The judge's fixed list of names does not hold the pair, and it is not changed after a case was seen.",
     "stated-002": "No label names the deposit address. The main part ends, unnamed, at a wallet that pays many people in batches (ADR-0156). The names hold under 1% of the money: people paid in the deposit's own first payment, whose change goes to another address type, so the rule begins one payment later.",
     "stated-008": "No label names the deposit address. The main part ends, unnamed, at a wallet that pays many people in batches (ADR-0156). The names hold 0.3% of the money: people paid in the deposit's own first payment, whose change goes to another address type, so the rule begins one payment later.",
     "stated-010": "The coins did go to Kraken: the address passed them on to an address of Kraken's in one step. The complaint says the customer's account was at Nexo; most likely Nexo passed the deposit on to an account of its own at Kraken. Nothing the app reads shows Nexo."
@@ -63,7 +64,7 @@
       "named": [
         [
           "Binance",
-          931
+          1000
         ]
       ]
     },
@@ -534,8 +535,13 @@
     },
     "agreed-126": {
       "read": "2026-12-27",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "verdict": "right",
+      "named": [
+        [
+          "Crypto.com",
+          1000
+        ]
+      ]
     },
     "agreed-131": {
       "read": "2026-12-27",
@@ -915,18 +921,18 @@
     },
     "agreed-341": {
       "read": "2026-12-27",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
-    },
-    "agreed-342": {
-      "read": "2026-12-27",
       "verdict": "right",
       "named": [
         [
           "Binance",
-          999
+          1000
         ]
       ]
+    },
+    "agreed-342": {
+      "read": "2026-12-27",
+      "verdict": "not_decided",
+      "why": "needs reading again (ethereum own_signature)"
     },
     "agreed-343": {
       "read": "2026-12-27",
@@ -950,8 +956,13 @@
     },
     "agreed-345": {
       "read": "2026-12-27",
-      "verdict": "not_decided",
-      "why": "the money never moved on from the address"
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "agreed-346": {
       "read": "2026-12-27",
@@ -1004,7 +1015,7 @@
       "named": [
         [
           "Binance",
-          999
+          1000
         ]
       ]
     },
@@ -1014,7 +1025,7 @@
       "named": [
         [
           "Binance",
-          999
+          1000
         ]
       ]
     },
@@ -1075,8 +1086,13 @@
     },
     "ordered-007": {
       "read": "2026-12-27",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "verdict": "right",
+      "named": [
+        [
+          "MEXC",
+          1000
+        ]
+      ]
     },
     "ordered-008": {
       "read": "2026-12-27",
@@ -1320,8 +1336,13 @@
     },
     "ordered-038": {
       "read": "2026-12-27",
-      "verdict": "no_name",
-      "why": "went past, to an unnamed service"
+      "verdict": "wrong",
+      "named": [
+        [
+          "Bitcasino",
+          1000
+        ]
+      ]
     },
     "ordered-039": {
       "read": "2026-12-27",
@@ -1747,7 +1768,11 @@
       "named": [
         [
           "Coinbase",
-          977
+          978
+        ],
+        [
+          "MEXC",
+          9
         ],
         [
           "Paxful",
@@ -1889,7 +1914,7 @@
       "named": [
         [
           "Binance",
-          958
+          1000
         ]
       ]
     },
@@ -1920,8 +1945,13 @@
     },
     "stated-019": {
       "read": "2026-12-27",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "verdict": "right",
+      "named": [
+        [
+          "MEXC",
+          1000
+        ]
+      ]
     },
     "stated-020": {
       "read": "2026-12-27",
@@ -1955,8 +1985,13 @@
     },
     "stated-023": {
       "read": "2026-12-27",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "stated-024": {
       "read": "2026-12-27",
@@ -2024,12 +2059,12 @@
       ]
     },
     "stated-031": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
     "stated-032": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -2039,7 +2074,7 @@
       ]
     },
     "stated-033": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -2059,7 +2094,7 @@
       ]
     },
     "stated-035": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -2069,7 +2104,7 @@
       ]
     },
     "stated-038": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -2124,7 +2159,7 @@
       ]
     },
     "stated-055": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -2175,7 +2210,7 @@
       "why": "stopped at the address, not named"
     },
     "stated-063": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -2195,12 +2230,12 @@
       ]
     },
     "stated-065": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
     "stated-066": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
@@ -2215,7 +2250,7 @@
       ]
     },
     "stated-068": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -2230,7 +2265,7 @@
       "why": "its history is too long to find the oldest payment"
     },
     "stated-071": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [

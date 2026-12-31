@@ -59,7 +59,7 @@ jobs:
           echo "commit=$SENT" >> "$GITHUB_OUTPUT"
           # A file moved into the label data is one taken away elsewhere: both names count.
           if git diff --no-renames --name-only "HEAD...$SENT" \
-              | grep -vE '^data/(labels/((list-[0-9]{3,}|(ofac-sdn|eu-sanctions|uk-sanctions))\.toml|CREDITS\.md|sets/list-[0-9]{3,}-[0-9]{3,}\.bin)|label-corrections\.toml|linked-services\.toml)$'; then
+              | grep -vE '^data/(labels/((list-[0-9]{3,}|(ofac-sdn|eu-sanctions|uk-sanctions))\.toml|CREDITS\.md|names-test-off\.json|sets/list-[0-9]{3,}-[0-9]{3,}\.bin)|label-corrections\.toml|linked-services\.toml)$'; then
             echo "::error::the branch changes files that are not label data"
             exit 1
           fi
