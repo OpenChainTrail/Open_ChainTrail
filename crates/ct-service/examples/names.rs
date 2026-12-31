@@ -4,7 +4,7 @@
 //!   that hold people's own wallets, by the fixed rules below; done once, before the first run;
 //! - `names read <bitcoin|ethereum|tron> [ID…]` reads the cases of a chain that are not read
 //!   yet (named: those, again) and keeps everything the app asked for in `tests/names/read`.
-//!   Keys as everywhere: `CT_ALCHEMY_KEY`, `CT_TRONGRID_KEY`, `CT_TRONSCAN_KEY`;
+//!   Keys as everywhere: `CT_ALCHEMY_KEY`, `CT_TRONGRID_KEY`;
 //! - `names show ID…` prints what the app answered in those cases, end by end, from what was
 //!   read: for reading a wrong name by hand. No request.
 //!
@@ -220,7 +220,7 @@ fn today() -> String {
 fn live(chain: Chain) -> Live {
     let key = |name: &str| std::env::var(name).ok().filter(|k| !k.is_empty());
     let keys = ct_providers::HostKeys::default();
-    ct_providers::set_tron_keys(&keys, key("CT_TRONGRID_KEY"), key("CT_TRONSCAN_KEY"));
+    ct_providers::set_tron_keys(&keys, key("CT_TRONGRID_KEY"), key("CT_ALCHEMY_KEY"));
     let http = ct_providers::http_client_with_keys(keys).expect("a client");
     let mut out = Live::default();
     match chain {

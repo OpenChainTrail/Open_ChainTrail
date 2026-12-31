@@ -10,8 +10,9 @@ use ct_core::{Address, Asset, Chain};
 use ct_providers::coin_price::CoinPrices;
 use ct_providers::damage::{Damaged, Dice, rounds, survives, words};
 use ct_providers::{
-    AccountProvider, Alchemy, BitcoinProvider, Esplora, IntentsPayment, NearLedger, PaymentsAsked,
-    SavedSwaps, Side, Sourcify, ThorNode, TronGrid, Tronscan, network,
+    AccountProvider, Alchemy, BitcoinProvider, Esplora, HostKeys, IntentsPayment, NearLedger,
+    PaymentsAsked, SavedSwaps, Side, Sourcify, ThorNode, TronGrid, ZAN_HOST, network,
+    set_alchemy_tron_key,
 };
 
 type Set = BTreeMap<String, String>;
@@ -110,31 +111,31 @@ async fn ask(p: &dyn AccountProvider, chain: Chain, set: &Set, dice: &mut Dice) 
 
 #[tokio::test(start_paused = true)]
 async fn tron_readers_survive_damaged_answers() {
-    let (grid, scan) = (sets("trongrid"), sets("tronscan"));
+    let (grid, nodes) = (sets("trongrid"), sets("tron_nodes"));
     survives(rounds(1_500), async |seed| {
         let mut dice = Dice::new(seed);
         if dice.below(4) == 0 {
-            let set = dice.pick(&scan).unwrap();
+            // Another company's node, with its real answers.
+            let set = dice.pick(&nodes).unwrap();
             let t = Arc::new(Damaged::new(set.clone(), seed));
-            let p = Tronscan::with_transport(
-                "apilist.tronscanapi.com",
-                "https://apilist.tronscanapi.com",
-                t,
-            );
-            ask(&p, Chain::Tron, set, &mut dice).await;
-        } else {
-            let set = dice.pick(&grid).unwrap();
-            let t = Arc::new(Damaged::new(set.clone(), seed));
-            let mut p = TronGrid::with_transport("api.trongrid.io", "https://api.trongrid.io", t)
-                .with_page_rows(50);
-            if dice.below(2) == 0 {
-                p = p.with_tronscan_heights(
-                    "apilist.tronscanapi.com",
-                    "https://apilist.tronscanapi.com",
-                );
-            }
-            ask(&p, Chain::Tron, set, &mut dice).await;
+            let p = match set.keys().any(|url| url.contains(ZAN_HOST)) {
+                true => TronGrid::zan_node(t),
+                false => {
+                    let keys = HostKeys::default();
+                    set_alchemy_tron_key(&keys, Some("a-key".into()));
+                    TronGrid::alchemy_node(t, keys)
+                }
+            };
+            return ask(&p, Chain::Tron, set, &mut dice).await;
         }
+        let set = dice.pick(&grid).unwrap();
+        let t = Arc::new(Damaged::new(set.clone(), seed));
+        let mut p = TronGrid::with_transport("api.trongrid.io", "https://api.trongrid.io", t)
+            .with_page_rows(50);
+        if dice.below(2) == 0 {
+            p = p.without_block_list();
+        }
+        ask(&p, Chain::Tron, set, &mut dice).await;
     })
     .await;
 }

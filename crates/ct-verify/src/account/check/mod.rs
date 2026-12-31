@@ -22,7 +22,7 @@ mod histories;
 mod history_check;
 #[cfg(test)]
 mod ledger;
-mod lists;
+mod life;
 mod loans;
 mod long;
 mod missing;
@@ -35,7 +35,6 @@ mod transactions;
 pub(crate) use deposits::{deposit_fact, withdrawal_fact};
 pub use plan::work;
 
-use std::collections::HashSet;
 use std::sync::atomic::AtomicBool;
 
 use ct_trace::CheckStep;
@@ -48,8 +47,7 @@ use crate::second_try::{self, Failures};
 
 use claims::{claims_of, tokens_of};
 use histories::History;
-use lists::{Settled, settle_by_lists};
-use plan::{Plan, TX_WORK, block_times};
+use plan::{Plan, block_times};
 use run::{AccountRun, Asked, AskedFor};
 use sources::{UNRECORDED_ANSWERERS, history_source, tx_source};
 
@@ -122,7 +120,6 @@ pub async fn verify_account_recording_with(
         stopped: false,
         failures: &failures,
         held: Vec::new(),
-        relisted: HashSet::new(),
         activity: AskedFor::default(),
         balance_checked: false,
         listed_any: false,
@@ -158,44 +155,9 @@ pub async fn verify_account_recording_with(
     run.work_total = plan.work();
     // Said before the first request: how many facts there are to check.
     run.report(CheckStep::Histories);
-    // Each history listed once, before the transactions: the same lists judge the histories
-    // and confirm the transactions whose every row they hold (ADR-0093).
-    let mut lists = run
+    let lists = run
         .list_histories(checked_histories, &listers, tip, &times)
         .await;
-    if claims.values().any(|c| plan.by_list(c)) {
-        run.list_again(checked_histories, &listers, &mut lists)
-            .await;
-    }
-    let dating = plan.dating();
-    let dated_from = run.work_done;
-    let settled = if run.should_stop() {
-        Settled::default()
-    } else {
-        settle_by_lists(
-            &mut run,
-            claims,
-            checked_histories,
-            &listers,
-            &lists,
-            sources,
-            dating,
-        )
-        .await
-    };
-    run.work_done = dated_from + dating;
-    // What the lists did not confirm is checked one transaction at a time, as before; what they
-    // confirmed though the plan did not count on it is done.
-    let (counted_on, confirmed): (Vec<bool>, Vec<bool>) = claims
-        .iter()
-        .map(|(h, c)| (plan.by_list(c), settled.hashes.contains(h.as_str())))
-        .unzip();
-    let count = |on: bool, by_lists: bool| {
-        let both = counted_on.iter().zip(&confirmed);
-        both.filter(|(o, c)| **o == on && **c == by_lists).count() as u64 * TX_WORK
-    };
-    run.work_total += count(true, false);
-    run.worked(count(false, true));
     run.report(CheckStep::Transactions);
     let tokens = tokens_of(claims, histories);
     let asked = Asked {
@@ -206,7 +168,7 @@ pub async fn verify_account_recording_with(
         tx_from: &tx_from,
         tip,
     };
-    run.check_transactions(claims, &asked, &settled).await;
+    run.check_transactions(claims, &asked).await;
     run.check_addresses(accounts, &asked).await;
     run.check_balances(balances, &asked).await;
     run.check_long_histories(long, &asked).await;
@@ -215,9 +177,6 @@ pub async fn verify_account_recording_with(
     run.check_histories(checked_histories, &asked, lists).await;
     run.second_try(&asked).await;
     run.gaps(!balances.is_empty(), checked_histories.len());
-    if let Some(note) = settled.note() {
-        run.out.notes.push(note);
-    }
     run.finish()
 }
 

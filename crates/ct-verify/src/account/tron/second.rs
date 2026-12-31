@@ -1,0 +1,234 @@
+//! What only another company's node adds to the checks (ADR-0179): refusals told from answers, what a
+//! wallet holds now and held at a block, and TronGrid's whole list of a token to compare it with.
+
+use std::time::Duration;
+
+use serde_json::{Value, json};
+
+use super::{Cursor, Move, TransferKind, TronNode, bad, check_address, u128_of};
+use crate::account::facts::{LifeRow, hex_u128};
+use ct_providers::{ProviderError, Result};
+
+/// The waits before asking again where a node says it was asked too fast.
+const WAITS: [Duration; 3] = [
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+    Duration::from_secs(8),
+];
+
+/// Another company's node.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Second {
+    /// It keeps what contracts paid out in a transaction.
+    pub(super) internal: bool,
+    /// It answers what an account held at a past block. A node that does not may answer 0 for every
+    /// account without saying so (ZAN, 2026-12-31): never asked.
+    past_balances: bool,
+}
+
+pub(super) const ALCHEMY: Second = Second {
+    internal: true,
+    past_balances: true,
+};
+pub(super) const ZAN: Second = Second {
+    internal: false,
+    past_balances: false,
+};
+
+/// What went wrong, where an answer that came as any other (HTTP 200) says so.
+fn error_in(source: &str, v: &Value) -> Option<ProviderError> {
+    let e = ["error", "Error"].iter().find_map(|k| v.get(k))?;
+    let text = match e {
+        Value::String(s) => s.clone(),
+        other => other["message"]
+            .as_str()
+            .unwrap_or("an error without words")
+            .to_string(),
+    };
+    let lower = text.to_lowercase();
+    let slow_down = lower.contains("limit") || lower.contains("too fast") || lower.contains("many");
+    Some(if slow_down {
+        ProviderError::RateLimited(source.to_string())
+    } else {
+        bad(source, text.chars().take(200).collect::<String>())
+    })
+}
+
+impl TronNode {
+    /// What a request to a second node answers, asked again after a wait where it says "slower".
+    pub(super) async fn asked_again(&self, path: &str, body: Option<&Value>) -> Result<Value> {
+        let url = format!("{}{path}", self.base);
+        let mut waits = WAITS.iter();
+        loop {
+            let text = match body {
+                None => self.transport.get_text(&self.name, &url).await?,
+                Some(b) => {
+                    let b = b.to_string();
+                    self.transport.post_json_text(&self.name, &url, &b).await?
+                }
+            };
+            let v: Value =
+                serde_json::from_str(&text).map_err(|e| bad(&self.name, format!("{path}: {e}")))?;
+            match error_in(&self.name, &v) {
+                None => return Ok(v),
+                Some(e @ ProviderError::RateLimited(_)) => match waits.next() {
+                    Some(w) => tokio::time::sleep(*w).await,
+                    None => return Err(e),
+                },
+                Some(e) => return Err(e),
+            }
+        }
+    }
+
+    /// A second node may lack what another keeps (ZAN's first days of June 2018): that it shows
+    /// nothing never says there is no such transaction.
+    pub(super) fn not_held(&self, hash: &str) -> ProviderError {
+        ProviderError::NotHeld {
+            source_name: self.name.clone(),
+            detail: format!("{hash}: not among the transactions this node holds"),
+        }
+    }
+
+    /// The TRX of `address` at the end of block `block`, by the node's own record of that block.
+    pub(super) async fn trx_at(&self, address: &str, block: u64) -> Result<u128> {
+        if !self.second.is_some_and(|s| s.past_balances) {
+            return Err(ProviderError::Unsupported(format!(
+                "{}: balances",
+                self.name
+            )));
+        }
+        check_address(address)?;
+        let header = self
+            .get(&format!("/wallet/getblock?id_or_num={block}&detail=false"))
+            .await?;
+        let id = header["blockID"]
+            .as_str()
+            .filter(|h| h.len() == 64 && h.starts_with(&format!("{block:016x}")))
+            .ok_or_else(|| bad(&self.name, format!("block {block}: no id")))?;
+        let asked = json!({
+            "account_identifier": { "address": address },
+            "block_identifier": { "hash": id, "number": block },
+            "visible": true,
+        });
+        let v = self
+            .asked_again("/wallet/getaccountbalance", Some(&asked))
+            .await?;
+        // It names the block the balance last changed in, up to the one asked for.
+        if v["block_identifier"]["number"]
+            .as_u64()
+            .is_none_or(|n| n > block)
+        {
+            return Err(bad(&self.name, format!("no balance at block {block}")));
+        }
+        // A zero is left out, as every zero of a node's answers.
+        match &v["balance"] {
+            Value::Null => Ok(0),
+            b => u128_of(b).ok_or_else(|| bad(&self.name, "a balance that is no number")),
+        }
+    }
+
+    /// What `token`'s contract says `address` holds now, by the newest block that is final.
+    pub(super) async fn token_now(&self, address: &str, token: &str) -> Result<u128> {
+        if self.second.is_none() {
+            return Err(ProviderError::Unsupported(format!(
+                "{}: token balances",
+                self.name
+            )));
+        }
+        check_address(token)?;
+        let body = bs58::decode(check_address(address)?)
+            .with_check(Some(0x41))
+            .into_vec()
+            .map_err(|_| ProviderError::InvalidInput(format!("not a Tron address: {address}")))?;
+        let asked = json!({
+            "owner_address": address,
+            "contract_address": token,
+            "function_selector": "balanceOf(address)",
+            "parameter": format!("{:0>64}", hex::encode(&body[1..])),
+            "visible": true,
+        });
+        let v = self
+            .asked_again("/walletsolidity/triggerconstantcontract", Some(&asked))
+            .await?;
+        v["constant_result"][0]
+            .as_str()
+            .filter(|w| w.len() == 64)
+            .and_then(hex_u128)
+            .ok_or_else(|| bad(&self.name, format!("{token} does not say what it holds")))
+    }
+
+    /// Every transfer of `token` from or to `address` TronGrid lists, newest first; `None` where it
+    /// lists more than `most`.
+    pub(super) async fn token_rows(
+        &self,
+        address: &str,
+        token: &str,
+        most: usize,
+    ) -> Result<Option<Vec<LifeRow>>> {
+        if !self.lists {
+            return Err(ProviderError::Unsupported(format!(
+                "{}: lists of transfers",
+                self.name
+            )));
+        }
+        check_address(address)?;
+        check_address(token)?;
+        let list = format!("transactions/trc20?contract_address={token}&");
+        let (mut at, mut out) = (Cursor::Start, Vec::new());
+        while !matches!(at, Cursor::End) {
+            let end = (u64::MAX, NO_END_MS);
+            for r in self.next_page(address, &list, end, &mut at).await? {
+                if r["type"].as_str() != Some("Transfer") {
+                    continue;
+                }
+                let text = |k: &str| r[k].as_str().map(str::to_string);
+                let row = (|| {
+                    (r["token_info"]["address"].as_str()? == token).then_some(())?;
+                    let (from, to) = (text("from")?, text("to")?);
+                    (from == address || to == address).then_some(())?;
+                    Some(LifeRow {
+                        tx_hash: text("transaction_id")?,
+                        time: r["block_timestamp"].as_u64()? / 1000,
+                        m: Move {
+                            kind: TransferKind::Token,
+                            from,
+                            to,
+                            token: Some(token.to_string()),
+                            amount: u128_of(&r["value"])?,
+                        },
+                    })
+                })();
+                out.push(row.ok_or_else(|| {
+                    bad(
+                        &self.name,
+                        format!("{address}: a listed transfer not readable"),
+                    )
+                })?);
+            }
+            if out.len() > most {
+                return Ok(None);
+            }
+        }
+        Ok(Some(out))
+    }
+}
+
+/// A time after every block's (the year 2100): a list without an end.
+const NO_END_MS: u64 = 4_102_444_800_000;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_error_that_reads_like_an_answer_is_an_error() {
+        let of = |s: &str| error_in("node", &serde_json::from_str(s).unwrap());
+        let slow = of(r#"{"error":"cu limit exceeded; Request too fast per second."}"#);
+        assert!(matches!(slow, Some(ProviderError::RateLimited(_))));
+        let other = of(r#"{"Error":"class org.tron.core.exception.X : no"}"#);
+        assert!(matches!(other, Some(ProviderError::BadResponse { .. })));
+        let coded = of(r#"{"error":{"code":-1,"message":"TRON_MAINNET is not enabled"}}"#);
+        assert!(coded.is_some_and(|e| e.to_string().contains("not enabled")));
+        assert!(of("{}").is_none());
+    }
+}

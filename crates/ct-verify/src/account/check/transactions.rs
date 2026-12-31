@@ -13,7 +13,6 @@ use super::balances::{balance_confirm, to_itself};
 use super::claims::{Claim, block_of, describe_unaddressed, unaddressed_fact};
 use super::compare::{Compared, compare, describe};
 use super::history_check::TX_CHECKS_AT_ONCE;
-use super::lists::Settled;
 use super::plan::TX_WORK;
 use super::run::{AccountRun, Asked, Fact};
 use super::sources::{FactKind, answered_tx, raw_bytes_only, same_service};
@@ -171,32 +170,10 @@ impl<'p> AccountRun<'_, 'p> {
         &mut self,
         claims: &'p BTreeMap<String, Claim<'p>>,
         asked: &Asked<'_>,
-        settled: &Settled,
     ) {
         let rec = self.rec;
         let sources = asked.fact_sources;
-        // Those the history lists confirmed whole (ADR-0093): agreed, no request.
-        let mut said = 0;
-        for hash in claims
-            .keys()
-            .filter(|h| settled.hashes.contains(h.as_str()))
-        {
-            let _ = hash;
-            self.out.transactions.checked += 1;
-            self.out.transactions.agreed += 1;
-            self.done += 1;
-            said += 1;
-            if said % 100 == 0 {
-                self.report(CheckStep::Transactions);
-            }
-        }
-        if said > 0 {
-            self.report(CheckStep::Transactions);
-        }
-        let claim_list: Vec<(&'p String, &'p Claim<'p>)> = claims
-            .iter()
-            .filter(|(h, _)| !settled.hashes.contains(h.as_str()))
-            .collect();
+        let claim_list: Vec<(&'p String, &'p Claim<'p>)> = claims.iter().collect();
         let mut answers: Vec<Vec<ct_providers::Result<Option<TxFacts>>>> = Vec::new();
         for (i, (hash, claim)) in claim_list.iter().enumerate() {
             if self.should_stop() {

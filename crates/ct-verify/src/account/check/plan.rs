@@ -1,6 +1,6 @@
 //! What a check will read, counted before it starts (ADR-0093).
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 
 use ct_providers::TransfersPast;
 use ct_trace::account::testing::{AccountRecording, FeeLoanFact};
@@ -21,7 +21,7 @@ pub(super) const BALANCE_WORK: u64 = 2;
 pub(super) const SIGNER_WORK: u64 = 1;
 /// One transaction asked for, once.
 pub(super) const LOAN_WORK: u64 = 1;
-/// Rows of a list one request returns (Tronscan's page, the smallest of the lists used).
+/// Rows of a list one request returns, about.
 const LIST_ROWS: u64 = 50;
 /// Rows a count reads with one request (TronGrid's `/v1` page).
 pub(super) const COUNT_ROWS: u64 = 200;
@@ -29,16 +29,6 @@ pub(super) const COUNT_ROWS: u64 = 200;
 /// Movements counted between two reports of a count's progress (a busy address's count takes
 /// minutes: its progress is said as it goes, ADR-0093).
 pub(super) const COUNT_STEP: u64 = 1_000;
-
-/// Blocks dated with one header read, about (592 headers dated 2,109 blocks, ADR-0093).
-const BLOCKS_A_HEADER: usize = 4;
-/// Blocks asked to be dated at once: the dating's progress is said between two such lots.
-pub(super) const BLOCKS_AT_ONCE: usize = 200;
-
-/// The work of dating blocks from their headers.
-pub(super) fn dating_work(blocks: usize) -> u64 {
-    blocks.div_ceil(BLOCKS_A_HEADER) as u64
-}
 
 /// The work of listing a history: its rows a page at a time, and its window's ends.
 pub(super) fn list_work(h: &History) -> u64 {
@@ -64,7 +54,6 @@ pub(super) fn long_work(p: &TransfersPast) -> u64 {
 
 /// What a check goes through, known from the recording before the first request.
 pub(super) struct Plan<'r> {
-    pub(super) chain: ct_core::Chain,
     /// The answer only (ADR-0093): no history is listed, no balance read.
     quick: bool,
     pub(super) claims: BTreeMap<String, Claim<'r>>,
@@ -92,7 +81,6 @@ impl<'r> Plan<'r> {
         let floor = highest_block(rec);
         let tip = rec.tip_height.unwrap_or(floor);
         let mut plan = Plan {
-            chain: rec.chain.unwrap_or(ct_core::Chain::Ethereum),
             quick: answer.is_some(),
             claims: claims_of(rec),
             histories: histories(rec, tip),
@@ -117,43 +105,15 @@ impl<'r> Plan<'r> {
         plan
     }
 
-    /// Whether the history lists may confirm this transaction (ADR-0093): Tron's, whose blocks
-    /// another source dates. On the other chains each is checked on its own.
-    pub(super) fn by_list(&self, c: &Claim<'_>) -> bool {
-        self.chain == ct_core::Chain::Tron
-            && !self.quick
-            && !self.histories.is_empty()
-            && c.tx.is_none()
-            && c.unaddressed.is_empty()
-            && (!c.transfers.is_empty() || !c.fees.is_empty())
-    }
-
-    /// The work of dating those transactions' blocks.
-    pub(super) fn dating(&self) -> u64 {
-        let blocks: BTreeSet<u64> = self
-            .claims
-            .values()
-            .filter(|c| self.by_list(c))
-            .flat_map(|c| {
-                let moves = c.transfers.iter().map(|t| t.block_height);
-                moves.chain(c.fees.iter().map(|f| f.block_height))
-            })
-            .collect();
-        dating_work(blocks.len())
-    }
-
-    /// The work ahead, about one request a unit: a transaction a list may confirm counts as
-    /// free until the lists say otherwise.
+    /// The work ahead, about one request a unit.
     pub(super) fn work(&self) -> u64 {
         let lists: u64 = if self.quick {
             0
         } else {
             self.histories.iter().map(list_work).sum()
         };
-        let alone = self.claims.values().filter(|c| !self.by_list(c)).count();
         lists
-            + self.dating()
-            + alone as u64 * TX_WORK
+            + self.claims.len() as u64 * TX_WORK
             + self
                 .accounts
                 .iter()
@@ -167,7 +127,7 @@ impl<'r> Plan<'r> {
 }
 
 /// The work of checking `rec` (all of it, or the facts `answer` names), in about one request a
-/// unit: known before the first is sent. What the lists turn out not to confirm adds to it.
+/// unit: known before the first is sent.
 pub fn work(rec: &AccountRecording, answer: Option<&AnswerFacts>) -> u64 {
     Plan::of(rec, answer).work()
 }

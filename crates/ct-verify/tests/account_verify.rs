@@ -1,17 +1,17 @@
 //! The account-chain verifier on a real recorded Tron trace (the 2025 Hamas donations golden
-//! case) against real responses saved from the TronGrid node API and Tronscan: the untouched
+//! case) against real responses saved from the TronGrid node API and ZAN's open node: the untouched
 //! record agrees, and wrong amounts, receivers, blocks, contract flags and incomplete
 //! histories are caught, as are sources that disagree.
 //!
 //! Record missing responses once (live, one test at a time):
-//! `CT_RECORD_FIXTURES=1 cargo test -p ct-verify --test account_verify -- --test-threads=1`
+//! `CT_RECORD_FIXTURES=1 CT_TRONGRID_KEY=… CT_ALCHEMY_KEY=… cargo test -p ct-verify --test account_verify -- --test-threads=1`
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use ct_providers::Transport;
 use ct_trace::account::testing::AccountRecording;
-use ct_verify::account::tron::{TronNode, Tronscan};
+use ct_verify::account::tron::TronNode;
 use ct_verify::account::{FactSource, verify_account_recording};
 use ct_verify::{Severity, Verification};
 
@@ -30,22 +30,18 @@ fn hamas() -> AccountRecording {
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
 
-fn sources(node: Arc<dyn Transport>, scan: Arc<dyn Transport>) -> (TronNode, Tronscan) {
+fn sources(node: Arc<dyn Transport>, other: Arc<dyn Transport>) -> (TronNode, TronNode) {
     (
         TronNode::new(
             "api.trongrid.io (node API)",
             "https://api.trongrid.io",
             node,
         ),
-        Tronscan::new(
-            "apilist.tronscanapi.com",
-            "https://apilist.tronscanapi.com",
-            scan,
-        ),
+        TronNode::zan(other),
     )
 }
 
-async fn verify_with(rec: &AccountRecording, a: &TronNode, b: &Tronscan) -> Verification {
+async fn verify_with(rec: &AccountRecording, a: &TronNode, b: &TronNode) -> Verification {
     let s: [&dyn FactSource; 2] = [a, b];
     verify_account_recording(rec, &s, 0, &mut |_| {}).await
 }
@@ -188,12 +184,14 @@ async fn a_wrong_contract_flag_is_caught() {
 #[tokio::test]
 async fn sources_that_disagree_leave_it_unverified() {
     let f = Fixtures::open("tron_hamas");
-    // Tronscan reports another amount for the seed transfer.
+    // The other node reports another amount for the seed transfer.
     let changed: Arc<dyn Transport> = Arc::new(Altered {
         inner: f.clone(),
         change: Box::new(|url: &str, body: String| {
-            if url.contains(&format!("transaction-info?hash={SEED}")) {
-                body.replace("\"43700504154\"", "\"43700504155\"")
+            if url.contains("api.zan.top") && url.contains(&format!("infobyid?value={SEED}")) {
+                let changed = body.replace("a2cc0c65a", "a2cc0c65b");
+                assert_ne!(changed, body);
+                changed
             } else {
                 body
             }
@@ -207,7 +205,7 @@ async fn sources_that_disagree_leave_it_unverified() {
     assert!(seed[0].detail.contains("disagree"), "{:#?}", seed);
 
     // The node serves a raw transaction that does not hash to its id: not trusted, and
-    // Tronscan alone still confirms the seed.
+    // the other node alone still confirms the seed.
     let bad_raw: Arc<dyn Transport> = Arc::new(Altered {
         inner: f.clone(),
         change: Box::new(|url: &str, body: String| {
@@ -256,14 +254,14 @@ async fn sources_that_disagree_leave_it_unverified() {
 
 /// Owner decision of 2026-12-18 (on the TronGrid node API): the trace
 /// read the seed from TronGrid, so the node API, the same service, alone checks only what the
-/// raw bytes prove; with Tronscan unreachable the seed is checked by one source only.
+/// raw bytes prove; with the other node unreachable the seed is checked by one source only.
 #[tokio::test]
 async fn trongrid_node_alone_does_not_confirm_what_trongrid_gave() {
     let f = Fixtures::open("tron_hamas");
     let down: Arc<dyn Transport> = Arc::new(Altered {
         inner: f.clone(),
         change: Box::new(|url: &str, body: String| {
-            if url.contains(&format!("transaction-info?hash={SEED}")) {
+            if url.contains("api.zan.top") && url.contains(SEED) {
                 "not json".into()
             } else {
                 body

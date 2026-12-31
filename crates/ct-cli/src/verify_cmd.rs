@@ -41,7 +41,7 @@ pub async fn verify(rec: &Recording, trace_tip: Option<u64>) -> Result<Verificat
 }
 
 /// Check an Ethereum, rollup or Tron recording against the second sources for its chain, read
-/// live (never the cache): Tron against the TronGrid node API and Tronscan; Arbitrum, OP
+/// live (never the cache): Tron against the TronGrid node API and another company's node (Alchemy's with a key, else ZAN's); Arbitrum, OP
 /// Mainnet and Base against Infura's node for the chain (a key needed); Ethereum against a
 /// public node (recent history only), Infura (with a key) for traces read from Alchemy, and
 /// Alchemy (with a key) for traces read before Ethereum came from it (each source is used
@@ -51,11 +51,12 @@ pub async fn verify_account(
     rec: &ct_trace::account::testing::AccountRecording,
 ) -> Result<Verification> {
     use ct_verify::account::{FactSource, eth::EthRpc, tron};
-    let http = keyed_http_client()?;
+    let keys = host_keys();
+    let http = ct_providers::http_client_with_keys(keys.clone())?;
     let sources: Vec<Box<dyn FactSource>> = match chain {
         ct_core::Chain::Tron => vec![
             Box::new(tron::TronNode::trongrid(http.clone())),
-            Box::new(tron::Tronscan::mainnet(http)),
+            Box::new(tron::TronNode::second(http, &keys).await),
         ],
         // Infura (CT_INFURA_KEY or the app's Settings) for traces read from Alchemy
         // (ADR-0023); Alchemy for those read before; the free public node (about a week of
@@ -157,8 +158,13 @@ pub(crate) fn infura_key() -> Option<String> {
 }
 
 /// A client for the public sources that sends the optional keys (ADR-0020, ADR-0125):
-/// `CT_TRONGRID_KEY`, `CT_TRONSCAN_KEY` and `CT_FASTNEAR_KEY`, else those saved in the app's Settings.
+/// `CT_TRONGRID_KEY`, `CT_ALCHEMY_KEY` (on Tron) and `CT_FASTNEAR_KEY`, else those saved in the app's Settings.
 pub(crate) fn keyed_http_client() -> Result<ct_providers::HttpClient> {
+    Ok(ct_providers::http_client_with_keys(host_keys())?)
+}
+
+/// Those keys, by host.
+fn host_keys() -> ct_providers::HostKeys {
     let env = |name: &str| {
         std::env::var(name)
             .ok()
@@ -169,13 +175,13 @@ pub(crate) fn keyed_http_client() -> Result<ct_providers::HttpClient> {
     ct_providers::set_tron_keys(
         &keys,
         env("CT_TRONGRID_KEY").or_else(|| saved().trongrid_key.clone()),
-        env("CT_TRONSCAN_KEY").or_else(|| saved().tronscan_key.clone()),
+        alchemy_key(),
     );
     ct_providers::set_near_key(
         &keys,
         env("CT_FASTNEAR_KEY").or_else(|| saved().fastnear_key.clone()),
     );
-    Ok(ct_providers::http_client_with_keys(keys)?)
+    keys
 }
 
 /// The Alchemy key: `CT_ALCHEMY_KEY`, else the one saved in the app's Settings.

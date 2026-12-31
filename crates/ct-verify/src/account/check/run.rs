@@ -1,19 +1,19 @@
 //! One run of the checker: what it has found, how far it is, and what it asks for again.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use ct_providers::TransfersPast;
 use ct_trace::CheckStep;
 use ct_trace::account::testing::{AccountRecording, FeeLoanFact};
 
-use crate::account::facts::{FactSource, Span};
+use crate::account::facts::FactSource;
 use crate::report::{Finding, Progress, Severity, Tally, Verification};
 use crate::second_try::{self, Failures};
 
 use super::claims::{Claim, block_of};
 use super::histories::History;
-use super::history_check::{ListAnswer, history_span, list_history};
+use super::history_check::{history_span, list_history};
 use super::plan::{
     BALANCE_WORK, LOAN_WORK, SIGNER_WORK, TX_WORK, account_work, block_times, list_work, long_work,
 };
@@ -27,8 +27,6 @@ pub(super) struct AccountRun<'r, 'p> {
     pub(super) failures: &'p Failures,
     /// Facts left unverified while a source refused for the moment: asked once more at the end.
     pub(super) held: Vec<Held<'p>>,
-    /// The histories (by place) whose lists had their second try before the transactions.
-    pub(super) relisted: HashSet<usize>,
     /// What the gaps say of whole kinds of fact, told at the end ([`AccountRun::gaps`]).
     pub(super) activity: AskedFor,
     pub(super) balance_checked: bool,
@@ -52,6 +50,32 @@ pub(super) struct AccountRun<'r, 'p> {
 pub(super) struct AskedFor {
     pub(super) needed: bool,
     pub(super) counted: bool,
+    /// Tron's, counted again from the lists the trace counted (ADR-0179): in all, and of them the
+    /// busy ones, with the payments looked up for them and the sources that showed those.
+    pub(super) again: usize,
+    pub(super) drawn: (usize, usize),
+    pub(super) drawn_by: BTreeSet<String>,
+}
+
+impl AskedFor {
+    /// What such a count rests on, said once for all of them.
+    fn note(&self) -> Option<String> {
+        let (busy, payments) = self.drawn;
+        (self.again > 0).then(|| {
+            let looked_up = if busy == 0 {
+                String::new()
+            } else {
+                format!(
+                    "; for the {busy} counted as busy, {payments} of the counted transactions were looked up and found at {}",
+                    self.drawn_by.iter().cloned().collect::<Vec<_>>().join(" and ")
+                )
+            };
+            format!(
+                "how many payments {} addresses had was counted again from TronGrid's lists, the only ones there are without another key{looked_up}: that a wallet is quiet rests on TronGrid alone",
+                self.again
+            )
+        })
+    }
 }
 
 /// The sources a run asks, and what it compares them with.
@@ -246,52 +270,12 @@ impl<'p> AccountRun<'_, 'p> {
         }
     }
 
-    /// The histories a source did not list for a passing reason, asked for once more after a
-    /// pause, before the transactions: one list missing would have every transaction the lists
-    /// confirm checked on its own, thousands of requests instead of one page. This is their
-    /// second try: none follows at the end.
-    pub(super) async fn list_again(
-        &mut self,
-        histories: &[History],
-        listers: &[&dyn FactSource],
-        lists: &mut [(Option<Span>, Vec<ListAnswer>)],
-    ) {
-        let failed = |answers: &[ListAnswer]| {
-            answers
-                .iter()
-                .any(|a| a.as_ref().is_err_and(|e| e.is_transient()))
-        };
-        let again: Vec<usize> = (0..lists.len().min(histories.len()))
-            .filter(|i| failed(&lists[*i].1))
-            .collect();
-        if again.is_empty() || self.should_stop() {
-            return;
-        }
-        self.relisted = again.iter().copied().collect();
-        self.work_total += again.iter().map(|i| list_work(&histories[*i])).sum::<u64>();
-        self.report(CheckStep::SecondTry);
-        self.failures.pause(self.stop).await;
-        let mut failed_in_a_row = 0;
-        for i in again {
-            if !self.should_stop() && failed_in_a_row < second_try::GIVE_UP_AFTER {
-                let answers = list_history(&histories[i], listers, lists[i].0).await;
-                failed_in_a_row = if failed(&answers) {
-                    failed_in_a_row + 1
-                } else {
-                    0
-                };
-                lists[i].1 = answers;
-            }
-            self.worked(list_work(&histories[i]));
-            self.report(CheckStep::SecondTry);
-        }
-    }
-
     /// The kinds of fact no source could check, once every fact has had its tries. A stopped
     /// run has a gap of its own ([`AccountRun::finish`]); a history no source could list is said
     /// there too.
     pub(super) fn gaps(&mut self, balances: bool, histories: usize) {
         let whole = !self.stopped;
+        self.out.notes.extend(self.activity.note());
         let no_list = whole && histories > 0 && !self.listed_any;
         for (missing, what) in [
             (

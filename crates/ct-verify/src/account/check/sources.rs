@@ -3,7 +3,7 @@
 use ct_trace::account::testing::AccountRecording;
 
 /// A gap for a Tron recording made before the source of each fact was kept (audit LA-5).
-pub(super) const UNRECORDED_ANSWERERS: &str = "this recording does not say which source answered each transaction and address (it was made before OpenChainTrail kept that): where TronGrid or Tronscan failed during the trace and the other answered, that answer was checked like the rest, possibly against the source that gave it";
+pub(super) const UNRECORDED_ANSWERERS: &str = "this recording does not say which source answered each transaction and address (it was made before OpenChainTrail kept that): where one source failed during the trace and another answered, that answer was checked like the rest, possibly against the source that gave it";
 
 /// Kinds of fact whose sources are compared by [`same_service`].
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -75,6 +75,9 @@ pub(super) fn no_source_gap(rec: &AccountRecording, what: &str) -> String {
         Some(ct_core::Chain::Ethereum) => format!(
             "{what}: not checked (no source other than the one the trace read could list or count them)"
         ),
+        Some(ct_core::Chain::Tron) => format!(
+            "{what}: not checked (no open source shows them; the free Alchemy key in Settings lets TRX histories be checked)"
+        ),
         _ => format!("{what}: not checked (no source here can list or count them)"),
     }
 }
@@ -84,20 +87,20 @@ mod tests {
     use super::*;
 
     /// Audit LA-5: TronGrid's node API source reads the lists and the contract call TronGrid's
-    /// reader gave an address's facts from, so it never checks those; Tronscan's own answers
-    /// are never checked against Tronscan.
+    /// reader gave an address's facts from, so it never checks those; another company's own answers
+    /// are never checked against itself.
     #[test]
     fn the_same_service_never_checks_its_own_answer() {
-        let (grid, node, scan) = (
+        let (grid, node, other) = (
             ct_providers::TRONGRID_HOST,
             crate::account::tron::TRONGRID_NODE,
-            "apilist.tronscanapi.com",
+            ct_providers::ALCHEMY_TRON_HOST,
         );
-        assert!(same_service(scan, scan, FactKind::Transaction));
-        assert!(same_service(scan, scan, FactKind::Address));
+        assert!(same_service(other, other, FactKind::Transaction));
+        assert!(same_service(other, other, FactKind::Address));
         assert!(same_service(node, grid, FactKind::Address));
-        assert!(!same_service(scan, grid, FactKind::Address));
-        assert!(!same_service(node, scan, FactKind::Address));
+        assert!(!same_service(other, grid, FactKind::Address));
+        assert!(!same_service(node, other, FactKind::Address));
         assert!(!same_service(node, grid, FactKind::Transaction));
     }
 }

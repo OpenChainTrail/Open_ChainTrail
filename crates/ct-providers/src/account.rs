@@ -83,7 +83,7 @@ pub trait AccountProvider: Send + Sync {
     async fn account(&self, address: &Address) -> Result<AccountSummary>;
 
     /// The source a fresh [`AccountProvider::account`] asks first, named as
-    /// [`AccountProvider::name`] names it (Tron: Tronscan, which counts activity exactly).
+    /// [`AccountProvider::name`] names it.
     fn account_source(&self) -> String {
         self.name().to_string()
     }
@@ -395,9 +395,6 @@ pub fn require_chain(chain: Chain, address: &Address) -> Result<()> {
 /// answered by the source that started it.
 pub struct FallbackAccount {
     providers: Vec<Box<dyn AccountProvider>>,
-    /// Order in which `account` asks the providers (another source may count activity
-    /// better than the one that is best for history).
-    account_order: Vec<usize>,
     /// Until when each provider is skipped after it failed (rate limited, down, blocked).
     cooldown: Vec<std::sync::Mutex<Option<std::time::Instant>>>,
 }
@@ -416,38 +413,18 @@ impl FallbackAccount {
             .map(|_| std::sync::Mutex::new(None))
             .collect();
         FallbackAccount {
-            account_order: (0..providers.len()).collect(),
             providers,
             cooldown,
         }
     }
 
-    /// Ask the providers for [`AccountProvider::account`] in this order (indexes into the
-    /// list given to [`FallbackAccount::new`]; providers left out are tried last, in order).
-    pub fn with_account_order(mut self, order: &[usize]) -> Self {
-        let mut o: Vec<usize> = order
-            .iter()
-            .copied()
-            .filter(|&i| i < self.providers.len())
-            .collect();
-        // The first of each index: a later repeat is not a second turn.
-        let mut seen = std::collections::BTreeSet::new();
-        o.retain(|i| seen.insert(*i));
-        for i in 0..self.providers.len() {
-            if !o.contains(&i) {
-                o.push(i);
-            }
-        }
-        self.account_order = o;
-        self
-    }
-
-    /// `preferred` with the providers cooling down moved to the end: they are tried last, not
-    /// skipped, because the others may not offer the call at all (Tronscan has no history; a
-    /// rate-limited TronGrid is then still the only source that can answer).
-    fn order(&self, preferred: &[usize]) -> Vec<usize> {
+    /// The providers in their order, those cooling down moved to the end: they are tried last, not
+    /// skipped, because the others may not offer the call at all (another company's Tron node has no
+    /// histories; a rate-limited TronGrid is then still the only source that can answer).
+    fn order(&self) -> Vec<usize> {
         let now = std::time::Instant::now();
-        let (ready, cooling): (Vec<usize>, Vec<usize>) = preferred.iter().partition(|&&i| {
+        let all = 0..self.providers.len();
+        let (ready, cooling): (Vec<usize>, Vec<usize>) = all.partition(|&i| {
             self.cooldown[i]
                 .lock()
                 .map(|c| c.is_none_or(|t| t <= now))
@@ -457,8 +434,11 @@ impl FallbackAccount {
     }
 
     fn failed(&self, i: usize, e: &ProviderError) {
-        // A call the source does not offer says nothing about its health.
-        if matches!(e, ProviderError::Unsupported(_)) {
+        // A call the source does not offer, or a thing it does not hold, says nothing about its health.
+        if matches!(
+            e,
+            ProviderError::Unsupported(_) | ProviderError::NotHeld { .. }
+        ) {
             return;
         }
         self.rest(i);
@@ -469,16 +449,12 @@ impl FallbackAccount {
             *c = Some(std::time::Instant::now() + crate::bitcoin::PROVIDER_COOLDOWN);
         }
     }
-
-    fn default_order(&self) -> Vec<usize> {
-        (0..self.providers.len()).collect()
-    }
 }
 
 macro_rules! try_each_account {
-    ($self:ident, $order:expr, |$p:ident| $call:expr) => {{
+    ($self:ident, |$p:ident| $call:expr) => {{
         let mut last_err = None;
-        for i in $self.order(&$order) {
+        for i in $self.order() {
             let $p = &$self.providers[i];
             match $call.await {
                 Ok(v) => return Ok(v),
@@ -487,12 +463,7 @@ macro_rules! try_each_account {
                         tracing::warn!(provider = $p.name(), error = %$crate::redact_ids(&e.to_string()), "falling back");
                     }
                     $self.failed(i, &e);
-                    // "Not offered here" says less than a real failure of another source.
-                    let keep = matches!(e, ProviderError::Unsupported(_))
-                        && last_err
-                            .as_ref()
-                            .is_some_and(|p| !matches!(p, ProviderError::Unsupported(_)));
-                    if !keep {
+                    if last_err.as_ref().is_none_or(|p: &ProviderError| p.tells() <= e.tells()) {
                         last_err = Some(e);
                     }
                 }
@@ -518,19 +489,19 @@ impl AccountProvider for FallbackAccount {
     }
 
     async fn tip_height(&self) -> Result<u64> {
-        try_each_account!(self, self.default_order(), |p| p.tip_height())
+        try_each_account!(self, |p| p.tip_height())
     }
 
     async fn account(&self, address: &Address) -> Result<AccountSummary> {
-        try_each_account!(self, self.account_order, |p| p.account(address))
+        try_each_account!(self, |p| p.account(address))
     }
 
     fn account_source(&self) -> String {
-        self.providers[self.account_order[0]].account_source()
+        self.providers[0].account_source()
     }
 
     async fn account_sourced(&self, address: &Address) -> Result<(AccountSummary, String)> {
-        try_each_account!(self, self.account_order, |p| p.account_sourced(address))
+        try_each_account!(self, |p| p.account_sourced(address))
     }
 
     async fn history(
@@ -539,21 +510,20 @@ impl AccountProvider for FallbackAccount {
         token: Option<&Address>,
         cursor: Option<&str>,
     ) -> Result<HistoryPage> {
-        try_each_account!(self, self.default_order(), |p| p
-            .history(address, token, cursor))
+        try_each_account!(self, |p| p.history(address, token, cursor))
     }
 
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
-        try_each_account!(self, self.default_order(), |p| p.tx(hash))
+        try_each_account!(self, |p| p.tx(hash))
     }
 
     async fn tx_sourced(&self, hash: &str) -> Result<(AccountTx, String)> {
-        try_each_account!(self, self.default_order(), |p| p.tx_sourced(hash))
+        try_each_account!(self, |p| p.tx_sourced(hash))
     }
 
     async fn tx_soon(&self, hash: &str) -> Result<(AccountTx, String)> {
         first_answer(
-            self.order(&self.default_order()),
+            self.order(),
             |i| {
                 let (p, hash) = (&self.providers[i], hash.to_owned());
                 Box::pin(async move { p.tx_sourced(&hash).await })
@@ -572,35 +542,35 @@ impl AccountProvider for FallbackAccount {
     }
 
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
-        try_each_account!(self, self.default_order(), |p| p.recent(address, cursor))
+        try_each_account!(self, |p| p.recent(address, cursor))
     }
 
     async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
-        try_each_account!(self, self.default_order(), |p| p.token_balances(address))
+        try_each_account!(self, |p| p.token_balances(address))
     }
 
     async fn signed_by(&self, address: &Address) -> Result<Vec<SignedTx>> {
-        try_each_account!(self, self.default_order(), |p| p.signed_by(address))
+        try_each_account!(self, |p| p.signed_by(address))
     }
 
     async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
-        try_each_account!(self, self.default_order(), |p| p.owner_right(address))
+        try_each_account!(self, |p| p.owner_right(address))
     }
 
     async fn fee_page(&self, address: &Address) -> Result<FeePage> {
-        try_each_account!(self, self.default_order(), |p| p.fee_page(address))
+        try_each_account!(self, |p| p.fee_page(address))
     }
 
     async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
-        try_each_account!(self, self.default_order(), |p| p.bridgers_orders(hash))
+        try_each_account!(self, |p| p.bridgers_orders(hash))
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
-        try_each_account!(self, self.default_order(), |p| p.own_signature(address))
+        try_each_account!(self, |p| p.own_signature(address))
     }
 
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
-        try_each_account!(self, self.default_order(), |p| p.balance_at(address, block))
+        try_each_account!(self, |p| p.balance_at(address, block))
     }
 
     async fn transfers_past(
@@ -620,15 +590,15 @@ impl AccountProvider for FallbackAccount {
     }
 
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
-        try_each_account!(self, self.default_order(), |p| p.payments_between(asked))
+        try_each_account!(self, |p| p.payments_between(asked))
     }
 
     async fn prices_at(&self, time: u64) -> Result<Prices> {
-        try_each_account!(self, self.default_order(), |p| p.prices_at(time))
+        try_each_account!(self, |p| p.prices_at(time))
     }
 
     async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
-        try_each_account!(self, self.default_order(), |p| p.freeze_state(list, holder))
+        try_each_account!(self, |p| p.freeze_state(list, holder))
     }
 }
 
@@ -1033,22 +1003,20 @@ mod tests {
         let f = FallbackAccount::new(vec![
             Box::new(Acct("grid", true)),
             Box::new(Acct("scan", true)),
-        ])
-        .with_account_order(&[1, 0]);
-        assert_eq!(f.account_source(), "scan");
-        assert_eq!(f.account_sourced(&a).await.unwrap().1, "scan");
-        let f = FallbackAccount::new(vec![
-            Box::new(Acct("grid", true)),
-            Box::new(Acct("scan", false)),
-        ])
-        .with_account_order(&[1, 0]);
-        assert_eq!(f.account_source(), "scan");
+        ]);
+        assert_eq!(f.account_source(), "grid");
         assert_eq!(f.account_sourced(&a).await.unwrap().1, "grid");
+        let f = FallbackAccount::new(vec![
+            Box::new(Acct("grid", false)),
+            Box::new(Acct("scan", true)),
+        ]);
+        assert_eq!(f.account_source(), "grid");
+        assert_eq!(f.account_sourced(&a).await.unwrap().1, "scan");
         // A wrapper passes the answer's source on.
         let stop = AtomicBool::new(false);
         let s = Stoppable::new(&f, &stop);
-        assert_eq!(s.account_sourced(&a).await.unwrap().1, "grid");
-        assert_eq!(s.account_source(), "scan");
+        assert_eq!(s.account_sourced(&a).await.unwrap().1, "scan");
+        assert_eq!(s.account_source(), "grid");
     }
 
     /// Fails its first `tip_height`, then answers 7.
@@ -1087,11 +1055,11 @@ mod tests {
         }
     }
 
-    /// TronGrid rate-limited once must still answer history: Tronscan has none. (A trace once
-    /// lost every branch to "not supported by Tronscan" after one TronGrid failure.)
+    /// TronGrid rate-limited once must still answer history: no other source has any. (A trace once
+    /// lost every branch to "not supported" by its stand-in after one TronGrid failure.)
     #[tokio::test]
     async fn a_cooling_source_is_tried_when_the_others_do_not_offer_the_call() {
-        let only = fake("tronscan", Err(unsupported));
+        let only = fake("node", Err(unsupported));
         let f = FallbackAccount::new(vec![
             Box::new(Flaky(AtomicUsize::new(0))),
             Box::new(Shared(only.clone())),
@@ -1120,18 +1088,34 @@ mod tests {
         assert_eq!(calls(&b), 0);
     }
 
-    #[test]
-    fn account_order_puts_listed_providers_first() {
-        let f = FallbackAccount::new(vec![
-            Box::new(Shared(fake("a", Ok(1)))),
-            Box::new(Shared(fake("b", Ok(2)))),
-            Box::new(Shared(fake("c", Ok(3)))),
-        ])
-        .with_account_order(&[2, 9]);
-        assert_eq!(f.account_order, vec![2, 0, 1]);
-        // A repeat that is not a neighbour is not a second turn.
-        let f = f.with_account_order(&[1, 0, 1]);
-        assert_eq!(f.account_order, vec![1, 0, 2]);
+    /// Of several failures the one that says most is reported: that a stand-in does not offer the
+    /// call, or does not hold the thing, never hides why the main source gave nothing.
+    #[tokio::test]
+    async fn the_failure_that_says_most_is_reported() {
+        fn day_used_up() -> ProviderError {
+            ProviderError::DayUsedUp("a".into())
+        }
+        fn not_held() -> ProviderError {
+            ProviderError::NotHeld {
+                source_name: "b".into(),
+                detail: "x".into(),
+            }
+        }
+        type Fails = fn() -> ProviderError;
+        let cases: [(&[Fails], Fails); 6] = [
+            (&[unavailable, unsupported, not_held], unavailable),
+            (&[day_used_up, unsupported, unavailable], day_used_up),
+            (&[unsupported, not_held, unsupported], not_held),
+            (&[not_held, day_used_up], day_used_up),
+            (&[unsupported, unsupported], unsupported),
+            (&[day_used_up, not_found], not_found),
+        ];
+        for (fail, told) in cases {
+            let all = fail.iter().map(|e| Shared(fake("s", Err(*e))));
+            let f = FallbackAccount::new(all.map(|s| Box::new(s) as _).collect());
+            let e = f.tip_height().await.unwrap_err();
+            assert_eq!(e.to_string(), told().to_string());
+        }
     }
 
     #[tokio::test]
@@ -1159,7 +1143,7 @@ mod tests {
         ));
     }
 
-    /// Answers `tx` after some seconds, from TronGrid's or Tronscan's place in the line.
+    /// Answers `tx` after some seconds; without a transaction, says at once that it offers none.
     struct Slow(&'static str, u64, Option<AccountTx>);
 
     #[async_trait]
@@ -1186,7 +1170,7 @@ mod tests {
         }
         async fn tx(&self, _: &str) -> Result<AccountTx> {
             tokio::time::sleep(std::time::Duration::from_secs(self.1)).await;
-            self.2.clone().ok_or_else(not_found)
+            self.2.clone().ok_or_else(unsupported)
         }
         async fn recent(&self, _: &Address, _: Option<&str>) -> Result<HistoryPage> {
             Err(unsupported())
@@ -1227,5 +1211,14 @@ mod tests {
         let start = tokio::time::Instant::now();
         assert_eq!(both().tx_sourced("h").await.unwrap().1, "a");
         assert_eq!(start.elapsed().as_secs(), 31);
+        // A stand-in that does not offer it (a node whose key is not set) takes no turn of its own.
+        let f = FallbackAccount::new(vec![
+            Box::new(Slow("a", 31, Some(tx.clone()))),
+            Box::new(Slow("none", 0, None)),
+            Box::new(Slow("b", 1, Some(tx.clone()))),
+        ]);
+        let start = tokio::time::Instant::now();
+        assert_eq!(f.tx_soon("h").await.unwrap().1, "b");
+        assert_eq!(start.elapsed().as_secs(), 6);
     }
 }

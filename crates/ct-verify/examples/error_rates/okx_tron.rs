@@ -6,7 +6,7 @@
 //! check (TRACING.md §4.5 rule 15) is run alone on the address's USDT history, as a forward
 //! trace that reached it would run it, labels off, through the app's own keyless reader up to
 //! one block; everything it read is recorded and checked by "Verify facts" against TronGrid's
-//! node and Tronscan. The offline test replays each recording and decides the row.
+//! node and ZAN's. The offline test replays each recording and decides the row.
 
 use super::*;
 use ct_providers::AccountProvider;
@@ -45,7 +45,9 @@ impl Builder {
         let tron = ct_providers::tron_provider(http.clone());
         let sources: Vec<Box<dyn FactSource>> = vec![
             Box::new(ct_verify::account::tron::TronNode::trongrid(http.clone())),
-            Box::new(ct_verify::account::tron::Tronscan::mainnet(http)),
+            Box::new(ct_verify::account::tron::TronNode::zan(
+                std::sync::Arc::new(http),
+            )),
         ];
         let refs: Vec<&dyn FactSource> = sources.iter().map(|s| s.as_ref()).collect();
         let token = Address::parse(Chain::Tron, TRON_USDT).map_err(|e| e.to_string())?;

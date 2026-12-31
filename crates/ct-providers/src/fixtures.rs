@@ -88,8 +88,12 @@ impl Fixtures {
         let http = self
             .live
             .get_or_try_init(|| async {
+                let keys = crate::HostKeys::default();
+                // Sent in a header, so it is in nothing that is saved.
+                crate::set_alchemy_tron_key(&keys, std::env::var("CT_ALCHEMY_KEY").ok());
                 HttpClient::new(HttpConfig {
-                    min_interval: std::time::Duration::from_millis(700),
+                    min_interval: std::time::Duration::from_millis(1_000),
+                    keys,
                     ..HttpConfig::default()
                 })
             })

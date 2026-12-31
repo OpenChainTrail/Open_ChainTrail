@@ -50,9 +50,10 @@ pub(crate) async fn first_answer<'a, T: Send>(
                 }
                 Err(e) if e.should_fall_back() => {
                     failed(i, Some(&e));
-                    one_more = asked.is_empty();
+                    // One that does not offer this took no turn: the next is asked in its place.
+                    one_more = asked.is_empty() || matches!(e, ProviderError::Unsupported(_));
                     // An answer such as "not found" says more than a failure after it.
-                    if last_err.as_ref().is_none_or(ProviderError::should_fall_back) {
+                    if last_err.as_ref().is_none_or(|p: &ProviderError| p.tells() <= e.tells()) {
                         last_err = Some(e);
                     }
                 }

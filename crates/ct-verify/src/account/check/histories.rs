@@ -41,7 +41,7 @@ pub(super) struct History {
     /// Ether the reader found by the balance but no list showed (rollups, ADR-0026): the
     /// blocks it changed within, and the amount, net (in, less out).
     pub(super) unlisted: Vec<Unlisted>,
-    /// The block of each transaction it holds a movement or fee of.
+    /// The block of each transaction it holds a movement (its other side named or not) or fee of.
     pub(super) blocks: HashMap<String, u64>,
     /// Native movements without an address on the other side it states (ADR-0039).
     pub(super) unaddressed: HashSet<Stated>,
@@ -132,6 +132,11 @@ pub(super) fn histories(rec: &AccountRecording, tip: u64) -> Vec<History> {
                     page.fees
                         .iter()
                         .map(|f| (f.tx_hash.clone(), f.block_height)),
+                )
+                .chain(
+                    page.unaddressed
+                        .iter()
+                        .map(|u| (u.tx_hash.clone(), u.block_height)),
                 ),
         );
         let e = by.entry(id).or_insert((None, None, false, false));

@@ -12,7 +12,7 @@ use crate::views::CheckBand;
 
 /// Seconds a unit of work (about one request) takes on a chain, from a quick to a slow run.
 /// Bitcoin: 8,421 requests in 35 minutes, the two hosts asked one after the other, each at most
-/// every 250 ms. Tron with both optional keys (`keyed`): 0.4 with light answers, 1.2 for a busy
+/// every 250 ms. Tron with TronGrid's and Alchemy's keys (`keyed`): 0.4 with light answers, 1.2 for a busy
 /// address's count pages (ADR-0093, "Measured"). Tron without them: the hosts are asked once or
 /// twice a second and refuse now and then; 123 units took 280 s on 2026-12-22 (2.3 a unit), and
 /// 584 units 1,235 s at a steady pace (2.1 a unit; 328 s with a TronGrid key).
@@ -32,7 +32,7 @@ fn seconds_a_unit(chain: Chain, keyed: bool) -> (f64, f64) {
 const SHARED_UNITS: u64 = 1_000;
 
 /// How long `work` units take on `chain`, from a quick to a slow run. `keyed`: the optional
-/// keys that raise a chain's limits are set (Tron's two; nothing on the other chains).
+/// keys that raise a chain's limits are set (Tron's two, of which one is Alchemy's; nothing on the other chains).
 pub(crate) fn band(chain: Chain, keyed: bool, work: u64) -> CheckBand {
     let (low, high) = seconds_a_unit(chain, keyed);
     let shared = match chain {
@@ -319,14 +319,14 @@ mod tests {
 
     #[test]
     fn a_wait_is_said_only_when_nothing_moves_and_a_source_was_asked() {
-        let asked = |s| Some(("Tronscan".to_string(), SECOND * s));
+        let asked = |s| Some(("ZAN".to_string(), SECOND * s));
         assert_eq!(waiting(SECOND * 60, None), None);
         assert_eq!(waiting(SECOND * 60, asked(2)), None);
         assert_eq!(waiting(SECOND * 2, asked(60)), None);
         assert_eq!(
             waiting(SECOND * 62, asked(61)),
             Some(Waiting {
-                source: "Tronscan".into(),
+                source: "ZAN".into(),
                 seconds: 61
             })
         );

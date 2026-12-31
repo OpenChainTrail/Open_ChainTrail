@@ -2389,7 +2389,9 @@ impl Builder {
         let tron = ct_providers::tron_provider(http.clone());
         let tron_sources: Vec<Box<dyn FactSource>> = vec![
             Box::new(ct_verify::account::tron::TronNode::trongrid(http.clone())),
-            Box::new(ct_verify::account::tron::Tronscan::mainnet(http)),
+            Box::new(ct_verify::account::tron::TronNode::zan(
+                std::sync::Arc::new(http),
+            )),
         ];
         let mut population = Vec::new();
         let mut cases = Vec::new();
@@ -2461,7 +2463,7 @@ impl Builder {
                     (&tron, &tron_sources)
                 };
             let tip = retry(|| reader.tip_height()).await?;
-            // With the source that answered (Tron: Tronscan, or TronGrid where it fails), so
+            // With the source that answered (on Tron TronGrid), so
             // "Verify facts" never checks the counts against the source that gave them.
             let (summary, answered_by) = match retry(|| reader.account_sourced(&a)).await {
                 Ok(s) => s,

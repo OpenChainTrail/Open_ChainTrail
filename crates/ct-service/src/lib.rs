@@ -148,7 +148,7 @@ pub struct AppService {
     /// Reads bridge deposits' arrivals on the rollups after an Ethereum trace (ADR-0026);
     /// `None` in tests unless set.
     arrivals: Option<Arc<dyn ct_trace::account::ArrivalReader>>,
-    /// Keys the HTTP clients send in a header (TronGrid's and Tronscan's, ADR-0020); every
+    /// Keys the HTTP clients send in a header (TronGrid's, Alchemy's on Tron, FastNEAR's; ADR-0020); every
     /// client the service makes shares them, so a key saved in Settings applies at once.
     host_keys: ct_providers::HostKeys,
     /// The cache, for "Forget my data"; `None` without one.
@@ -300,9 +300,9 @@ impl AppService {
         }
         let saved = settings.load();
         let keys_late = AtomicBool::new(settings.keys_kept().problem.is_some());
-        let alchemy_key = Arc::new(RwLock::new(saved.alchemy_key));
         let host_keys = ct_providers::HostKeys::default();
-        ct_providers::set_tron_keys(&host_keys, saved.trongrid_key, saved.tronscan_key);
+        ct_providers::set_tron_keys(&host_keys, saved.trongrid_key, saved.alchemy_key.clone());
+        let alchemy_key = Arc::new(RwLock::new(saved.alchemy_key));
         ct_providers::set_near_key(&host_keys, saved.fastnear_key);
         let evidence = evidence::EvidenceStore::default();
         // Finished traces are lookups like the cache's: on disk only where a cache is kept.

@@ -705,10 +705,6 @@ async fn run_command(
             Ok(r) => s.settings_set_trongrid_key(r).await.and_then(json),
             Err(e) => Err(e),
         },
-        "settings_set_tronscan_key" => match parse(body) {
-            Ok(r) => s.settings_set_tronscan_key(r).await.and_then(json),
-            Err(e) => Err(e),
-        },
         "settings_set_fastnear_key" => match parse(body) {
             Ok(r) => s.settings_set_fastnear_key(r).await.and_then(json),
             Err(e) => Err(e),

@@ -1,9 +1,9 @@
-//! Whole histories (Tronscan's lists) and activity counts (TronGrid's lists) on the 2025
-//! Hamas donations golden case, against real responses: the recorded histories are whole,
-//! a transfer a history lacks is caught, and the counts match what both indexes list.
+//! Whole histories (by what wallets hold, ADR-0179) and activity counts (TronGrid's lists) on the 2025
+//! Hamas donations golden case, against real responses: the recorded histories are whole, a
+//! transfer a history lacks is caught, and the counts match what the chain holds.
 //!
 //! Record missing responses once (live, one test at a time):
-//! `CT_RECORD_FIXTURES=1 cargo test -p ct-verify --test tron_history -- --test-threads=1`
+//! `CT_RECORD_FIXTURES=1 CT_TRONGRID_KEY=… CT_ALCHEMY_KEY=… cargo test -p ct-verify --test tron_history -- --test-threads=1`
 //!
 //! Answers the transaction checks need are read from `tron_hamas` (account_verify's set);
 //! the lists and counts are saved in `tron_hist_*`.
@@ -16,8 +16,8 @@ use async_trait::async_trait;
 use ct_core::{AccountSummary, Address, Chain, TransferKind};
 use ct_providers::Transport;
 use ct_trace::account::testing::AccountRecording;
-use ct_verify::account::tron::{TronNode, Tronscan};
-use ct_verify::account::{Activity, FactSource, ListedFee, Move, Span, verify_account_recording};
+use ct_verify::account::tron::TronNode;
+use ct_verify::account::{Activity, FactSource, Move, verify_account_recording};
 use ct_verify::{Severity, Verification};
 
 mod common;
@@ -73,24 +73,24 @@ impl Transport for Layered {
             _ => self.then.get_text(source_name, url).await,
         }
     }
+
+    async fn post_json_text(
+        &self,
+        source_name: &str,
+        url: &str,
+        body: &str,
+    ) -> ct_providers::Result<String> {
+        self.then.post_json_text(source_name, url, body).await
+    }
 }
 
 fn node(t: Arc<dyn Transport>) -> TronNode {
     TronNode::new("api.trongrid.io (node API)", "https://api.trongrid.io", t).with_lists()
 }
 
-fn scan(t: Arc<dyn Transport>) -> Tronscan {
-    Tronscan::new(
-        "apilist.tronscanapi.com",
-        "https://apilist.tronscanapi.com",
-        t,
-    )
-    .with_lists("https://api.trongrid.io")
-}
-
 async fn verify(rec: &AccountRecording) -> Verification {
     let t = Layered::open("tron_hamas", "tron_hist_hamas");
-    let (a, b) = (node(t.clone()), scan(t));
+    let (a, b) = (node(t.clone()), TronNode::alchemy(t));
     let s: [&dyn FactSource; 2] = [&a, &b];
     verify_account_recording(rec, &s, 0, &mut |_| {}).await
 }
@@ -101,21 +101,20 @@ async fn the_recorded_histories_are_whole_and_the_counts_agree() {
     let v = verify(&rec).await;
     assert_eq!(v.count(Severity::Mismatch), 0, "{:#?}", v.findings);
     assert_eq!(v.count(Severity::Unverified), 0, "{:#?}", v.findings);
-    // Three USDT histories and two TRX ones, each listed whole by Tronscan.
+    // Three USDT histories by the wallets' whole lives, two TRX ones by the balances at both ends.
     assert_eq!(v.histories.checked, 5);
     assert_eq!(v.histories.agreed, 5);
     assert_eq!(v.addresses.checked, 3);
     assert_eq!(v.addresses.agreed, 3);
     assert_eq!(v.transactions.agreed, 16);
-    // Those read only in the histories were confirmed by Tronscan's lists of them, their
-    // blocks dated by the node's headers (ADR-0093), not one request each.
-    assert!(
-        v.notes.iter().any(|n| n
-            .contains("confirmed by the lists apilist.tronscanapi.com gives of those histories")
-            && n.contains("dated by api.trongrid.io (node API)")),
-        "{:?}",
-        v.notes
-    );
+    let said = |words: &str| {
+        v.findings
+            .iter()
+            .filter(|f| f.detail.contains(words))
+            .count()
+    };
+    assert_eq!(said("whole life"), 3, "{:#?}", v.findings);
+    assert_eq!(said("checked by the balance at both ends"), 2);
     // Only the missing tip is left, and (a recording made before they were kept) that it
     // does not say which source answered each fact.
     assert_eq!(v.gaps.len(), 2, "{:?}", v.gaps);
@@ -153,10 +152,10 @@ async fn a_transfer_a_history_lacks_is_wrong() {
 }
 
 #[tokio::test]
-async fn counts_match_both_indexes_at_the_boundary() {
+async fn counts_match_at_the_boundary() {
     // Up to block 71,413,650 the sender took part in 17 transactions (14 in TronGrid's
     // transaction list, 3 more where it only received USDT) and 6 TRC-20 transfers: the
-    // same numbers Tronscan's transaction and transfer lists give for that time. Small
+    // same numbers another index's lists gave for that time. Small
     // pages, so the lists are read over several.
     let n = node(Fixtures::open("tron_hist_counts")).with_page_size(5);
     let at_least = |kind, k| n.activity_at_least(SENDER, kind, k, TOP);
@@ -192,7 +191,7 @@ fn one_account(tx_count: u64, token_transfer_count: u64) -> AccountRecording {
     rec
 }
 
-/// A recording whose trace did not read `SENDER`'s USDT history: Tronscan listed a transfer
+/// A recording whose trace did not read `SENDER`'s USDT history: A source listed a transfer
 /// after the `listed` newest.
 fn too_long(listed: u32, source: &str) -> AccountRecording {
     let mut rec = AccountRecording {
@@ -218,13 +217,13 @@ async fn a_history_said_to_be_too_long_is_counted_at_another_source() {
     // The sender has 6 USDT transfers up to the block, read here three a page.
     let a = node(Fixtures::open("tron_hist_long")).with_page_size(3);
     let s: [&dyn FactSource; 1] = [&a];
-    let scan = "apilist.tronscanapi.com";
+    let other = "apilist.tronscanapi.com";
     // "More than 5" (105 listed, 100 of them left for transfers to itself): true.
-    let v = verify_account_recording(&too_long(105, scan), &s, 0, &mut |_| {}).await;
+    let v = verify_account_recording(&too_long(105, other), &s, 0, &mut |_| {}).await;
     assert_eq!(v.addresses.agreed, 1, "{:#?}", v.findings);
     assert!(v.passed(), "{:#?}", v.gaps);
     // "More than 6" is not.
-    let v = verify_account_recording(&too_long(106, scan), &s, 0, &mut |_| {}).await;
+    let v = verify_account_recording(&too_long(106, other), &s, 0, &mut |_| {}).await;
     assert_eq!(v.addresses.unverified, 1);
     let said = &v.findings[0].detail;
     assert!(
@@ -232,7 +231,7 @@ async fn a_history_said_to_be_too_long_is_counted_at_another_source() {
         "{said}"
     );
     // Said of the time before a payment: counted up to the block before it, where there are fewer.
-    let mut early = too_long(105, scan);
+    let mut early = too_long(105, other);
     early.long_histories.values_mut().next().unwrap().before = Some(TOP + 1);
     let v = verify_account_recording(&early, &s, 0, &mut |_| {}).await;
     assert_eq!(v.addresses.agreed, 1, "{:#?}", v.findings);
@@ -256,7 +255,7 @@ async fn a_busy_wallet_band_the_counts_do_not_support_is_not_verified() {
     let t = Fixtures::open("tron_hist_counts");
     let a = node(t);
     let s: [&dyn FactSource; 1] = [&a];
-    // As recorded (Tronscan's counts, taken later): not busy, as TronGrid counts too.
+    // As recorded (counted later): not busy, as TronGrid counts too.
     let v = verify_account_recording(&one_account(24, 8), &s, 0, &mut |_| {}).await;
     assert_eq!(v.addresses.agreed, 1, "{:#?}", v.findings);
     // Recorded as busy: TronGrid lists far fewer.
@@ -270,34 +269,9 @@ async fn a_busy_wallet_band_the_counts_do_not_support_is_not_verified() {
 }
 
 #[tokio::test]
-async fn older_rows_take_their_fee_from_the_node() {
-    // Tronscan's rows of 2021 and before carry a fee's parts but not its total: the fee is
-    // the node's (here energy burned for a USDT payment; the node leaves zero fees out).
-    const PAYER: &str = "TXLJetYFzdaeVs9pEUnVysUxtHpq9HVz45";
-    const PAYMENT: &str = "21f7ea0a5d9f149d6ba510e3429a4cb684db71faca98ae5e5bf972e6228c6316";
-    let s = scan(Fixtures::open("tron_hist_old_fees"));
-    let span = Span {
-        from_block: 29_525_131,
-        to_block: 29_525_131,
-        from_time: None,
-        to_time: None,
-    };
-    let h = s.history(PAYER, None, span).await.unwrap();
-    assert_eq!(
-        h.fees,
-        vec![ListedFee {
-            tx_hash: PAYMENT.into(),
-            block: 29_525_131,
-            time: Some(1_619_017_356),
-            amount: 2_048_340,
-        }]
-    );
-}
-
-#[tokio::test]
 async fn transfers_from_before_contract_results_executed() {
     // June 2018: the node's result holds only the fee, no contract result. A TRX transfer in
-    // a block executed (Tronscan, which records the result, says so too).
+    // a block executed (an index that records the result says so too).
     const EARLY: &str = "00b43c3a766b35c2e72fd5c695b46fb8de3f6b271b090cb61ba6ca5b585cb9ec";
     let n = node(Fixtures::open("tron_early"));
     let t = n.tx(EARLY, None).await.unwrap().unwrap();
@@ -317,27 +291,14 @@ async fn transfers_from_before_contract_results_executed() {
 
 #[tokio::test]
 async fn transfers_in_blocks_without_results_executed() {
-    // June 2019: two block producers wrote no results. Tronscan's list says DEFAULT (its
-    // transaction page SUCCESS); the node gives `ret: [{}]`. The 93 TRX are the account's first
-    // movement, and it sent 92.9 TRX on: both are in its history, as both sources read them.
+    // June 2019: two block producers wrote no results: the node gives `ret: [{}]`.
     const JUNE: &str = "c8191d350a6a4e2795803042bc9439dce759c84db87f0be1159241ab06e168f8";
-    const TO: &str = "THveZzpunqVpyp6JRzXozV1oHV28yxY28b";
     let t = Fixtures::open("tron_june2019");
-    let n = node(t.clone());
+    let n = node(t);
     let tx = n.tx(JUNE, None).await.unwrap().unwrap();
     assert!(tx.success);
     assert_eq!(tx.moves.len(), 1);
     assert_eq!(tx.moves[0].amount, 93_000_000);
-    let span = Span {
-        from_block: 10_420_080,
-        to_block: 10_420_106,
-        from_time: None,
-        to_time: None,
-    };
-    let h = scan(t).history(TO, None, span).await.unwrap();
-    let amounts: Vec<u128> = h.moves.iter().map(|m| m.m.amount).collect();
-    assert!(amounts.contains(&93_000_000), "{amounts:?}");
-    assert!(amounts.contains(&92_900_000), "{amounts:?}");
 }
 
 /// Whose key signed a transaction (ADR-0133), worked out from the signature: here the key of
@@ -347,4 +308,25 @@ async fn a_signature_gives_the_account_of_its_key() {
     const TX: &str = "00b43c3a766b35c2e72fd5c695b46fb8de3f6b271b090cb61ba6ca5b585cb9ec";
     let by = node(Fixtures::open("tron_early")).signer(TX).await.unwrap();
     assert_eq!(by.as_deref(), Some("TBA6CypYJizwA9XdC7Ubgc5F1bxrQ7SqPt"));
+}
+
+/// A busy wallet the trace counted from TronGrid's own lists: counted again there, and some of what
+/// was counted found at another company's node (ADR-0179). Busy here is what the test says it is: the
+/// address has 17 transactions, so a count of 1,000 is not supported, and one below it is.
+#[tokio::test]
+async fn what_trongrid_counted_is_counted_again_and_said() {
+    let t = Fixtures::open("tron_hist_counts");
+    let (a, b) = (node(t.clone()), TronNode::zan(t));
+    let s: [&dyn FactSource; 2] = [&a, &b];
+    let grid = |tx, tokens| {
+        let mut rec = one_account(tx, tokens);
+        rec.account_sources = Some([(SENDER.to_string(), "api.trongrid.io".to_string())].into());
+        rec
+    };
+    let v = verify_account_recording(&grid(17, 6), &s, 0, &mut |_| {}).await;
+    assert_eq!(v.addresses.agreed, 1, "{:#?}", v.findings);
+    let note = "counted again from TronGrid's lists";
+    assert!(v.notes.iter().any(|n| n.contains(note)), "{:?}", v.notes);
+    let v = verify_account_recording(&grid(1_500, 6), &s, 0, &mut |_| {}).await;
+    assert_eq!(v.addresses.unverified, 1, "{:#?}", v.findings);
 }

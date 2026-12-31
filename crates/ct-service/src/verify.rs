@@ -9,7 +9,7 @@ use ct_trace::Progress;
 use ct_trace::account::testing::AccountRecording;
 use ct_verify::account::FactSource;
 use ct_verify::account::eth::{EthRpc, is_alchemy_key, is_infura_key};
-use ct_verify::account::tron::{TronNode, Tronscan};
+use ct_verify::account::tron::TronNode;
 use ct_verify::btc::{EsploraProofs, ProofSource, verify_recording_with};
 use ct_verify::{AnswerFacts, CheckScope};
 
@@ -225,17 +225,33 @@ fn check_work(evidence: &Evidence, answer: Option<&AnswerFacts>) -> (Chain, u64)
 /// How often a running check's progress is told again while nothing in it moves.
 const TELL_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
 
+/// Whether an Alchemy key may ask about Tron, which its owner switches on by app; a node that does not
+/// answer now does not say it may not.
+async fn alchemy_has_tron(key: &str) -> bool {
+    let keys = ct_providers::HostKeys::default();
+    ct_providers::set_alchemy_tron_key(&keys, Some(key.to_string()));
+    match ct_providers::http_client_with_keys(keys) {
+        Ok(http) => {
+            let node = TronNode::alchemy(std::sync::Arc::new(http));
+            !matches!(node.answers().await, Err(ProviderError::Rejected { .. }))
+        }
+        Err(_) => true,
+    }
+}
+
 /// The sources an account trace on `chain` is checked against, with the user's keys.
-fn second_sources(
+async fn second_sources(
     chain: Chain,
     settings: &crate::settings::Settings,
+    host_keys: &ct_providers::HostKeys,
     http: ct_providers::HttpClient,
 ) -> Result<Vec<Box<dyn FactSource>>> {
     let mut sources: Vec<Box<dyn FactSource>> = Vec::new();
     match chain {
         Chain::Tron => {
             sources.push(Box::new(TronNode::trongrid(http.clone())));
-            sources.push(Box::new(Tronscan::mainnet(http)));
+            // Another company's node (ADR-0179).
+            sources.push(Box::new(TronNode::second(http, host_keys).await));
         }
         Chain::Ethereum => {
             // Infura checks traces read from Alchemy (ADR-0023); Alchemy checks
@@ -558,7 +574,7 @@ impl AppService {
     ) -> Result<VerificationView> {
         let chain = recording.chain.unwrap_or(Chain::Ethereum);
         let settings = self.settings.load();
-        let sources = second_sources(chain, &settings, http)?;
+        let sources = second_sources(chain, &settings, &self.host_keys, http).await?;
         let refs: Vec<&dyn FactSource> = sources.iter().map(|s| s.as_ref()).collect();
         let mut v = ct_verify::account::verify_account_recording_with(
             recording,
@@ -713,16 +729,17 @@ impl AppService {
         all
     }
 
-    /// Ethereum read from Alchemy with this key from now on (`None`: no key, so none).
+    /// Ethereum read from Alchemy, and Tron checked there, with this key from now on (`None`: no key).
     fn set_alchemy_key(&self, key: Option<String>) {
+        ct_providers::set_alchemy_tron_key(&self.host_keys, key.clone());
         *self.alchemy_key.write().unwrap_or_else(|e| e.into_inner()) = key;
     }
 
-    /// Whether both optional Tron keys are set: the hosts then answer faster (ADR-0020), which
+    /// Whether TronGrid's and Alchemy's keys are set: the hosts of a Tron check then answer faster (ADR-0020), which
     /// the time a check says counts on.
     fn tron_keyed(&self) -> bool {
         let s = self.settings.load();
-        s.trongrid_key.is_some() && s.tronscan_key.is_some()
+        s.trongrid_key.is_some() && s.alchemy_key.is_some()
     }
 
     /// The settings, without the key itself.
@@ -744,9 +761,6 @@ impl AppService {
             trongrid_key_set: s.trongrid_key.is_some(),
             trongrid_key_end: s.trongrid_key.as_deref().map(key_end),
             trongrid_check: None,
-            tronscan_key_set: s.tronscan_key.is_some(),
-            tronscan_key_end: s.tronscan_key.as_deref().map(key_end),
-            tronscan_check: None,
             fastnear_key_set: s.fastnear_key.is_some(),
             fastnear_key_end: s.fastnear_key.as_deref().map(key_end),
             fastnear_check: None,
@@ -774,11 +788,7 @@ impl AppService {
 
     fn use_keys(&self, s: &crate::settings::Settings) {
         self.set_alchemy_key(s.alchemy_key.clone());
-        ct_providers::set_tron_keys(
-            &self.host_keys,
-            s.trongrid_key.clone(),
-            s.tronscan_key.clone(),
-        );
+        ct_providers::set_trongrid_key(&self.host_keys, s.trongrid_key.clone());
         ct_providers::set_near_key(&self.host_keys, s.fastnear_key.clone());
     }
 
@@ -795,44 +805,25 @@ impl AppService {
     /// Save the TronGrid key (optional, ADR-0020) after TronGrid accepts it; an empty key
     /// removes it. Traces and Verify facts send it from then on.
     pub async fn settings_set_trongrid_key(&self, req: SetTronKeyRequest) -> Result<SettingsView> {
-        self.set_tron_key(TronKey::TronGrid, req.key.trim()).await
-    }
-
-    /// Save the Tronscan key (optional, ADR-0020) likewise.
-    pub async fn settings_set_tronscan_key(&self, req: SetTronKeyRequest) -> Result<SettingsView> {
-        self.set_tron_key(TronKey::Tronscan, req.key.trim()).await
-    }
-
-    async fn set_tron_key(&self, which: TronKey, key: &str) -> Result<SettingsView> {
-        let (name, host, try_url) = match which {
-            TronKey::TronGrid => (
-                "TronGrid",
-                ct_providers::TRONGRID_HOST,
-                "https://api.trongrid.io/wallet/getnowblock",
-            ),
-            TronKey::Tronscan => (
-                "Tronscan",
-                ct_providers::TRONSCAN_HOST,
-                "https://apilist.tronscanapi.com/api/block?limit=1",
-            ),
-        };
+        let key = req.key.trim();
         let check = if key.is_empty() {
             None
         } else {
             if !ct_providers::is_tron_key(key) {
-                return Err(ServiceError::invalid(format!(
-                    "That does not look like a {name} API key (20 to 64 letters, digits, - or _; usually like 1a2b3c4d-…). Copy it from your {name} account's API keys page."
-                )));
+                return Err(ServiceError::invalid(
+                    "That does not look like a TronGrid API key (20 to 64 letters, digits, - or _; usually like 1a2b3c4d-…). Copy it from your TronGrid account's API keys page.",
+                ));
             }
             // Tried with a client of its own, so a refused key is never sent by the app's.
             let keys = ct_providers::HostKeys::default();
-            keys.set(host, ct_providers::TRON_KEY_HEADER, Some(key.to_string()));
+            ct_providers::set_trongrid_key(&keys, Some(key.to_string()));
             let http = ct_providers::http_client_with_keys(keys)?;
-            Some(match http.get_text(name, try_url).await {
-                Ok(_) => format!("{name} accepted the key."),
+            let url = "https://api.trongrid.io/wallet/getnowblock";
+            Some(match http.get_text("TronGrid", url).await {
+                Ok(_) => "TronGrid accepted the key.".to_string(),
                 Err(ProviderError::Rejected { status, body, .. }) => {
                     return Err(ServiceError::invalid(format!(
-                        "{name} refused this key (HTTP {status}: {body}). Nothing was saved."
+                        "TronGrid refused this key (HTTP {status}: {body}). Nothing was saved."
                     )));
                 }
                 Err(e) => format!("Saved, but the key could not be tried now: {e}"),
@@ -841,20 +832,10 @@ impl AppService {
         // The key was tried first: the settings are read again only now, under their lock,
         // so a key saved while this one was being tried is kept.
         let value = (!key.is_empty()).then(|| key.to_string());
-        let s = self.settings.update(|s| match which {
-            TronKey::TronGrid => s.trongrid_key = value,
-            TronKey::Tronscan => s.tronscan_key = value,
-        })?;
-        ct_providers::set_tron_keys(
-            &self.host_keys,
-            s.trongrid_key.clone(),
-            s.tronscan_key.clone(),
-        );
+        let s = self.settings.update(|s| s.trongrid_key = value)?;
+        ct_providers::set_trongrid_key(&self.host_keys, s.trongrid_key);
         let mut v = self.settings_get();
-        match which {
-            TronKey::TronGrid => v.trongrid_check = check,
-            TronKey::Tronscan => v.tronscan_check = check,
-        }
+        v.trongrid_check = check;
         Ok(v)
     }
 
@@ -913,7 +894,14 @@ impl AppService {
         }
         let http = ct_providers::default_http_client()?;
         let check = match EthRpc::alchemy(key.to_string(), http).check().await {
-            Ok(block) => format!("Alchemy accepted the key (latest block {block})."),
+            Ok(block) => {
+                let tron = if alchemy_has_tron(key).await {
+                    ""
+                } else {
+                    " Tron is not switched on for it: in Alchemy's dashboard open your app, then Networks, and switch Tron on. Until then Tron payments are checked at a slower open source."
+                };
+                format!("Alchemy accepted the key (latest block {block}).{tron}")
+            }
             Err(ProviderError::Rejected { status, body, .. }) => {
                 return Err(ServiceError::invalid(format!(
                     "Alchemy refused this key (HTTP {status}: {body}). Nothing was saved."
@@ -958,12 +946,6 @@ impl AppService {
         v.infura_check = Some(check);
         Ok(v)
     }
-}
-
-#[derive(Clone, Copy)]
-enum TronKey {
-    TronGrid,
-    Tronscan,
 }
 
 /// The key in what was pasted (ADR-0042): the key itself, or the whole endpoint address the
@@ -1922,7 +1904,6 @@ mod tests {
                 infura_key: Some("0123456789abcdef0123456789ab5678".into()),
                 alchemy_key: Some("alch_ABCDEFGHIJKLMNOPQRSTUVWXYZ9876".into()),
                 trongrid_key: Some("0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3dAAAA".into()),
-                tronscan_key: Some("9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8dBBBB".into()),
                 fastnear_key: Some("not-a-real-fastnear-key-CC".into()),
                 ..Default::default()
             })
@@ -1956,10 +1937,9 @@ mod tests {
             .await
             .unwrap();
         assert!(!v.alchemy_key_set);
-        // The Tron keys: their ends only; a saved one is sent, a removed one no longer.
-        assert!(v.trongrid_key_set && v.tronscan_key_set);
+        // TronGrid's: its end only; a removed one is no longer sent, nor Alchemy's on Tron.
+        assert!(v.trongrid_key_set);
         assert_eq!(v.trongrid_key_end.as_deref(), Some("AA"));
-        assert_eq!(v.tronscan_key_end.as_deref(), Some("BB"));
         assert!(!serde_json::to_string(&v).unwrap().contains("0b2c4d6e"));
         let e = s
             .settings_set_trongrid_key(SetTronKeyRequest {
@@ -1969,13 +1949,12 @@ mod tests {
             .unwrap_err();
         assert_eq!(e.kind, ErrorKind::InvalidInput);
         let v = s
-            .settings_set_tronscan_key(SetTronKeyRequest { key: "".into() })
+            .settings_set_trongrid_key(SetTronKeyRequest { key: "".into() })
             .await
             .unwrap();
-        assert!(!v.tronscan_key_set);
-        assert!(v.trongrid_key_set);
-        assert!(!s.host_keys.has(ct_providers::TRONSCAN_HOST));
-        assert!(s.host_keys.has(ct_providers::TRONGRID_HOST));
+        assert!(!v.trongrid_key_set);
+        assert!(!s.host_keys.has(ct_providers::ALCHEMY_TRON_HOST));
+        assert!(!s.host_keys.has(ct_providers::TRONGRID_HOST));
         // FastNEAR's likewise.
         assert_eq!(v.fastnear_key_end.as_deref(), Some("CC"));
         assert!(!serde_json::to_string(&v).unwrap().contains("not-a-real"));

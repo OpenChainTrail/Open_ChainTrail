@@ -6,11 +6,13 @@ use ct_core::TransferKind;
 use ct_trace::CheckStep;
 
 use crate::account::facts::{FactSource, HistoryFacts, Move, Span};
+use crate::account::tron::TRONGRID_NODE;
 use crate::report::Severity;
 
 use super::claims::describe_unaddressed;
 use super::compare::describe;
 use super::histories::History;
+use super::life::{Life, check_life};
 use super::missing::{Listing, Missing, confirm_missing, missing_from};
 use super::plan::list_work;
 use super::run::{AccountRun, Asked, Fact};
@@ -73,8 +75,7 @@ pub(super) fn history_span(h: &History, tip: u64, times: &HashMap<u64, u64>) -> 
     })
 }
 
-/// What one source answered when asked to list a history (read once: the same answer judges the
-/// history and confirms the transactions it holds, ADR-0093).
+/// What one source answered when asked to list a history.
 pub(super) type ListAnswer = ct_providers::Result<HistoryFacts>;
 
 /// A history listed by each source, in order (empty where nothing of it can be compared).
@@ -147,49 +148,27 @@ async fn judge_history(
         if missing.is_empty() {
             continue;
         }
-        let (confirmed, unconfirmed) = confirm_missing(h, sources, &missing).await;
-        let more = missing
-            .len()
-            .saturating_sub(confirmed.len() + unconfirmed.len());
-        let tail = if more > 0 {
-            format!("; and {more} more listed by {}", s.name())
-        } else {
-            String::new()
-        };
-        return HistoryCheck {
-            listed: listing.listed,
-            nothing_compared: false,
-            later,
-            outcome: Some(if !confirmed.is_empty() {
-                (
-                    Severity::Mismatch,
-                    format!(
-                        "its history of {asset} read by the trace (blocks {} to {}) lacks: {}{}{tail}",
-                        h.first,
-                        h.reach,
-                        confirmed.join("; "),
-                        if unconfirmed.is_empty() {
-                            String::new()
-                        } else {
-                            format!(
-                                "; also listed by {} but not confirmed: {}",
-                                s.name(),
-                                unconfirmed.join("; ")
-                            )
-                        }
-                    ),
-                )
-            } else {
-                (
-                    Severity::Unverified,
-                    format!(
-                        "{} lists movements its history of {asset} read by the trace lacks, which no source confirms in their transactions: {}{tail}",
-                        s.name(),
-                        unconfirmed.join("; ")
-                    ),
-                )
-            }),
-        };
+        return lacks(h, sources, &missing, later, s.name(), &asset).await;
+    }
+    // A token no source lists or knows the past balance of: the wallet's whole life (Tron).
+    if !listing.listed && h.token.is_some() {
+        match check_life(h, sources, span).await {
+            Life::NoSource => {}
+            Life::Unchecked(why) => listing.gap(why),
+            Life::Read {
+                how,
+                missing,
+                after,
+            } => {
+                if !after.is_empty() {
+                    later = Some(later_note(h, &after, TRONGRID_NODE, &asset));
+                }
+                if !missing.is_empty() {
+                    return lacks(h, sources, &missing, later, TRONGRID_NODE, &asset).await;
+                }
+                listing.by_sum(how);
+            }
+        }
     }
     let mut out = listing.outcome(&asset);
     match later {
@@ -199,6 +178,55 @@ async fn judge_history(
         l => out.later = l,
     }
     out
+}
+
+/// The verdict on a history that lacks what the source `by` lists up to the block it was complete to.
+async fn lacks(
+    h: &History,
+    sources: &[&dyn FactSource],
+    missing: &Missing<'_>,
+    later: Option<(Severity, String)>,
+    by: &str,
+    asset: &str,
+) -> HistoryCheck {
+    let (confirmed, unconfirmed) = confirm_missing(h, sources, missing).await;
+    let more = missing
+        .len()
+        .saturating_sub(confirmed.len() + unconfirmed.len());
+    let tail = if more > 0 {
+        format!("; and {more} more listed by {by}")
+    } else {
+        String::new()
+    };
+    let outcome = if confirmed.is_empty() {
+        let detail = format!(
+            "{by} lists movements its history of {asset} read by the trace lacks, which no source confirms in their transactions: {}{tail}",
+            unconfirmed.join("; ")
+        );
+        (Severity::Unverified, detail)
+    } else {
+        let also = if unconfirmed.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "; also listed by {by} but not confirmed: {}",
+                unconfirmed.join("; ")
+            )
+        };
+        let detail = format!(
+            "its history of {asset} read by the trace (blocks {} to {}) lacks: {}{also}{tail}",
+            h.first,
+            h.reach,
+            confirmed.join("; "),
+        );
+        (Severity::Mismatch, detail)
+    };
+    HistoryCheck {
+        listed: true,
+        nothing_compared: false,
+        later,
+        outcome: Some(outcome),
+    }
 }
 
 /// What a source lists after the block a history was complete to (ADR-0088), in plain words.
@@ -272,8 +300,7 @@ fn later_note(h: &History, after: &Missing<'_>, source: &str, asset: &str) -> (S
 
 impl<'p> AccountRun<'_, 'p> {
     /// Every history listed once by each source other than the one the trace read it from
-    /// (ADR-0093): their answers, in the order of `histories`, for judging the histories and
-    /// confirming the transactions they hold. Empty where the run was stopped first.
+    /// (ADR-0093): their answers, in the order of `histories`. Empty where the run was stopped first.
     pub(super) async fn list_histories(
         &mut self,
         histories: &[History],
@@ -303,7 +330,7 @@ impl<'p> AccountRun<'_, 'p> {
         asked: &Asked<'_>,
         lists: Vec<(Option<Span>, Vec<ListAnswer>)>,
     ) {
-        for (i, (h, (span, listed))) in histories.iter().zip(lists).enumerate() {
+        for (h, (span, listed)) in histories.iter().zip(lists) {
             if self.should_stop() {
                 break;
             }
@@ -317,11 +344,7 @@ impl<'p> AccountRun<'_, 'p> {
                 m.failures = m.failures.saturating_sub(1);
             }
             self.check_history(h, asked, listed, span).await;
-            if self.relisted.contains(&i) {
-                self.done += 1;
-            } else {
-                self.settle(&m, Fact::History(h));
-            }
+            self.settle(&m, Fact::History(h));
             self.report(CheckStep::Histories);
         }
     }
