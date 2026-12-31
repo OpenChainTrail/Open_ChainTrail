@@ -130,6 +130,7 @@ class Differences(unittest.TestCase):
             report = of(chain)["report"]
             now = {**copy.deepcopy(report), "labels_seen": []}
             now["config"].pop("max_chain_steps", None)
+            now["config"]["batch_runs"] = True
             now["stats"].update(requests=99, addresses_checked=99)
             self.assertEqual(live.differences(report, now), [], chain)
 
