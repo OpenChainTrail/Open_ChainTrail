@@ -112,6 +112,7 @@ are in [crates/CLAUDE.md](crates/CLAUDE.md#commands).
 - Test builds: `test-build.yml` and `test-build-mac.yml` on every push to main. Weekly: `mutants.yml`, `coverage.yml` (never a
   gate), `damaged-answers.yml`, `publish-labels.yml` with `tools/publish_labels.py` (daily; ADR-0130).
 - `security-scan.yml` is CodeQL without test code: a new kind of test file gets its line in `.github/codeql/config.yml`.
+- `copilot-jobs.yml` gives Copilot its waiting jobs (ADR-0182; how to write one: AGENTS.md).
 - Daily: `live-check.yml` traces one stored payment per chain; `job-watch.yml` watches every schedule and the locks in
   `tools/locks.json` (ADR-0131). Posts are read with `tools/read_posts.py` and answered with `reply.yml`; the rounds are in
   `docs/UPKEEP.md`. `sideshift-swaps.yml` saves SideShift's public list to `data/sideshift-swaps` (ADR-0128).
