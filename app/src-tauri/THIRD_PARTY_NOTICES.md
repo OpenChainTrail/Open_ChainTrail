@@ -541,7 +541,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: yoke | 0.8.4 | Unicode-3.0 | https://crates.io/crates/yoke/0.8.4 | [cde87abe221f](#t-cde87abe221f) |
 | Rust crate: yoke-derive | 0.8.4 | Unicode-3.0 | https://crates.io/crates/yoke-derive/0.8.4 | [cde87abe221f](#t-cde87abe221f) |
 | Rust crate: zbus | 6.10.0 | MIT | https://crates.io/crates/zbus/6.10.0 | [a0e7d0739e03](#t-a0e7d0739e03) |
-| Rust crate: zbus-secret-service-keyring-store | 2.1.0 | MIT OR Apache-2.0 | https://crates.io/crates/zbus-secret-service-keyring-store/2.1.0 | [6205fe4502da](#t-6205fe4502da), [b5e6923cd7c0](#t-b5e6923cd7c0) |
+| Rust crate: zbus-secret-service-keyring-store | 2.0.0 | MIT OR Apache-2.0 | https://crates.io/crates/zbus-secret-service-keyring-store/2.0.0 | [6205fe4502da](#t-6205fe4502da), [b5e6923cd7c0](#t-b5e6923cd7c0) |
 | Rust crate: zbus_macros | 6.10.0 | MIT | https://crates.io/crates/zbus_macros/6.10.0 | [a0e7d0739e03](#t-a0e7d0739e03) |
 | Rust crate: zbus_utils | 6.2.2 | MIT | https://crates.io/crates/zbus_utils/6.2.2 | [a0e7d0739e03](#t-a0e7d0739e03) |
 | Rust crate: zcheapstr | 1.4.0 | MIT | https://crates.io/crates/zcheapstr/1.4.0 | [36c68b249eb6](#t-36c68b249eb6) |
@@ -1647,7 +1647,7 @@ END OF TERMS AND CONDITIONS
 <a id="t-6205fe4502da"></a>
 ### LICENSE-APACHE (6205fe4502da)
 
-Used by: apple-native-keyring-store 1.0.3, keyring-core 1.1.1, windows-native-keyring-store 1.1.0, zbus-secret-service-keyring-store 2.1.0
+Used by: apple-native-keyring-store 1.0.3, keyring-core 1.1.1, windows-native-keyring-store 1.1.0, zbus-secret-service-keyring-store 2.0.0
 
 ```text
 Apache License
@@ -1856,7 +1856,7 @@ limitations under the License.
 <a id="t-b5e6923cd7c0"></a>
 ### LICENSE-MIT (b5e6923cd7c0)
 
-Used by: apple-native-keyring-store 1.0.3, keyring-core 1.1.1, windows-native-keyring-store 1.1.0, zbus-secret-service-keyring-store 2.1.0
+Used by: apple-native-keyring-store 1.0.3, keyring-core 1.1.1, windows-native-keyring-store 1.1.0, zbus-secret-service-keyring-store 2.0.0
 
 ```text
 Copyright (c) 2016 keyring Developers
