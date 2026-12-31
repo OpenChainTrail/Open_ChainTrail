@@ -303,11 +303,12 @@ class Branches(unittest.TestCase):
         cls.git("config", "uploadpack.allowAnySHA1InWant", "true")
         cls.git("config", "uploadpack.allowFilter", "true")
         cls.old = cls.commit(a=cls.WRITES + "# old")
-        cls.main = cls.commit(a=cls.WRITES, b=cls.READS)
+        cls.main = cls.commit(a=cls.WRITES, b=cls.READS, **{"label-take": cls.SECRET})
         cls.git("checkout", "--quiet", "-b", "side")
         cls.reads = cls.commit(b=cls.READS + "\n# changed")
         cls.writes = cls.commit(b=cls.WRITES)
         cls.secret = cls.commit(b=cls.SECRET)
+        cls.changed = cls.commit(**{"label-take": cls.SECRET + "\n# changed"})
         cls.git("checkout", "--quiet", "main")
         # Gone from every branch, as after a push by force.
         cls.git("branch", "--quiet", "-D", "side")
@@ -357,6 +358,15 @@ class Branches(unittest.TestCase):
     def said(self, branch, day, name="b", can="reads the secrets KEY"):
         return (f"**A workflow with rights of its own ran from the branch `{branch}`** on 2026-12-{day}: `{name}.yml` "
                 f"starts on push; it {can}. [The run](https://example.org/{day}).")
+
+    def test_a_delivery_of_labels_is_no_news_while_its_job_is_that_of_main(self):
+        def told(commit, branch, name="label-take"):
+            return len(self.look(self.run_of(commit, branch, name)))
+
+        self.assertEqual(told(self.secret, "labels/incoming"), 0)
+        self.assertEqual(told(self.changed, "labels/incoming"), 1)
+        self.assertEqual(told(self.secret, "labels/other"), 1)
+        self.assertEqual(told(self.secret, "labels/incoming", "b"), 1)
 
     def test_a_run_with_rights_from_a_branch_is_said_once(self):
         found = self.look(self.run_of(self.secret, day=23), self.run_of(self.secret, day=22),
