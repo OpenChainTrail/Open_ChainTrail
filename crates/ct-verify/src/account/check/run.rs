@@ -15,7 +15,7 @@ use super::claims::Claim;
 use super::histories::History;
 use super::history_check::{history_span, list_history};
 use super::plan::{
-    BALANCE_WORK, LOAN_WORK, SIGNER_WORK, TX_WORK, account_work, block_times, list_work, long_work,
+    BALANCE_WORK, LOAN_WORK, SIGNER_WORK, account_work, block_times, list_work, long_work, tx_work,
 };
 use super::sources::no_source_gap;
 use super::transactions::ask_tx;
@@ -104,9 +104,9 @@ pub(super) enum Fact<'p> {
 }
 
 impl Fact<'_> {
-    pub(super) fn work(&self) -> u64 {
+    pub(super) fn work(&self, rec: &AccountRecording) -> u64 {
         match self {
-            Fact::Tx(..) => TX_WORK,
+            Fact::Tx(..) => tx_work(rec),
             Fact::Address(_, a) => account_work(a),
             Fact::Balance(..) => BALANCE_WORK,
             Fact::History(h) => list_work(h),
@@ -219,7 +219,7 @@ impl<'p> AccountRun<'_, 'p> {
             return;
         }
         if !self.should_stop() {
-            self.work_total += held.iter().map(|h| h.fact.work()).sum::<u64>();
+            self.work_total += held.iter().map(|h| h.fact.work(self.rec)).sum::<u64>();
             self.report(CheckStep::SecondTry);
             self.failures.pause(self.stop).await;
         }
@@ -232,7 +232,7 @@ impl<'p> AccountRun<'_, 'p> {
                 self.out.findings.extend(h.findings);
             } else {
                 let m = self.mark();
-                let until = self.work_done + h.fact.work();
+                let until = self.work_done + h.fact.work(self.rec);
                 match h.fact {
                     Fact::Tx(hash, claim) => {
                         let answer = ask_tx(self.rec, hash, claim, asked).await;

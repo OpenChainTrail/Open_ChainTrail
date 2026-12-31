@@ -13,7 +13,7 @@ use super::balances::{balance_confirm, to_itself};
 use super::claims::{Claim, block_of, describe_unaddressed, unaddressed_fact};
 use super::compare::{Compared, compare, describe};
 use super::history_check::TX_CHECKS_AT_ONCE;
-use super::plan::TX_WORK;
+use super::plan::tx_work;
 use super::run::{AccountRun, Asked, Fact};
 use super::sources::{FactKind, answered_tx, raw_bytes_only, same_service};
 
@@ -253,7 +253,7 @@ impl<'p> AccountRun<'_, 'p> {
             }
             self.check_tx(hash, claim, answer, asked).await;
             self.settle(&m, Fact::Tx(hash, claim));
-            self.worked(TX_WORK);
+            self.worked(tx_work(rec));
             self.report(CheckStep::Transactions);
         }
     }

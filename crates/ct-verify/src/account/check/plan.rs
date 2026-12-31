@@ -12,8 +12,14 @@ use super::claims::{Claim, claims_of};
 use super::histories::{History, histories};
 
 /// Work units (about one request each, ADR-0093) of a transaction checked on its own: one or
-/// two requests to each of two sources.
-pub(super) const TX_WORK: u64 = 3;
+/// two requests to each of two sources. On Tron one: two requests, nearly always to the second
+/// company's node alone ([`super::transactions::ask_tx`]), its quickest where a key is set.
+pub(super) fn tx_work(rec: &AccountRecording) -> u64 {
+    match rec.chain {
+        Some(ct_core::Chain::Tron) => 1,
+        _ => 3,
+    }
+}
 
 /// Of a balance read at a block (two blocks' balances).
 pub(super) const BALANCE_WORK: u64 = 2;
@@ -74,6 +80,7 @@ pub(super) struct Plan<'r> {
     pub(super) tip: u64,
     /// The highest block the recording holds.
     pub(super) floor: u64,
+    tx_work: u64,
 }
 
 impl<'r> Plan<'r> {
@@ -91,6 +98,7 @@ impl<'r> Plan<'r> {
             fee_loans: rec.fee_loans.iter().collect(),
             tip,
             floor,
+            tx_work: tx_work(rec),
         };
         if let Some(a) = answer {
             let keys = a.keys();
@@ -113,7 +121,7 @@ impl<'r> Plan<'r> {
             self.histories.iter().map(list_work).sum()
         };
         lists
-            + self.claims.len() as u64 * TX_WORK
+            + self.claims.len() as u64 * self.tx_work
             + self
                 .accounts
                 .iter()
