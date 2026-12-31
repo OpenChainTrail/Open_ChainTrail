@@ -49,6 +49,18 @@ async fn ask(p: &dyn AccountProvider, chain: Chain, set: &Set, dice: &mut Dice) 
     if let Some(h) = dice.pick(&hashes) {
         let _ = p.tx(h).await;
         let _ = p.bridgers_orders(h).await;
+        let _ = p.relay_orders(h).await;
+        let _ = p
+            .relay_payouts(&ct_core::RelayAsked {
+                number: h.trim_start_matches("0x").into(),
+                from: EVENING,
+                to: EVENING + 6,
+                reached: dice
+                    .pick(&addresses)
+                    .filter(|_| dice.below(2) == 0)
+                    .cloned(),
+            })
+            .await;
     }
     let Some(a) = dice.pick(&addresses) else {
         let _ = p.tip_height().await;

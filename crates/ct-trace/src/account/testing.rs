@@ -136,6 +136,10 @@ pub struct MemoryAccount {
     pub fee_pages: HashMap<Address, ct_core::FeePage>,
     /// The swaps transactions paid into Bridgers' contract, by transaction (Tron, ADR-0177).
     pub orders: HashMap<String, Vec<ct_core::BridgersOrder>>,
+    /// What the payments into Relay in a transaction state, by its hash (ADR-0180), and the hashes of the
+    /// transactions that answer a payment, by its number.
+    pub relays: HashMap<String, Vec<ct_core::RelayOrder>>,
+    pub relayed: HashMap<String, Vec<String>>,
     /// What the chain's coin was worth, at any time ([`AccountProvider::prices_at`]).
     pub prices: Option<Prices>,
     pub calls: Mutex<HashMap<&'static str, u32>>,
@@ -328,6 +332,34 @@ impl AccountProvider for MemoryAccount {
         self.fail(address)?;
         *self.calls.lock().unwrap().entry("fee_page").or_default() += 1;
         Ok(self.fee_pages.get(address).cloned().unwrap_or_default())
+    }
+
+    async fn relay_orders(&self, hash: &str) -> Result<Vec<ct_core::RelayOrder>, ProviderError> {
+        Ok(self.relays.get(hash).cloned().unwrap_or_default())
+    }
+
+    async fn relay_payouts(
+        &self,
+        asked: &ct_core::RelayAsked,
+    ) -> Result<Vec<String>, ProviderError> {
+        self.count("relay_payouts");
+        let there = self.relayed.get(&asked.number).into_iter().flatten();
+        let at = |hash: &str| {
+            let tx = self.txs.iter().find(|t| t.hash == hash);
+            tx.and_then(|t| Some(t.block.as_ref()?.time))
+        };
+        Ok(there
+            .filter(|h| at(h).is_some_and(|t| (asked.from..=asked.to).contains(&t)))
+            .filter(|h| {
+                let tx = self.txs.iter().find(|t| &t.hash == *h);
+                let mut paid = tx.into_iter().flat_map(|t| &t.transfers);
+                asked
+                    .reached
+                    .as_ref()
+                    .is_none_or(|a| paid.any(|x| x.to == *a))
+            })
+            .cloned()
+            .collect())
     }
 
     async fn bridgers_orders(
@@ -631,6 +663,10 @@ pub struct AccountRecording {
     /// "Verify facts".
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub arrivals: Vec<ct_core::BridgeArrival>,
+    /// Payments into Relay with the transactions that answer them (ADR-0180), checked by "Verify facts" on
+    /// both chains. They are said beside the trace, which does not rest on them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub relayed: Vec<ct_core::RelayLink>,
     /// Native balances after a block (base units, decimal), keyed by `address|block`: where
     /// the trace placed ether its source does not list (ADR-0026). "Verify facts" reads each
     /// again from a second source.
@@ -929,6 +965,17 @@ impl AccountProvider for AccountRecorder<'_> {
         self.inner.fee_page(address).await
     }
 
+    async fn relay_orders(&self, hash: &str) -> Result<Vec<ct_core::RelayOrder>, ProviderError> {
+        self.inner.relay_orders(hash).await
+    }
+
+    async fn relay_payouts(
+        &self,
+        asked: &ct_core::RelayAsked,
+    ) -> Result<Vec<String>, ProviderError> {
+        self.inner.relay_payouts(asked).await
+    }
+
     async fn bridgers_orders(
         &self,
         hash: &str,
@@ -1211,6 +1258,17 @@ impl AccountProvider for UpTo<'_> {
     /// Who reads the page leaves out what is later than its block.
     async fn fee_page(&self, address: &Address) -> Result<ct_core::FeePage, ProviderError> {
         self.inner.fee_page(address).await
+    }
+
+    async fn relay_orders(&self, hash: &str) -> Result<Vec<ct_core::RelayOrder>, ProviderError> {
+        self.inner.relay_orders(hash).await
+    }
+
+    async fn relay_payouts(
+        &self,
+        asked: &ct_core::RelayAsked,
+    ) -> Result<Vec<String>, ProviderError> {
+        self.inner.relay_payouts(asked).await
     }
 
     async fn bridgers_orders(

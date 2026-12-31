@@ -30,6 +30,7 @@ use ct_heuristics::listed_swap::*;
 use ct_heuristics::lookalike::*;
 use ct_heuristics::payout_match::*;
 use ct_heuristics::pays_into::*;
+use ct_heuristics::relay::*;
 
 use crate::account::engine::{
     ACCOUNT_CHECKS_PER_ADDRESS, IN_PART_LIMITS, REPLAYS_PER_ADDRESS, SELF_TRANSFER_ROOM,
@@ -915,6 +916,42 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     BRIDGERS_BACK_PART,
                     |v| n(v as u64),
                     "4.12"
+                ),
+                row!(
+                    "Relay: every transaction looked through before the payment's block, paid on Ethereum",
+                    RELAY_BEFORE_ETHEREUM,
+                    |v| format!("{v} seconds"),
+                    "4.14"
+                ),
+                row!(
+                    "Relay: the same, paid on a rollup",
+                    RELAY_BEFORE_ROLLUP,
+                    |v| format!("{v} seconds"),
+                    "4.14"
+                ),
+                row!(
+                    "Relay: after it, where Ethereum is on either side",
+                    RELAY_AFTER_ETHEREUM,
+                    |v| format!("{v} seconds"),
+                    "4.14"
+                ),
+                row!(
+                    "Relay: after it, from a rollup to a rollup",
+                    RELAY_AFTER_ROLLUP,
+                    |v| format!("{v} seconds"),
+                    "4.14"
+                ),
+                row!(
+                    "Relay: what reached the payer's own address, read from before the payment's block",
+                    RELAY_OWN_BEFORE,
+                    |v| format!("{v} seconds"),
+                    "4.14"
+                ),
+                row!(
+                    "Relay: the same, until after it",
+                    RELAY_OWN_AFTER,
+                    |v| format!("{v} seconds"),
+                    "4.14"
                 ),
             ],
         ),

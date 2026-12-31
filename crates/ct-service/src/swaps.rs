@@ -2,7 +2,8 @@
 //! paid out for that payment, and on which chain. Two services keep a public record that says
 //! so: THORChain, below (ADR-0104, TRACING.md §4.8), and NEAR Intents, in [`intents`] (ADR-0125,
 //! §4.9). Of a third, Bridgers, the payments themselves say it: on Bitcoin in both directions, on
-//! Tron the payments in, in [`bridgers`] (ADR-0147, ADR-0177, §4.12).
+//! Tron the payments in, in [`bridgers`] (ADR-0147, ADR-0177, §4.12). Of a fourth, Relay, both payments
+//! carry one number, in [`relay`] (ADR-0180, §4.14).
 //!
 //! Three kinds of knowledge, kept apart in the view:
 //! - the network's own record of the payment (one request to a THORChain node): a statement
@@ -37,6 +38,8 @@ use crate::views::{AssetView, SwapOutView, SwapSeen, SwapStatus, SwapView};
 
 mod bridgers;
 mod intents;
+mod relay;
+pub(crate) use relay::links as relay_links;
 
 /// The name the label data gives the network's vaults and routers.
 const THORCHAIN: &str = "THORChain";
@@ -124,6 +127,7 @@ pub(crate) async fn of_account(
     all.extend(more);
     // After them: it asks the readers of the same chains.
     all.extend(bridgers::order_notes(readers, bridgers::account_payments(report), now).await);
+    all.extend(relay::notes(readers, relay::payments(report), now).await);
     all
 }
 

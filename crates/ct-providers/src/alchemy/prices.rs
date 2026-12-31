@@ -7,7 +7,7 @@ use ct_core::Chain;
 use serde_json::json;
 
 use super::Alchemy;
-use super::between::Clock;
+use super::between::{Clock, WITHIN};
 use crate::error::Result;
 use crate::prices::{Prices, of_root, read, unsupported, word};
 
@@ -27,6 +27,7 @@ impl Alchemy {
         let mut clock = Clock {
             chain: self,
             known: BTreeMap::new(),
+            within: WITHIN,
         };
         let tip = self.tip().await?;
         clock.ask(tip).await?;

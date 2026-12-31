@@ -3930,3 +3930,50 @@ async fn a_question_about_no_coin_or_another_chain_asks_nobody() {
     let e = none.payments_between(&asked).await.unwrap_err();
     assert!(matches!(e, ProviderError::KeyRequired(_)), "{e}");
 }
+
+// --- Relay (ADR-0180) ------------------------------------------------------------------------
+
+/// A payment of 1 USDT into Relay on Arbitrum on 2026-12-15 and the transaction that answers it on Base a
+/// second later. The saved answers are cut to a few transactions a block, and the customer's address in them
+/// is made up.
+#[tokio::test]
+async fn a_payment_into_relay_and_the_transaction_that_carries_its_number() {
+    const NUMBER: &str = "3042fe9c6aaf553af2940d8cf731d62b2362918a2373b5c21751dd9649fa9696";
+    const PAID: &str = "0x4ca6560540affd9d9598805cb54ec1b111518d9f2047fea1cf72ad6aad597898";
+    const ANSWER: &str = "0xfa94db44b42908aaf3223f67def4f4768e3f7f9bcfc08793dc309b877809c900";
+    const AT: u64 = 1_797_378_863;
+    let on = |net: Network, set: &str| {
+        let f = Arc::new(Fixtures::new("alchemy", set));
+        let key = key_source(Some(test_key()));
+        let a = Alchemy::with_transport(net.alchemy_host, net.alchemy_url(), key, f).network(net);
+        if recording() { a } else { a.unpaced() }
+    };
+    let here = on(network::ARBITRUM, "relay_arbitrum");
+    let orders = here.relay_orders(PAID).await.unwrap();
+    assert_eq!(orders.len(), 1);
+    let o = &orders[0];
+    assert_eq!((o.paid, o.number.as_str()), (1_000_000, NUMBER));
+    let usdt = Address::parse(
+        Chain::Arbitrum,
+        "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+    );
+    assert_eq!(o.token, usdt.ok());
+    let there = on(network::BASE, "relay_base");
+    let ask = async |number: &str, seconds: (u64, u64), reached: Option<&str>| {
+        let asked = RelayAsked {
+            number: number.into(),
+            from: seconds.0,
+            to: seconds.1,
+            reached: reached.map(|a| Address::parse(Chain::Base, a).unwrap()),
+        };
+        there.relay_payouts(&asked).await.unwrap()
+    };
+    assert_eq!(ask(NUMBER, (AT, AT + 2), None).await, [ANSWER]);
+    // Among what the payer's own address was paid there: one list instead of whole blocks.
+    let own = Some(o.from.as_str());
+    assert_eq!(ask(NUMBER, (AT - 60, AT + 600), own).await, [ANSWER]);
+    // The seconds before it hold none, nor does any transaction carry the number with a digit changed.
+    assert!(ask(NUMBER, (AT, AT), None).await.is_empty());
+    let other = format!("4{}", &NUMBER[1..]);
+    assert!(ask(&other, (AT, AT + 2), None).await.is_empty());
+}

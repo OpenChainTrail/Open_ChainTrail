@@ -7,6 +7,7 @@ mod check;
 pub mod eth;
 pub mod facts;
 pub mod freeze;
+mod relayed;
 pub mod tron;
 
 pub use crate::answer::AnswerFacts;
@@ -19,3 +20,4 @@ pub use facts::{
     Activity, Delivery, DepositFact, FactSource, HistoryFacts, Listed, ListedFee, Move, Sees, Span,
     TxFacts, UnaddressedFact,
 };
+pub use relayed::{relayed_check_chains, verify_relayed};

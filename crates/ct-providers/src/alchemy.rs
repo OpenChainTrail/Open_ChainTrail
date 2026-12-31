@@ -42,7 +42,7 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use ct_core::{
     AccountSummary, AccountTx, Address, Amount, Asset, Chain, FeePayment, FreezeList, FreezeState,
-    HistoryPage, TokenBalances, Transfer, TransferKind,
+    HistoryPage, RelayAsked, RelayOrder, TokenBalances, Transfer, TransferKind,
 };
 use futures_util::StreamExt;
 use serde_json::{Value, json};
@@ -63,6 +63,7 @@ mod finalizations;
 pub(crate) mod freezes;
 mod prices;
 mod reads;
+mod relay;
 mod replaced;
 mod synapse;
 mod weth;
@@ -1378,6 +1379,16 @@ impl AccountProvider for Alchemy {
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
         self.need_key()?;
         self.read_payments(asked).await
+    }
+
+    async fn relay_orders(&self, hash: &str) -> Result<Vec<RelayOrder>> {
+        self.need_key()?;
+        self.read_relay_orders(hash).await
+    }
+
+    async fn relay_payouts(&self, asked: &RelayAsked) -> Result<Vec<String>> {
+        self.need_key()?;
+        self.read_relay_payouts(asked).await
     }
 
     async fn prices_at(&self, time: u64) -> Result<Prices> {
