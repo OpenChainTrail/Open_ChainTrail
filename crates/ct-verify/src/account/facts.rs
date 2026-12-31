@@ -300,6 +300,11 @@ pub trait FactSource: Send + Sync {
     /// transaction is not on its chain (`block`: the block the trace's data names), never
     /// because its history does not reach that far (that is an error).
     async fn tx(&self, hash: &str, block: Option<u64>) -> Result<Option<TxFacts>>;
+    /// The same for a claim of token transfers alone: a source may leave out what the coin itself
+    /// did, and says so (`sees`), where that spares it a request.
+    async fn token_tx(&self, hash: &str, block: Option<u64>) -> Result<Option<TxFacts>> {
+        self.tx(hash, block).await
+    }
     /// Whether the address holds contract code now.
     async fn is_contract(&self, address: &str) -> Result<bool>;
     /// Every movement of `address` in `token` (`None`: the native coin, with its internal

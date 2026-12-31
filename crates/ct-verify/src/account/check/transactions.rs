@@ -67,8 +67,21 @@ pub(super) async fn ask_tx<'s>(
         let said = of(&all).await;
         return TxAnswer { sources: all, said };
     }
+    // Of token transfers alone, where no history of the coin could lack what else it did.
+    let tokens_only = claim.fees.is_empty()
+        && claim.unaddressed.is_empty()
+        && claim
+            .transfers
+            .iter()
+            .all(|t| t.kind == TransferKind::Token)
+        && asked.histories.iter().all(|h| h.token.is_some());
+    let said = if tokens_only {
+        futures_util::future::join_all(others.iter().map(|s| s.token_tx(hash, block))).await
+    } else {
+        of(&others).await
+    };
     let mut a = TxAnswer {
-        said: of(&others).await,
+        said,
         sources: others,
     };
     if !TxAnswers::collect(hash, claim, &a, asked, read_by).settles() {

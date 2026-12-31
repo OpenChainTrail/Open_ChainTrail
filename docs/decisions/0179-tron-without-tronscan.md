@@ -20,7 +20,8 @@ replacement. No other free index of Tron offers all four. Each was replaced by w
    every transaction. ZAN's node keeps no internal transfers and no past balances (it answers 0), so it is never asked for them.
 4. **Every transaction is checked on its own.** Settling many at once by a second list (ADR-0093) went with the list. One the
    trace read only in TronGrid's lists is asked of the other company's node, whose copy must hash to its id; TronGrid's own node is asked
-   too only where that answer leaves something open (a contract's payment ZAN does not keep, a difference, no answer).
+   too only where that answer leaves something open (a contract's payment ZAN does not keep, a difference, no answer). A payment of
+   tokens alone takes one question instead of two, where the trace read no history of TRX: its events are in the answer on its outcome.
 5. **A token history is proved by the wallet's whole life.** All of a token's movements TronGrid lists for the address, in less out,
    must be what the token contract at the other company's node says it holds now; and every row of them in the stretch
    the trace read must be in the trace. Up to 10,000 rows. A row that is missing could hide only where the missing ones add up to nothing.
@@ -43,6 +44,6 @@ Tronscan open and check as before. The link to an address's page at tronscan.org
 
 - One key less. The Alchemy key a person has for Ethereum now also serves Tron, once Tron is switched on in their Alchemy app.
 - Measured on 2026-12-31: a check of a trace with a busy wallet's 416 transactions took 97 s with both keys (227 s while TronGrid's node was
-  asked for each too). Without keys the open node is waited for: 18 transactions took 129 s, 19 took 197 s, so 416 take over 20 minutes.
+  asked for each too). Without keys the open node is waited for: 18 token payments took 92 s, and the 416 were not done after 25 minutes.
   The time is said before a check starts.
 - The calendar is made again before each release; an old one costs a few more requests and is never wrong.

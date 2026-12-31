@@ -624,8 +624,8 @@ impl TronGrid {
             dir,
             only: None,
         };
-        // Counted a moment ago to its end: every movement of it is on this one page.
-        let lately = self.kept().get(address).filter(|_| from.is_none());
+        // Counted a moment ago to its end: its pages are cut from what was read then.
+        let lately = self.kept().get(address);
         let whole = lately.as_ref();
         let page = match list {
             List::Txs => {
@@ -670,12 +670,13 @@ impl TronGrid {
         from: Option<u64>,
         whole: Option<(Vec<R>, Option<u64>)>,
     ) -> Result<(Vec<R>, Option<String>, Option<u64>)> {
-        if let Some((mut rows, listed)) = whole {
-            rows.sort_by_key(Keyed::key);
-            return Ok((rows, None, listed));
-        }
-        let listed = self.listed_before().await;
-        let (mut rows, h) = self.window::<R>(q, from, self.limit).await?;
+        let ((mut rows, h), listed) = match whole {
+            Some((rows, listed)) => (first_rows(rows, from, self.limit), listed),
+            None => {
+                let listed = self.listed_before().await;
+                (self.window::<R>(q, from, self.limit).await?, listed)
+            }
+        };
         rows.retain(|r| window::on_page(q.dir, r.key(), h));
         rows.sort_by_key(Keyed::key);
         let (rows, h) = cut(rows, h, self.page_rows);
@@ -1017,6 +1018,24 @@ impl TronGrid {
         }
         Ok(out)
     }
+}
+
+/// What [`TronGrid::window`] answers, oldest first, cut from every row of the list: the same rows and
+/// reach as the source would give, so that a page never depends on what was asked before.
+fn first_rows<R: Keyed>(mut rows: Vec<R>, from: Option<u64>, limit: usize) -> (Vec<R>, Reach) {
+    rows.retain(|r| from.is_none_or(|f| r.key() >= f));
+    rows.sort_by_key(Keyed::key);
+    if rows.len() <= limit {
+        return (rows, Reach::End);
+    }
+    let last = rows[limit - 1].key();
+    let block = from.filter(|f| *f == last);
+    if block.is_some() {
+        rows.retain(|r| r.key() == last);
+    } else {
+        rows.truncate(limit);
+    }
+    (rows, window::complete_through(Dir::Asc, Some(last), block))
 }
 
 /// Keep at most `rows` movements, ending after the block of the last kept one.
@@ -1421,6 +1440,56 @@ struct WalletContract {
 const CALLER: &str = "T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb";
 
 impl TronGrid {
+    /// The word a token's contract answers now to a question about `holder`.
+    async fn contract_word(&self, token: &Address, ask: &str, holder: &Address) -> Result<String> {
+        let holder_hex = holder
+            .account_hex()
+            .ok_or_else(|| self.bad(format!("{holder} is not a Tron address")))?;
+        let body = serde_json::json!({
+            "owner_address": CALLER,
+            "contract_address": token.as_str(),
+            "function_selector": ask,
+            "parameter": format!("{holder_hex:0>64}"),
+            "visible": true,
+        })
+        .to_string();
+        let path = "/wallet/triggerconstantcontract";
+        let v: serde_json::Value = self.node_call(path, Some(&body)).await?;
+        if v["result"]["result"].as_bool() != Some(true) {
+            return Err(self.bad(format!("{ask}: {}", v["result"])));
+        }
+        Ok(v["constant_result"][0]
+            .as_str()
+            .unwrap_or_default()
+            .to_string())
+    }
+
+    /// The official tokens an address without an account holds: a token paid to a new address does
+    /// not activate it, so only the tokens' contracts know.
+    async fn held_without_account(&self, address: &Address) -> Result<TokenBalances> {
+        let mut held = TokenBalances::default();
+        for asset in Asset::well_known_tokens() {
+            let Some(token) = asset
+                .contract
+                .clone()
+                .filter(|_| asset.chain == Chain::Tron)
+            else {
+                continue;
+            };
+            let word = self
+                .contract_word(&token, "balanceOf(address)", address)
+                .await?;
+            let amount = u128::from_str_radix(&word, 16)
+                .ok()
+                .filter(|_| word.len() == 64)
+                .ok_or_else(|| self.bad(format!("balanceOf: {word:?} is not an amount")))?;
+            if amount > 0 {
+                held.tokens.push(TokenBalance { asset, amount });
+            }
+        }
+        Ok(held)
+    }
+
     /// Whether `holder` is on the freeze `list` now (ADR-0051): the token contract's own answer
     /// through the node's constant call. Tron nodes answer no historic calls, so no block and
     /// no listing are given.
@@ -1434,23 +1503,7 @@ impl TronGrid {
             ct_core::asset::USDC_IS_BLACKLISTED => "isBlacklisted(address)",
             other => return Err(self.bad(format!("unknown freeze call {other}"))),
         };
-        let holder_hex = holder
-            .account_hex()
-            .ok_or_else(|| self.bad(format!("{holder} is not a Tron address")))?;
-        let body = serde_json::json!({
-            "owner_address": CALLER,
-            "contract_address": token.as_str(),
-            "function_selector": selector,
-            "parameter": format!("{holder_hex:0>64}"),
-            "visible": true,
-        })
-        .to_string();
-        let path = "/wallet/triggerconstantcontract";
-        let v: serde_json::Value = self.node_call(path, Some(&body)).await?;
-        if v["result"]["result"].as_bool() != Some(true) {
-            return Err(self.bad(format!("{} freeze list: {}", list.issuer, v["result"])));
-        }
-        let word = v["constant_result"][0].as_str().unwrap_or_default();
+        let word = self.contract_word(token, selector, holder).await?;
         let listed = match word.trim_start_matches('0') {
             _ if word.len() != 64 => None,
             "" => Some(false),
@@ -1509,7 +1562,12 @@ impl AccountProvider for TronGrid {
             first_seen: None,
             last_seen: None,
         };
-        // Not activated yet: never received anything.
+        (summary.tx_count, summary.tx_count_at_least) = lately.transactions();
+        (
+            summary.token_transfer_count,
+            summary.token_transfer_count_at_least,
+        ) = lately.transfers();
+        // Not activated yet: it never received TRX, but may have received tokens.
         let Some(a) = &lately.account else {
             return Ok(summary);
         };
@@ -1526,11 +1584,6 @@ impl AccountProvider for TronGrid {
                 .filter(|n| !n.trim().is_empty())
                 .map(|n| ct_core::text::given_name(&n));
         }
-        (summary.tx_count, summary.tx_count_at_least) = lately.transactions();
-        (
-            summary.token_transfer_count,
-            summary.token_transfer_count_at_least,
-        ) = lately.transfers();
         Ok(summary)
     }
 
@@ -1545,7 +1598,7 @@ impl AccountProvider for TronGrid {
         self.needs_lists()?;
         require_chain(Chain::Tron, address)?;
         let Some(a) = self.v1_account(address).await? else {
-            return Ok(TokenBalances::default());
+            return self.held_without_account(address).await;
         };
         let mut raw: Vec<(Address, String)> = Vec::new();
         for m in a.trc20 {

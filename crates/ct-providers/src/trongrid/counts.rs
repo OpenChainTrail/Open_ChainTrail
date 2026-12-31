@@ -18,6 +18,8 @@ use crate::error::Result;
 
 /// Movements counted at most: from here on an address is a busy one.
 pub(super) const COUNTED: usize = 1_000;
+/// Pages read at most to count them: a list can be nearly all approvals, which count for nothing.
+const PAGES: usize = 20;
 /// How long an address's lists are used for what is asked next of it.
 const KEPT_FOR: Duration = Duration::from_secs(5 * 60);
 /// Most list rows kept, of all addresses together.
@@ -55,7 +57,7 @@ pub(super) struct Lately {
     at: Instant,
     /// The block its lists are complete to ([`TronGrid::with_listed_heights`]).
     pub(super) listed: Option<u64>,
-    /// `None`: never used on the chain.
+    /// `None`: not activated. It may have received tokens all the same.
     pub(super) account: Option<V1Account>,
     pub(super) tokens: Newest,
     pub(super) txs: Newest,
@@ -187,19 +189,22 @@ impl TronGrid {
         let account = accounts.data.into_iter().next();
         let (mut tokens, mut txs) = (Newest::default(), Newest::default());
         let mut tally = Tally::default();
-        if account.is_some() {
-            self.read_on(address, List::Trc20, &mut tokens).await?;
-            self.read_on(address, List::Txs, &mut txs).await?;
-            tally.count(address, &tokens, &txs);
-            // On in the lighter list while it lasts, then in the other.
-            while !tally.busy() && (tokens.goes_on() || txs.goes_on()) {
-                if tokens.goes_on() {
-                    self.read_on(address, List::Trc20, &mut tokens).await?;
-                } else {
-                    self.read_on(address, List::Txs, &mut txs).await?;
-                }
-                tally.count(address, &tokens, &txs);
+        // Without an account too: a token paid to a new address does not activate it.
+        self.read_on(address, List::Trc20, &mut tokens).await?;
+        self.read_on(address, List::Txs, &mut txs).await?;
+        tally.count(address, &tokens, &txs);
+        // On in the lighter list while it lasts, then in the other. Where the pages run out, the
+        // list goes on: the count is "at least", and no history.
+        for _ in 2..PAGES {
+            if tally.busy() || !(tokens.goes_on() || txs.goes_on()) {
+                break;
             }
+            if tokens.goes_on() {
+                self.read_on(address, List::Trc20, &mut tokens).await?;
+            } else {
+                self.read_on(address, List::Txs, &mut txs).await?;
+            }
+            tally.count(address, &tokens, &txs);
         }
         let lately = Arc::new(Lately {
             at: Instant::now(),
@@ -213,7 +218,7 @@ impl TronGrid {
         Ok(lately)
     }
 
-    /// The address's account as TronGrid gives it (`None`: never used on the chain).
+    /// The address's account as TronGrid gives it (`None`: not activated).
     pub(super) async fn v1_account(&self, address: &Address) -> Result<Option<V1Account>> {
         if let Some(l) = self.kept().get(address) {
             return Ok(l.account.clone());
@@ -382,12 +387,29 @@ mod tests {
         }
     }
 
+    /// A new address that only received a token has no account yet, and its payment is seen.
     #[tokio::test]
-    async fn an_address_never_used_is_asked_about_once() {
-        let mut w = Wallet::with(0, 0);
-        Arc::get_mut(&mut w).unwrap().used = false;
-        assert_eq!(counts(&w).await, ((0, false), (0, false)));
-        assert_eq!(w.lists_asked(), 0);
+    async fn an_address_without_an_account_shows_the_tokens_it_received() {
+        for received in [0, 1] {
+            let mut w = Wallet::with(received, 0);
+            Arc::get_mut(&mut w).unwrap().used = false;
+            let n = received as u64;
+            assert_eq!(counts(&w).await, ((n, false), (n, false)));
+            let t = reader(&w);
+            t.account(&me()).await.unwrap();
+            let usdt = Address::parse(Chain::Tron, USDT).unwrap();
+            let page = t.history(&me(), Some(&usdt), None).await.unwrap();
+            assert_eq!((page.transfers.len(), page.next), (received, None));
+        }
+    }
+
+    /// A list of approvals is not read without end, nor taken for a whole history.
+    #[tokio::test]
+    async fn a_list_that_counts_for_nothing_is_read_so_far() {
+        let approvals = (1..=6_000).map(|n| token(n, USDT, "Approval"));
+        let w = Wallet::of(approvals.collect(), Vec::new());
+        assert_eq!(counts(&w).await, ((0, true), (0, true)));
+        assert_eq!(w.lists_asked(), PAGES);
     }
 
     #[tokio::test]
@@ -420,41 +442,31 @@ mod tests {
         let w = Wallet::of(tokens, txs.collect());
         let t = reader(&w);
         t.account(&me()).await.unwrap();
-        let asked = w.asked.lock().unwrap().len();
         let usdt = Address::parse(Chain::Tron, USDT).unwrap();
         for (token, rows) in [(Some(&usdt), 450), (None, 240)] {
-            let page = t.history(&me(), token, None).await.unwrap();
-            assert_eq!((page.transfers.len(), &page.next), (rows, &None));
-            assert!(page.transfers.is_sorted_by_key(|t| t.time));
-            let told = Some(SOLID - listing_margin(Chain::Tron));
-            assert_eq!(page.complete_to, told);
-            assert_eq!(
-                w.asked.lock().unwrap().len(),
-                asked,
-                "nothing more is asked"
-            );
-            // The same movements as read page by page.
+            // The same pages as an address nobody counted gives, without asking for more.
             let fresh = reader(&w);
-            let (mut paged, mut cursor) = (Vec::new(), None);
+            let (mut read, mut cursor) = (0, None::<String>);
             loop {
-                let page = fresh
-                    .history(&me(), token, cursor.as_deref())
-                    .await
-                    .unwrap();
-                paged.extend(page.transfers);
+                let before = w.asked.lock().unwrap().len();
+                let page = t.history(&me(), token, cursor.as_deref()).await.unwrap();
+                assert_eq!(w.asked.lock().unwrap().len(), before);
+                let told = Some(SOLID - listing_margin(Chain::Tron));
+                assert_eq!(page.complete_to, told);
+                let paged = fresh.history(&me(), token, cursor.as_deref()).await;
+                let paged = paged.unwrap();
+                assert_eq!(
+                    (&page.transfers, &page.next),
+                    (&paged.transfers, &paged.next)
+                );
+                read += page.transfers.len();
                 cursor = page.next;
                 if cursor.is_none() {
                     break;
                 }
             }
-            assert_eq!(page.transfers, paged);
-            w.asked.lock().unwrap().truncate(asked);
+            assert_eq!(read, rows);
         }
-        // Another address's history, and a page further on, are read.
-        t.history(&me(), None, Some("tg1:a:1797000000"))
-            .await
-            .unwrap();
-        assert_eq!(w.asked.lock().unwrap().len(), asked + 1);
     }
 
     /// A list that goes on past what was counted is read from its start, not taken for the whole.

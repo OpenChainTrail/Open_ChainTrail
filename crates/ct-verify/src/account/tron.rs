@@ -627,6 +627,12 @@ fn counts_as_transaction(r: &Value, address: &str) -> bool {
 
 #[derive(Deserialize)]
 struct Info {
+    #[serde(default)]
+    id: String,
+    /// "FAILED" where it failed.
+    result: Option<String>,
+    #[serde(default)]
+    receipt: Receipt,
     #[serde(rename = "blockNumber")]
     block_number: Option<u64>,
     #[serde(rename = "blockTimeStamp")]
@@ -637,6 +643,60 @@ struct Info {
     log: Vec<Log>,
     #[serde(default)]
     internal_transactions: Vec<Internal>,
+}
+
+#[derive(Deserialize, Default)]
+struct Receipt {
+    result: Option<String>,
+}
+
+impl Info {
+    /// The tokens its events moved and the TRX contracts paid out, added to `moves`.
+    fn moved(&self, moves: &mut Vec<Move>) {
+        for l in &self.log {
+            if l.topics.len() != 3 || l.topics[0] != TRANSFER_TOPIC || l.data.len() != 64 {
+                continue;
+            }
+            let (Some(f), Some(to), Some(token)) = (
+                word_address(&l.topics[1]),
+                word_address(&l.topics[2]),
+                hex::decode(&l.address)
+                    .ok()
+                    .and_then(|b| <[u8; 20]>::try_from(b).ok()),
+            ) else {
+                continue;
+            };
+            let Some(amount) = hex_u128(&l.data) else {
+                continue;
+            };
+            moves.push(Move {
+                kind: TransferKind::Token,
+                from: tron_address(&f),
+                to: tron_address(&to),
+                token: Some(tron_address(&token)),
+                amount,
+            });
+        }
+        for i in self.internal_transactions.iter().filter(|i| !i.rejected) {
+            let (Some(f), Some(to)) = (tron_from_hex41(&i.caller_address), tron_from_hex41(&i.to))
+            else {
+                continue;
+            };
+            for v in &i.values {
+                if v.token_id.is_none()
+                    && let Some(a) = v.value.filter(|a| *a > 0)
+                {
+                    moves.push(Move {
+                        kind: TransferKind::Internal,
+                        from: f.clone(),
+                        to: to.clone(),
+                        token: None,
+                        amount: a,
+                    });
+                }
+            }
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -707,6 +767,20 @@ impl TronNode {
         }
         Ok(Some((t, raw)))
     }
+
+    /// What the node says became of a transaction, and the block it is in.
+    async fn info(&self, hash: &str) -> Result<(Info, u64)> {
+        let info: Info = serde_json::from_value(
+            self.get(&format!("/wallet/gettransactioninfobyid?value={hash}"))
+                .await?,
+        )
+        .map_err(|e| bad(&self.name, format!("{hash} info: {e}")))?;
+        match info.block_number {
+            Some(block) => Ok((info, block)),
+            None if self.second.is_some() => Err(self.not_held(hash)),
+            None => Err(bad(&self.name, format!("{hash}: no block (unconfirmed?)"))),
+        }
+    }
 }
 
 #[async_trait]
@@ -765,6 +839,41 @@ impl FactSource for TronNode {
                 format!("{hash}: a loan without its addresses"),
             )),
         }
+    }
+
+    /// Its events are in the one answer on what became of it; the signed bytes hold none of them.
+    async fn token_tx(&self, hash: &str, block: Option<u64>) -> Result<Option<TxFacts>> {
+        let hash = check_hash(hash)?;
+        let (info, block_height) = self.info(hash).await?;
+        if info.id != hash {
+            return Err(bad(
+                &self.name,
+                format!("{hash}: another transaction's answer"),
+            ));
+        }
+        // Old or unclear results are read whole.
+        if info.receipt.result.as_deref() != Some("SUCCESS") || info.result.is_some() {
+            return self.tx(hash, block).await;
+        }
+        let mut moves = Vec::new();
+        info.moved(&mut moves);
+        Ok(Some(TxFacts {
+            unaddressed: None,
+            block_height,
+            time: info.block_time_ms.map(|ms| ms / 1000),
+            tx_index: None,
+            success: true,
+            from: None,
+            fee: Some(info.fee),
+            moves,
+            sees: Sees {
+                native: false,
+                internal: self.second.is_none_or(|s| s.internal),
+                token: true,
+            },
+            delivered: Vec::new(),
+            deposits: None,
+        }))
     }
 
     async fn tx(&self, hash: &str, _block: Option<u64>) -> Result<Option<TxFacts>> {
@@ -844,62 +953,9 @@ impl FactSource for TronNode {
                 _ => {}
             }
         }
-        let info: Info = serde_json::from_value(
-            self.get(&format!("/wallet/gettransactioninfobyid?value={hash}"))
-                .await?,
-        )
-        .map_err(|e| bad(&self.name, format!("{hash} info: {e}")))?;
-        let Some(block_height) = info.block_number else {
-            if self.second.is_some() {
-                return Err(self.not_held(hash));
-            }
-            return Err(bad(&self.name, format!("{hash}: no block (unconfirmed?)")));
-        };
+        let (info, block_height) = self.info(hash).await?;
         if success {
-            for l in &info.log {
-                if l.topics.len() != 3 || l.topics[0] != TRANSFER_TOPIC || l.data.len() != 64 {
-                    continue;
-                }
-                let (Some(f), Some(to), Some(token)) = (
-                    word_address(&l.topics[1]),
-                    word_address(&l.topics[2]),
-                    hex::decode(&l.address)
-                        .ok()
-                        .and_then(|b| <[u8; 20]>::try_from(b).ok()),
-                ) else {
-                    continue;
-                };
-                let Some(amount) = hex_u128(&l.data) else {
-                    continue;
-                };
-                moves.push(Move {
-                    kind: TransferKind::Token,
-                    from: tron_address(&f),
-                    to: tron_address(&to),
-                    token: Some(tron_address(&token)),
-                    amount,
-                });
-            }
-            for i in info.internal_transactions.iter().filter(|i| !i.rejected) {
-                let (Some(f), Some(to)) =
-                    (tron_from_hex41(&i.caller_address), tron_from_hex41(&i.to))
-                else {
-                    continue;
-                };
-                for v in &i.values {
-                    if v.token_id.is_none()
-                        && let Some(a) = v.value.filter(|a| *a > 0)
-                    {
-                        moves.push(Move {
-                            kind: TransferKind::Internal,
-                            from: f.clone(),
-                            to: to.clone(),
-                            token: None,
-                            amount: a,
-                        });
-                    }
-                }
-            }
+            info.moved(&mut moves);
         }
         // TRX through a Bancor exchange (ADR-0039), read by its own requests to the node.
         let unaddressed = match contract["type"].as_str() {

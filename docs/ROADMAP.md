@@ -148,9 +148,10 @@ is one to three lines; the detail belongs in a decision record. CI refuses this 
 - [ ] Gate re-runs: each gate job uploads a "wrong fact seen" marker parsed from its log, and
       `release.yml` refuses a commit when any attempt's jobs left one; until then the written rule in
       `accuracy-gate.yml` (a wrong fact is never re-run away) is what keeps it
-- [ ] Tron after Tronscan (ADR-0179): a job that extends the block calendar (`tools/tron_blocks.py`) before a release; a
-      built-in list of busy Tron wallets, so that "quiet" no longer rests on TronGrid alone; the answers compared once
-      with BigQuery's copy of the chain
+- [ ] Tron after Tronscan (ADR-0179), the gaps to fill: prove the whole token list of a wallet with more than 10,000
+      transfers (now each payment only); a second source that a wallet is quiet, such as a built-in list of busy Tron
+      wallets; long checks without a key, which wait for the open node; a job that extends the block calendar
+      (`tools/tron_blocks.py`) before a release; the answers compared once with BigQuery's copy of the chain
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 

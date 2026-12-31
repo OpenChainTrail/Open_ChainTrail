@@ -247,9 +247,26 @@ impl SettingsStore {
             .as_object()
             .is_some_and(|o| o.keys().any(|k| !KNOWN.contains(&k.as_str())))
         {
-            let _ = self.save(&s);
+            self.write_again();
         }
         Ok(s)
+    }
+
+    /// The file as it is now, written without what this version does not know: under the locks of
+    /// [`SettingsStore::update`], so that a change another window makes meanwhile is never lost. One
+    /// under way writes it without them itself.
+    fn write_again(&self) {
+        let Some(p) = &self.path else { return };
+        let Ok(_one) = WRITING.try_lock() else {
+            return;
+        };
+        let Ok(_lock) = crate::fsutil::FileLock::acquire(p.with_extension("lock"), "busy") else {
+            return;
+        };
+        let now = std::fs::read(p).ok();
+        if let Some(s) = now.and_then(|b| serde_json::from_slice::<Settings>(&b).ok()) {
+            let _ = self.save(&s);
+        }
     }
 
     /// The folder of a settings file that is there and cannot be read as settings, or `None`

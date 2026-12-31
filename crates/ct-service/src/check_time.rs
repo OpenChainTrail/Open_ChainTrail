@@ -14,14 +14,15 @@ use crate::views::CheckBand;
 /// Bitcoin: 8,421 requests in 35 minutes, the two hosts asked one after the other, each at most
 /// every 250 ms. Tron with TronGrid's and Alchemy's keys (`keyed`), on 2026-12-31: 452 units, nearly
 /// all transactions, took 97 s (0.2 a unit), checks of 9 to 63 units 0.3 to 0.8 a unit. Tron
-/// without them waits for the open node, asked every 1.25 s: 14 to 63 units took 2.5 to 3.1 a unit.
+/// without them waits for the open node, which takes over a second to answer and refuses one in
+/// seven: 2 a unit where a transaction takes one question, over 3.3 where it takes two.
 /// Ethereum and the rollups: Infura's free plan, about two requests a second, several
 /// transactions at once.
 fn seconds_a_unit(chain: Chain, keyed: bool) -> (f64, f64) {
     match chain {
         Chain::Bitcoin => (0.2, 0.5),
         Chain::Tron if keyed => (0.2, 0.9),
-        Chain::Tron => (2.0, 3.5),
+        Chain::Tron => (1.5, 4.0),
         Chain::Ethereum | Chain::Arbitrum | Chain::Optimism | Chain::Base => (0.3, 0.9),
     }
 }
@@ -214,7 +215,7 @@ mod tests {
             CheckBand { low: 0, high: 0 }
         );
         // Without the keys the open node is waited for.
-        for (units, took) in [(20, 50), (45, 129), (63, 197)] {
+        for (units, took) in [(45, 92), (63, 197)] {
             let b = band(Chain::Tron, false, units);
             assert!(b.low <= took && took <= b.high, "{b:?}");
             assert!(band(Chain::Tron, true, units).high < took);

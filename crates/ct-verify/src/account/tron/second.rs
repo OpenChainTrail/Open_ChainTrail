@@ -257,4 +257,38 @@ mod tests {
         assert_eq!(time(vec![slow, "{}", block]).await.unwrap(), 9000);
         assert!(time(vec!["{}", "{}"]).await.is_err());
     }
+
+    /// A token payment is read from the one answer that holds its events; one without a clear
+    /// result, or of another transaction, is not.
+    #[tokio::test]
+    async fn a_token_payment_takes_one_question() {
+        let hash = "ab".repeat(32);
+        let word = |b: &str| format!("{}{}", "0".repeat(24), b.repeat(20));
+        let answer = |id: &str, receipt: &str| -> &'static str {
+            let topics = [super::super::TRANSFER_TOPIC, &word("11"), &word("22")];
+            let v = json!({
+                "id": id, "blockNumber": 7, "blockTimeStamp": 9000, "fee": 5,
+                "receipt": serde_json::from_str::<Value>(receipt).unwrap(),
+                "log": [{ "address": "33".repeat(20), "topics": topics, "data": format!("{:064x}", 30) }],
+            });
+            v.to_string().leak()
+        };
+        let node = |said: Vec<&'static str>| {
+            TronNode::zan(std::sync::Arc::new(Said(std::sync::Mutex::new(said))))
+        };
+        use crate::account::facts::FactSource;
+        let good = node(vec![answer(&hash, r#"{"result":"SUCCESS"}"#)]);
+        let f = good.token_tx(&hash, None).await.unwrap().unwrap();
+        assert_eq!((f.block_height, f.time, f.moves.len()), (7, Some(9), 1));
+        assert_eq!(
+            (f.moves[0].amount, f.from, f.sees.native),
+            (30, None, false)
+        );
+        // Read whole: the next answer asked for is the transaction's own, here not held.
+        let unclear = node(vec![answer(&hash, "{}"), "{}"]);
+        let e = unclear.token_tx(&hash, None).await.unwrap_err();
+        assert!(matches!(e, ProviderError::NotHeld { .. }), "{e}");
+        let other = node(vec![answer(&"cd".repeat(32), r#"{"result":"SUCCESS"}"#)]);
+        assert!(other.token_tx(&hash, None).await.is_err());
+    }
 }

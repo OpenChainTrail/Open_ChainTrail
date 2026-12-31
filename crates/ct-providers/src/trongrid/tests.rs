@@ -1020,6 +1020,35 @@ impl Transport for Says {
     }
 }
 
+/// An address TronGrid has no account for, that holds `1f4` (500) of each token asked about.
+struct NoAccount;
+
+#[async_trait]
+impl Transport for NoAccount {
+    async fn get_text(&self, _: &str, _: &str) -> Result<String> {
+        Ok(r#"{"data":[],"success":true}"#.into())
+    }
+    async fn post_json_text(&self, _: &str, url: &str, body: &str) -> Result<String> {
+        assert!(url.ends_with("/wallet/triggerconstantcontract") && body.contains("balanceOf"));
+        let word = format!("{:0>64}", "1f4");
+        Ok(format!(
+            r#"{{"result":{{"result":true}},"constant_result":["{word}"]}}"#
+        ))
+    }
+}
+
+/// A new address that only received USDT has no account, and what it holds is shown.
+#[tokio::test]
+async fn an_address_without_an_account_shows_the_tokens_it_holds() {
+    let t = TronGrid::with_transport("t", "https://t", Arc::new(NoAccount));
+    let held = t
+        .token_balances(&tron("THveZzpunqVpyp6JRzXozV1oHV28yxY28b"))
+        .await;
+    let held = held.unwrap().tokens;
+    let usdt = held.iter().find(|b| b.asset.symbol == "USDT").unwrap();
+    assert_eq!(usdt.amount, 500);
+}
+
 /// A call that pays in a TRC-10 token (here wrapping BTT) gives the token's id as a number,
 /// where exchanges give text. One such row used to stop the whole list it stands in.
 #[test]

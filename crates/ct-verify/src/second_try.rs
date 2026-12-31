@@ -268,6 +268,10 @@ impl FactSource for Watched<'_, dyn FactSource + '_> {
         self.ask(self.source.name(), self.source.tx(hash, block))
             .await
     }
+    async fn token_tx(&self, hash: &str, block: Option<u64>) -> Result<Option<TxFacts>> {
+        self.ask(self.source.name(), self.source.token_tx(hash, block))
+            .await
+    }
     async fn is_contract(&self, address: &str) -> Result<bool> {
         self.ask(self.source.name(), self.source.is_contract(address))
             .await
