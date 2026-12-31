@@ -1,7 +1,7 @@
 name: Copilot jobs
 
 # One waiting "For Copilot" issue at a time, done by GitHub Copilot's command line and handed in as a draft pull request
-# (ADR-0182). tools/copilot_queue.py says which issue is a job; only the project's own account can write one.
+# (ADR-0183). tools/copilot_queue.py says which issue is a job; only the project's own account can write one.
 #
 # The job that runs Copilot can write nothing here: its token reads the repository, which is public, and spends the
 # owner's Copilot credits, up to the job's cap. What it leaves is a patch. Another job, where nothing of Copilot's runs,

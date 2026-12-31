@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Hands GitHub Copilot one waiting job at a time, and looks at what came back before anybody else sees it
-(ADR-0182), for .github/workflows/copilot-jobs.yml:
+(ADR-0183), for .github/workflows/copilot-jobs.yml:
 
   copilot_queue.py next FOLDER    the oldest waiting job: writes its prompt and what it may change into FOLDER
   copilot_queue.py check FOLDER   whether the staged changes keep to the job's files
@@ -181,7 +181,7 @@ def send(repo, folder):
         # An answer has no branch, so the branch that says "begun" is the label.
         gh("-X", "DELETE", f"repos/{repo}/issues/{number}/labels/{LABEL}")
         return
-    text = (f"Closes #{number}\n\nMade by GitHub Copilot (`{job['model']}`) in a job on GitHub (ADR-0182). It changes only the "
+    text = (f"Closes #{number}\n\nMade by GitHub Copilot (`{job['model']}`) in a job on GitHub (ADR-0183). It changes only the "
             f"files the issue names. Nobody has read it yet.\n\n## What Copilot reports\n\n{said}")
     made = gh("-X", "POST", f"repos/{repo}/pulls",
               body={"title": job["title"][:200], "head": branch_of(number), "base": "main", "draft": True, "body": text})

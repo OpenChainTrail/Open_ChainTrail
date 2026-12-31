@@ -60,7 +60,7 @@ GitHub, where both can read and write at any time:
 - Nothing private goes in a message: the repository is public.
 
 ## Jobs Copilot takes by itself
-Every four hours `copilot-jobs.yml` gives Copilot the oldest waiting "For Copilot:" issue (ADR-0182). To write one: the label
+Every four hours `copilot-jobs.yml` gives Copilot the oldest waiting "For Copilot:" issue (ADR-0183). To write one: the label
 `agents`, one outcome, and as its first line, with the model, a cap of credits (30 to 150) and every file it may change:
 `<!-- copilot: model=gpt-6-luna credits=60 files=app/ui/src/lib/a.test.ts -->`, or `answer` in place of `files=…` for a question.
 An issue without that line waits for a person to start it. A failed job gets the label `copilot-stopped`, and nothing else
