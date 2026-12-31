@@ -218,7 +218,7 @@ enum BtcCommand {
         /// Maximum transactions between the start and a lead.
         #[arg(long, default_value_t = 8)]
         max_hops: u32,
-        /// Maximum transactions to fetch (default: 100, and 25 more for each `--also`).
+        /// Maximum transactions to fetch (default: 100, and 50 more for each `--also`).
         #[arg(long)]
         max_txs: Option<u32>,
         /// Ignore branches smaller than this many BTC (default: 0.1% of the start amount).

@@ -37,7 +37,7 @@ writes this table from the code and fails when a constant has no row here.
 | **Bitcoin: limits of a trace** | | | | |
 | Steps from the start, unless set | 8 | `TraceConfig::max_hops` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Transactions read, unless set | 100 | `TraceConfig::max_txs` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
-| Transactions more for each payment after the first, traced together | 25 | `TXS_PER_FURTHER_START` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Transactions more for each payment after the first, traced together | 50 | `TXS_PER_FURTHER_START` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Smallest branch followed, unless set | 0.1% of the traced amount, at least 1,000 sats (under 100,000 sats: 1%) | `btc::default_min_amount` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Peel-chain steps followed outside the budget | 250 | `MAX_CHAIN_TXS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Address look-ups per transaction of the budget | 3 | `ADDRESS_CHECKS_PER_TX` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |

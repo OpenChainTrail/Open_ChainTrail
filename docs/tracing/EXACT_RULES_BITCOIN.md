@@ -196,7 +196,8 @@ text in the order given, joined by "; "); `seed_amount`, the amount traced; `see
   as from one output or a payment: each seed output is a coin of its own at hop 0 with path
   [its own transaction] and its own transaction's block time, the start addresses are the
   addresses of all seed outputs, and the default minimum branch is taken from the whole
-  amount.
+  amount. Unless `--max-txs` is set, the budget is 100 and `TXS_PER_FURTHER_START` (50) more for
+  each start after the first (ADR-0178); the app takes no more than 5,000.
 - Start addresses: from one output or a payment, the seed outputs' addresses; from a whole
   transaction, its input addresses.
 - Forward, every seed output is a coin of its own: hop 0, counted hops 0, path [seed

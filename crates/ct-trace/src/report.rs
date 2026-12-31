@@ -87,7 +87,7 @@ impl Default for TraceConfig {
 /// Transactions a trace from several payments may read for each payment after the first, beside
 /// the budget of a trace from one (ADR-0178): each start's own transaction counts in the budget,
 /// so with a hundred payments nothing would be left to follow them with.
-pub const TXS_PER_FURTHER_START: u32 = 25;
+pub const TXS_PER_FURTHER_START: u32 = 50;
 
 impl TraceConfig {
     /// The transaction budget of a trace from this many starts, unless one is set.

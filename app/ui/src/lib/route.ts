@@ -628,7 +628,7 @@ export function paramsForSeed(seed: string, direction: Direction): TraceParams |
 export const DEFAULT_MAX_HOPS = 8;
 export const DEFAULT_MAX_TXS = 100;
 /** Transactions more for each payment after the first, where several are traced together (ADR-0178). */
-export const TXS_PER_FURTHER_START = 25;
+export const TXS_PER_FURTHER_START = 50;
 
 /** The transactions a Bitcoin trace from this many payments reads at most, unless set. */
 export const usualTxs = (payments: number): number => Math.min(5_000, DEFAULT_MAX_TXS + TXS_PER_FURTHER_START * Math.max(0, payments - 1));
