@@ -42,7 +42,7 @@ use async_trait::async_trait;
 use ct_core::{
     AccountSummary, AccountTx, Address, Amount, Asset, BRIDGERS_TRON, BlockRef, BridgersOrder,
     Chain, FeePage, FeePayment, FreezeList, FreezeState, HistoryPage, OwnerRight, SignedTx,
-    TokenBalance, Transfer, TransferKind, UnaddressedNative, bridgers_order,
+    TokenBalance, TokenBalances, Transfer, TransferKind, UnaddressedNative, bridgers_order,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -1658,11 +1658,11 @@ impl AccountProvider for TronGrid {
         self.read_freeze_state(list, holder).await
     }
 
-    async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
+    async fn token_balances(&self, address: &Address) -> Result<TokenBalances> {
         require_chain(Chain::Tron, address)?;
         let accounts: V1Accounts = self.get(&format!("/v1/accounts/{address}")).await?;
         let Some(a) = accounts.data.into_iter().next() else {
-            return Ok(Vec::new());
+            return Ok(TokenBalances::default());
         };
         let mut raw: Vec<(Address, String)> = Vec::new();
         for m in a.trc20 {
@@ -1678,20 +1678,24 @@ impl AccountProvider for TronGrid {
         for chunk in contracts.chunks(20) {
             assets.extend(self.token_info(chunk).await?);
         }
-        let mut out = Vec::new();
+        let mut tokens = Vec::new();
         for (c, value) in raw {
             let Some(asset) = assets.get(&c) else {
                 continue;
             };
             match Amount::from_raw_str(&value, asset.decimals) {
-                Ok(v) if v.raw > 0 => out.push(TokenBalance {
+                Ok(v) if v.raw > 0 => tokens.push(TokenBalance {
                     asset: asset.clone(),
                     amount: v.raw,
                 }),
                 _ => {}
             }
         }
-        Ok(out)
+        // The account's answer holds every token it has.
+        Ok(TokenBalances {
+            tokens,
+            more: false,
+        })
     }
 
     async fn history(
