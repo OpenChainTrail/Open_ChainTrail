@@ -692,7 +692,7 @@ rule before is read outside the budget with an allowance of the rule's own, at m
 run out through it; they do not use what it read. An address's activity is an address check. Past either allowance the rule says nothing (for an address: it is not new). One that cannot be read ends the coin as
 not followed, with "could not read the next payments of the wallet that spent this" (for an address, as for any address check). The answer is kept per F and address type.
 
-**Measured** on 27 unseen spans of three days: [MEASURED.md](MEASURED.md#34c-the-change-comes-home).
+**Measured** on unseen spans of three days, companies and people's own wallets: [MEASURED.md](MEASURED.md#34c-the-change-comes-home).
 
 **What it cannot do.** It says the company held the wallet, not whose account it was. It says nothing before 2018, when nearly all payments were put together
 the same way, nor where the change stays at an address of the old type. The start's own coin is not named. The Coinbase cases of the names test (ADR-0154) shaped the rule: they

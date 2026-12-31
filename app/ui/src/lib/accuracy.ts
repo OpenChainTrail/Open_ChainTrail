@@ -220,7 +220,7 @@ export const TRIED: Record<string, string> = {
   "label.same_wallet":
     "On Bitcoin addresses whose own label was hidden, spent in payments that also pay back to a labelled address, the rule named the right service in 286 of 286 cases (docs/decisions/0139). Somebody had already labelled every one of them, so this is no rate for other addresses, and the rule's other forms were not part of it.",
   "label.change_home":
-    "On 81 days of Bitcoin chosen at random, the rule named 11,311 wallets of labelled companies rightly and 13 wrongly (docs/decisions/0180). Eight in ten were Coinbase's. A private person's wallet has no label to compare with, so this is no rate for those: they were checked by another sign, written up in the same record.",
+    "On 72 days of Bitcoin chosen at random, the rule named 7,989 wallets of labelled companies rightly and 7 wrongly (docs/decisions/0180). Most of them were Coinbase's. Private people's wallets have no label to compare with; of 4,874 known by another sign it named none, but it was hardly ever asked there, so this is no rate for them.",
 };
 
 /** The measured rate in words, or why there is none, in plain language. */

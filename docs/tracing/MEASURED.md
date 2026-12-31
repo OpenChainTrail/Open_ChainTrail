@@ -52,7 +52,8 @@ address put in.
 - *Whose wallet?* 27 unseen spans of three days, 2018 to 2026: 11,311 payers of labelled companies named right, 13 wrong. Without Coinbase 2,089 and 8, over 35
   companies. By names from outside the ledger alone 410 and 11.
 - *With how many other payers beside it,* without Coinbase: 3 or more, 989 right and 3 wrong; 1 or 2, 1,171 and 5. Both are Medium.
-- *A person's own wallet?* SECOND_SHORT
+- *A person's own wallet?* Told by a sign (an address that gets the change of its own payment back): 4,874 on 24 other spans, none named (at most 0.06%). Companies on the same
+  days: 7,989 right, 7 wrong; without Coinbase 926 and 5. Two checks before failed narrowly, and each made the rule stricter; the counts above are from before that.
 - *Tried and left out:* a change that keeps its old address type (24 right, 107 wrong), an address used before, every day before 2018.
 
 ## §3.5 Are these wallets connected
