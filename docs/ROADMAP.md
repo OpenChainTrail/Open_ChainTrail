@@ -166,6 +166,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       `app/src-tauri/capabilities/default.json`; the UI uses only `invoke` and `listen`, the save dialog runs in
       Rust), after a smoke test of a test build on each system: a trace with progress, Verify facts, every save
 - [ ] Later (ADR-0046): the bound on backward Bitcoin traces and on Bitcoin flows and graph edges
+- [ ] A sign that tells a service's busy wallet from a person's (the number of different payers first): the stop at 1,000
+      payments ends four fifths of the scam money traced on Tron (MEASURED.md, §4 "How far a trace goes on Tron")
 - [ ] Later: count a busy Tron address's activity with fewer requests (a second counting source)
 - [ ] Later: one scroll region in the results column: the details/list split is the
       ADR-0036 stage 6 design and stays until the owner decides
