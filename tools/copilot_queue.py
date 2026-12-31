@@ -113,7 +113,7 @@ def prompt_of(job, issue):
 def next_job(repo, folder):
     found = choose(every(f"repos/{repo}/issues?state=open&labels={LABEL}&creator={AI}"),
                    every(f"repos/{repo}/pulls?state=open"),
-                   {one["ref"].removeprefix("refs/heads/") for one in every(f"repos/{repo}/git/matching-refs/heads/copilot/")})
+                   {one["ref"].removeprefix("refs/heads/") for one in every(f"repos/{repo}/git/matching-refs/heads/copilot")})
     out = {"kind": "none"}
     if found:
         job, issue = found
