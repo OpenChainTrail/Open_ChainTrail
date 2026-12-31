@@ -913,6 +913,17 @@ async fn an_address_with_hundreds_of_tokens_still_shows_what_it_holds_of_the_off
     assert!(b.unwrap_err().to_string().contains("none for"));
 }
 
+/// The same request as the source answers it: an amount for every contract named, zero written out
+/// where the address holds none of it.
+#[tokio::test]
+async fn the_official_tokens_asked_for_by_contract_are_each_answered() {
+    let al = api("balances_named");
+    let of = async |a: &str| al.official_balances(&eth(a)).await.unwrap();
+    assert_eq!(of(EOA).await, [(eth(USDT), 0), (eth(USDC), 0)]);
+    let held = [(eth(USDT), 362_290_488), (eth(USDC), 55_500_364)];
+    assert_eq!(of(NOT_LISTED).await, held);
+}
+
 #[tokio::test]
 async fn recent_activity_newest_first_across_assets() {
     let al = api("recent");

@@ -740,7 +740,10 @@ impl Alchemy {
 
     /// What the address holds of the chain's official tokens, zero included: one request that
     /// names their contracts. One without a balance in the answer is an error, never "none".
-    async fn official_balances(&self, address: &Address) -> Result<Vec<(Address, u128)>> {
+    pub(super) async fn official_balances(
+        &self,
+        address: &Address,
+    ) -> Result<Vec<(Address, u128)>> {
         let contracts: Vec<Address> = Asset::well_known_tokens()
             .into_iter()
             .filter(|a| a.chain == self.chain_id())
