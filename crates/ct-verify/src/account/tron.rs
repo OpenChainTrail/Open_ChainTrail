@@ -146,27 +146,17 @@ async fn node_exchange_leg(
     leg(into.unwrap_or(true), num(&info[key], key)?)
 }
 
-/// A block's timestamp (Unix ms) from a node's header-only block view.
-async fn block_time_ms(
-    transport: &dyn Transport,
-    source: &str,
-    node: &str,
-    num: u64,
-) -> Result<u64> {
-    let url = format!("{node}/wallet/getblock?id_or_num={num}&detail=false");
-    let body = transport.get_text(source, &url).await?;
-    let b: Value =
-        serde_json::from_str(&body).map_err(|e| bad(source, format!("block {num}: {e}")))?;
+/// A block's timestamp (Unix ms) from a node's header-only block view; `None`: the node shows no
+/// such block.
+fn header_time_ms(source: &str, num: u64, b: &Value) -> Result<Option<u64>> {
     let raw = &b["block_header"]["raw_data"];
     // Block 0 has no number field.
     if raw["number"].as_u64().unwrap_or(0) != num {
-        return Err(bad(
-            source,
-            format!("block {num}: not in the node's answer"),
-        ));
+        return Ok(None);
     }
     raw["timestamp"]
         .as_u64()
+        .map(Some)
         .ok_or_else(|| bad(source, format!("block {num}: no timestamp")))
 }
 
@@ -468,7 +458,17 @@ impl TronNode {
 
     /// The timestamp (Unix ms) of block `num`.
     pub async fn block_time_ms(&self, num: u64) -> Result<u64> {
-        block_time_ms(self.transport.as_ref(), &self.name, &self.base, num).await
+        let path = format!("/wallet/getblock?id_or_num={num}&detail=false");
+        let mut b = self.get(&path).await?;
+        // One of several machines behind a public node can be some blocks behind the others.
+        if self.second.is_some() && header_time_ms(&self.name, num, &b)?.is_none() {
+            tokio::time::sleep(second::BEHIND).await;
+            b = self.get(&path).await?;
+        }
+        header_time_ms(&self.name, num, &b)?.ok_or_else(|| {
+            let why = format!("block {num}: not in the node's answer");
+            bad(&self.name, why)
+        })
     }
 
     /// The next page of the `/v1` list `list` (its path, and any filter of its own ending in

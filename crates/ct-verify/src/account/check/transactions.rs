@@ -32,6 +32,52 @@ pub(super) fn tx_checkers<'s>(
         .collect()
 }
 
+/// The sources asked about one transaction, each with what it answered.
+pub(super) struct TxAnswer<'s> {
+    sources: Vec<&'s dyn FactSource>,
+    said: Vec<ct_providers::Result<Option<TxFacts>>>,
+}
+
+/// Asks the sources that may check one transaction. Of one the trace read only in address
+/// histories, TronGrid's node, the service that listed it, would add nothing to another
+/// company's answer, which is hashed to the same id: it is asked only where that one leaves
+/// something open (ADR-0179).
+pub(super) async fn ask_tx<'s>(
+    rec: &AccountRecording,
+    hash: &str,
+    claim: &Claim<'_>,
+    asked: &Asked<'s>,
+) -> TxAnswer<'s> {
+    let block = block_of(claim);
+    let read_by = answered_tx(rec, hash).unwrap_or(asked.tx_from);
+    let of = |sources: &[&'s dyn FactSource]| {
+        futures_util::future::join_all(
+            sources
+                .iter()
+                .map(|s| s.tx(hash, block))
+                .collect::<Vec<_>>(),
+        )
+    };
+    let all = tx_checkers(rec, asked.fact_sources, hash);
+    let (repeats, others): (Vec<_>, Vec<_>) = all
+        .iter()
+        .copied()
+        .partition(|s| raw_bytes_only(s.name(), read_by));
+    if claim.tx.is_some() || repeats.is_empty() || others.is_empty() {
+        let said = of(&all).await;
+        return TxAnswer { sources: all, said };
+    }
+    let mut a = TxAnswer {
+        said: of(&others).await,
+        sources: others,
+    };
+    if !TxAnswers::collect(hash, claim, &a, asked, read_by).settles() {
+        a.said.extend(of(&repeats).await);
+        a.sources.extend(repeats);
+    }
+    a
+}
+
 /// Adds to `to` what it does not hold yet.
 fn add_new<T: PartialEq>(to: &mut Vec<T>, more: Vec<T>) {
     for x in more {
@@ -80,8 +126,7 @@ impl TxAnswers {
     pub(super) fn collect(
         hash: &str,
         claim: &Claim<'_>,
-        sources: &[&dyn FactSource],
-        answer: Vec<ct_providers::Result<Option<TxFacts>>>,
+        answer: &TxAnswer<'_>,
         asked: &Asked<'_>,
         read_by: &str,
     ) -> Self {
@@ -98,7 +143,7 @@ impl TxAnswers {
         };
         let mut given: BTreeSet<&str> = BTreeSet::new();
         let mut missed: Vec<&'static str> = Vec::new();
-        for (s, got) in sources.iter().zip(answer) {
+        for (s, got) in answer.sources.iter().zip(&answer.said) {
             match got {
                 Ok(Some(f)) => {
                     let Compared {
@@ -106,7 +151,7 @@ impl TxAnswers {
                         confirmed: ok,
                         unsure,
                         left_out,
-                    } = compare(hash, claim, &f, asked.histories, asked.tokens);
+                    } = compare(hash, claim, f, asked.histories, asked.tokens);
                     if wrong.is_empty() {
                         add_new(&mut a.unsure, unsure);
                         add_new(&mut a.left_out, left_out);
@@ -118,7 +163,7 @@ impl TxAnswers {
                         }
                     } else if wrong.is_empty() {
                         a.unaddressed_read |= f.unaddressed.is_some();
-                        for (what, gives) in stated(claim, &f) {
+                        for (what, gives) in stated(claim, f) {
                             if gives {
                                 given.insert(what);
                             } else {
@@ -158,6 +203,15 @@ impl TxAnswers {
     pub(super) fn agreed(&self) -> bool {
         self.contra.is_empty() && !self.agree.is_empty()
     }
+
+    /// Agreed, with every part of the claim given and nothing a further source could add.
+    fn settles(&self) -> bool {
+        self.agreed()
+            && self.unavailable.is_empty()
+            && self.not_given.is_empty()
+            && self.unaddressed_read
+            && self.confirmed.iter().all(|c| *c)
+    }
 }
 
 impl<'p> AccountRun<'_, 'p> {
@@ -172,9 +226,8 @@ impl<'p> AccountRun<'_, 'p> {
         asked: &Asked<'_>,
     ) {
         let rec = self.rec;
-        let sources = asked.fact_sources;
         let claim_list: Vec<(&'p String, &'p Claim<'p>)> = claims.iter().collect();
-        let mut answers: Vec<Vec<ct_providers::Result<Option<TxFacts>>>> = Vec::new();
+        let mut answers: Vec<TxAnswer<'_>> = Vec::new();
         for (i, (hash, claim)) in claim_list.iter().enumerate() {
             if self.should_stop() {
                 break;
@@ -183,23 +236,16 @@ impl<'p> AccountRun<'_, 'p> {
                 let batch = claim_list[i..]
                     .iter()
                     .take(TX_CHECKS_AT_ONCE)
-                    .map(|(h, c)| {
-                        let block = block_of(c);
-                        // Each source is another host: asked at once (each host keeps its own
-                        // pace).
-                        futures_util::future::join_all(
-                            tx_checkers(rec, sources, h)
-                                .into_iter()
-                                .map(move |s| s.tx(h, block)),
-                        )
-                    });
+                    // Each source is another host: asked at once (each host keeps its own pace).
+                    .map(|(h, c)| ask_tx(rec, h, c, asked));
                 answers = futures_util::future::join_all(batch).await;
                 answers.reverse();
             }
-            let answer = answers.pop().unwrap_or_default();
+            let Some(answer) = answers.pop() else { break };
             let mut m = self.mark();
             // Asked for with the others of its lot, so before this mark.
             if answer
+                .said
                 .iter()
                 .any(|a| a.as_ref().is_err_and(|e| e.is_transient()))
             {
@@ -218,15 +264,14 @@ impl<'p> AccountRun<'_, 'p> {
         &mut self,
         hash: &str,
         claim: &Claim<'_>,
-        answer: Vec<ct_providers::Result<Option<TxFacts>>>,
+        answer: TxAnswer<'_>,
         asked: &Asked<'_>,
     ) {
         let rec = self.rec;
         let (histories, fact_sources) = (asked.histories, asked.fact_sources);
-        let checkers = tx_checkers(rec, fact_sources, hash);
-        let sources = checkers.as_slice();
+        let sources = answer.sources.as_slice();
         let read_by = answered_tx(rec, hash).unwrap_or(asked.tx_from);
-        let mut a = TxAnswers::collect(hash, claim, sources, answer, asked, read_by);
+        let mut a = TxAnswers::collect(hash, claim, &answer, asked, read_by);
         self.out.transactions.checked += 1;
         // Internal transfers no source lists (Infura has no traces): by balance.
         let mut balance_why = Vec::new();
@@ -390,6 +435,84 @@ impl<'p> AccountRun<'_, 'p> {
             self.note(Severity::Unverified, hash, a.unsure.join("; "));
         } else {
             self.out.transactions.agreed += 1;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use async_trait::async_trait;
+    use ct_core::Chain;
+    use ct_providers::{Result, TRONGRID_HOST};
+
+    use super::super::ledger::*;
+    use super::*;
+    use crate::account::facts::{HistoryFacts, Span};
+    use crate::account::tron::TRONGRID_NODE;
+
+    /// A source of this name with one answer, and how often it was asked.
+    struct Named(&'static str, TxFacts, AtomicUsize);
+
+    #[async_trait]
+    impl FactSource for Named {
+        fn name(&self) -> &str {
+            self.0
+        }
+        fn chain(&self) -> Chain {
+            Chain::Tron
+        }
+        async fn tx(&self, _: &str, _: Option<u64>) -> Result<Option<TxFacts>> {
+            self.2.fetch_add(1, Ordering::Relaxed);
+            Ok(Some(self.1.clone()))
+        }
+        async fn is_contract(&self, _: &str) -> Result<bool> {
+            Ok(false)
+        }
+        async fn history(&self, _: &str, _: Option<&str>, _: Span) -> Result<HistoryFacts> {
+            unreachable!("asked for transactions only")
+        }
+    }
+
+    /// Of a payment read only in TronGrid's lists, TronGrid's node is asked where the other
+    /// company's answer leaves something open: a kind it does not see, or another amount.
+    #[tokio::test]
+    async fn the_node_that_listed_a_payment_is_asked_only_where_something_is_open() {
+        let t = transfer(1, TransferKind::Internal, A, B, 30, 15);
+        let claim = Claim {
+            transfers: vec![&t],
+            ..Default::default()
+        };
+        let right = TxFacts {
+            time: Some(t.time),
+            ..facts(vec![moved(&t)], 2)
+        };
+        let mut blind = facts(Vec::new(), 2);
+        blind.time = Some(t.time);
+        blind.sees.internal = false;
+        let mut other = moved(&t);
+        other.amount = 31;
+        let wrong = TxFacts {
+            moves: vec![other],
+            ..right.clone()
+        };
+        let (rec, tokens) = (AccountRecording::default(), BTreeSet::new());
+        for (answer, node_asked) in [(right.clone(), 0), (blind, 1), (wrong, 1)] {
+            let node = Named(TRONGRID_NODE, right.clone(), AtomicUsize::new(0));
+            let company = Named("company", answer, AtomicUsize::new(0));
+            let asked = Asked {
+                histories: &[],
+                tokens: &tokens,
+                fact_sources: &[&node, &company],
+                listers: &[],
+                tx_from: TRONGRID_HOST,
+                tip: 30,
+            };
+            let got = ask_tx(&rec, &hash(1), &claim, &asked).await;
+            assert_eq!(node.2.load(Ordering::Relaxed), node_asked);
+            assert_eq!(company.2.load(Ordering::Relaxed), 1);
+            assert_eq!(got.sources.len(), got.said.len());
         }
     }
 }

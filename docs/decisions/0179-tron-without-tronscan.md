@@ -18,7 +18,9 @@ replacement. No other free index of Tron offers all four. Each was replaced by w
 3. **A second company's node.** With an Alchemy key, Alchemy's Tron node (the key goes in a header, never in the address). Without
    one, ZAN's public node, about one request a second. It is asked when TronGrid does not answer, and "Verify facts" asks it for
    every transaction. ZAN's node keeps no internal transfers and no past balances (it answers 0), so it is never asked for them.
-4. **Every transaction is checked on its own.** Settling many at once by a second list (ADR-0093) went with the list.
+4. **Every transaction is checked on its own.** Settling many at once by a second list (ADR-0093) went with the list. One the
+   trace read only in TronGrid's lists is asked of the other company's node, whose copy must hash to its id; TronGrid's own node is asked
+   too only where that answer leaves something open (a contract's payment ZAN does not keep, a difference, no answer).
 5. **A token history is proved by the wallet's whole life.** All of a token's movements TronGrid lists for the address, in less out,
    must be what the token contract at the other company's node says it holds now; and every row of them in the stretch
    the trace read must be in the trace. Up to 10,000 rows. A row that is missing could hide only where the missing ones add up to nothing.

@@ -16,6 +16,9 @@ const WAITS: [Duration; 3] = [
     Duration::from_secs(8),
 ];
 
+/// The wait for a machine of a public node to have the newest blocks: five of them.
+pub(super) const BEHIND: Duration = Duration::from_secs(15);
+
 /// Another company's node.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Second {
@@ -230,5 +233,28 @@ mod tests {
         let coded = of(r#"{"error":{"code":-1,"message":"TRON_MAINNET is not enabled"}}"#);
         assert!(coded.is_some_and(|e| e.to_string().contains("not enabled")));
         assert!(of("{}").is_none());
+    }
+
+    /// Answers in the order given, whatever is asked.
+    struct Said(std::sync::Mutex<Vec<&'static str>>);
+
+    #[async_trait::async_trait]
+    impl ct_providers::Transport for Said {
+        async fn get_text(&self, _: &str, _: &str) -> Result<String> {
+            Ok(self.0.lock().unwrap().remove(0).to_string())
+        }
+    }
+
+    /// "Too fast" in a block's place is waited out, and so is a machine that lacks the newest block.
+    #[tokio::test(start_paused = true)]
+    async fn a_block_is_asked_for_again_where_the_node_was_busy_or_behind() {
+        let block = r#"{"block_header":{"raw_data":{"number":7,"timestamp":9000}}}"#;
+        let slow = r#"{"error":"cu limit exceeded"}"#;
+        let time = |said: Vec<&'static str>| async move {
+            let said = std::sync::Arc::new(Said(said.into()));
+            TronNode::zan(said).block_time_ms(7).await
+        };
+        assert_eq!(time(vec![slow, "{}", block]).await.unwrap(), 9000);
+        assert!(time(vec!["{}", "{}"]).await.is_err());
     }
 }

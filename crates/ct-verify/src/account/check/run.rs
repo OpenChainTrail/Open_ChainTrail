@@ -11,14 +11,14 @@ use crate::account::facts::FactSource;
 use crate::report::{Finding, Progress, Severity, Tally, Verification};
 use crate::second_try::{self, Failures};
 
-use super::claims::{Claim, block_of};
+use super::claims::Claim;
 use super::histories::History;
 use super::history_check::{history_span, list_history};
 use super::plan::{
     BALANCE_WORK, LOAN_WORK, SIGNER_WORK, TX_WORK, account_work, block_times, list_work, long_work,
 };
 use super::sources::no_source_gap;
-use super::transactions::tx_checkers;
+use super::transactions::ask_tx;
 
 /// One run of the checks on an account recording: what is found so far, and the progress
 /// every step reports as it goes.
@@ -235,13 +235,7 @@ impl<'p> AccountRun<'_, 'p> {
                 let until = self.work_done + h.fact.work();
                 match h.fact {
                     Fact::Tx(hash, claim) => {
-                        let block = block_of(claim);
-                        let answer = futures_util::future::join_all(
-                            tx_checkers(self.rec, asked.fact_sources, hash)
-                                .into_iter()
-                                .map(|s| s.tx(hash, block)),
-                        )
-                        .await;
+                        let answer = ask_tx(self.rec, hash, claim, asked).await;
                         self.check_tx(hash, claim, answer, asked).await;
                     }
                     Fact::Address(address, a) => self.check_address(address, a, asked).await,
