@@ -253,8 +253,8 @@ impl SettingsStore {
     }
 
     /// The file as it is now, written without what this version does not know: under the locks of
-    /// [`SettingsStore::update`], so that a change another window makes meanwhile is never lost. One
-    /// under way writes it without them itself.
+    /// [`SettingsStore::update`], so that a change another window makes meanwhile is never lost. Where
+    /// one is under way it is left to that change, or to the next reading.
     fn write_again(&self) {
         let Some(p) = &self.path else { return };
         let Ok(_one) = WRITING.try_lock() else {
@@ -569,8 +569,16 @@ mod tests {
         )
         .unwrap();
         let store = SettingsStore::new(Some(path.clone()));
-        assert_eq!(store.load().alchemy_key.as_deref(), Some("A"));
-        let text = std::fs::read_to_string(&path).unwrap();
+        // While another test changes its settings, the writing is left to the next reading.
+        let mut text = String::new();
+        for _ in 0..500 {
+            assert_eq!(store.load().alchemy_key.as_deref(), Some("A"));
+            text = std::fs::read_to_string(&path).unwrap();
+            if !text.contains(&old) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
         assert!(!text.contains(&old), "{text}");
         assert!(text.contains("alchemy_key"));
     }
