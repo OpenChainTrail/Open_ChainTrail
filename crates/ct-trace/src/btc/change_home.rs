@@ -1,5 +1,5 @@
 //! Forward: whose wallet spent a coin, by the company its change goes home to (TRACING.md §3.4c,
-//! ADR-0180). What the payments must look like is [`ct_heuristics::btc::change_home`]; here
+//! ADR-0181). What the payments must look like is [`ct_heuristics::btc::change_home`]; here
 //! they are read and the labels are asked.
 
 use std::collections::{HashSet, VecDeque};

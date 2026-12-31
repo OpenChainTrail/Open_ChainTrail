@@ -101,7 +101,8 @@ the part this app adds (the payment out exists as recorded) is read from the led
 - Relay, whose depositories and routers are labelled on all six chains: its record of a deposit
   (`api.relay.link/requests/v3?depositTxHash=`) would fit this pattern, but the request is refused
   without an API key (checked 2026-12-22: "headers must have required property 'x-api-key'"). A key
-  means an account with the service for every person who uses the app; the owner's decision.
+  means an account with the service for every person who uses the app; the owner's decision. Not needed since ADR-0180: both chains carry
+  the payment's number.
 - Carrying on by itself: starting the other chain's trace on the same board without a press.
 - Old vaults as labels: the records name the vault of every past payment, which could date the
   label pack's earlier vaults.

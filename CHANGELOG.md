@@ -16,8 +16,8 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
   service where it ended.
 - Start from one payment or from several, with the money counted once. On Bitcoin the app asks which address you paid, so that
   your payment is followed and not the change.
-- Bridges and swaps are followed to the other chain: the main Ethereum bridges, USDC through Circle's CCTP, THORChain, NEAR Intents
-  and Bridgers, which is followed from Tron too. For FixedFloat and SideShift the payment out that possibly belongs to yours is named with its chance.
+- Bridges and swaps are followed to the other chain: the main Ethereum bridges, USDC through Circle's CCTP, Relay, THORChain, NEAR
+  Intents and Bridgers, which is followed from Tron too. For FixedFloat and SideShift the payment out that possibly belongs to yours is named with its chance.
 - A trace ends at the first service that took the money: at an exchange's deposit address, a labelled wallet, or a wallet that
   behaves like a service. It does not run on into other customers' money.
 - A Bitcoin deposit that an exchange spends on other customers at once, as Coinbase does, is named by where the change of that payment went.

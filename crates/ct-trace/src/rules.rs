@@ -678,7 +678,7 @@ fn batch_wallets() -> Vec<Rule> {
     ]
 }
 
-/// Bitcoin: a wallet named by the company its change goes home to (ADR-0180).
+/// Bitcoin: a wallet named by the company its change goes home to (ADR-0181).
 fn change_home() -> Rule {
     Rule {
         id: "label.change_home",

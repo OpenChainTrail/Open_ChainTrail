@@ -12,6 +12,7 @@ pub mod chain;
 pub mod claim;
 pub mod entity;
 pub mod intents;
+pub mod relay;
 pub mod swap;
 pub mod swap_list;
 pub mod text;
@@ -42,6 +43,9 @@ pub use intents::{
     IntentsCoin, IntentsCredit, IntentsMove, IntentsOut, IntentsRecord, IntentsRun, IntentsTo,
     IntentsWay, NEAR_INTENTS, follow_intents, hot_address, intents_chain, intents_chain_name,
     intents_coin, intents_payer, intents_symbol, intents_tokens,
+};
+pub use relay::{
+    RELAY, RELAY_DEPOSITORY, RelayAsked, RelayLink, RelayOrder, relay_answers, relay_order,
 };
 pub use swap::{
     MemoAnswer, SwapLeg, SwapOut, SwapRecord, THOR_DECIMALS, is_swap_memo, memo_answer,

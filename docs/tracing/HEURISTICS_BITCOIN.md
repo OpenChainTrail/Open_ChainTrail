@@ -653,7 +653,7 @@ the rule: they are no proof of it. A payment to one or two receivers at a time i
 ### 3.4c The change comes home
 A company that spends a customer's deposit alone on other customers leaves no name beside the coin. But it goes on with the
 change, and sooner or later one payment gathers that change with the company's other coins. This rule names the wallet
-from there (ADR-0180): "Likely ‹service›: the change went to its wallet" (`label.change_home`), with the label's level, at most Medium.
+from there (ADR-0181): "Likely ‹service›: the change went to its wallet" (`label.change_home`), with the label's level, at most Medium.
 
 **Exactly.** Forward only, with `change_home` on (the app and the command line; a trace recorded before the rule has it off),
 where the stop level is Medium or Low. It is asked for the transaction F that spends a coin which is not exempt, after the CoinJoin rule

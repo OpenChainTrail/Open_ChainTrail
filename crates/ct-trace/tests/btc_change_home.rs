@@ -1,4 +1,4 @@
-//! The change comes home (TRACING.md §3.4c, ADR-0180): whom it names, and all it asks before.
+//! The change comes home (TRACING.md §3.4c, ADR-0181): whom it names, and all it asks before.
 
 use ct_core::{Address, Claim, Confidence, EntityCategory, Label, ScriptType, UtxoTx};
 use ct_providers::BitcoinProvider;

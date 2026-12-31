@@ -48,7 +48,7 @@ address put in.
 
 ## §3.4c The change comes home
 
-**Measured**, rule and pass marks written down before the days were drawn (ADR-0180):
+**Measured**, rule and pass marks written down before the days were drawn (ADR-0181):
 - *Whose wallet?* 27 unseen spans of three days, 2018 to 2026: 11,311 payers of labelled companies named right, 13 wrong. Without Coinbase 2,089 and 8, over 35
   companies. By names from outside the ledger alone 410 and 11.
 - *With how many other payers beside it,* without Coinbase: 3 or more, 989 right and 3 wrong; 1 or 2, 1,171 and 5. Both are Medium.
@@ -233,3 +233,16 @@ choices that only make the rule quieter; they were not measured.
 **Ends past the third** (ADR-0178; the pass line fixed before they were read). Until then this look and the one of §4.7 read only a trace's three largest ends. In the Tron
 traces of §4, 257 ends without a name held 5% or more of the money. The two looks together named 1 of the 215 among the first three and 1 of the 42 after them. The line
 was at least half as often, so every end of 5% or more is looked at now.
+
+## §4.14 Relay
+
+**Measured** (linking study; the rule and its pass line fixed before three days were read: 27 June, 7 and 29 November 2026; Ethereum, Arbitrum One and Base). 17,345 payments
+had their number in a transaction on another of the three chains, never in two. Where both sums have a known worth, 10,439 of them, they agree in 98.8%. 11,561 went to
+the payer's own address, 4,781 to somebody else's.
+
+**The seconds looked through** were set on four days (those three and 15 December). Of the payouts to somebody else's address after a payment on Ethereum, 5% came more than 9 seconds
+before its block, 50% within 3 seconds after it, 90% within 28, 95% within 35.
+
+**The app itself**, live, on 36 payments of 7 and 29 November, 28 of them paid out on those chains, mostly to somebody else's address: the right
+transaction for 27, and none for the last, which came after 38 seconds. The eight others have no payout there; the first try took one of them for its own payout, which
+was put right before the second. 2 to 26 seconds each, and about 4,000 of the free month's 30 million units.

@@ -58,7 +58,7 @@ pub struct TraceConfig {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub batch_runs: bool,
     /// Forward: name the wallet that spent a coin by the company its change goes home to
-    /// (TRACING.md §3.4c, ADR-0180), which reads up to
+    /// (TRACING.md §3.4c, ADR-0181), which reads up to
     /// [`ct_heuristics::btc::change_home::HOME_READS`] answers for a payment.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub change_home: bool,

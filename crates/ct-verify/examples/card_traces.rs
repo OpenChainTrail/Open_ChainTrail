@@ -6,7 +6,7 @@
 //! `--full` runs them at the app's own limits instead of the stored ones, which reads the most
 //! live: one request a second, the traces most likely to change first, then every seventh.
 //! `--batches` compares the rule on batch after batch (ADR-0156) instead of the card, `--home` the one on
-//! where the change went (ADR-0180) with the rest as the app has it; forward traces only.
+//! where the change went (ADR-0181) with the rest as the app has it; forward traces only.
 
 #[path = "../tests/short/mod.rs"]
 mod short;

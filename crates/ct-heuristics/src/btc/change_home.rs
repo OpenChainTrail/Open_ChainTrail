@@ -1,5 +1,5 @@
 //! The change comes home: whose wallet spent a coin, by where its change is gathered
-//! (TRACING.md §3.4c, ADR-0180).
+//! (TRACING.md §3.4c, ADR-0181).
 //!
 //! Some exchanges spend a customer's deposit alone on other customers, so nothing beside the coin
 //! names them. The change goes to a new address of a newer type, and the next payment of the same

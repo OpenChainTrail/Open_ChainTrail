@@ -1,4 +1,4 @@
-# 0180: A wallet is named by where its change went
+# 0181: A wallet is named by where its change went
 
 **Status:** Accepted (2026-12-31, with the owner's yes, on the condition that no answer of the names test gets worse). Rule: TRACING.md §3.4c.
 

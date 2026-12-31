@@ -1,0 +1,3 @@
+{
+  "POST https://arb-mainnet.g.alchemy.com/v2 {\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getTransactionReceipt\",\"params\":[\"0x4ca6560540affd9d9598805cb54ec1b111518d9f2047fea1cf72ad6aad597898\"]}": "relay_arbitrum-000.json"
+}

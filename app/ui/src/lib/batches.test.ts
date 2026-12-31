@@ -62,7 +62,7 @@ describe("an end at a wallet that pays many people in batches", () => {
     expect(leadMeaning(named, named.leads[0]!)).toMatch(/a label names a coin it spent a few payments later/);
   });
 
-  it("names the company its change went to, and says whom to ask (ADR-0180)", () => {
+  it("names the company its change went to, and says whom to ask (ADR-0181)", () => {
     const lead = view.report.leads[0]!;
     const home = fromBtc({
       ...view,

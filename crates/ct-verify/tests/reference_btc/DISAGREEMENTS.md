@@ -784,7 +784,7 @@ with the three labelled addresses of ADR-0105: nine cases and one more mutation.
 `reference.rs`, with cases in `label_cases.rs` that turn one condition each and nineteen mutations (ten "batches: …", nine "label: a run's …"),
 all caught.
 
-## The change comes home (§3.4c, ADR-0180, 2026-12-31)
+## The change comes home (§3.4c, ADR-0181, 2026-12-31)
 
 **Not blind:** the same session wrote the text, the engine's part and this one. `rules::home_…`, `home` and `home_name` in `reference.rs`, with cases in
 `label_cases.rs` that turn one condition each and 23 mutations ("label: change home: …" and "label: a wallet not named by where its change went"), all
