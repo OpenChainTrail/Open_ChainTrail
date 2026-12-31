@@ -1725,6 +1725,8 @@ pub struct AccountAddressView {
 pub struct AccountHoldingsView {
     /// Current token balances. Spam tokens are included: look-alikes of known tokens must be flagged where they are shown.
     pub tokens: Option<Vec<TokenBalanceView>>,
+    /// It holds more tokens than `tokens` lists, none of them an official one.
+    pub tokens_more: bool,
     /// Why the token balances could not be listed, when they could not.
     pub tokens_error: Option<String>,
     /// Whether the address is on the freeze lists of the official tokens on its chain, read

@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use ct_core::{
     AccountSummary, AccountTx, Address, Chain, FeePage, FreezeList, FreezeState, HistoryPage,
-    OwnerRight, SignedTx, TokenBalance,
+    OwnerRight, SignedTx, TokenBalances,
 };
 use ct_providers::account::normalize_tx_hash;
 use ct_providers::{
@@ -406,7 +406,7 @@ impl<P: AccountProvider + 'static> AccountProvider for CachedAccount<P> {
     }
 
     /// Current balances change all the time: never cached.
-    async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
+    async fn token_balances(&self, address: &Address) -> Result<TokenBalances> {
         self.inner.token_balances(address).await
     }
 

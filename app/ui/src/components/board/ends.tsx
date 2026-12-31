@@ -199,7 +199,7 @@ export function EndsPanel({
         <details className="fold">
           <summary>{plural(between.length, "match", "matches")} on the way, where no money ended</summary>
           <ul className="ends-list">
-            {between.slice(0, 50).map((n) => (
+            {between.slice(0, rows).map((n) => (
               <li key={n.id} className="ends-row">
                 <input type="checkbox" aria-label={`Draw the route to ${n.label}`} checked={ticked.has(n.id)} onChange={(x) => board.tick([n.id], x.target.checked)} />
                 <button type="button" className="ends-name" onClick={() => onPoint(n.id)}>
@@ -209,6 +209,11 @@ export function EndsPanel({
               </li>
             ))}
           </ul>
+          {between.length > rows && (
+            <button type="button" className="btn small" onClick={() => setRows((n) => n + ROWS)}>
+              Show {formatInt(Math.min(ROWS, between.length - rows))} more
+            </button>
+          )}
         </details>
       )}
       {ticked.size > 0 && (

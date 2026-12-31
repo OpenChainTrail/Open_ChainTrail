@@ -406,7 +406,7 @@ export async function mockCall<K extends keyof Commands>(
       return (await import("./mockWorth")).coinWorth(req as WorthRequest);
     case "account_holdings": {
       const v = (await mockCall("account_address", req as Commands["account_address"][0])) as unknown as Record<string, unknown>;
-      return Object.fromEntries(["tokens", "tokens_error", "freezes", "freezes_error"].map((k) => [k, v[k] ?? null]));
+      return { tokens_more: v.tokens_more === true, ...Object.fromEntries(["tokens", "tokens_error", "freezes", "freezes_error"].map((k) => [k, v[k] ?? null])) };
     }
     case "account_address": {
       const r = req as { chain: string; address: string; cursor?: string | null };

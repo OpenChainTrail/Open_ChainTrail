@@ -42,6 +42,7 @@ Tronscan open and check as before. The link to an address's page at tronscan.org
 ## Consequences
 
 - One key less. The Alchemy key a person has for Ethereum now also serves Tron, once Tron is switched on in their Alchemy app.
-- Without an Alchemy key a check of a long Tron trace takes longer than with Tronscan's lists: one request a second, two for a
-  transaction. The time is said before it starts.
+- Measured on 2026-12-31: a check of a trace with a busy wallet's 416 transactions took 97 s with both keys (227 s while TronGrid's node was
+  asked for each too). Without keys the open node is waited for: 18 transactions took 129 s, 19 took 197 s, so 416 take over 20 minutes.
+  The time is said before a check starts.
 - The calendar is made again before each release; an old one costs a few more requests and is never wrong.

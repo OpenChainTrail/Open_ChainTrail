@@ -7,7 +7,7 @@ import { stoppedAtSeed } from "../api/mock";
 import { busyStoppedText } from "./busyStart";
 import { goOn, historyToRead, limitLeads, readOn, readsOnFirst, tronReadOnWait } from "./goOn";
 import { fromAccount, fromBtc } from "./model";
-import { type Route, href, parseRoute } from "./route";
+import { type Route, type TraceParams, href, parseRoute, usualTxs } from "./route";
 
 const here = (maxHops?: number): Route => ({ page: "trace", params: { txid: "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264", vout: 0, direction: "forward", ...(maxHops ? { maxHops } : {}), run: true } });
 
@@ -33,6 +33,14 @@ describe("follow it further", () => {
     const usual = goOn({ ...c, config: { ...c.config, maxHops: 8 } }, here(8))!;
     expect(usual.label).toBe("Follow it further (up to 16 steps)");
     expect(usual.route.page === "trace" && usual.route.params).toMatchObject({ maxHops: 16, maxTxs: 200 });
+  });
+
+  it("starts from what a trace of that many payments may read, not from one payment's (ADR-0178)", () => {
+    const c = fromBtc(colonial as unknown as TraceView);
+    const more = [1, 2, 3].map((n) => ({ txid: String(n).padStart(64, "0"), vout: 0 }));
+    const link = here(8);
+    const from4 = goOn({ ...c, config: { ...c.config, maxHops: 8 } }, { ...link, params: { ...(link as { params: TraceParams }).params, more } } as Route)!;
+    expect(from4.route.page === "trace" && from4.route.params).toMatchObject({ maxHops: 16, maxTxs: 2 * usualTxs(4) });
   });
 
   it("is not offered for a small part, for a stop at a labelled address, nor on a page that is not a trace", () => {

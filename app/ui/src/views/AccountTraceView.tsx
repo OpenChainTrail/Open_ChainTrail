@@ -35,7 +35,7 @@ import {
 } from "../lib/format";
 import { useAdvanced } from "../lib/level";
 import { type HistorySeen, historyLeft, historySeen, readingNow } from "../lib/progress";
-import { type AccountField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, otherSeed, toAccountRequest } from "../lib/accountForm";
+import { type AccountField, type FormState, customLimits, filledRows, fromParams, otherSeed, toAccountRequest, withDefaults, withPayments } from "../lib/accountForm";
 import { MoreAccountPayments } from "../components/MorePayments";
 import { useTraceRun } from "../components/traceRun";
 import { addressPage } from "../lib/addressTyped";
@@ -43,13 +43,13 @@ import { invalidProps, showFieldError } from "../lib/formError";
 import { RULE_HELP, RULE_NAMES, toTrace, traceTokens } from "../lib/model";
 import {
   type AccountTraceParams,
-  DEFAULT_MAX_ADDRESSES,
   href,
   bareSeed,
   paramsForAccountSeed,
   parseRoute,
   sameAccountTrace,
   moreUnreadable,
+  usualReads,
 } from "../lib/route";
 
 const RULES: AllocationRule[] = ["pro_rata", "fifo", "lifo", "libr", "poison"];
@@ -162,7 +162,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
           target: { page: "atrace", chain, params },
           same: (r) => r.page === "atrace" && r.params !== null && sameAccountTrace(r.params, params),
           id: req.hash,
-          budget: req.max_addresses ?? DEFAULT_MAX_ADDRESSES,
+          budget: req.max_addresses ?? usualReads(params),
           // The limits that are not the defaults are part of its name: the same payment traced
           // twice with different limits is two lines in the strip.
           title: (listed) => `${listed ?? "Trace"}, ${CHAIN_NAMES[chain]}${limits.length ? ` (${limits.join(", ")})` : ""}`,
@@ -222,9 +222,9 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       const seedChanged = k === "hash" || k === "to" || k === "token" || k === "direction";
       const limit = k === "maxHops" || k === "maxAddresses" || k === "maxHistory" || k === "min" || k === "checkAddresses";
       const reset = k === "hash" && f.linkLimits && extractId(String(v)) !== extractId(f.hash);
+      const held = k === "to" || k === "more" ? withPayments(f, { [k]: v }) : reset ? withDefaults(f) : f;
       return {
-        ...(seedChanged ? otherSeed(f, {}) : f),
-        ...(reset ? { ...DEFAULT_LIMITS, linkLimits: false } : {}),
+        ...(seedChanged ? otherSeed(held, {}) : held),
         [k]: v,
         ...(limit ? { linkLimits: false } : {}),
       };
@@ -314,7 +314,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                 const t = picks.find((x) => pickKey(x.to, x.asset.contract) === e.target.value);
                 if (!t) return;
                 setFormError("");
-                setForm((f) => otherSeed(f, { to: t.to, token: t.asset.contract ?? "" }));
+                setForm((f) => otherSeed(withPayments(f, { to: t.to }), { to: t.to, token: t.asset.contract ?? "" }));
               }}
             >
               <option value="" disabled>
@@ -403,7 +403,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               type="button"
               className="btn subtle"
               disabled={running}
-              onClick={() => setForm((f) => ({ ...f, ...DEFAULT_LIMITS, linkLimits: false }))}
+              onClick={() => setForm(withDefaults)}
             >
               Use the defaults
             </button>

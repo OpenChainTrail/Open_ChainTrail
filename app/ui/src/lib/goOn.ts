@@ -10,7 +10,7 @@ import { busyStart, busyStartNote, stoppedAtStart } from "./busyStart";
 import { formatInt, formatShare, plural } from "./format";
 import { type Trace, isAtStart } from "./model";
 import { bandText } from "./verification";
-import { DEFAULT_MAX_ADDRESSES, DEFAULT_MAX_HISTORY, DEFAULT_MAX_HOPS, DEFAULT_MAX_TXS, type Route } from "./route";
+import { DEFAULT_MAX_HISTORY, DEFAULT_MAX_HOPS, type Route, usualReads } from "./route";
 
 /** The smallest part stopped at a limit, in percent of the traced amount, that makes going on the main button. */
 export const GO_ON_PERCENT = 10n;
@@ -49,9 +49,10 @@ export function goOn(t: Trace, here: Route): GoOn | null {
   const steps = t.config.maxHops;
   const more = reasons.has("hop_limit") ? raised(steps, DEFAULT_MAX_HOPS, MOST.hops) : steps;
   const btc = here.page === "trace";
-  const reads = btc ? (here.params.maxTxs ?? DEFAULT_MAX_TXS) : (here.params.maxAddresses ?? DEFAULT_MAX_ADDRESSES);
+  const usual = usualReads(here.params);
+  const reads = ("txid" in here.params ? here.params.maxTxs : here.params.maxAddresses) ?? usual;
   // More steps reach more places: what it may read goes up with them.
-  const read = raised(reads, btc ? DEFAULT_MAX_TXS : DEFAULT_MAX_ADDRESSES, btc ? MOST.txs : MOST.addresses);
+  const read = raised(reads, usual, btc ? MOST.txs : MOST.addresses);
   if (more === steps && read === reads) return null;
   // This page's link asked for that much already (a recorded trace answers with what it has).
   if (more > steps && !reasons.has("budget") && (here.params.maxHops ?? DEFAULT_MAX_HOPS) >= more) return null;

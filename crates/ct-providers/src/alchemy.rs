@@ -42,7 +42,7 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use ct_core::{
     AccountSummary, AccountTx, Address, Amount, Asset, Chain, FeePayment, FreezeList, FreezeState,
-    HistoryPage, TokenBalance, Transfer, TransferKind,
+    HistoryPage, TokenBalances, Transfer, TransferKind,
 };
 use futures_util::StreamExt;
 use serde_json::{Value, json};
@@ -1359,7 +1359,7 @@ impl AccountProvider for Alchemy {
         self.read_recent(address, cursor).await
     }
 
-    async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
+    async fn token_balances(&self, address: &Address) -> Result<TokenBalances> {
         require_chain(self.net.chain, address)?;
         self.read_token_balances(address).await
     }

@@ -5,7 +5,7 @@ import { pasteHint } from "./pasteHint";
 import type { AccountChain, AccountTraceRequest, AllocationRule } from "../api/types";
 import { aChain, isEvm, NATIVE } from "./assets";
 import { extractId, formatInt, isAccountTxHash, looksLikeAccountAddress, looksLikeAddress, parseUnits } from "./format";
-import { type AccountTraceParams, DEFAULT_MAX_ADDRESSES, DEFAULT_MAX_HISTORY, DEFAULT_MAX_HOPS, MAX_STARTS } from "./route";
+import { type AccountTraceParams, DEFAULT_MAX_HISTORY, DEFAULT_MAX_HOPS, MAX_STARTS, usualAddresses, usualReads } from "./route";
 import type { FieldError } from "./formError";
 
 /** One more payment of a trace from several (ADR-0095), as typed: a transaction and the address
@@ -65,9 +65,8 @@ export function otherSeed(f: FormState, change: Partial<Pick<FormState, "hash" |
   };
 }
 
-export const DEFAULT_LIMITS = {
+const DEFAULT_LIMITS = {
   maxHops: String(DEFAULT_MAX_HOPS),
-  maxAddresses: String(DEFAULT_MAX_ADDRESSES),
   maxHistory: String(DEFAULT_MAX_HISTORY),
   min: "",
   checkAddresses: true,
@@ -82,7 +81,7 @@ export function fromParams(p: AccountTraceParams | null): FormState {
     direction: p?.direction ?? "forward",
     rule: p?.rule ?? "pro_rata",
     maxHops: String(p?.maxHops ?? DEFAULT_MAX_HOPS),
-    maxAddresses: String(p?.maxAddresses ?? DEFAULT_MAX_ADDRESSES),
+    maxAddresses: String(p?.maxAddresses ?? (p ? usualReads(p) : usualAddresses([]))),
     maxHistory: String(p?.maxHistory ?? DEFAULT_MAX_HISTORY),
     min: p?.min ?? "",
     checkAddresses: p?.checkAddresses ?? true,
@@ -98,18 +97,31 @@ export function fromParams(p: AccountTraceParams | null): FormState {
     linkLimits:
       p !== null &&
       ((p.maxHops ?? DEFAULT_MAX_HOPS) !== DEFAULT_MAX_HOPS ||
-        (p.maxAddresses ?? DEFAULT_MAX_ADDRESSES) !== DEFAULT_MAX_ADDRESSES ||
+        (p.maxAddresses !== undefined && p.maxAddresses !== usualReads(p)) ||
         (p.maxHistory ?? DEFAULT_MAX_HISTORY) !== DEFAULT_MAX_HISTORY ||
         !!p.min ||
         p.checkAddresses === false),
   };
 }
 
+/** The address histories a trace of this form's payments reads at most, unless set. */
+const usual = (f: FormState): string => String(usualAddresses([f.to, ...filledRows(f).map(({ row }) => row.to)]));
+
+/** The form with these limits back at the defaults. */
+export const withDefaults = (f: FormState): FormState => ({ ...f, ...DEFAULT_LIMITS, maxAddresses: usual(f), linkLimits: false });
+
+/** The form after a change of the addresses its payments went to. What the trace may read goes with their number, unless it
+ * was set (ADR-0178). */
+export function withPayments(f: FormState, change: Partial<Pick<FormState, "to" | "more">>): FormState {
+  const next = { ...f, ...change };
+  return f.maxAddresses.trim() === usual(f) ? { ...next, maxAddresses: usual(next) } : next;
+}
+
 /** Limits that differ from the defaults, in words. */
 export function customLimits(f: FormState, symbol: string): string[] {
   const out: string[] = [];
   if (f.maxHops.trim() && f.maxHops.trim() !== String(DEFAULT_MAX_HOPS)) out.push(`at most ${f.maxHops.trim()} step${f.maxHops.trim() === "1" ? "" : "s"}`);
-  if (f.maxAddresses.trim() && f.maxAddresses.trim() !== String(DEFAULT_MAX_ADDRESSES))
+  if (f.maxAddresses.trim() && f.maxAddresses.trim() !== usual(f))
     out.push(`max addresses ${f.maxAddresses.trim()}`);
   if (f.maxHistory.trim() && f.maxHistory.trim() !== String(DEFAULT_MAX_HISTORY))
     out.push(`history limit ${f.maxHistory.trim()}`);
@@ -175,7 +187,7 @@ export function toAccountRequest(chain: AccountChain, f: FormState, decimals: nu
   // Limits are checked, never changed silently (the same ranges as the service).
   const hops = limit(f.maxHops, "Most steps", 1, 100, DEFAULT_MAX_HOPS);
   if (typeof hops === "string") return bad("maxHops", hops);
-  const addresses = limit(f.maxAddresses, "Max addresses", 1, 2_000, DEFAULT_MAX_ADDRESSES);
+  const addresses = limit(f.maxAddresses, "Max addresses", 1, 2_000, usualAddresses([to, ...more.map((m) => m.to)]));
   if (typeof addresses === "string") return bad("maxAddresses", addresses);
   const historyLimit = limit(f.maxHistory, "History limit", 10, 100_000, DEFAULT_MAX_HISTORY);
   if (typeof historyLimit === "string") return bad("maxHistory", historyLimit);

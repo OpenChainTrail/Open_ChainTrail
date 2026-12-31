@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use ct_core::{
     AccountSummary, AccountTx, Address, Amount, Asset, BlockRef, Chain, HistoryPage, TokenBalance,
-    Transfer, TransferKind,
+    TokenBalances, Transfer, TransferKind,
 };
 use serde_json::{Value, json};
 
@@ -21,7 +21,8 @@ use crate::window::{self, Dir};
 /// above it, so a list is never read whole to count it.
 const COUNT_MEDIUM: u64 = 1_000;
 const COUNT_HIGH: u64 = 10_000;
-/// Token balances are listed for at most this many tokens (one metadata call each).
+/// Token balances are listed for at most this many tokens (one metadata call each) beside the
+/// official ones, which are always listed.
 pub const MAX_BALANCE_TOKENS: usize = 100;
 /// Rows a page of recent activity asks for from each side (newest first).
 const RECENT_ROWS: usize = 100;
@@ -689,12 +690,14 @@ impl Alchemy {
     }
 
     /// Current balances of the address's ERC-20 tokens (`alchemy_getTokenBalances`), in its
-    /// order, zero balances and tokens without decimals left out.
-    pub(super) async fn read_token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
+    /// order, zero balances and tokens without decimals left out. Anyone can send an address
+    /// a token, so one in use for long holds hundreds: past [`MAX_BALANCE_TOKENS`] the list
+    /// is cut, and the official tokens are asked for by their contracts and put first.
+    pub(super) async fn read_token_balances(&self, address: &Address) -> Result<TokenBalances> {
         self.need_key()?;
         let mut held: Vec<(Address, u128)> = Vec::new();
         let mut page_key: Option<String> = None;
-        loop {
+        let more = loop {
             let mut opts = json!({});
             if let Some(k) = &page_key {
                 opts["pageKey"] = json!(k);
@@ -705,34 +708,75 @@ impl Alchemy {
                     json!([address.as_str(), "erc20", opts]),
                 )
                 .await?;
-            let list = v["tokenBalances"]
-                .as_array()
-                .ok_or_else(|| self.bad(format!("alchemy_getTokenBalances: {v}")))?;
-            for b in list {
-                let Some(contract) = self.parse_address(&b["contractAddress"], "token")? else {
-                    continue;
-                };
-                // A balance beyond 128 bits is spam; zero is nothing held.
-                match b["tokenBalance"].as_str().and_then(evm::hex_str_u128) {
-                    Some(0) | None => {}
-                    Some(amount) => held.push((contract, amount)),
-                }
-            }
+            // A balance beyond 128 bits is spam; zero is nothing held.
+            held.extend(
+                self.balances_in(&v)?
+                    .into_iter()
+                    .filter_map(|(c, n)| Some((c, n.filter(|n| *n > 0)?))),
+            );
             if held.len() > MAX_BALANCE_TOKENS {
-                return Err(self.unavailable(format!(
-                    "{address} holds more than {MAX_BALANCE_TOKENS} different tokens: its token balances are not listed"
-                )));
+                break true;
             }
             match take(&mut v, "pageKey").as_str() {
                 Some(k) if !k.is_empty() => page_key = Some(k.to_string()),
-                _ => break,
+                _ => break false,
             }
+        };
+        if more {
+            let official = self.official_balances(address).await?;
+            held.retain(|(c, _)| official.iter().all(|(o, _)| o != c));
+            held.truncate(MAX_BALANCE_TOKENS);
+            held.splice(0..0, official.into_iter().filter(|(_, n)| *n > 0));
         }
         self.learn_assets(held.iter().map(|(c, _)| c)).await;
-        let mut out = Vec::with_capacity(held.len());
+        let mut tokens = Vec::with_capacity(held.len());
         for (contract, amount) in held {
             if let Some(asset) = self.asset_of(&contract).await? {
-                out.push(TokenBalance { asset, amount });
+                tokens.push(TokenBalance { asset, amount });
+            }
+        }
+        Ok(TokenBalances { tokens, more })
+    }
+
+    /// What the address holds of the chain's official tokens, zero included: one request that
+    /// names their contracts. One without a balance in the answer is an error, never "none".
+    pub(super) async fn official_balances(
+        &self,
+        address: &Address,
+    ) -> Result<Vec<(Address, u128)>> {
+        let contracts: Vec<Address> = Asset::well_known_tokens()
+            .into_iter()
+            .filter(|a| a.chain == self.chain_id())
+            .filter_map(|a| a.contract)
+            .collect();
+        let named: Vec<&str> = contracts.iter().map(Address::as_str).collect();
+        let v = self
+            .call("alchemy_getTokenBalances", json!([address.as_str(), named]))
+            .await?;
+        let mut said = self.balances_in(&v)?;
+        contracts
+            .into_iter()
+            .map(|c| {
+                let at = said.iter().position(|(x, n)| *x == c && n.is_some());
+                let amount = at.and_then(|i| said.swap_remove(i).1);
+                amount
+                    .map(|n| (c.clone(), n))
+                    .ok_or_else(|| self.bad(format!("alchemy_getTokenBalances: none for {c}")))
+            })
+            .collect()
+    }
+
+    /// The contracts and amounts of one `alchemy_getTokenBalances` answer; `None` for an
+    /// amount that is absent or beyond 128 bits.
+    fn balances_in(&self, v: &Value) -> Result<Vec<(Address, Option<u128>)>> {
+        let list = v["tokenBalances"]
+            .as_array()
+            .ok_or_else(|| self.bad(format!("alchemy_getTokenBalances: {v}")))?;
+        let mut out = Vec::with_capacity(list.len());
+        for b in list {
+            if let Some(contract) = self.parse_address(&b["contractAddress"], "token")? {
+                let amount = b["tokenBalance"].as_str().and_then(evm::hex_str_u128);
+                out.push((contract, amount));
             }
         }
         Ok(out)

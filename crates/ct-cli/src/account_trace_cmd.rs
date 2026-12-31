@@ -24,7 +24,8 @@ pub struct AccountTraceArgs {
     pub also: Vec<String>,
     pub backward: bool,
     pub max_hops: u32,
-    pub max_addresses: u32,
+    /// `None`: what is usual for the addresses the starts paid.
+    pub max_addresses: Option<u32>,
     pub max_history: u32,
     /// Minimum branch in units of the seed asset ("0.5").
     pub min: Option<String>,
@@ -171,7 +172,7 @@ pub async fn account_trace(
             Direction::Forward
         },
         max_hops: args.max_hops,
-        max_addresses: args.max_addresses,
+        max_addresses: args.max_addresses.unwrap_or_else(|| seed.usual_addresses()),
         max_history: args.max_history,
         min_amount,
         rule: parse_rule(&args.rule)?,
@@ -1153,7 +1154,7 @@ mod tests {
             token: Some(eth(500).to_string()),
             backward: false,
             max_hops: 8,
-            max_addresses: 60,
+            max_addresses: None,
             max_history: 2_000,
             min: Some("0.000001".into()),
             rule: "pro-rata".into(),

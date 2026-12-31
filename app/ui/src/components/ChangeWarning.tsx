@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { call } from "../api/client";
 import type { TxView } from "../api/types";
-import { shortId } from "../lib/format";
+import { formatInt, shortId } from "../lib/format";
 import { href } from "../lib/route";
 import { Btc, Meter } from "./bits";
 import { Term } from "./Term";
@@ -75,6 +75,11 @@ export function ChangeWarning({ txid, direction, vout, to }: { txid: string; dir
             Trace output #{o.index} to {shortId(o.address!, 8, 6)} (<Btc sats={o.value} />)
           </a>
         ))}
+        {payments.length > SHOWN && (
+          <a className="btn subtle" href={href({ page: "tx", txid: tx.txid })}>
+            See all {formatInt(payments.length)} payments
+          </a>
+        )}
       </div>
     </div>
   );
