@@ -29,9 +29,10 @@ export interface LookPlace {
   share: string;
 }
 
-/** The smallest part of the traced amount, in percent, a look is made for by itself, and the most looks. */
+/** The smallest part of the traced amount, in percent, a look is made for by itself, and the most looks: as many
+ * as there can be with that part (ADR-0178). */
 export const LOOK_MIN_PCT = 5n;
-export const LOOKS_MAX = 3;
+export const LOOKS_MAX = 20;
 
 /** Every deposit address the look is made at: the answer's first lead (`first`), then every other one with a real
  * part of the money, largest first. Before: only the first, so a wallet that took 40% of a trace stayed

@@ -13,6 +13,7 @@ All of them were gone through, and those that cost results were changed.
    One that only saves reading is as large as the work needs. Where a limit cuts something short, the app says so in that place.
 2. **Every end with 5% or more of the money is looked at** for "possibly an address at a named exchange" (§4.7) and for who pays its fees (§4.13).
    Before, only the three largest were. By their share there can be no more than twenty, one request each.
+   The same goes for the look one step past a sweep that the app makes by itself at an unnamed deposit address (ADR-0077).
 3. **A trace from several payments may read more for each payment after the first:** 50 transactions on Bitcoin, 15 address histories on the other chains
    for each further address paid. Before, up to 200 payments shared what one may read, and on Bitcoin each payment's own transaction counts in it: with a
    hundred there was nothing left to follow the money with. It is what a trace *may* read: it stops when the money is followed. A limit the person sets is used as it is.
