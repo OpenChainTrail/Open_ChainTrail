@@ -705,6 +705,24 @@ impl FactSource for EthRpc {
         Ok(r["logs"].as_array().cloned().unwrap_or_default())
     }
 
+    async fn call_data(&self, hash: &str) -> Result<String> {
+        let hash = check_hash(hash)?;
+        let t = self.call("eth_getTransactionByHash", json!([hash])).await?;
+        if t.is_null() {
+            return Err(ProviderError::NotHeld {
+                source_name: self.name.clone(),
+                detail: format!("{hash}: not in this node's history"),
+            });
+        }
+        let its = t["hash"]
+            .as_str()
+            .is_some_and(|h| h.eq_ignore_ascii_case(&hash));
+        match t["input"].as_str().filter(|_| its) {
+            Some(input) => Ok(input.to_ascii_lowercase()),
+            None => Err(self.bad(format!("{hash}: no call data"))),
+        }
+    }
+
     async fn bridge_delivery(&self, hash: &str, index: u32) -> Result<Option<Delivery>> {
         if !self.chain.is_op_stack() {
             return Ok(None);

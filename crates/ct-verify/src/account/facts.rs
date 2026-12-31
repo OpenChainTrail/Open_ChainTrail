@@ -415,6 +415,14 @@ pub trait FactSource: Send + Sync {
             self.name()
         )))
     }
+    /// The call data of transaction `hash`, lowercase hex as the node writes it (ADR-0180).
+    async fn call_data(&self, hash: &str) -> Result<String> {
+        let _ = hash;
+        Err(ProviderError::Unsupported(format!(
+            "{}: call data",
+            self.name()
+        )))
+    }
     async fn bridge_delivery(&self, hash: &str, index: u32) -> Result<Option<Delivery>> {
         let _ = (hash, index);
         Err(ProviderError::Unsupported(format!(

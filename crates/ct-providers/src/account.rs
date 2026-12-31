@@ -8,7 +8,7 @@
 use async_trait::async_trait;
 use ct_core::{
     AccountSummary, AccountTx, Address, BridgersOrder, Chain, FeePage, FreezeList, FreezeState,
-    HistoryPage, OwnerRight, SignedTx, TokenBalances,
+    HistoryPage, OwnerRight, RelayAsked, RelayOrder, SignedTx, TokenBalances,
 };
 
 use crate::between::{Payments, PaymentsAsked};
@@ -223,6 +223,26 @@ pub trait AccountProvider: Send + Sync {
         )))
     }
 
+    /// The payments into Relay's depository a transaction made, as its events state them (Ethereum and the
+    /// rollups, ADR-0180). Never cached. Sources without a transaction's events answer `Unsupported`.
+    async fn relay_orders(&self, hash: &str) -> Result<Vec<RelayOrder>> {
+        Err(ProviderError::Unsupported(format!(
+            "{} does not give the events of {hash}",
+            self.name()
+        )))
+    }
+
+    /// The transactions of the seconds asked for, as far as the chain has got, whose call data ends with
+    /// a Relay payment's number. Never cached. Sources that do not give
+    /// whole blocks answer `Unsupported`.
+    async fn relay_payouts(&self, asked: &RelayAsked) -> Result<Vec<String>> {
+        Err(ProviderError::Unsupported(format!(
+            "{} does not search call data ({})",
+            self.name(),
+            asked.number
+        )))
+    }
+
     /// Whether whoever asks told it to stop ([`Stoppable`]).
     fn stopped(&self) -> bool {
         false
@@ -312,6 +332,14 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
 
     async fn fee_page(&self, address: &Address) -> Result<FeePage> {
         (**self).fee_page(address).await
+    }
+
+    async fn relay_orders(&self, hash: &str) -> Result<Vec<RelayOrder>> {
+        (**self).relay_orders(hash).await
+    }
+
+    async fn relay_payouts(&self, asked: &RelayAsked) -> Result<Vec<String>> {
+        (**self).relay_payouts(asked).await
     }
 
     async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
@@ -562,6 +590,14 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, |p| p.fee_page(address))
     }
 
+    async fn relay_orders(&self, hash: &str) -> Result<Vec<RelayOrder>> {
+        try_each_account!(self, |p| p.relay_orders(hash))
+    }
+
+    async fn relay_payouts(&self, asked: &RelayAsked) -> Result<Vec<String>> {
+        try_each_account!(self, |p| p.relay_payouts(asked))
+    }
+
     async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
         try_each_account!(self, |p| p.bridgers_orders(hash))
     }
@@ -706,6 +742,14 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn fee_page(&self, address: &Address) -> Result<FeePage> {
         self.guard(self.inner.fee_page(address)).await
+    }
+
+    async fn relay_orders(&self, hash: &str) -> Result<Vec<RelayOrder>> {
+        self.guard(self.inner.relay_orders(hash)).await
+    }
+
+    async fn relay_payouts(&self, asked: &RelayAsked) -> Result<Vec<String>> {
+        self.guard(self.inner.relay_payouts(asked)).await
     }
 
     async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {

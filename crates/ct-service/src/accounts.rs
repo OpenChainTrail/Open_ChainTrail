@@ -524,6 +524,7 @@ impl AppService {
         recording.history_source = Some(history_source);
         recording.tx_source = Some(provider.name().to_string());
         recording.arrivals = arrivals;
+        recording.relayed = swaps::relay_links(chain, &swaps);
         let evidence = self.evidence.put(evidence::Evidence::Account { recording });
         // What a check of its answer only checks (ADR-0093).
         self.evidence

@@ -340,3 +340,26 @@ transaction again: the lender, the receiver (both against the raw bytes) and tha
 does not use it.
 
 **Measured:** 299,472 addresses named right, 38 otherwise. The counts are in [MEASURED.md](MEASURED.md#413-by-who-pays-the-fees).
+
+### 4.14 A payment into Relay: the number both chains carry (a note, never a step)
+
+Ethereum, Arbitrum One, OP Mainnet and Base, forward traces (ADR-0180). Relay takes payments at one contract, `0x4cd00e38…`, the same address on every chain
+(`ct_core::RELAY_DEPOSITORY`).
+
+1. **Which payments.** The trace's start or a transfer it followed, to that contract, at most four, the largest traced part first. The contract writes one of two events for
+   each: who paid, the token (none for ether), the amount and a number of 32 bytes. The record is the one event of the transaction with this coin and exactly this amount;
+   with none, or two alike, the note says so and names nothing. A number with fewer than nine different digits, or eight zeros in a row, is none.
+2. **The payment out** is the transaction whose call data ends with that number, the payment in itself left out. It is looked for on all four chains at once, and the first
+   that shows it is taken:
+   - first among the transactions that paid the payer's own address, from `RELAY_OWN_BEFORE` (60 seconds) before the time of the payment's block to `RELAY_OWN_AFTER` (10 minutes) after it;
+   - then among all transactions of the seconds around it: from `RELAY_BEFORE_ETHEREUM` (10) before a payment made on Ethereum, `RELAY_BEFORE_ROLLUP` (2) before one made
+     on a rollup and 0 on the payment's own chain, to `RELAY_AFTER_ETHEREUM` (36) after it where Ethereum is on either side and `RELAY_AFTER_ROLLUP` (6) otherwise.
+3. **Whom it paid** is the address that only gained in that transaction, its sender left out. Where several did (a pool's fee), it is the payer's own address if it is among
+   them; otherwise the transaction is named and no recipient. Of a token and ether together, the token is said as what was paid out.
+4. With no such transaction, two on one chain, or a chain that could not be read, the note says so and names none.
+
+That the transaction answers this payment is a fact of both ledgers: no amount and no time decides it. What is paid out is Relay's own money, not the same coins, and who holds
+the address paid is not known. No lead, amount or end changes; the trace carries on there by itself (ADR-0104). "Verify facts" reads the event and the call data
+again from the second source on each chain.
+
+**Measured:** 17,345 payments with a payment out on another chain, never two for one. The counts are in [MEASURED.md](MEASURED.md#414-relay).

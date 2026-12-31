@@ -2415,7 +2415,7 @@ export interface AccountTraceView {
  * shows (`shown`, a fact of that chain), and how the two belong together: the record names the
  * paying transaction, or `matched` says how it was found. It changes no lead and no amount. */
 export interface SwapView {
-  /** "THORChain", "NEAR Intents" or "Bridgers". */
+  /** "THORChain", "NEAR Intents", "Bridgers" or "Relay". */
   service: string;
   /** A backward trace came to a payment the service made (Bridgers): `address` is the wallet it was
    * paid from, `deposit_tx` that payment, and the record's one entry is the payment into the service

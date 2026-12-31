@@ -331,6 +331,14 @@ impl AccountProvider for AccountReadAhead<'_> {
         self.inner.bridgers_orders(hash).await
     }
 
+    async fn relay_orders(&self, hash: &str) -> Result<Vec<ct_core::RelayOrder>> {
+        self.inner.relay_orders(hash).await
+    }
+
+    async fn relay_payouts(&self, asked: &ct_core::RelayAsked) -> Result<Vec<String>> {
+        self.inner.relay_payouts(asked).await
+    }
+
     async fn payments_between(&self, asked: &PaymentsAsked) -> Result<Payments> {
         self.inner.payments_between(asked).await
     }

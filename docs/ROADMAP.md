@@ -100,8 +100,7 @@ is one to three lines; the detail belongs in a decision record. CI refuses this 
       decided here")
 - [ ] NEAR Intents (ADR-0125, "Not decided here"): backward from a payout to the payment in; payouts by its second
       bridge (HOT) read from their own chains; the note checked by "Verify facts"
-- [ ] Relay's own record of a deposit: its interface refuses requests without an API key (ADR-0104): the owner's
-      decision
+- [ ] Relay (ADR-0180, "Not decided here"): backward from a payout; payments that reach it through another contract
 - [ ] Bridgers and the vaults (ADR-0147, ADR-0148, "Not decided here"): where Bridgers takes bitcoin since its addresses fell silent on 24 December 2026; Teleport DAO's notes; a vault's addresses on other chains by its key.
       On Tron (ADR-0177): payouts in TRX, backward, and Bitcoin's rule with the wallet that paid on Ethereum before August 2026
 - [ ] SideShift's list (ADR-0143, "Not decided here"): the payment itself where SideShift pays out bitcoin; which deposit was

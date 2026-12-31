@@ -1216,7 +1216,8 @@ pub struct SwapPaidView {
 }
 
 /// A payment of a forward trace into a service that swaps coins across chains, and what it paid
-/// out for it: THORChain (ADR-0104), NEAR Intents (ADR-0125) or Bridgers (ADR-0147). Said beside
+/// out for it: THORChain (ADR-0104), NEAR Intents (ADR-0125), Bridgers (ADR-0147) or Relay
+/// (ADR-0180). Said beside
 /// the trace: it changes no lead, no amount and no end.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SwapView {
@@ -1249,7 +1250,8 @@ pub struct SwapView {
 /// What the service's own record says of the payment: for THORChain the network's, read from
 /// one of its nodes; for NEAR Intents the NEAR ledger's, on which it keeps its balances; for
 /// Bridgers the Bitcoin payment's own note (always `Recorded`, the note as `memo`), or on Tron the order the
-/// payment wrote into the ledger (`memo`: the coin it asks for; an amount is the least it asks for).
+/// payment wrote into the ledger (`memo`: the coin it asks for; an amount is the least it asks for);
+/// for Relay the number the payment carries (`memo`), with nothing on what is to be paid out.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum SwapStatus {

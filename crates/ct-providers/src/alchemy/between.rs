@@ -14,8 +14,8 @@ use crate::window::{Dir, Reach};
 
 /// Lists of [`PAGE_ROWS`] payments read at most for one question.
 const PAGES: usize = 10;
-/// How far before a time the block found for it may be, in seconds.
-const WITHIN: u64 = 120;
+/// [`Clock::within`] here.
+pub(super) const WITHIN: u64 = 120;
 /// More blocks than any of the chains makes in a second.
 const SECOND_BLOCKS: u64 = 8;
 /// Blocks asked at most to find one: it takes four or five.
@@ -26,6 +26,8 @@ pub(super) struct Clock<'a> {
     pub(super) chain: &'a Alchemy,
     /// Time by block.
     pub(super) known: BTreeMap<u64, u64>,
+    /// How far before a time the block found for it may be, in seconds.
+    pub(super) within: u64,
 }
 
 impl Clock<'_> {
@@ -35,10 +37,10 @@ impl Clock<'_> {
         Ok(time)
     }
 
-    /// A block at or before `time`, at most [`WITHIN`] seconds before it where the chain has
+    /// A block at or before `time`, at most `within` seconds before it where the chain has
     /// one; the newest known when none known is after `time`.
     pub(super) async fn before(&mut self, time: u64) -> Result<u64> {
-        let aim = time.saturating_sub(WITHIN / 2);
+        let aim = time.saturating_sub(self.within / 2);
         let far = |known: &BTreeMap<u64, u64>| known.values().map(|t| t.abs_diff(time)).min();
         let mut even_pace = true;
         for _ in 0..BLOCKS_ASKED {
@@ -54,7 +56,7 @@ impl Clock<'_> {
                 self.ask(1.min(hi - 1)).await?;
                 continue;
             };
-            if hi - lo <= 1 || lo_time.saturating_add(WITHIN) >= time {
+            if hi - lo <= 1 || lo_time.saturating_add(self.within) >= time {
                 return Ok(lo);
             }
             // Where an even pace between the two puts it, or the middle after a step that did
@@ -81,6 +83,7 @@ impl Alchemy {
         let mut clock = Clock {
             chain: self,
             known: BTreeMap::new(),
+            within: WITHIN,
         };
         clock.ask(tip).await?;
         let mut start = clock.before(asked.from).await?;

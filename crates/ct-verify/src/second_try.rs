@@ -337,6 +337,10 @@ impl FactSource for Watched<'_, dyn FactSource + '_> {
         self.ask(self.source.name(), self.source.receipt_logs(hash))
             .await
     }
+    async fn call_data(&self, hash: &str) -> Result<String> {
+        self.ask(self.source.name(), self.source.call_data(hash))
+            .await
+    }
     async fn bridge_delivery(&self, hash: &str, index: u32) -> Result<Option<Delivery>> {
         self.ask(self.source.name(), self.source.bridge_delivery(hash, index))
             .await
