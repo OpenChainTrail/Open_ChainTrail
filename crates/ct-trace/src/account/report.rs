@@ -100,7 +100,22 @@ impl AccountSeed {
             .chain(self.more.iter().map(|s| (s.share, s.mixed_in.clone())))
             .collect()
     }
+
+    /// The address histories a trace from these starts reads at most, unless set: more for each
+    /// further address they paid. Several payments to one address are one history.
+    pub fn usual_addresses(&self) -> u32 {
+        let paid: std::collections::HashSet<&Address> =
+            self.starts().into_iter().map(|(_, to)| to).collect();
+        let further = u32::try_from(paid.len().saturating_sub(1)).unwrap_or(u32::MAX);
+        AccountTraceConfig::default()
+            .max_addresses
+            .saturating_add(further.saturating_mul(ADDRESSES_PER_FURTHER_START))
+    }
 }
+
+/// Address histories a trace from several payments may read for each address paid after the
+/// first, beside the budget of a trace from one (ADR-0178).
+pub const ADDRESSES_PER_FURTHER_START: u32 = 15;
 
 /// One start of a trace from several, as on chain (ADR-0095): what the transaction paid the
 /// address in the trace's asset (the sum of its transfers), the first of them's sender, and

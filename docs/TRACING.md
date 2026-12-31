@@ -37,6 +37,7 @@ writes this table from the code and fails when a constant has no row here.
 | **Bitcoin: limits of a trace** | | | | |
 | Steps from the start, unless set | 8 | `TraceConfig::max_hops` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Transactions read, unless set | 100 | `TraceConfig::max_txs` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Transactions more for each payment after the first, traced together | 25 | `TXS_PER_FURTHER_START` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Smallest branch followed, unless set | 0.1% of the traced amount, at least 1,000 sats (under 100,000 sats: 1%) | `btc::default_min_amount` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Peel-chain steps followed outside the budget | 250 | `MAX_CHAIN_TXS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Address look-ups per transaction of the budget | 3 | `ADDRESS_CHECKS_PER_TX` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
@@ -130,6 +131,7 @@ writes this table from the code and fails when a constant has no row here.
 | **Ethereum, its rollups and Tron: limits of a trace** | | | | |
 | Steps from the start, unless set | 8 | `AccountTraceConfig::max_hops` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Address histories read, unless set | 60 | `AccountTraceConfig::max_addresses` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
+| Address histories more for each address paid after the first, traced together | 15 | `ADDRESSES_PER_FURTHER_START` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Movements read of one address, unless set | 2,000 | `AccountTraceConfig::max_history` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Transfers past that number a source lists where the history is not read | 100 | `SELF_TRANSFER_ROOM` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
 | Times that limit an address paid may count for its first movements to be read | 5 | `IN_PART_LIMITS` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |

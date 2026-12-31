@@ -411,7 +411,7 @@ impl AppService {
             max_hops: req.max_hops.unwrap_or(defaults.max_hops).clamp(1, 100),
             max_addresses: req
                 .max_addresses
-                .unwrap_or(defaults.max_addresses)
+                .unwrap_or_else(|| seed.usual_addresses())
                 .clamp(1, 2_000),
             max_history: req
                 .max_history

@@ -218,9 +218,9 @@ enum BtcCommand {
         /// Maximum transactions between the start and a lead.
         #[arg(long, default_value_t = 8)]
         max_hops: u32,
-        /// Maximum transactions to fetch.
-        #[arg(long, default_value_t = 100)]
-        max_txs: u32,
+        /// Maximum transactions to fetch (default: 100, and 25 more for each `--also`).
+        #[arg(long)]
+        max_txs: Option<u32>,
         /// Ignore branches smaller than this many BTC (default: 0.1% of the start amount).
         #[arg(long)]
         min_btc: Option<String>,
@@ -290,9 +290,10 @@ enum AccountCommand {
         /// Maximum transfers between the start and a lead.
         #[arg(long, default_value_t = 8)]
         max_hops: u32,
-        /// Maximum addresses whose history is read.
-        #[arg(long, default_value_t = 60)]
-        max_addresses: u32,
+        /// Maximum addresses whose history is read (default: 60, and 15 more for each further
+        /// address the starts paid).
+        #[arg(long)]
+        max_addresses: Option<u32>,
         /// Maximum movements read per address history (busier addresses are leads).
         #[arg(long, default_value_t = 2000)]
         max_history: u32,

@@ -34,11 +34,11 @@ use ct_heuristics::pays_into::*;
 use crate::account::engine::{
     ACCOUNT_CHECKS_PER_ADDRESS, IN_PART_LIMITS, REPLAYS_PER_ADDRESS, SELF_TRANSFER_ROOM,
 };
-use crate::account::report::AccountTraceConfig;
+use crate::account::report::{ADDRESSES_PER_FURTHER_START, AccountTraceConfig};
 use crate::account::{MAX_BALANCE_READS, SWAP_DUST_PER_WHOLE};
 use crate::btc::change::CHANGE_PAGE;
 use crate::btc::*;
-use crate::report::{SMALL_BRANCHES_LISTED, TraceConfig};
+use crate::report::{SMALL_BRANCHES_LISTED, TXS_PER_FURTHER_START, TraceConfig};
 use crate::rules::*;
 
 const BEGIN: &str = "<!-- thresholds: written by a test (CT_UPDATE_THRESHOLDS=1 cargo test -p ct-trace thresholds); do not edit by hand -->\n";
@@ -115,6 +115,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     n(btc_default.max_txs.into()),
                     "TraceConfig::max_txs",
                     BITCOIN_STEPS,
+                ),
+                row!(
+                    "Transactions more for each payment after the first, traced together",
+                    TXS_PER_FURTHER_START,
+                    BITCOIN_STEPS
                 ),
                 setting(
                     "Smallest branch followed, unless set",
@@ -612,6 +617,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     n(account_default.max_addresses.into()),
                     "AccountTraceConfig::max_addresses",
                     "4",
+                ),
+                row!(
+                    "Address histories more for each address paid after the first, traced together",
+                    ADDRESSES_PER_FURTHER_START,
+                    "4"
                 ),
                 setting(
                     "Movements read of one address, unless set",

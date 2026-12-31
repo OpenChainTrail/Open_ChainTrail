@@ -22,6 +22,6 @@ pub use graph::{GraphEdge, GraphNode, GraphView, NodeKind};
 pub use labels::{LabelLookup, MemoryLabels, NoLabels};
 pub use report::{
     CheckStep, Direction, Flow, FlowRole, LabelSeen, Lead, LeadKind, Progress, Reading,
-    SMALL_BRANCHES_LISTED, SeedOutput, SmallBranch, StillToRead, StopReason, TraceConfig,
-    TraceReport, TraceStats, Waiting,
+    SMALL_BRANCHES_LISTED, SeedOutput, SmallBranch, StillToRead, StopReason, TXS_PER_FURTHER_START,
+    TraceConfig, TraceReport, TraceStats, Waiting,
 };
