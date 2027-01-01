@@ -577,6 +577,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.4c"
                 ),
                 row!(
+                    "Change that comes home: payments read in one trace, at most so many times its budget",
+                    HOME_BUDGETS,
+                    "3.4c"
+                ),
+                row!(
                     "Swap network's vault: noted payments out, at least",
                     VAULT_MIN_NOTED,
                     "3.8"

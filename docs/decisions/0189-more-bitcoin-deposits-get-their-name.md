@@ -14,7 +14,9 @@ The cases only showed where to look. What counts is below: days and wallets none
 ## Decision
 1. **A wallet only some of the payments out went to names the deposit address,** when its label is High, at least two payments paid it, and no payment paid an address that a
    label of any level gives to anybody else. Wallets without a name do not hinder. A Medium label is not enough: on trial days two companies' accounts at Binance, labelled as the companies', gave wrong names.
-2. **The change is followed for up to 12 payments and 120 answers** (8 and 60 before).
+   Where the newest page of the address's history names nobody, one page more is read for this: one of the five cases was swept into the named wallet until August 2025 and into another since.
+2. **The change is followed for up to 12 payments and 120 answers** (8 and 60 before), and the rule may read three times a trace's own budget of payments in one trace (once
+   before): in two cases a larger branch had used it all up.
 3. **The run may begin one payment later or beside it:** where the deposit is moved whole into one new bc1 address that is then spent alone on five or more; and where the deposit is spent on few, together
    with the change of a payment that spent another such address alone on five or more. All of it put together alike, as before.
 
@@ -26,4 +28,4 @@ RESULTS
 ## What it cannot do
 - Say whose account it was: only the company can.
 - The rules were shaped by the cases, so those prove nothing about it; most labels on both sides rest on shared spends.
-- Two cases are no rule's fault. *stated-010* was emptied into an account its company held at another exchange: a label on that account is needed. *stated-070* has a history the test did not read to its start.
+- Two cases are no rule's fault. *stated-010* was emptied into an account its company held at another exchange: a label on that account is needed. *stated-070* GARANTEX

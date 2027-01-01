@@ -32,6 +32,8 @@ pub trait Data {
     /// §3.3a deposit forwarding: the first page of the address's confirmed history, newest
     /// first (25 transactions).
     fn history(&self, address: &Address) -> Result<Vec<UtxoTx>, String>;
+    /// The next 25 of it, after the last transaction of a full first page.
+    fn history_next(&self, address: &Address, after: &str) -> Result<Vec<UtxoTx>, String>;
     /// §3.2: what spent one output, and an address's counts, asked for the score card. An answer
     /// the data lacks leaves the card's fact unread; nothing else.
     fn card_spend(&self, txid: &str, vout: usize) -> Result<Option<OutputSpend>, String> {
@@ -1179,8 +1181,40 @@ impl St<'_> {
         self.hit("deposit rule holds");
         let name = label_rules::deposit_name(&found.paid, self.labels, self.stop, self.m)
             .inspect(|_| self.hit("deposit named by the wallet every sweep paid"))
-            .or_else(|| self.deposit_named_elsewhere(a, &found.swept));
+            .or_else(|| self.deposit_named_elsewhere(a, &found.swept))
+            .or_else(|| self.deposit_named_by_two_pages(a, page, budget));
         Check::Deposit(name.map(Box::new))
+    }
+
+    /// §3.3a deposit forwarding, "Nobody named, and the page full": one more page, counted against
+    /// the same budget, and the third place asked over the spends of both. Not read, no name.
+    fn deposit_named_by_two_pages(
+        &mut self,
+        a: &Address,
+        mut page: Vec<UtxoTx>,
+        budget: u32,
+    ) -> Option<Label> {
+        if page.len() < 25 || self.m.deposit_one_page {
+            return None;
+        }
+        if self.addresses_checked >= budget {
+            self.checks_skipped += 1;
+            return None;
+        }
+        self.addresses_checked += 1;
+        self.hit("deposit: a second page read");
+        let after = page.last()?.txid.clone();
+        match self.data.history_next(a, &after) {
+            Ok(next) => page.extend(next),
+            Err(_) => {
+                self.checks_failed += 1;
+                return None;
+            }
+        }
+        let swept = rules::spends_read(a, &page);
+        let l = label_rules::deposit_some(&swept, self.labels, self.stop, self.m)?;
+        self.hit("deposit named over two pages");
+        Some(l)
     }
 
     /// §3.3a deposit forwarding, places 2 to 4 of the service that sweeps the address.
@@ -2715,7 +2749,7 @@ impl St<'_> {
         {
             return Ok(Some(t.clone()));
         }
-        if self.home_read.len() as u32 >= self.max_txs {
+        if self.home_read.len() as u32 >= self.max_txs.saturating_mul(3) {
             self.hit("home: past the allowance");
             *left = 0;
             return Ok(None);
@@ -2728,12 +2762,7 @@ impl St<'_> {
     }
 
     /// §3.4c: "whose activity counts exactly one received output, ever".
-    fn home_new(&mut self, a: &Address, left: &mut u32) -> Result<bool, String> {
-        if *left == 0 {
-            self.hit("home: 120 answers read");
-            return Ok(false);
-        }
-        *left -= 1;
+    fn home_new(&mut self, a: &Address) -> Result<bool, String> {
         match self.activity(a) {
             None => Ok(false),
             Some(Ok(s)) => Ok(s.received_outputs == 1),
@@ -2831,7 +2860,7 @@ impl St<'_> {
                 if rules::home_one_address(&n) {
                     if rules::home_pays_two(&n, m)
                         && txs.len() <= if m.home_thirteen { 13 } else { 12 }
-                        && (self.home_new(&a, &mut left)? || m.home_used_way)
+                        && (self.home_new(&a)? || m.home_used_way)
                     {
                         self.hit("home: one payment further");
                         let mut on = txs.clone();
@@ -2894,7 +2923,7 @@ impl St<'_> {
                     || !rules::home_alike(f, &p)
                     || !rules::home_pays_several(&p, least, m)
                     || !soon
-                    || !(self.home_new(&into, left)? || m.home_moves_used)
+                    || !(self.home_new(&into)? || m.home_moves_used)
                 {
                     self.hit("home: moved whole, and no run begins");
                     return Ok(None);
@@ -2924,7 +2953,7 @@ impl St<'_> {
                         && rules::home_pays_several(&b, least, m)
                         && (soon || m.home_gathers_old)
                         && (of_type || m.home_gathers_type)
-                        && (self.home_new(a, left)? || m.home_gathers_used)
+                        && (self.home_new(a)? || m.home_gathers_used)
                     {
                         self.hit("home: spent beside a change");
                         return Ok(Some(f.clone()));
@@ -3025,7 +3054,7 @@ impl St<'_> {
             return Ok(None);
         }
         // 5.
-        if !self.home_new(a, left)? && !m.home_used {
+        if !self.home_new(a)? && !m.home_used {
             self.hit("home: the change at an address used before");
             return Ok(None);
         }

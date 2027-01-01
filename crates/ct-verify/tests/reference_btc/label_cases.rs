@@ -77,7 +77,8 @@ pub fn case(i: usize, base: u64) -> Case {
         5 if turn.is_multiple_of(3) => start_spent(&mut w, turn / 3),
         5 => start_sweep(&mut w, turn - turn / 3 - 1),
         6 if !turn.is_multiple_of(4) => homes(&mut w, turn - turn / 4 - 1),
-        6 => ends(&mut w),
+        6 if turn.is_multiple_of(8) => ends(&mut w),
+        6 => deposit_two_pages(&mut w, turn / 8),
         7 if turn.is_multiple_of(4) => deposit(&mut w, turn / 4),
         7 if turn % 4 == 1 => vault(&mut w, turn / 4),
         7 => batches(&mut w, turn / 2 - 1 + turn % 2),
@@ -1119,11 +1120,11 @@ fn deposit(w: &mut World, turn: usize) -> Case {
         // The service gathers into two wallets; now and then the second is another's, or nobody's. Every
         // second sweep goes there, or all but the last one (the first wallet's label names one sweep only).
         let plans: [(Put, Option<Put>, bool); 7] = [
-            (ALPHA, Some(ALPHA_CASE), false),
+            (ALPHA_CASE, None, false),
             (ALPHA, Some(BETA), false),
             (ALPHA, None, false),
             (ALPHA, None, true),
-            (ALPHA_CASE, None, false),
+            (ALPHA, Some(ALPHA_CASE), false),
             (ALPHA, Some(BETA_LOW), false),
             (ALPHA, Some(ALPHA_LOW), false),
         ];
@@ -1164,6 +1165,50 @@ fn deposit(w: &mut World, turn: usize) -> Case {
         c.labels.insert(a.clone(), label(&a, l));
     }
     c.name = "labels-deposit-beside".into();
+    c
+}
+
+/// §3.3a deposit forwarding, a history longer than a page: 17 payments in, each swept with two other
+/// addresses before the next. The newest sweeps pay a wallet nobody named, some of the older ones, off the
+/// first page, a wallet with a label.
+fn deposit_two_pages(w: &mut World, turn: usize) -> Case {
+    w.used.push("labels-deposit-two-pages");
+    let (d, now, before) = (w.addr(), w.addr(), w.addr());
+    // Which of the sweeps, counted from the oldest, paid the labelled wallet; what the other wallet is.
+    let plans: [(&[usize], Put, Option<Put>); 5] = [
+        (&[1, 2], ALPHA, None),
+        (&[2], ALPHA, None),
+        (&[1, 3], BETA_MEDIUM, None),
+        (&[0, 2], ALPHA, Some(BETA_LOW)),
+        (&[0, 3], ALPHA, Some(ALPHA_LOW)),
+    ];
+    let (older, of, other) = plans[turn % 5];
+    let (mut h, mut time, mut seed) = (100u64, 1_700_000_000u64, String::new());
+    for k in 0..17 {
+        let s = w.addr();
+        let c = boundaries::coin_at(w, &s, 90_000 + 10 * k as u64, h, true);
+        let v = c.value - 1_000;
+        let (r, rc) = w.make(&[c], vec![out(&d, v)], Some(h + 1), |_| {});
+        boundaries::set_time(w, &r, time);
+        let mut ins = vec![rc[0].clone()];
+        for _ in 0..2 {
+            let a = w.addr();
+            ins.push(boundaries::coin_at(w, &a, 20_000, h + 1, true));
+        }
+        let total: u64 = ins.iter().map(|c| c.value).sum();
+        let to = if older.contains(&k) { &before } else { &now };
+        let (x, _) = w.make(&ins, vec![out(to, total - 2_000)], Some(h + 2), |_| {});
+        boundaries::set_time(w, &x, time + 86_400);
+        (h, time, seed) = (h + 4, time + 2 * 86_400, r);
+    }
+    w.busy.push((d.clone(), (34, 17)));
+    let mut cfg = boundaries::config(Direction::Forward);
+    cfg.check_addresses = true;
+    let mut c = boundaries::fixed(w, "labels-deposit-two-pages", Seed::Tx { txid: seed }, cfg);
+    c.labels.insert(before.clone(), label(&before, of));
+    if let Some(l) = other {
+        c.labels.insert(now.clone(), label(&now, l));
+    }
     c
 }
 
@@ -1547,7 +1592,7 @@ fn homes(w: &mut World, turn: usize) -> Case {
         8 => 12,
         9 => 13,
         10 | 46 => 11,
-        43 => 2,
+        43 => 10,
         _ => 0,
     };
     let mut own: Vec<Address> = Vec::new();
@@ -1604,8 +1649,8 @@ fn homes(w: &mut World, turn: usize) -> Case {
         }
         // Many outputs that go nowhere of use, each a reading of its own.
         let side = match v {
-            44 => 117,
-            45 => 116,
+            44 => 118,
+            45 => 117,
             46 => 6,
             _ => 0,
         };

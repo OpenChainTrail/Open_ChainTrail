@@ -27,6 +27,20 @@ pub mod label_cases;
 /// The first page of an address's history as the in-memory provider serves it: its
 /// confirmed transactions (paying or spending it), newest block first, 25 of them.
 pub fn history_page(txs: &BTreeMap<String, UtxoTx>, a: &Address) -> Vec<UtxoTx> {
+    let mut v = history_all(txs, a);
+    v.truncate(25);
+    v
+}
+
+/// The next 25, after the transaction `after`.
+pub fn history_next(txs: &BTreeMap<String, UtxoTx>, a: &Address, after: &str) -> Vec<UtxoTx> {
+    let all = history_all(txs, a);
+    let at = all.iter().position(|t| t.txid == after);
+    let from = at.map_or(all.len(), |i| i + 1);
+    all.into_iter().skip(from).take(25).collect()
+}
+
+fn history_all(txs: &BTreeMap<String, UtxoTx>, a: &Address) -> Vec<UtxoTx> {
     let mut v: Vec<&UtxoTx> = txs
         .values()
         .filter(|t| t.block.is_some())
@@ -39,7 +53,21 @@ pub fn history_page(txs: &BTreeMap<String, UtxoTx>, a: &Address) -> Vec<UtxoTx> 
         let h = |t: &UtxoTx| t.block.as_ref().map(|b| b.height);
         h(y).cmp(&h(x)).then(x.txid.cmp(&y.txid))
     });
-    v.into_iter().take(25).cloned().collect()
+    v.into_iter().cloned().collect()
+}
+
+/// Puts the first page of `a`'s history into a recording, and the next one of a full page.
+fn put_history(
+    histories: &mut BTreeMap<String, Vec<UtxoTx>>,
+    txs: &BTreeMap<String, UtxoTx>,
+    a: &Address,
+) {
+    let page = history_page(txs, a);
+    if let Some(last) = page.get(24).map(|t| t.txid.clone()) {
+        let key = ct_trace::testing::history_key(a, Some(&last));
+        histories.insert(key, history_next(txs, a, &last));
+    }
+    histories.insert(a.as_str().to_string(), page);
 }
 
 /// Spends as the in-memory provider derives them: the transaction whose input spends each
@@ -1403,8 +1431,7 @@ pub fn recording(
             }
             let (tx_count, spent) = summaries.get(a).copied().unwrap_or((2, 1));
             if tx_count >= 6 && !rec.histories.contains_key(a.as_str()) {
-                rec.histories
-                    .insert(a.as_str().to_string(), history_page(txs, a));
+                put_history(&mut rec.histories, txs, a);
             }
             rec.summaries.insert(
                 a.as_str().to_string(),
@@ -3184,8 +3211,7 @@ fn honest(case: &mut Case) {
         .unwrap_or_else(|| recording(&case.txs, &case.summaries, &case.failing));
     let counts = counted(&case.txs);
     for (a, (paid, spent, all)) in &counts {
-        rec.histories
-            .insert(a.as_str().to_string(), history_page(&case.txs, a));
+        put_history(&mut rec.histories, &case.txs, a);
         if let Some((said, _)) = case.summaries.get(a) {
             // The transactions it is said to have beyond these lie in later blocks, so that its
             // page never contradicts its counts.

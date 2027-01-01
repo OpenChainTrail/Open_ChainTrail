@@ -27,8 +27,11 @@ pub const HOME_RUN_STEPS: usize = 12;
 pub const HOME_COINS_READ: usize = 8;
 /// One of those that count was made within this many seconds before (3 days), as was measured.
 pub const HOME_COINS_WITHIN: u64 = 3 * 24 * 3_600;
-/// Answers read for one payment, at most.
+/// Payments and lists of what spent their outputs read for one payment, at most.
 pub const HOME_READS: usize = 120;
+/// Payments read by the rule in one trace, at most this many times the trace's own budget: what
+/// three long searches need, so that the largest branch does not use it all up.
+pub const HOME_BUDGETS: u32 = 3;
 
 /// Whether an address of this type may be a deposit address the rule names (1… and 3…).
 pub fn old_type(t: &ScriptType) -> bool {

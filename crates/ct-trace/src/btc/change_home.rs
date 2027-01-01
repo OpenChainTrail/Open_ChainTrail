@@ -6,8 +6,9 @@ use std::collections::{HashSet, VecDeque};
 
 use ct_core::{Address, Confidence, EntityCategory, Label, ScriptType, UtxoTx};
 use ct_heuristics::btc::change_home::{
-    HOME_READS, HOME_RUN_STEPS, MaybeChange, Next, Start, asked, beside, change_beside, counts,
-    made_alike, maybe_change, next, old_type, paid_before, pays_several, soon_after,
+    HOME_BUDGETS, HOME_READS, HOME_RUN_STEPS, MaybeChange, Next, Start, asked, beside,
+    change_beside, counts, made_alike, maybe_change, next, old_type, paid_before, pays_several,
+    soon_after,
 };
 
 use super::batches::unread;
@@ -105,7 +106,7 @@ impl Tracer<'_> {
                     Next::GoesOn => {
                         // The run's first payment and as many after it as are followed.
                         if run.payments.len() <= HOME_RUN_STEPS
-                            && self.new_address(&c.address, &mut reads).await?
+                            && self.new_address(&c.address).await?
                         {
                             runs.push_back(run.goes_on(n, c));
                         }
@@ -163,7 +164,7 @@ impl Tracer<'_> {
                     || !made_alike(tx, &pays)
                     || !pays_several(&pays)
                     || !soon_after(tx, &pays)
-                    || !self.new_address(&into, reads).await?
+                    || !self.new_address(&into).await?
                 {
                     return Ok(None);
                 }
@@ -187,7 +188,7 @@ impl Tracer<'_> {
                     };
                     if inconsistent(&before)
                         || !paid_before(tx, &before, deposit)
-                        || !self.new_address(&address, reads).await?
+                        || !self.new_address(&address).await?
                     {
                         continue;
                     }
@@ -239,7 +240,7 @@ impl Tracer<'_> {
                 payers.extend(other.input_addresses().into_iter().min().cloned());
             }
         }
-        if payers.is_empty() || !self.new_address(&c.address, reads).await? {
+        if payers.is_empty() || !self.new_address(&c.address).await? {
             return Ok(None);
         }
         let later = run.payments.len() - 1;
@@ -288,7 +289,7 @@ impl Tracer<'_> {
         if let Some(t) = known.iter().find_map(|m| m.get(txid)) {
             return Ok(Some(t.clone()));
         }
-        if self.home_txs.len() as u32 >= self.config.max_txs {
+        if self.home_txs.len() as u32 >= self.config.max_txs.saturating_mul(HOME_BUDGETS) {
             return Ok(None);
         }
         let t = (self.provider.tx(txid).await).map_err(|e| unread(&e))?;
@@ -346,16 +347,8 @@ impl Tracer<'_> {
             .any(|l| !l.entity.eq_ignore_ascii_case(&label.entity))
     }
 
-    /// Whether `address` ever received one payment only. False past the allowances too.
-    async fn new_address(
-        &mut self,
-        address: &Address,
-        reads: &mut usize,
-    ) -> Result<bool, StopReason> {
-        if *reads >= HOME_READS {
-            return Ok(false);
-        }
-        *reads += 1;
+    /// Whether `address` ever received one payment only. False past the address checks' budget.
+    async fn new_address(&mut self, address: &Address) -> Result<bool, StopReason> {
         Ok(self.read_activity(address).await?
             && (self.summaries.get(address).and_then(Option::as_ref))
                 .is_some_and(|s| s.received_outputs == 1))

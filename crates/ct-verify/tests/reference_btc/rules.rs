@@ -363,6 +363,8 @@ mutations! {
     label_deposit_high => "label: a deposit address at the label's own level",
     /// §3.3a deposit forwarding: two services among the wallets the sweeps paid do not cancel.
     deposit_paid_two => "label: a deposit address named though its sweeps paid two services",
+    /// §3.3a deposit forwarding: no second page is read.
+    deposit_one_page => "label: a deposit address nobody's first page names is not looked at further",
     /// §3.3a deposit forwarding: one payment to a wallet with a High label is enough.
     deposit_some_one => "label: a deposit address named by one payment to a wallet",
     /// §3.3a deposit forwarding: a Medium label on a wallet some payments went to is enough.
@@ -1723,6 +1725,20 @@ pub struct Deposit {
     pub paid: BTreeSet<Address>,
     /// The spends themselves, for what else they paid and spent.
     pub swept: Vec<UtxoTx>,
+}
+
+/// The spends of `a` among the transactions of two pages, "read as the first page is": confirmed,
+/// each once, and, where there are 25 or more, without those of the oldest block.
+pub fn spends_read(a: &Address, pages: &[UtxoTx]) -> Vec<UtxoTx> {
+    let height = |t: &UtxoTx| t.block.as_ref().map(|b| b.height);
+    let oldest = pages.iter().filter_map(height).min();
+    let mut seen = HashSet::new();
+    (pages.iter())
+        .filter(|t| height(t).is_some() && (pages.len() < 25 || height(t) != oldest))
+        .filter(|t| t.inputs.iter().any(|i| i.address.as_ref() == Some(a)))
+        .filter(|t| seen.insert(t.txid.clone()))
+        .cloned()
+        .collect()
 }
 
 fn paid_by_it(t: &UtxoTx, a: &Address) -> bool {

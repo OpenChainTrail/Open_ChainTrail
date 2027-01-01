@@ -13,6 +13,15 @@ use ct_providers::bitcoin::Held;
 use ct_providers::bitcoin::uses;
 use ct_providers::{BitcoinProvider, ProviderError, TxsBetween};
 
+/// The key of a page of an address's history in a recording: the address, and for a later page
+/// the transaction it comes after.
+pub fn history_key(address: &Address, after_txid: Option<&str>) -> String {
+    match after_txid {
+        Some(t) => format!("{address} after {t}"),
+        None => address.as_str().to_string(),
+    }
+}
+
 /// Deterministic fake address number `n`.
 pub fn addr(n: u8) -> Address {
     Address::bitcoin_p2pkh([n; 20])
@@ -389,7 +398,8 @@ pub struct Recording {
     /// Keyed by address string.
     pub summaries: std::collections::BTreeMap<String, AddressSummary>,
     /// First pages of address histories (newest confirmed transactions), keyed by address
-    /// string: what the deposit-forwarding rule read (TRACING.md §3.3a).
+    /// string: what the deposit-forwarding rule read (TRACING.md §3.3a). A later page's key is
+    /// [`history_key`]'s.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub histories: std::collections::BTreeMap<String, Vec<UtxoTx>>,
     /// How transactions were put together that the trace only compared with a payment (the change
@@ -544,12 +554,12 @@ impl BitcoinProvider for Recorder<'_> {
         after_txid: Option<&str>,
     ) -> Result<Vec<UtxoTx>, ProviderError> {
         let page = self.inner.address_txs(address, after_txid).await?;
+        let mut r = self.recording.lock().unwrap();
         if after_txid.is_none() {
-            let mut r = self.recording.lock().unwrap();
             r.uses.remove(address.as_str());
-            r.histories
-                .insert(address.as_str().to_string(), page.clone());
         }
+        r.histories
+            .insert(history_key(address, after_txid), page.clone());
         Ok(page)
     }
 
@@ -715,9 +725,9 @@ impl BitcoinProvider for Replay {
         address: &Address,
         after_txid: Option<&str>,
     ) -> Result<Vec<UtxoTx>, ProviderError> {
-        match self.recording.histories.get(address.as_str()) {
-            Some(page) if after_txid.is_none() => Ok(page.clone()),
-            _ => Err(self.missing(format!("address transactions {address}"))),
+        match (self.recording.histories).get(&history_key(address, after_txid)) {
+            Some(page) => Ok(page.clone()),
+            None => Err(self.missing(format!("address transactions {address}"))),
         }
     }
 

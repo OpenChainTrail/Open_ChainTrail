@@ -14,7 +14,7 @@ use ct_core::{
 };
 use ct_heuristics::btc::coinjoin::is_standard_denomination;
 use ct_heuristics::btc::connect::{joint, joint_but_for_price};
-use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
+use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, DEPOSIT_PAGE_FULL, page_used};
 use ct_heuristics::btc::dormancy::SAMPLE_INPUTS;
 use ct_heuristics::btc::lightning::ChannelClose;
 use ct_heuristics::btc::{
@@ -621,6 +621,8 @@ struct Tracer<'a> {
     /// The deposit-forwarding rule's answer per address whose history page was read, with
     /// that page's spends (to name the service they paid).
     deposits: HashMap<Address, Option<(DepositForwarding, Vec<UtxoTx>)>>,
+    /// Its spends on the newest two pages, where the first page's name nobody (ADR-0189).
+    deposits_older: HashMap<Address, Vec<UtxoTx>>,
     /// Swap networks' vaults the same page showed (§3.8).
     vaults: HashMap<Address, SwapVault>,
     /// Address checks that failed in this trace, so the same address fails the same way.
@@ -813,6 +815,15 @@ pub const MINED_HIGH_COVERAGE_PCT: u64 = 50;
 /// A payout is "newly mined coins" only with at least this many sampled transactions, or
 /// as many as it has inputs.
 pub const MINED_MIN_SAMPLED: usize = 2;
+
+/// The payments out of `address` among the transactions of its history that the deposit rule reads.
+fn spends_of(address: &Address, txs: &[UtxoTx]) -> Vec<UtxoTx> {
+    page_used(txs)
+        .into_iter()
+        .filter(|t| t.input_addresses().contains(&address))
+        .cloned()
+        .collect()
+}
 
 /// A consolidation paying a multiple of this (0.01 BTC) plus change pays a chosen amount:
 /// a service sweeping deposits moves everything, less the fee.
@@ -1072,6 +1083,7 @@ impl<'a> Tracer<'a> {
             spends_read: HashSet::new(),
             summaries: HashMap::new(),
             deposits: HashMap::new(),
+            deposits_older: HashMap::new(),
             vaults: HashMap::new(),
             failed_checks: HashMap::new(),
             budget_branches: 0,
@@ -1365,7 +1377,9 @@ impl<'a> Tracer<'a> {
              together with other addresses of theirs, as a launderer can"
                 .into(),
         ];
-        let (title, category, confidence) = match self.sweeper_named(address, spends) {
+        let older = || self.named_by_two_pages(self.deposits_older.get(address)?);
+        let named = self.sweeper_named(address, spends).or_else(older);
+        let (title, category, confidence) = match named {
             Some((l, why)) => {
                 evidence.push(why);
                 evidence.push(label_evidence(&l));
@@ -1453,6 +1467,57 @@ impl<'a> Tracer<'a> {
             l.address
         );
         Some((l, why))
+    }
+
+    /// The same third place, over the spends of the address's newest two pages of history.
+    fn named_by_two_pages(&self, spends: &[UtxoTx]) -> Option<(Label, String)> {
+        let (l, n) = self.some_sweeps_paid(spends)?;
+        let why = format!(
+            "{n} of the {} spends on the newest two pages of its history paid addresses that labels \
+             give to {}, {} among them, and none paid an address labelled as anybody else's",
+            spends.len(),
+            l.entity,
+            l.address
+        );
+        Some((l, why))
+    }
+
+    /// The next page of the history of a deposit address nobody on its first page names, where the
+    /// first is full: a service can have changed its wallet since. It counts against the address
+    /// checks' budget; not read, the end stays without a name.
+    async fn read_older_spends(
+        &mut self,
+        address: &Address,
+        page: Vec<UtxoTx>,
+    ) -> Result<(), StopReason> {
+        let unnamed = matches!(self.deposits.get(address), Some(Some((_, spends)))
+            if self.sweeper_named(address, spends).is_none());
+        let Some(last) = page
+            .last()
+            .filter(|_| unnamed && page.len() >= DEPOSIT_PAGE_FULL)
+        else {
+            return Ok(());
+        };
+        if self.stats.addresses_checked >= self.check_budget() {
+            self.stats.address_checks_skipped += 1;
+            return Ok(());
+        }
+        self.stats.addresses_checked += 1;
+        match self.provider.address_txs(address, Some(&last.txid)).await {
+            Ok(next) => {
+                let both: Vec<UtxoTx> = page.into_iter().chain(next).collect();
+                let spends = spends_of(address, &both);
+                self.deposits_older.insert(address.clone(), spends);
+            }
+            Err(e) => {
+                let stop = stop_reason(&e, "address history could not be read");
+                if matches!(stop, StopReason::Stopped) {
+                    return Err(stop);
+                }
+                self.stats.address_checks_failed += 1;
+            }
+        }
+        Ok(())
     }
 
     /// The one service whose wallet, by a High label, [`DEPOSIT_NAMED_BY_SPENDS`] or more of `spends`
@@ -1584,17 +1649,10 @@ impl<'a> Tracer<'a> {
                         if let Some(v) = swap_vault(address, &page, &listed) {
                             self.vaults.insert(address.clone(), v);
                         }
-                        let found = deposit_forwarding(address, &page).map(|d| {
-                            let spends = page_used(&page)
-                                .into_iter()
-                                .filter(|t| {
-                                    t.inputs.iter().any(|i| i.address.as_ref() == Some(address))
-                                })
-                                .cloned()
-                                .collect();
-                            (d, spends)
-                        });
+                        let found = deposit_forwarding(address, &page)
+                            .map(|d| (d, spends_of(address, &page)));
                         self.deposits.insert(address.clone(), found);
+                        self.read_older_spends(address, page).await?;
                     }
                     Err(e) => {
                         let stop = stop_reason(&e, "address history could not be read");

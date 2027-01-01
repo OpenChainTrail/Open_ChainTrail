@@ -3204,6 +3204,51 @@ async fn the_named_one_of_two_wallets_names_the_deposit() {
     assert_eq!(title(&[11, 13], &[x, same]).await, named, "its own, Low");
 }
 
+/// The service changed its wallet: nobody on the newest page names the deposit address, two older
+/// payments to a named wallet do (ADR-0189). One is not enough.
+#[tokio::test]
+async fn an_older_page_names_the_deposit_where_the_first_names_nobody() {
+    let title = async |older: std::ops::Range<u32>| {
+        let mut txs = deposit_graph();
+        // Twelve more payments in and out after those; the newest page holds only them.
+        for k in 0..12u32 {
+            let (r, h) = (900 + 2 * k, 300 + 20 * u64::from(k));
+            let coin = (txid(r), 0, addr(30), BTC / 2 - 500);
+            txs.push(tx(
+                &coin.0,
+                h,
+                &[(&txid(950 + k), 0, &addr(70 + k as u8), BTC / 2)],
+                &[(&addr(30), BTC / 2 - 500)],
+            ));
+            txs.push(tx(
+                &txid(r + 1),
+                h + 5,
+                &[
+                    (&coin.0, 0, &addr(30), BTC / 2 - 500),
+                    (&txid(980 + 2 * k), 0, &addr(90 + 2 * k as u8), BTC),
+                    (&txid(981 + 2 * k), 0, &addr(91 + 2 * k as u8), BTC),
+                ],
+                &[(&addr(61), 2 * BTC)],
+            ));
+        }
+        for n in older {
+            let t = txs.iter_mut().find(|t| t.txid == txid(11 + 2 * n));
+            t.expect("a sweep").outputs[0].address = Some(addr(62));
+        }
+        let fix = txs.iter_mut().find(|t| t.txid == txid(3)).unwrap();
+        fix.outputs[0].address = Some(addr(61));
+        let p = MemoryBitcoin::new(txs).with_summary(&addr(30), 32, 16);
+        let x = label(62, "Exchange X", EntityCategory::Exchange, Confidence::High);
+        let labels = MemoryLabels::new(vec![x]);
+        let r = run_with_labels(&p, &labels, deposit_seed(), forward()).await;
+        let lead = r.leads.iter().find(|l| l.address == Some(addr(30)));
+        lead.expect("a lead at the deposit address").title.clone()
+    };
+    let named = "Likely Exchange X (exchange): deposit address";
+    assert_eq!(title(1..3).await, named, "two older payments");
+    assert_eq!(title(2..3).await, "Likely service: deposit address", "one");
+}
+
 /// Other customers' deposits, spent with it each time, name the service (ADR-0159).
 #[tokio::test]
 async fn labelled_addresses_spent_with_it_name_the_deposit() {

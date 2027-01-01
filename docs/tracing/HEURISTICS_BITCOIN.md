@@ -431,6 +431,11 @@ first that gives a label names the end (ADR-0159, ADR-0189):
    those spends together at least 3 different other addresses (`DEPOSIT_NAMED_BY_ADDRESSES`) have a label the
    trace stops at. Of the labels the spends gave, the most confident, then the first as text.
 
+Nobody named, and the page full: a service can have changed its wallet since. The next page (the 25 transactions after the
+page's last) is read once, counted against the same budget (past it, not read, and the skip is counted), and place 3 alone is
+asked over the spends of both pages together, leaving out what the first page's reading leaves out (the oldest block of the two
+pages, not of the first). A failed read is a failed address check, and the end stays without a name (ADR-0189).
+
 The title is then "Likely ‹label title›: deposit address", its category the label's, its confidence the lower of Medium
 and the label's, with what named it and the label's evidence added. The answer is kept for the
 trace, so a later coin at the address (also one under the minimum, as with a busy wallet) ends
@@ -697,9 +702,9 @@ first output counts as the change C.
 4. At least one of those was made at most 3 days before N by block time and has input addresses, none of them an own one.
 5. C's address is new.
 
-**Reading.** At most 120 answers for one F: the spends of a transaction's outputs, a transaction and an address's activity count one each, also where they were
-read before. Where the 121st would be needed the rule says nothing. A transaction not fetched, nor sampled (§2), nor read by this
-rule before is read outside the budget with an allowance of the rule's own, at most `max_txs` in a trace, so that the samples of the other rules do not
+**Reading.** At most 120 answers for one F: the spends of a transaction's outputs and a transaction count one each, also where they were
+read before; an address's activity does not count. Where the 121st would be needed the rule says nothing. A transaction not fetched, nor sampled (§2), nor read by this
+rule before is read outside the budget with an allowance of the rule's own, at most 3 times `max_txs` in a trace (`HOME_BUDGETS`), so that the samples of the other rules do not
 run out through it; they do not use what it read. An address's activity is an address check. Past either allowance the rule says nothing (for an address: it is not new). One that cannot be read ends the coin as
 not followed, with "could not read the next payments of the wallet that spent this" (for an address, as for any address check). The answer is kept per F and address type.
 
