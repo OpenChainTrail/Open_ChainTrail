@@ -279,6 +279,9 @@ Judged by the bridges' own numbers (Across, LayerZero), which the rule never rea
 | "possibly" (80% to 95%) | 1,428 | 50 | 4.3% |
 
 "Likely" found 76% of the payments that did arrive at the payer's own address. The odds were learned on four other days (5 March, 12 August, 19 November and 15 December 2026).
+**OP Mainnet**, rule and pass line fixed before anything there was read: of 632 payments whose number leads there, 377 right and 6 wrong as "likely" (at most 3.1% wrong). Of the
+wrong answers of an earlier, wider test, 174 of the 191 that had truly gone there were put right or fell silent; of 369 right ones none was lost to it and 3 fell silent.
+Live in the app, 12 of them: 6 named there as "likely", none elsewhere, nothing said for 6, four of them ether (what a contract pays out in ether is in no list there).
 Reading the payer's other payments as well gave 8,776 right and 13 wrong and found 73%: not worth the longer reading.
 
 **The app itself**, live, on 30 payments of 30 July and 23 September with a known answer: 22 right, 20 of them as "likely", none wrong, nothing said for 8. 2 to 8 seconds each, and about 1,600

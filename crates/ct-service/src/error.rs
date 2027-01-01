@@ -76,6 +76,7 @@ impl From<ct_providers::ProviderError> for ServiceError {
             P::RateLimited(_)
             | P::DayUsedUp(_)
             | P::Unavailable { .. }
+            | P::NoneAnswered(_)
             | P::NotHeld { .. }
             | P::BadResponse { .. } => ErrorKind::Unavailable,
             P::Rejected { .. } | P::Unsupported(_) => ErrorKind::Internal,

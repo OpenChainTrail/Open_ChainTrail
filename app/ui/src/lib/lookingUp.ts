@@ -13,8 +13,8 @@ export function lookingUpText(query: string, seconds = 0): string {
   const what = /^0x[0-9a-f]{64}$/i.test(id)
     ? "Looking for this payment on Ethereum, then on Arbitrum One, Base and OP Mainnet"
     : /^[0-9a-f]{64}$/i.test(id)
-      ? "Looking for this payment on Bitcoin, then on Tron"
+      ? "Looking for this payment on Bitcoin and Tron"
       : "Looking this up";
   if (seconds < SLOW_AFTER) return `${what}…`;
-  return `${what}. A source is slow to answer right now: this can take up to a minute.`;
+  return `${what}. A source is slow to answer right now.`;
 }

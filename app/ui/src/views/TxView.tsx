@@ -50,7 +50,7 @@ function ShowAll({ total, shown, onClick }: { total: number; shown: number; onCl
 }
 
 export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
-  const { data: tx, error, loading } = useLoad(() => call("btc_tx", { txid }), [txid]);
+  const { data: tx, error, loading, again } = useLoad(() => call("btc_tx", { txid }), [txid]);
   const [allIn, setAllIn] = useState(false);
   const [allOut, setAllOut] = useState(false);
   // "Show all" goes away: the focus goes to the first row it brought.
@@ -75,7 +75,7 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
           </div>
         </header>
         {loading && <Loading what="Loading transaction…" />}
-        <ErrorBox error={error} />
+        <ErrorBox error={error} onRetry={again} />
         {tx && (
           <>
             {payments.length > 0 && tx.change ? (

@@ -32,6 +32,7 @@ export function Search({
   onLookup,
   hero = false,
   error = null,
+  onRetry,
   page = "",
   looking = null,
   onStop = () => {},
@@ -39,6 +40,8 @@ export function Search({
   onLookup: (query: string) => void;
   hero?: boolean;
   error?: unknown;
+  /** Looks the same up again after `error`. */
+  onRetry?: () => void;
   /** The page on screen (its address): on another page the box empties, unless it is being typed in. */
   page?: string;
   /** What is being looked up from this box now; the big box says so under itself. */
@@ -267,7 +270,7 @@ export function Search({
         </p>
       )}
       {looking && <LookingUp key={looking} query={looking} onStop={onStop} />}
-      {!!error && <ErrorBox error={error} id={errorId} />}
+      {!!error && <ErrorBox error={error} id={errorId} onRetry={onRetry} />}
       <p className="muted small search-hero-hint">You can also type a word to find it in your own saved cases and notes ({isMac ? "⌘K" : "Ctrl+K"} from any page).</p>
     </div>
   );

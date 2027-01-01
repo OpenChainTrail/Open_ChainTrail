@@ -435,7 +435,8 @@ async fn main() -> Result<()> {
             match cmd {
                 BtcCommand::Address { address, pages } => {
                     let labels = labels_cmd::load_index(cli.labels.as_deref())?;
-                    lookup::btc_address(provider, &labels, &address, pages, cli.json).await?
+                    let page = lookup::btc_address(provider, &labels, &address, pages, cli.json);
+                    ct_providers::one_round(page).await?
                 }
                 BtcCommand::Connect {
                     addresses,
@@ -457,7 +458,8 @@ async fn main() -> Result<()> {
                 }
                 BtcCommand::Tx { txid } => {
                     let labels = labels_cmd::load_index(cli.labels.as_deref())?;
-                    lookup::btc_tx(provider, &labels, &txid, cli.json).await?
+                    ct_providers::one_round(lookup::btc_tx(provider, &labels, &txid, cli.json))
+                        .await?
                 }
                 BtcCommand::Trace {
                     txid,
