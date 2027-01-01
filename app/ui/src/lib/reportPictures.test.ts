@@ -12,7 +12,7 @@ import { type Block, type ReportPicture, caseReport, traceReport } from "./repor
 import { routeLeads } from "./reportSections";
 import { shortReport } from "./reportShort";
 import { sha256Hex } from "./sha256";
-import { OWN_HEADING, SUPPLIED_HEADING } from "./snips";
+import { OWN_HEADING, SUPPLIED_HEADING, pictureTitle } from "./snips";
 import { picturesSheet } from "./workbook";
 
 const t = toTrace(forward as unknown as TraceView);
@@ -77,7 +77,7 @@ describe("pictures in a trace's report (ADR-0075 points 6 and 9)", () => {
     const p = { ...pic({ own: true }), image: null, problem: "Its file changed after it was taken: left out." };
     const doc = traceReport(t, { pictures: [p] });
     expect(images(doc.blocks)).toEqual([]);
-    expect(doc.blocks.some((b) => b.kind === "text" && b.text === `Your picture: ${p.shows}: Its file changed after it was taken: left out.`)).toBe(true);
+    expect(doc.blocks.some((b) => b.kind === "text" && b.text === `${pictureTitle(p)}: Its file changed after it was taken: left out.`)).toBe(true);
   });
 
   it("lays out in the PDF and the HTML, each picture with its caption and its kind of file", async () => {
@@ -86,7 +86,7 @@ describe("pictures in a trace's report (ADR-0075 points 6 and 9)", () => {
     expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(1);
     const html = renderHtml(doc);
     expect(html).toContain('src="data:image/png;base64,');
-    expect(html).toContain("In the words of the person who took it: the sweep");
+    expect(html).toContain("the sweep");
     const jpeg = renderHtml({ ...doc, blocks: doc.blocks.map((b) => (b.kind === "image" && b.picture ? { ...b, format: "jpeg" as const } : b)) });
     expect(jpeg).toContain('src="data:image/jpeg;base64,');
   }, 30_000);

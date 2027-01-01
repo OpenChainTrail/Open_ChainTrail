@@ -181,7 +181,7 @@ export function freezeRouteBlocks(t: Trace, reading?: FreezeReading | "not_read"
     {
       kind: "callout",
       tone: "caution",
-      text: `${unread}${token.issuer} can freeze ${token.symbol} at an address on an official request. ${paid ? `${went} (${paid})` : went} and any address still holding traced funds may hold ${token.symbol} now. OpenChainTrail reads an address's balance and ${token.issuer}'s freeze list when the address is looked up there. Ask quickly: funds can move at any time.`,
+      text: `${unread}${token.issuer} can freeze ${token.symbol} at an address on an official request. ${paid ? `${went} (${paid})` : went} and any address still holding traced funds may hold ${token.symbol} now. Ask quickly: funds can move at any time.`,
     },
   ];
 }

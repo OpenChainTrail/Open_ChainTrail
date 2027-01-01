@@ -5,7 +5,8 @@ describe("the 3D picture report preference", () => {
   let stored: Map<string, string>;
 
   beforeEach(() => {
-    stored = new Map();
+    stored = new Map([["chaintrail-parked-views", "1"]]);
+    vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null });
     vi.stubGlobal("window", {
       localStorage: {
         getItem: (key: string) => stored.get(key) ?? null,
@@ -28,6 +29,12 @@ describe("the 3D picture report preference", () => {
     setSceneInReports(false);
     expect(sceneInReports()).toBe(false);
     expect(stored.has("chaintrail-report-scene")).toBe(false);
+  });
+
+  it("counts for nothing while the 3D view is parked (ADR-0186)", () => {
+    setSceneInReports(true);
+    stored.delete("chaintrail-parked-views");
+    expect(sceneInReports()).toBe(false);
   });
 
   it("reads every stored value except 1 as off", () => {

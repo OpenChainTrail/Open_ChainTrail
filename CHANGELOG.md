@@ -37,16 +37,22 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 **The answer and the views**
 - The page opens with the answer in your own money and what to do now, with words to copy for the exchange or the token's issuer.
 - Whether USDT or USDC still lies at the address you paid, and whether its issuer froze it, is said first.
-- A graph with the main route straight across, a list of every place the money ended, a route table, a river, a timeline and a 3D view.
+- A graph with the main route straight across, a list of every place the money ended, and under the answer every
+  transfer of a route. Advanced adds a timeline.
+- Following a trace on keeps the main route level, with the whole graph in view and every arrow at the point it leads to.
+- Every kind of wallet has its own picture on the graph and in the lists, and "Full screen" shows the graph alone, for a large screen.
+- A saved picture is the graph with a small logo. Pages say what was found and what to do, in a few plain words.
 - Hide, light and mark points, follow a trace on from any end on the same graph, keep pictures, with undo.
 
 **Reports and cases**
 - "Report to hand over": two pages, the first complete by itself. Also a full report as PDF, HTML or Excel, a report on a whole case,
   and an evidence bundle with every fact, request and checksum.
+- The full report gives answers and facts in plain words, at about half its former length.
+- Reports give the facts without explanations, and alike payments and places take one line: our largest example went from 14 pages to 4. Every transfer is in the Excel report.
 - Cases keep traces, notes, findings, bookmarks and pictures on your computer.
 
 **Checks**
-- "Verify facts" reads a trace's facts again from a second source, says its time first, and starts with those behind the answer.
+- "Check secondary source" (at Advanced; before, "Verify facts") asks a second source for a trace's facts and says whether the two agree.
 - How often guesses and names were wrong is measured and published on the Accuracy page and in
   [ERROR_RATES.md](docs/tracing/ERROR_RATES.md) and [NAMES.md](docs/tracing/NAMES.md).
 

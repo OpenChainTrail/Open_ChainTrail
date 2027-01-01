@@ -81,6 +81,38 @@
   grid-template-columns: 1fr 1fr;
   gap: 16px;
 }
+/* An address of a transaction: its name, what it is thought to be, the address, what it did, with room between. */
+.io-rows td {
+  padding-block: 16px;
+}
+.who {
+  display: grid;
+  gap: 8px;
+}
+.who-name {
+  display: grid;
+  gap: 6px;
+}
+.who-name > strong {
+  color: var(--ink);
+  font-size: var(--text-m);
+}
+.io-note {
+  margin: 0 0 8px;
+}
+.io-rows .row-actions {
+  margin-top: 8px;
+  align-items: center;
+}
+.io {
+  align-items: start;
+}
+.io-rows td:first-child {
+  padding-left: 0;
+}
+.io-rows td:last-child {
+  padding-right: 0;
+}
 
 @media (max-width: 900px) {
   .io {

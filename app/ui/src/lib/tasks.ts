@@ -298,4 +298,4 @@ export function stateText(t: TaskView): string {
 }
 
 /** What a task is, in words. */
-export const KIND_NAMES: Record<TaskKind, string> = { trace: "Trace", verify: "Check of the facts", compare: "Comparison" };
+export const KIND_NAMES: Record<TaskKind, string> = { trace: "Trace", verify: "Second source", compare: "Comparison" };

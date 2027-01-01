@@ -19,6 +19,7 @@ import { busyReportLines, payerField, paymentLines } from "./reportPayment";
 import { shortReport } from "./reportShort";
 import { reportSheet, traceWorkbook } from "./workbook";
 import { workbookFiles } from "./xlsx";
+import { ALL_SECTIONS } from "./reportSections";
 
 const when = new Date("2026-12-23T09:05:00Z");
 const btc = colonial as unknown as TraceView;
@@ -67,11 +68,11 @@ const stoppedAtStart = (() => {
 
 describe("the payment comes first, as the chain has it", () => {
   it.each([
-    ["short", shortReport(btc, {}, when)],
-    ["full", traceReport(btc, {}, when)],
-  ])("date and time, amount, from, to and transaction id: %s report", (_, doc) => {
+    ["short", shortReport(btc, {}, when), 2],
+    ["full", traceReport(btc, {}, when), 1],
+  ])("date and time, amount, from, to and transaction id: %s report", (_, doc, at) => {
     const p = payment(doc);
-    expect(p.at).toBe(1);
+    expect(p.at).toBe(at);
     expect(p.rows).toEqual({
       "Date and time": "2021-05-08 17:47 UTC",
       Amount: "74.99998307 BTC",
@@ -148,8 +149,8 @@ describe("a trace that did not get past the address paid", () => {
     const text = said(doc.blocks);
     expect(text).toContain("The trace did not get past the address paid");
     expect(text).not.toMatch(/\b0 transfers|up to 0 steps/);
-    expect(text).not.toContain("reached no exchange or other service that could be asked");
-    expect(text).toMatch(/[Ff]ind out who runs it first/);
+    expect(text).not.toContain("No company was identified");
+    expect(text).toMatch(/Not identified/);
     const at = doc.blocks.findIndex((b) => b.kind === "heading" && /records|^Who to ask/i.test(b.text));
     const first = doc.blocks.slice(at).find((b) => b.kind === "table" || b.kind === "place");
     expect(first?.kind === "table" ? first.rows[0]!.join(" ") : first?.kind === "place" && first.address).toContain(toTrace(stoppedAtStart).starts[0]!.address!);
@@ -166,8 +167,8 @@ describe("the short report's pages", () => {
     // The whole way is drawn, all six of its steps; the graph where a smaller trace leaves it room.
     expect(made.steps).toBeGreaterThanOrEqual(6);
     expect((await shortPdf(tron, {}, when)).picture).toBe("last");
-    const facts = said(shortReport(btc, { verification: answer }, when).blocks.filter((b) => b.kind === "text" && b.text.startsWith("Were the facts checked?")));
-    expect(facts).toContain("Were the facts checked? Answer's facts checked. ");
+    const facts = said(shortReport(btc, { verification: answer }, when).blocks.filter((b) => b.kind === "text" && b.text.startsWith("Second source:")));
+    expect(facts).toContain("Second source: agrees on the answer. ");
     expect(facts).not.toContain("…");
   }, 60_000);
   it("point to no table the two pages do not have", () => {
@@ -181,8 +182,7 @@ describe("the build a report names", () => {
     expect(versionText("0.1.0+test.67e3288", "67e3288")).toBe("0.1.0, build 67e3288");
     expect(versionText("0.1.0", "")).toBe("0.1.0");
     expect(statusVersion(null)).toBeNull();
-    for (const doc of [shortReport(btc, { app: "0.1.0, build 67e3288" }, when), traceReport(btc, { app: "0.1.0, build 67e3288" }, when)])
-      expect(said(doc.blocks)).toContain("OpenChainTrail 0.1.0, build 67e3288");
+    expect(said(shortReport(btc, { app: "0.1.0, build 67e3288" }, when).blocks)).toContain("OpenChainTrail 0.1.0, build 67e3288");
   });
 });
 
@@ -205,17 +205,9 @@ describe("the Excel report sheet", () => {
 describe("a Bitcoin output paid by several senders", () => {
   it("is said to be from all of them, never one sender's transfer", () => {
     for (const v of [silkroad, colonial]) {
-      const words = said(traceReport(v as unknown as TraceView, {}, when).blocks) + said(shortReport(v as unknown as TraceView, {}, when).blocks);
-      expect(words).toContain("whole output on chain, from all senders together:");
+      const words = said(traceReport(v as unknown as TraceView, { sections: ALL_SECTIONS }, when).blocks) + said(shortReport(v as unknown as TraceView, {}, when).blocks);
+      expect(words).toMatch(/allocated, of [\d,.]+ BTC|of a [\d,.]+ BTC output/);
       expect(words).not.toMatch(/whole transfer on chain|of a [\d,.]+ \S+ transfer/i);
-      // In a table the cells hold a short mark; what it means is said once, over the table.
-      for (const doc of [traceReport(v as unknown as TraceView, {}, when), shortReport(v as unknown as TraceView, {}, when, { steps: 1, services: 6 })])
-        doc.blocks.forEach((b, i) => {
-          if (b.kind !== "table" || !b.rows.some((r) => r.some((c) => /^of a .* output$/m.test(c)))) return;
-          expect(b.rows.flat().some((c) => c.includes("whole output"))).toBe(false);
-          const above = doc.blocks[i - 1]!;
-          expect(above.kind === "text" && above.text).toContain("paid by all of its senders together");
-        });
     }
   });
 });

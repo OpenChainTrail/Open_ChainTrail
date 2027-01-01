@@ -1,4 +1,4 @@
-// "Verify facts" on the page of its trace (ADR-0093): how long it takes, said before it starts,
+// "Check secondary source" on the page of its trace (ADR-0093): how long it takes, said before it starts,
 // and while it runs one line with a bar, a Stop, and why it takes that long behind a fold. The
 // only place on the page that says it; the strip at the bottom keeps its own short entry.
 
@@ -18,7 +18,7 @@ export function BeforeCheck({ check, chain }: { check: FactCheck; chain?: Chain 
         <>
           {" "}
           <button type="button" className="linklike small" onClick={() => check.startQuick("payment")} data-check-payment>
-            Check the payment and the address paid now
+            Ask about the payment and the address paid only
           </button>{" "}
           ({payment}).
         </>
@@ -27,7 +27,7 @@ export function BeforeCheck({ check, chain }: { check: FactCheck; chain?: Chain 
         <>
           {" "}
           <button type="button" className="linklike small" onClick={() => check.startQuick()}>
-            Check only the facts behind the answer
+            Ask only about the facts behind the answer
           </button>{" "}
           ({answer}).
         </>
@@ -52,7 +52,7 @@ export function CheckProgress({ check, chain, ref }: { check: FactCheck; chain: 
       <div className="verify-line">
         <span>
           {v.scope === "all" ? "Every fact" : CHECK_OF[v.scope]}:{" "}
-          {v.stopping ? "stopping; what was checked so far is kept" : p ? verifyProgressText(p) : "starting"}
+          {v.stopping ? "stopping; what was compared so far is kept" : p ? verifyProgressText(p) : "starting"}
           {!v.stopping && v.left ? `; ${v.left}` : ""}
         </span>
         <button type="button" className="btn small" onClick={v.stop} disabled={v.stopping}>

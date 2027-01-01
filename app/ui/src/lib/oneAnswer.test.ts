@@ -1,13 +1,10 @@
 // One rule decides each answer: the name a trace is saved under, its headline, what to report and the
 // times beside its ends say the same thing wherever they are read.
 import { describe, expect, it } from "vitest";
-import { formatUtc } from "./format";
 import type { AnyTrace } from "./graph";
-import { pngLeadLine } from "./export";
 import { type FreezeReading, freezeLines } from "./freezeRoute";
 import { type MLead, type Trace, toTrace } from "./model";
 import { recordsFrom, requestLetter } from "./nextSteps";
-import { leadPayment } from "./routeTable";
 import { savedTitle } from "./savedTitle";
 import { answerName, storyAnswer } from "./story";
 import { moneyAnswer } from "./storyMoney";
@@ -141,20 +138,5 @@ describe("what to report", () => {
     const t = trace("eth_trace_exchange10");
     const l = t.leads[storyAnswer(t).outcomes[0]!.leads[0]!]!;
     expect(requestLetter(t, l, recordsFrom(l)!)).not.toMatch(/In all at|1 of /);
-  });
-});
-
-describe("the time beside an end", () => {
-  it.each(traces)("in a saved picture of the graph is the payment's into it, as in the reports: %s", (_, t) => {
-    for (const [i] of t.leads.slice(0, 40).entries()) {
-      const { time } = leadPayment(t, i);
-      if (time !== null) expect(pngLeadLine(t, i, i + 1)).toContain(formatUtc(time));
-    }
-  });
-  it("is not the later sweep a deposit address is known by", () => {
-    const t = trace("btc_trace_payout_chain");
-    const swept = t.leads.findIndex((l, i) => l.first_time !== null && leadPayment(t, i).time !== l.first_time);
-    expect(swept).toBeGreaterThanOrEqual(0);
-    expect(pngLeadLine(t, swept, 1)).not.toContain(formatUtc(t.leads[swept]!.first_time!));
   });
 });

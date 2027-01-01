@@ -62,6 +62,7 @@ aside p:last-child { margin-bottom: 0; }
 p.answer { font-size: 23px; font-weight: 700; line-height: 1.3; margin: 18px 0 2px; }
 p.figure { color: var(--muted); font-size: 16px; margin: 0 0 12px; }
 section.place { border-bottom: 1px solid var(--rule); padding: 10px 0; }
+section.place.compact { padding: 3px 0; }
 section.place p { margin: 0 0 3px; font-size: 14px; }
 section.place p.small { font-size: 12.5px; }
 section.place p.small .mono { color: var(--ink); }
@@ -182,6 +183,8 @@ function block(b: Block, next: () => number, h: Heading): string {
       return `<table>\n<colgroup>${cols}</colgroup>\n<thead><tr>${head}</tr></thead>\n<tbody>\n${rows}\n</tbody>\n</table>`;
     }
     case "place":
+      if (b.compact)
+        return `<section class="place compact"><p class="head"><span><span class="n">${escapeHtml(b.n)}</span> ${b.address ? `<span class="mono">${escapeHtml(b.address)}</span> ` : ""}<span class="what">${escapeHtml(b.meta)}</span></span> <strong class="figure">${escapeHtml(b.figure)}</strong></p></section>`;
       return `<section class="place">\n<p class="head"><span><span class="n">${escapeHtml(b.n)}</span> <strong>${escapeHtml(b.title)}</strong></span> <strong class="figure">${escapeHtml(b.figure)}</strong></p>\n<p class="small">${b.address ? `<span class="mono">${escapeHtml(b.address)}</span><br>` : ""}${escapeHtml(b.meta)}</p>\n${b.lines.map((l) => `<p><span class="what">${escapeHtml(l.label)}:</span> ${escapeHtml(l.text)}</p>`).join("\n")}\n</section>`;
     case "answer":
       return `<p class="answer">${escapeHtml(b.text)}</p>\n${b.figure ? `<p class="figure">${escapeHtml(b.figure)}</p>\n` : ""}${b.rows.length > 0 ? barsHtml(b.rows.map((r) => ({ label: r.name, share: r.share, permille: r.permille, detail: [r.amount, r.detail].filter(Boolean).join("; "), tone: r.tone }))) : ""}`;
@@ -265,7 +268,7 @@ function lines(text: string, n: number): string[] {
 const ROUTE_GAP = "(the route goes on from another point)";
 
 const ROUTE_STYLE =
-  ".box{fill:#f4f7f9;stroke:#cfd8de;stroke-width:1}.box.end{fill:#eceafa}.edge{fill:#2d6e8e}.edge.start{fill:#14283a}.edge.end{fill:#4338ca}.name{font:700 12px system-ui,sans-serif;fill:#14283a}.addr{font:11px ui-monospace,Menlo,Consolas,monospace;fill:#5c6b78}.what{font:700 12px system-ui,sans-serif;fill:#14283a}.arrow{stroke:#2d6e8e;stroke-width:1.8}.arrow.inferred{stroke:#5c6b78;stroke-width:1.2;stroke-dasharray:5 4}.head{fill:#2d6e8e}.head.inferred{fill:#5c6b78}.gap{stroke:#5c6b78;stroke-dasharray:1 4}";
+  ".box{fill:#f4f7f9;stroke:#cfd8de;stroke-width:1}.box.end{fill:#eceafa}.edge{fill:#2d6e8e}.edge.start{fill:#14283a}.edge.end{fill:#4338ca}.name{font:700 12px system-ui,sans-serif;fill:#14283a}.addr{font:11px ui-monospace,Menlo,Consolas,monospace;fill:#5c6b78}.what{font:700 12px system-ui,sans-serif;fill:#14283a}.arrow{stroke:#2d6e8e;stroke-width:1.8}.arrow.inferred{stroke:#5c6b78;stroke-width:1.2;stroke-dasharray:5 4}.head{fill:#2d6e8e}.head.inferred{fill:#5c6b78}.step{fill:#2d6e8e}.step.inferred{fill:#5c6b78}.n{font:700 11px system-ui,sans-serif;fill:#fff;text-anchor:middle}.gap{stroke:#5c6b78;stroke-dasharray:1 4}";
 
 /** A route as an SVG of boxes and arrows, top to bottom; dashed where a step is not wholly an
  * on-chain fact. Every piece of text is escaped. */
@@ -298,7 +301,7 @@ function routeSvg(title: string, steps: RouteStep[], notes: string[]): string {
       y += gh;
       return;
     }
-    const first = lines(`${link.amount} · ${link.what} (${link.basis})`, 96);
+    const first = lines(`${link.amount} · ${link.what}${link.basis ? ` (${link.basis})` : ""}`, 96);
     const second = lines(`${link.when} · ${link.tx}`, 96);
     const ah = Math.max(34, (first.length + second.length) * lh + 10);
     const cls = link.inferred ? "arrow inferred" : "arrow";
@@ -306,6 +309,7 @@ function routeSvg(title: string, steps: RouteStep[], notes: string[]): string {
       `<line x1="${ax}" y1="${y}" x2="${ax}" y2="${y + ah - 6}" class="${cls}"/>`,
       `<path d="M ${ax - 4} ${y + ah - 7} L ${ax} ${y + ah} L ${ax + 4} ${y + ah - 7} Z" class="${link.inferred ? "head inferred" : "head"}"/>`,
     );
+    parts.push(`<circle cx="${ax}" cy="${y + ah / 2 - 3}" r="9" class="step${link.inferred ? " inferred" : ""}"/>`, text(ax, y + ah / 2 + 1, String(link.n), "n"));
     let ly = y + (ah - (first.length + second.length) * lh) / 2;
     for (const l of first) parts.push(text(tx, (ly += lh) - 3, l, "what"));
     for (const l of second) parts.push(text(tx, (ly += lh) - 3, l, "addr"));

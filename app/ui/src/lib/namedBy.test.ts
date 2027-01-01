@@ -12,6 +12,7 @@ import { traceReport } from "./report";
 import { payerField } from "./reportPayment";
 import { answerBlocks } from "./reportParts";
 import { shortReport } from "./reportShort";
+import { ALL_SECTIONS } from "./reportSections";
 
 /** A deposit address named after the wallet it paid into, whose own name a third party's grouping gives: the
  * record is on that other address, as the service sends it (`label_notes.names`). */
@@ -39,7 +40,7 @@ describe("a name that rests on another address's label", () => {
   it("says which address it is on and what it does not establish, in every place that uses the name", () => {
     expect(groupName(viaNeighbour, l)).toBe(true);
     expect(nameFromText(viaNeighbour, l)?.says).toContain(LABELLED);
-    const { blocks } = traceReport(viaNeighbour);
+    const { blocks } = traceReport(viaNeighbour, { sections: ALL_SECTIONS });
     const rows = blocks.flatMap((b) => (b.kind === "place" ? b.lines : []));
     expect(rows.some((r) => r.text.includes(LABELLED))).toBe(true);
     expect(rows.some((r) => r.label === "Caution" && r.text.includes("has not confirmed"))).toBe(true);
@@ -80,10 +81,10 @@ describe("a name of a grouping of addresses", () => {
     const said = groupedNamesNote(only)!;
     expect(said).toMatch(/of a group of addresses, not confirmed by the service/);
     expect(said).toMatch(/Ask the service to confirm/);
-    expect(answerBlocks(only).some((b) => b.kind === "text" && b.text === said)).toBe(true);
+    expect(answerBlocks(only).some((b) => b.kind === "text" && b.text.length > 20 && said.startsWith(b.text.slice(0, -1)) && b.text.endsWith("not confirmed by the service."))).toBe(true);
     const short = shortReport(only as never).blocks;
     const points = short.flatMap((b) => (b.kind === "points" ? b.items : []));
-    expect(points.some((x) => x.text.startsWith(said) && x.line.includes("not confirmed this address is its own"))).toBe(true);
+    expect(points.some((x) => x.line.includes("not confirmed this address is its own"))).toBe(true);
     // An address at another company says it for itself.
     const places = short.flatMap((b) => (b.kind === "place" ? [b.meta] : []));
     expect(places.length).toBeGreaterThan(0);

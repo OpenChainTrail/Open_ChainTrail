@@ -41,6 +41,8 @@ export interface GraphControls {
 export interface ViewTarget {
   ids: readonly string[];
   ifOut?: boolean;
+  /** A trace has just joined the graph with them. */
+  joined?: boolean;
 }
 
 /** What the page gives the graph and is told by it. */

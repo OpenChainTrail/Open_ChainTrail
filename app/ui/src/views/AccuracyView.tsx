@@ -135,7 +135,7 @@ export function AccuracyView({ row }: { row?: string }) {
           </ul>
           <p className="small muted">
             Amounts are marked too. Where the traced funds were mixed with other money, the amount is an allocation (a
-            share worked out by the trace's rule), not an on-chain fact. Under any guess, "Why am I seeing this?" shows
+            share worked out by the trace's rule), not an on-chain fact. At Advanced, "Why am I seeing this?" shows
             the rule that made it and what it does not establish.{" "}
             <a href={href({ page: "glossary", term: "confidence" })}>What the confidence levels mean</a>.
           </p>
@@ -173,8 +173,7 @@ export function AccuracyView({ row }: { row?: string }) {
             </p>
           )}
           <p className="small muted">
-            You can run the same kind of check on your own trace: "Verify facts" on a trace asks independent sources
-            about every fact in it.
+            At the Advanced level, "Check secondary source" does the same for your own trace.
           </p>
         </section>
 

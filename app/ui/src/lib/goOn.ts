@@ -90,7 +90,7 @@ export function tronReadOnWait(movements: number, keys = false): string {
   const band = (low: number, high: number) => bandText({ low: Math.round((read + low) * 60), high: Math.round((read + high) * 60) });
   // Only the time that is this person's, where the key is saved.
   if (keys) return `On Tron that takes ${band(0.8, 2.5)}.`;
-  return `On Tron that takes ${band(4, 10)}, or ${band(0.8, 2.5)} with a free TronGrid key (Settings). “Verify facts” on every fact can then take over half an hour.`;
+  return `On Tron that takes ${band(4, 10)}, or ${band(0.8, 2.5)} with a free TronGrid key (Settings).`;
 }
 
 /** The trace is stopped at the address paid by so little that reading on is the thing to do: the count
