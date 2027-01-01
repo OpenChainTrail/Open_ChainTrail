@@ -61,6 +61,53 @@ fn paid_on(chain: Chain, n: u32, sender: u8, to: u8, raw: u128, after: i64) -> A
     t
 }
 
+/// A trace on this chain that ends where address 2 paid 4,000 USDC to a labelled address, and what it ended in.
+async fn ended(
+    chain: Chain,
+    category: &str,
+    more: Option<(u8, u128)>,
+) -> (MemoryAccount, Vec<Ending>) {
+    let who = |n| on(chain, n);
+    let coin = usdc(chain);
+    let mut paid = vec![(who(2), who(7), coin.clone(), WHOLE)];
+    // Something the same transaction gave the payer for it.
+    paid.extend(more.map(|(n, raw)| (who(7), who(2), Asset::token(chain, who(n), "NEW", 18), raw)));
+    let mut first = atx(
+        40,
+        HEIGHT - 50,
+        0,
+        &who(1),
+        1,
+        &[(who(1), who(2), coin.clone(), 5_000_000_000)],
+    );
+    let seed = ct_trace::account::AccountSeed {
+        tx_hash: first.hash.clone(),
+        to: who(2),
+        token: coin.contract.clone(),
+        more: Vec::new(),
+    };
+    let mut last = atx(41, HEIGHT, 0, &who(2), 1, &paid);
+    (first.chain, last.chain) = (chain, chain);
+    let mut provider = MemoryAccount::new([first, last]).with_chain(chain);
+    provider.prices = Some(Prices {
+        own: 3_000.0,
+        bitcoin: Some(90_000.0),
+    });
+    let text = format!(
+        "[pack]\nid = \"r\"\ntitle = \"r\"\nsource = \"https://example.org\"\nlicence = \"test\"\n\
+         category = \"{category}\"\nconfidence = \"high\"\n\n[[group]]\nentity = \"A Service\"\n{} = [\"{}\"]\n",
+        chain.as_str(),
+        who(7)
+    );
+    let mut labels = LabelIndex::new();
+    labels.add_pack_text(&text, "r.toml", "test").unwrap();
+    let config = ct_trace::account::AccountTraceConfig::default();
+    let report =
+        ct_trace::account::trace_account(&provider, &labels, seed, config, &mut |_| {}).await;
+    let found = endings(&report.unwrap(), &[]);
+    (provider, found)
+}
+
 /// The notes of a trace that ends where address 2 paid 4,000 USDC to a labelled address of this category, with
 /// these transactions on Base.
 async fn said(category: &str, more: Option<(u8, u128)>, base: Vec<AccountTx>) -> Vec<SwapView> {
@@ -85,52 +132,20 @@ async fn said_further(
     optimism: Vec<AccountTx>,
     further: &[Further],
 ) -> Vec<SwapView> {
-    let who = |n| on(Chain::Ethereum, n);
-    let coin = usdc(Chain::Ethereum);
-    let mut paid = vec![(who(2), who(7), coin.clone(), WHOLE)];
-    // Something the same transaction gave the payer for it.
-    paid.extend(more.map(|(n, raw)| {
-        (
-            who(7),
-            who(2),
-            Asset::token(Chain::Ethereum, who(n), "NEW", 18),
-            raw,
-        )
-    }));
-    let first = atx(
-        40,
-        HEIGHT - 50,
-        0,
-        &who(1),
-        1,
-        &[(who(1), who(2), coin.clone(), 5_000_000_000)],
-    );
-    let seed = ct_trace::account::AccountSeed {
-        tx_hash: first.hash.clone(),
-        to: who(2),
-        token: coin.contract.clone(),
-        more: Vec::new(),
-    };
-    let mut ethereum = MemoryAccount::new([first, atx(41, HEIGHT, 0, &who(2), 1, &paid)]);
-    ethereum.prices = Some(Prices {
-        own: 3_000.0,
-        bitcoin: Some(90_000.0),
-    });
-    let text = format!(
-        "[pack]\nid = \"r\"\ntitle = \"r\"\nsource = \"https://example.org\"\nlicence = \"test\"\n\
-         category = \"{category}\"\nconfidence = \"high\"\n\n[[group]]\nentity = \"A Service\"\nethereum = [\"{}\"]\n",
-        who(7)
-    );
-    let mut labels = LabelIndex::new();
-    labels.add_pack_text(&text, "r.toml", "test").unwrap();
-    let config = ct_trace::account::AccountTraceConfig::default();
-    let report =
-        ct_trace::account::trace_account(&ethereum, &labels, seed, config, &mut |_| {}).await;
-    let found = endings(&report.unwrap(), &[]);
+    let (ethereum, found) = ended(Chain::Ethereum, category, more).await;
     let base = MemoryAccount::new(base).with_chain(Chain::Base);
     let optimism = MemoryAccount::new(optimism).with_chain(Chain::Optimism);
     let accounts: Vec<Box<dyn AccountProvider>> =
         vec![Box::new(ethereum), Box::new(base), Box::new(optimism)];
+    noted(&accounts, further, found).await
+}
+
+/// What is said of these ends, with these chains to read.
+async fn noted(
+    accounts: &[Box<dyn AccountProvider>],
+    further: &[Further],
+    found: Vec<Ending>,
+) -> Vec<SwapView> {
     let near = NearLedger::with_transport(Arc::new(NoOne));
     let thor = ThorNode::with_transport(Arc::new(NoOne));
     let bitcoin = MemoryBitcoin::new([]);
@@ -138,7 +153,7 @@ async fn said_further(
         thor: &thor,
         near: &near,
         bitcoin: &bitcoin,
-        accounts: &accounts,
+        accounts,
         further,
     };
     notes(&readers, found).await
@@ -207,6 +222,34 @@ async fn money_that_arrived_on_op_mainnet_is_found_and_counts_against_the_others
             .await
             .is_empty()
     );
+}
+
+#[tokio::test]
+async fn a_payment_that_leaves_each_of_the_traced_chains_is_followed() {
+    for chain in [
+        Chain::Ethereum,
+        Chain::Arbitrum,
+        Chain::Optimism,
+        Chain::Base,
+    ] {
+        let (from, found) = ended(chain, "bridge", None).await;
+        assert_eq!(found.len(), 1, "{chain:?}");
+        let to = if chain == Chain::Ethereum {
+            Chain::Base
+        } else {
+            Chain::Ethereum
+        };
+        let mut there =
+            MemoryAccount::new([paid_on(to, 1, 9, 2, 3_996_000_000, 12)]).with_chain(to);
+        // Asked of Ethereum.
+        there.prices = from.prices;
+        let accounts: Vec<Box<dyn AccountProvider>> = vec![Box::new(from), Box::new(there)];
+        let v = noted(&accounts, &[], found).await;
+        let (_, confidence, out) = what(&v).unwrap();
+        assert_eq!(confidence, Confidence::Medium, "{chain:?}");
+        let payer = on(to, 2).to_string();
+        assert_eq!((out.chain, &out.recipient), (Some(to), &payer), "{chain:?}");
+    }
 }
 
 /// Address 2 got this much of a contract `after` seconds after the payment, on the chain of that name, in a
