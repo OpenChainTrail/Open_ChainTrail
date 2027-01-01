@@ -196,6 +196,14 @@ writes this table from the code and fails when a constant has no row here.
 | Relay: after it, from a rollup to a rollup | 6 seconds | `RELAY_AFTER_ROLLUP` | [ct-heuristics/relay.rs](../crates/ct-heuristics/src/relay.rs) | [§4.14](#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step) |
 | Relay: what reached the payer's own address, read from before the payment's block | 60 seconds | `RELAY_OWN_BEFORE` | [ct-heuristics/relay.rs](../crates/ct-heuristics/src/relay.rs) | [§4.14](#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step) |
 | Relay: the same, until after it | 600 seconds | `RELAY_OWN_AFTER` | [ct-heuristics/relay.rs](../crates/ct-heuristics/src/relay.rs) | [§4.14](#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step) |
+| The payer's own address on another chain: before the payment, at most | 30 seconds | `OWN_ADDRESS_BEFORE` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: after it, at most | 3600 seconds | `OWN_ADDRESS_AFTER` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: like receipts counted, either side | 3660 seconds | `OWN_ADDRESS_AROUND` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: what arrived, as a part of what was paid, at least | 80% | `OWN_ADDRESS_LEAST` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: at most | 110% | `OWN_ADDRESS_MOST` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: payments worth at least | $50 | `OWN_ADDRESS_MIN_DOLLARS` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: "likely" from a chance of | 95% | `OWN_ADDRESS_LIKELY` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: "possibly" from a chance of | 80% | `OWN_ADDRESS_POSSIBLY` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -514,6 +522,11 @@ address is possibly that company's, before its money moves on (ADR-0150).
 Relay's contract gives every payment in a number of 32 bytes, and the transaction that pays out for it ends with the same one. So the payment out is known as a
 fact, whomever it went to (ADR-0180).
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step).
+
+### 4.15 Likely moved on to the payer's own address on another chain (a note, never a step)
+Most people bridge to themselves. Where a trace ends at a bridge, swap service or contract the app cannot read, and the payer's own address got nearly the
+same worth on another chain at about the same time, the note names it as "likely" or "possibly", never as a fact (ADR-0184).
+[Exactly](tracing/NOTES_BESIDE_A_RESULT.md#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step).
 
 ## 5. Allocation in mixed wallets
 

@@ -1,0 +1,30 @@
+# 0184: Behind a bridge nobody reads: the payer's own address on another chain, as likely
+
+**Status:** Accepted (2026-12-31); the owner saw the test first and said yes to building it, as "likely" and never as a fact.
+
+## Context
+A trace stops at every bridge, swap service or contract whose records the app cannot read, and there are more of those than can ever be decoded one by
+one. Most people move money across chains to themselves, and one key holds the same address on Ethereum and its rollups. So the payer's own
+address on the other chains often shows where the money came out.
+
+## Decision
+1. **The rule is TRACING.md §4.15** (`ct_heuristics::own_address` holds the table of odds and the chance, `ct_service::swaps::own_address` reads and says it).
+2. **It is an inference,** "likely" (Medium) from a chance of 95% and "possibly" (Low) from 80%, with the chance beside it. No ledger joins the two payments.
+3. **It is a note beside a forward trace,** as in ADR-0104: no lead, amount or end changes. A "likely" one is carried on as a trace of its own; a "possibly" has only the
+   button.
+4. **The odds were learned without any answer known:** how much oftener a receipt of that kind stands in the hour after a payment than in the hour before it. The
+   answers used for judging, the bridges' own numbers, are not read by the rule.
+5. **Records come first.** Where a decoded bridge or a swap service's record already shows the payment out, this is not asked.
+6. **Not at exchanges.** There the payer's receipts elsewhere were no more frequent after a payment than before it.
+7. **OP Mainnet is held back** until its own measurement is in: it is read, so that money which may have gone there is not said to be elsewhere, and nothing is said of it.
+
+No new host, no key beyond the one Ethereum needs, no cost.
+
+## Measured
+See [MEASURED.md](../tracing/MEASURED.md#415-the-payers-own-address). The pass line was fixed before four unseen days were read: "likely" 9,224 right and 18 wrong,
+"possibly" 1,428 right and 50 wrong.
+
+## Not decided here
+- Ether paid by a contract on Arbitrum One and OP Mainnet is in no list, so it is missed; it could be placed by balance (ADR-0026).
+- Taking into account what a contract's other payers show: it finds more and makes more mistakes.
+- Backward; BNB Chain; payments signed by a helper for a smart account, where the sender is not the payer.

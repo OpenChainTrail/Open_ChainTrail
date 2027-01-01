@@ -29,6 +29,7 @@ use ct_heuristics::btc::swap_vault::*;
 use ct_heuristics::fee_payer::*;
 use ct_heuristics::listed_swap::*;
 use ct_heuristics::lookalike::*;
+use ct_heuristics::own_address::*;
 use ct_heuristics::payout_match::*;
 use ct_heuristics::pays_into::*;
 use ct_heuristics::relay::*;
@@ -990,6 +991,54 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     RELAY_OWN_AFTER,
                     |v| format!("{v} seconds"),
                     "4.14"
+                ),
+                row!(
+                    "The payer's own address on another chain: before the payment, at most",
+                    OWN_ADDRESS_BEFORE,
+                    |v| format!("{v} seconds"),
+                    "4.15"
+                ),
+                row!(
+                    "The same: after it, at most",
+                    OWN_ADDRESS_AFTER,
+                    |v| format!("{v} seconds"),
+                    "4.15"
+                ),
+                row!(
+                    "The same: like receipts counted, either side",
+                    OWN_ADDRESS_AROUND,
+                    |v| format!("{v} seconds"),
+                    "4.15"
+                ),
+                row!(
+                    "The same: what arrived, as a part of what was paid, at least",
+                    OWN_ADDRESS_LEAST,
+                    |v| format!("{:.0}%", v * 100.0),
+                    "4.15"
+                ),
+                row!(
+                    "The same: at most",
+                    OWN_ADDRESS_MOST,
+                    |v| format!("{:.0}%", v * 100.0),
+                    "4.15"
+                ),
+                row!(
+                    "The same: payments worth at least",
+                    OWN_ADDRESS_MIN_DOLLARS,
+                    |v| format!("${v:.0}"),
+                    "4.15"
+                ),
+                row!(
+                    "The same: \"likely\" from a chance of",
+                    OWN_ADDRESS_LIKELY,
+                    |v| format!("{:.0}%", v * 100.0),
+                    "4.15"
+                ),
+                row!(
+                    "The same: \"possibly\" from a chance of",
+                    OWN_ADDRESS_POSSIBLY,
+                    |v| format!("{:.0}%", v * 100.0),
+                    "4.15"
                 ),
             ],
         ),
