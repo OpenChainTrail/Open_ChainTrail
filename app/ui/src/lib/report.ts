@@ -67,7 +67,7 @@ import { notesFor } from "./reportNotes";
 import { basisTag, labelCaution } from "./labelBasis";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
 import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";
-import { type Rule, claimRule, edgeReasons, leadReasons, ruleById, rulesVersionNote, sectionText } from "./rules";
+import { type Rule, claimRule, edgeRules, leadRules, ruleById, rulesVersionNote, sectionText } from "./rules";
 import { SEVERITY_NAMES, notRemadeText, tallies, verdict, whenAndWhere } from "./verification";
 import { fetchedPacksText } from "./labelUpdate";
 
@@ -970,9 +970,9 @@ export function rulesUsed(traces: { id: string; view: AnyTrace }[]): { rule: Rul
     const t = toTrace(view);
     // Every trace reads the chain, whatever its leads go on to say.
     add(ruleById("fact"), id);
-    for (const l of t.leads) for (const r of leadReasons(t, l)) add(r.rule, id);
+    for (const l of t.leads) for (const r of leadRules(t, l)) add(r, id);
     // A cross-chain link is no transfer of the trace: the lead at its bridge says how its amount is known.
-    for (const e of t.graph.edges) if (!e.cross) for (const r of edgeReasons(t, e)) add(r.rule, id);
+    for (const e of t.graph.edges) if (!e.cross) for (const r of edgeRules(t, e)) add(r, id);
     for (const s of t.labelsSeen) add(claimRule(s.claim), id);
   }
   return [...used.values()];

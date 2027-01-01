@@ -1,4 +1,4 @@
-// Under a rule in "Why am I seeing this?" (ADR-0040): how that rule did where it was tested,
+// Under a rule in the glossary (ADR-0040): how that rule did where it was tested,
 // in plain words, with a link to the measurement on the Accuracy page. Nothing for a rule
 // that was not measured: the box already says what the rule does not establish.
 

@@ -645,7 +645,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
     leads.sort(byEquiv);
     const equiv = leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
     const names = [...new Set(leads.map((i) => t.leads[i]!.title))].slice(0, 5);
-    const plainNames = [...new Set(leads.map((i) => leadName(t.leads[i]!, false)))].slice(0, 5);
+    const plainNames = [...new Set(leads.map((i) => leadName(t.leads[i]!)))].slice(0, 5);
     const share = formatShare(equiv, total);
     // Services no label names: say so, so that "a service" is never read as "an exchange"
     // (before: a victim read "reached other services" as "reached an exchange").
@@ -735,7 +735,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
       leads: others,
       equiv,
       names: [...new Set(others.map((i) => t.leads[i]!.title))].slice(0, 5),
-      plainNames: [...new Set(others.map((i) => leadName(t.leads[i]!, false)))].slice(0, 5),
+      plainNames: [...new Set(others.map((i) => leadName(t.leads[i]!)))].slice(0, 5),
       text: openText(t, others, formatShare(equiv, total)),
       label: forward ? "Not followed to its end, at other places" : "Not traced further back, at other places",
     };
@@ -874,11 +874,10 @@ export function isDust(t: Trace, l: MLead): boolean {
   return !isAtStart(l) && l.equiv * 10_000n < t.shareBase;
 }
 
-/** "14 places it went, and 4 amounts under 0.01%" (the Standard level's words; a few base
- * units of dust are not "places" to a reader) or "18 leads" (the exact term). */
-export function leadsCountText(t: Trace, advanced: boolean): string {
+/** "14 places it went, and 4 amounts under 0.01%" (a few base
+ * units of dust are not "places" to a reader). */
+export function leadsCountText(t: Trace): string {
   const leads = t.leads.filter((l) => !isAtStart(l)).length;
-  if (advanced) return plural(leads, "lead");
   const all = placeCount(t);
   const real = new Set(t.leads.flatMap((l, i) => (isAtStart(l) || isDust(t, l) ? [] : [placeKey(l, i)]))).size;
   const dust = t.leads.filter((l) => isDust(t, l)).length;
@@ -893,12 +892,12 @@ export function leadsCountText(t: Trace, advanced: boolean): string {
 /** The line said aloud when a trace ends (and shown above its result): how many places, and the
  * answer's first bar in the Story's own words, so the spoken summary never says "0 endpoints"
  * of a trace whose headline names where most of the money stopped. */
-export function finishedSummary(t: Trace, stopped: boolean, advanced: boolean): string {
+export function finishedSummary(t: Trace, stopped: boolean): string {
   const a = storyAnswer(t);
   const first = a.outcomes[0];
   const way = a.way ? ` ${formatShare(a.way.equiv, a.total)}: ${wayLabel(a.way)}. Where the trace stopped:` : "";
   const bar = first ? `${way} ${formatShare(first.equiv, a.total)}: ${first.label}.` : "";
-  return `${listedFirst(t)}Trace ${stopped ? "stopped" : "finished"}: ${leadsCountText(t, advanced)}.${bar} Results are in the panel after the graph.`;
+  return `${listedFirst(t)}Trace ${stopped ? "stopped" : "finished"}: ${leadsCountText(t)}.${bar} Results are in the panel after the graph.`;
 }
 
 /** The lead the answer starts from: the largest lead of the largest place of its first bar,
@@ -1742,7 +1741,7 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
     lead: leadIndex,
     kind: leadKind(t, lead),
     title: lead.title,
-    plain: leadName(lead, false),
+    plain: leadName(lead),
     meaning: heldMeaning(t, leadIndex) ?? leadMeaning(t, lead),
     meaningPlain: heldMeaning(t, leadIndex) ?? leadMeaning(t, lead, true),
     place: placeOf(t, leadIndex),

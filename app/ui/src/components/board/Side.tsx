@@ -310,7 +310,7 @@ export function ResultsList({
           <details className="fold side-leads" open={listOpen} onToggle={(e) => onList?.(e.currentTarget.open)}>
             <summary>
               {/* "The 18 places it went, one by one": the Standard level's words for the leads. */}
-              The {leadsCountText(trace, false).replace(/^1 /, "")}, one by one
+              The {leadsCountText(trace).replace(/^1 /, "")}, one by one
             </summary>
             {leads}
           </details>

@@ -115,6 +115,27 @@ pub fn handed_on(address: &Address, page: &[UtxoTx]) -> Option<Vec<Address>> {
     (paid.len() >= HANDED_ON_MIN_SPENDS).then_some(paid)
 }
 
+/// A busy address is named by what its payments out show only when its page has this many, at least.
+pub const BUSY_SWEPT_MIN_SPENDS: usize = 3;
+
+/// The payments out of `address` on a page of its history, when they look like sweeps of a deposit
+/// address: [`BUSY_SWEPT_MIN_SPENDS`] or more, none with change back to it, and most of them
+/// ([`DEPOSIT_CO_SPENT_PERCENT`]) with [`DEPOSIT_OTHER_INPUTS`] or more other addresses (ADR-0201).
+pub fn swept_with_others<'a>(address: &Address, page: &'a [UtxoTx]) -> Option<Vec<&'a UtxoTx>> {
+    let spends: Vec<&UtxoTx> = (page_used(page).into_iter())
+        .filter(|t| t.input_addresses().contains(&address))
+        .collect();
+    let back =
+        (spends.iter()).any(|t| (t.outputs.iter()).any(|o| o.address.as_ref() == Some(address)));
+    let with_others = (spends.iter())
+        .filter(|t| t.input_addresses().len() > DEPOSIT_OTHER_INPUTS)
+        .count();
+    (spends.len() >= BUSY_SWEPT_MIN_SPENDS
+        && !back
+        && with_others * 100 >= DEPOSIT_CO_SPENT_PERCENT * spends.len())
+    .then_some(spends)
+}
+
 /// The transactions of a page the rule reads: confirmed, each once, and, on a full page,
 /// not those of its oldest block.
 pub fn page_used(page: &[UtxoTx]) -> Vec<&UtxoTx> {

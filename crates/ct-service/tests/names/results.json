@@ -2,6 +2,7 @@
   "explained": {
     "ordered-014": "No label names the deposit address or the wallet it was emptied into, so the trace goes on through it, and half of the money reaches a wallet of Huobi's five payments after the address. Open: ROADMAP, Accuracy control.",
     "ordered-022": "The address is itself a wallet that pays out to about 200 addresses at a time, and the app says so: a service, without a name. The names hold 1% of the money, on side branches.",
+    "ordered-032": "The coins did go to a deposit address at Binance: WazirX gathered 654 customers' coins in one payment and sent exactly 2 BTC of them there, most likely to its own account. No label names the gathering or the account, so the trace goes on through WazirX; before ADR-0201 it ended at the same address without a name.",
     "ordered-038": "Two names of one company: the document names the company (Yolo Group), the label its casino (Bitcasino), whose wallet the deposit address paid the money on to in one step. The judge's fixed list of names does not hold the pair, and it is not changed after a case was seen.",
     "stated-010": "The coins did go to Kraken, into an account Nexo held there: the addresses emptied into it were also emptied into Nexo's own wallets. The label that says so is on its way (ADR-0195); this case's own address is not part of its evidence."
   },
@@ -153,11 +154,8 @@
     },
     "agreed-020": {
       "read": "2027-01-01",
-      "verdict": "no_name",
-      "possibly": [
-        "OKX"
-      ],
-      "why": "stopped at the address, not named"
+      "verdict": "not_decided",
+      "why": "needs reading again (tron own_signature)"
     },
     "agreed-021": {
       "read": "2027-01-01",
@@ -970,7 +968,7 @@
     "agreed-346": {
       "read": "2026-12-27",
       "verdict": "not_decided",
-      "why": "the money never moved on from the address"
+      "why": "needs reading again (ethereum history)"
     },
     "agreed-347": {
       "read": "2026-12-27",
@@ -1088,7 +1086,7 @@
       ]
     },
     "ordered-007": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -1300,11 +1298,13 @@
     },
     "ordered-032": {
       "read": "2026-12-27",
-      "verdict": "no_name",
-      "possibly": [
-        "Binance"
-      ],
-      "why": "went past, to an unnamed service"
+      "verdict": "wrong",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "ordered-033": {
       "read": "2026-12-27",
@@ -1392,7 +1392,7 @@
       "verdict": "right"
     },
     "own-006": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-007": {
@@ -1547,7 +1547,8 @@
     },
     "own-044": {
       "read": "2027-01-01",
-      "verdict": "right"
+      "verdict": "not_decided",
+      "why": "needs reading again (bitcoin tx)"
     },
     "own-045": {
       "read": "2027-01-01",
@@ -1912,13 +1913,8 @@
     },
     "stated-017": {
       "read": "2026-12-27",
-      "verdict": "right",
-      "named": [
-        [
-          "Binance",
-          1000
-        ]
-      ]
+      "verdict": "not_decided",
+      "why": "needs reading again (ethereum history)"
     },
     "stated-018": {
       "read": "2026-12-27",

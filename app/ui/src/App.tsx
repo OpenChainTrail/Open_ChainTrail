@@ -84,7 +84,7 @@ function LevelSwitch() {
       className="level-switch"
       role="switch"
       aria-checked={advanced}
-      title="Advanced view adds rule ids, raw fields, the data source and times. It changes only what is shown, never a trace or what is saved."
+      title="Advanced adds the timeline, a check by a second source, exact amounts and block numbers, and the record of a trace. It changes only what is shown, never a trace or what is saved."
       onClick={() => storeLevel(advanced ? "standard" : "advanced")}
     >
       <span className="level-track" aria-hidden="true">

@@ -144,11 +144,10 @@ describe("the count of places leaves dust apart", () => {
     // The WannaCry trace ends at 19 coins, several of a few thousand satoshi.
     const dust = t.leads.filter((l) => isDust(t, l)).length;
     expect(dust).toBeGreaterThan(0);
-    expect(leadsCountText(t, true)).toBe("19 leads");
-    expect(leadsCountText(t, false)).toMatch(new RegExp(`^\\d+ places it went(?: \\(\\d+ coins\\))?, and ${dust} amounts? under 0\\.01%$`));
+    expect(leadsCountText(t)).toMatch(new RegExp(`^\\d+ places it went(?: \\(\\d+ coins\\))?, and ${dust} amounts? under 0\\.01%$`));
     // A trace whose every end is dust says its places as they are.
     const all = { ...t, shareBase: t.shareBase * 1_000_000n };
-    expect(leadsCountText(all, false)).not.toContain("under 0.01%");
+    expect(leadsCountText(all)).not.toContain("under 0.01%");
   });
 });
 

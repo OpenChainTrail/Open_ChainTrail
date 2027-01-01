@@ -2,7 +2,6 @@ import { type FormEvent, useEffect, useState } from "react";
 import { call } from "../api/client";
 import type { AddLabelRequest, Chain, EntityCategory, LabelView, OfacUpdateView } from "../api/types";
 import { ErrorBox, useLoad } from "../components/bits";
-import { Why } from "../components/Why";
 import { OwnLabels } from "../components/OwnLabels";
 import { WithdrawalSeed } from "../components/WithdrawalSeed";
 import { CHAIN_NAMES } from "../lib/assets";
@@ -12,7 +11,6 @@ import { useLabelUpdates } from "../components/LabelUpdate";
 import { ADDRESS_LABELS, inUseText } from "../lib/labelUpdate";
 import { href } from "../lib/route";
 import { CATEGORY_NAMES, CATEGORY_ORDER } from "../lib/meaning";
-import { reasons, ruleById } from "../lib/rules";
 import { LabelList } from "./AddressView";
 
 /** Which chain an address is on: asked only for a `0x` address (Ethereum or a rollup), since
@@ -174,7 +172,6 @@ export function LabelsView({
                 labels={looked.labels}
                 onChange={(labels) => setLooked({ ...looked, labels })}
               />
-              {looked.labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
             </div>
           )}
         </section>

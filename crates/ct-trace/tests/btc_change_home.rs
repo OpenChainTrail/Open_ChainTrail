@@ -356,6 +356,126 @@ async fn the_coin_spent_beside_a_change_is_named() {
     assert!(found(&trace(&p, &company(), on()).await).is_none());
 }
 
+/// Whether the deposit itself is named. A later payment can name a coin further on: each is asked anew.
+async fn names_it(txs: Vec<UtxoTx>, labels: &Labels) -> bool {
+    let p = MemoryBitcoin::new(with_funding(txs));
+    found(&trace(&p, labels, on()).await).is_some_and(|l| l.address == Some(addr(D)))
+}
+
+/// The deposit is spent on one customer, a round amount, `steps` more such payments follow out of the
+/// rest, and the last rest is gathered with a coin of the company. All addresses are of the old type.
+fn rounds(steps: u8) -> Vec<UtxoTx> {
+    let mut txs: Vec<UtxoTx> = wallet(0).drain(..FIRST).collect();
+    let (mut from, mut left, mut at) = ((txid(2), 0), DEPOSIT, addr(D));
+    for k in 0..=steps {
+        let (id, change) = (txid(10 + u32::from(k)), addr(160 + k));
+        let next = left - 10_000_000 - 1_234;
+        txs.push(tx(
+            &id,
+            120 + u64::from(k),
+            &[(&from.0, from.1, &at, left)],
+            &[(&change, next), (&addr(20 + k), 10_000_000)],
+        ));
+        (from, left, at) = ((id, 0), next, change);
+    }
+    txs.push(tx(
+        &txid(50),
+        140,
+        &[
+            (&from.0, from.1, &at, left),
+            (&txid(92), 0, &addr(COMPANY), 7_000_000),
+        ],
+        &[(&addr(104), left), (&addr(105), 6_900_000)],
+    ));
+    txs
+}
+
+#[tokio::test]
+async fn a_round_amount_to_one_customer_is_named_by_where_the_rest_went() {
+    for steps in [0, 1, 5] {
+        let p = MemoryBitcoin::new(with_funding(rounds(steps)));
+        let r = trace(&p, &company(), on()).await;
+        assert_eq!(r.leads.len(), 1, "{:#?}", r.leads);
+        let lead = found(&r).expect("named");
+        assert_eq!((&lead.address, lead.amount), (&Some(addr(D)), DEPOSIT));
+        let said = serde_json::to_string(&lead.claim).unwrap();
+        assert!(said.contains("a round amount to one address"), "{said}");
+        assert_eq!(said.contains(&format!("next {steps} payments")), steps > 0);
+    }
+    assert!(!names_it(rounds(6), &company()).await);
+}
+
+#[tokio::test]
+async fn which_amount_is_the_change() {
+    let change = async |at: usize, f: &dyn Fn(&mut UtxoTx)| {
+        let mut txs = rounds(1);
+        f(&mut txs[at]);
+        names_it(txs, &company()).await
+    };
+    // Outputs: the rest, then what is paid. The fee takes up what is changed.
+    let paid = |v: u64| move |t: &mut UtxoTx| t.outputs[1].value = v;
+    assert!(change(FIRST, &paid(9_900_000)).await);
+    assert!(!change(FIRST, &paid(9_910_000)).await);
+    let rest = |v: u64| {
+        move |t: &mut UtxoTx| {
+            t.outputs[0].value = v;
+            t.outputs[1].value = 9_000_000;
+        }
+    };
+    let gathered = async |v: u64| {
+        let mut txs = rounds(0);
+        rest(v)(&mut txs[FIRST]);
+        let last = txs.len() - 1;
+        txs[last].inputs[0].value = v;
+        txs[last].outputs[0].value = v - 1_000;
+        names_it(txs, &company()).await
+    };
+    assert!(gathered(489_000_010).await);
+    assert!(!gathered(489_000_100).await);
+    assert!(!gathered(489_000_000).await);
+    for at in [FIRST, FIRST + 1] {
+        assert!(change(at, &|_| ()).await);
+        // To a new address of the payer's own type, not back to it, and nobody else paid.
+        assert!(!change(at, &|t| t.outputs[0].script_type = ScriptType::P2sh).await);
+        assert!(!change(at, &|t| t.outputs[1].address = t.inputs[0].address.clone()).await);
+        assert!(!change(at, &|t| t.outputs[1].address = None).await);
+    }
+    for used in [160, 161] {
+        let p = MemoryBitcoin::new(with_funding(rounds(1))).with_summary(&addr(used), 2, 1);
+        let r = trace(&p, &company(), on()).await;
+        assert!(!found(&r).is_some_and(|l| l.address == Some(addr(D))));
+    }
+}
+
+#[tokio::test]
+async fn whose_coins_gather_the_rest() {
+    let home = FIRST + 1;
+    let change = async |f: &dyn Fn(&mut UtxoTx)| {
+        let mut txs = rounds(0);
+        f(&mut txs[home]);
+        names_it(txs, &company()).await
+    };
+    assert!(change(&|_| ()).await);
+    assert!(!change(&|t| t.version = 1).await);
+    assert!(!change(&|t| t.inputs[1].script_type = Some(ScriptType::P2sh)).await);
+    assert!(!change(&|t| t.inputs[1].signed_alone = Some(true)).await);
+    let hours = |h: u64| move |t: &mut UtxoTx| t.block.as_mut().unwrap().time = 1_700_072_000 + h;
+    assert!(change(&hours(48 * 3_600)).await);
+    assert!(!change(&hours(48 * 3_600 + 1)).await);
+    // What was paid is gathered too: then nobody else was paid.
+    assert!(
+        !change(&|t| {
+            t.inputs[1].prev_txid = Some(txid(10));
+            t.inputs[1].prev_vout = 1;
+            t.inputs[1].value = 10_000_000;
+        })
+        .await
+    );
+    let other = (160, "Other Pay", PaymentProcessor, Confidence::Low);
+    assert!(!names_it(rounds(0), &with(&[other])).await);
+    assert!(!names_it(rounds(0), &Labels(vec![])).await);
+}
+
 #[tokio::test]
 async fn the_change_address_is_new_and_the_payments_are_alike() {
     let p = MemoryBitcoin::new(with_funding(wallet(0))).with_summary(&addr(CHANGE), 2, 1);
@@ -456,4 +576,84 @@ async fn an_answer_that_cannot_be_read_leaves_the_coin_not_followed() {
         "{:#?}",
         r.leads
     );
+}
+
+/// Two uneven amounts, `steps` more such payments, and the change gathered with a coin of the company;
+/// each payment pays ten satoshis per virtual byte.
+fn same_rate(steps: u8) -> Vec<UtxoTx> {
+    let mut txs = rounds(steps);
+    for t in &mut txs[FIRST..] {
+        if t.inputs.len() == 1 {
+            t.outputs[1].value = 10_000_017;
+        }
+        (t.vsize, t.fee) = (200, 2_000);
+    }
+    txs
+}
+
+#[tokio::test]
+async fn the_same_fee_rate_tells_the_change() {
+    for steps in [0, 1, 5] {
+        let p = MemoryBitcoin::new(with_funding(same_rate(steps)));
+        let r = trace(&p, &company(), on()).await;
+        let lead = found(&r).expect("named");
+        assert_eq!((&lead.address, lead.amount), (&Some(addr(D)), DEPOSIT));
+        let said = serde_json::to_string(&lead.claim).unwrap();
+        assert!(said.contains("at the same fee rate"), "{said}");
+    }
+    assert!(!names_it(same_rate(6), &company()).await);
+    let change = async |at: usize, f: &dyn Fn(&mut UtxoTx)| {
+        let mut txs = same_rate(0);
+        f(&mut txs[at]);
+        names_it(txs, &company()).await
+    };
+    let home = FIRST + 1;
+    let pays = |v: u64| move |t: &mut UtxoTx| t.fee = v;
+    assert!(change(home, &pays(2_020)).await);
+    assert!(change(home, &pays(1_980)).await);
+    assert!(!change(home, &pays(2_021)).await);
+    assert!(!change(home, &pays(1_979)).await);
+    assert!(!change(home, &|t| t.version = 1).await);
+    let hours = |h: u64| move |t: &mut UtxoTx| t.block.as_mut().unwrap().time = 1_700_072_000 + h;
+    assert!(change(home, &hours(48 * 3_600)).await);
+    assert!(!change(home, &hours(48 * 3_600 + 1)).await);
+    // Two satoshis per virtual byte, and less.
+    let both = async |fee: u64| {
+        let mut txs = same_rate(0);
+        for t in &mut txs[FIRST..] {
+            t.fee = fee;
+        }
+        names_it(txs, &company()).await
+    };
+    assert!(both(400).await);
+    assert!(!both(399).await);
+}
+
+/// What was paid goes on in the same way: neither amount is told from the other. And a payment of more
+/// than a hundred coins is a company gathering what it was paid.
+#[tokio::test]
+async fn one_of_the_two_and_no_large_gathering() {
+    let mut txs = same_rate(0);
+    let mut on = tx(
+        &txid(51),
+        139,
+        &[(&txid(10), 1, &addr(20), 10_000_017)],
+        &[(&addr(106), 9_998_017)],
+    );
+    (on.vsize, on.fee) = (200, 2_000);
+    txs.push(on.clone());
+    assert!(!names_it(txs.clone(), &company()).await);
+    on.fee = 3_000;
+    *txs.last_mut().unwrap() = on;
+    assert!(names_it(txs, &company()).await);
+    for (more, named) in [(98, true), (99, false)] {
+        let mut txs = same_rate(0);
+        let home = &mut txs[FIRST + 1];
+        for k in 0..more {
+            let mut i = home.inputs[1].clone();
+            i.prev_txid = Some(txid(1_000 + k));
+            home.inputs.push(i);
+        }
+        assert_eq!(names_it(txs, &company()).await, named, "{more} more");
+    }
 }

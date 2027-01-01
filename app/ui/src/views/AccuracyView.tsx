@@ -135,8 +135,8 @@ export function AccuracyView({ row }: { row?: string }) {
           </ul>
           <p className="small muted">
             Amounts are marked too. Where the traced funds were mixed with other money, the amount is an allocation (a
-            share worked out by the trace's rule), not an on-chain fact. At Advanced, "Why am I seeing this?" shows
-            the rule that made it and what it does not establish.{" "}
+            share worked out by the trace's rule), not an on-chain fact. The{" "}
+            <a href={href({ page: "glossary", term: "rule" })}>glossary</a> says how each rule decides.{" "}
             <a href={href({ page: "glossary", term: "confidence" })}>What the confidence levels mean</a>.
           </p>
         </section>

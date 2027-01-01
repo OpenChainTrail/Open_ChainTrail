@@ -14,7 +14,8 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
 - Answer first, details on a click: longer sentences go into a `<details className="fold">` (ADR-0055). Under
   the Story's answer a caution is one line; only records open, in "Details" as a `.story-more-part`.
 - One name, one share and one set of words for an end everywhere: take them from `lib/leadNames.ts`, `lib/meaning.ts` and
-  `lib/story.ts`, never word them again (ADR-0080, ADR-0166). A step is a "step"; "hop" only at Advanced and in the glossary.
+  `lib/story.ts`, never word them again (ADR-0080, ADR-0166). A step is a "step" at both levels; "hop" only in
+  files and the glossary (ADR-0200).
 - Nothing on screen, in a report or an export says where a name comes from (`lib/quiet.ts`; `lib/noSources.test.ts` reads
   them all, ADR-0170).
 - What only decorates (motion, lights, positions, icons) states nothing. Amber is a caution only, the route `--route`, a
@@ -42,7 +43,7 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
 | Notes beside a trace, each a `lib` file with a component of the same name | `lib/busyStart.ts`, `lib/lookalike.ts`, `lib/paysInto.ts`, `lib/feePayer.ts`, `lib/payoutChain.ts`, `lib/payoutMatch.ts`, `lib/swaps.ts`, `lib/relay.ts`, `lib/ownAddress.ts`, `lib/swapPayees.ts` | 0066, 0059, 0100, 0150, 0098, 0134, 0104, 0180, 0184, 0161 |
 | Freeze lists and the freeze route; worth in dollars | `lib/freezes.ts`, `lib/freezeRoute.ts`, `lib/freezeRead.ts`, `lib/worth.ts` | 0051, 0084, 0164 |
 | "Check secondary source": state, words, progress | `lib/factCheck.ts`, `lib/verification.ts`, `components/CheckProgress.tsx`, `lib/nameOutsideCheck.ts` | 0093, 0160 |
-| Why, glossary, accuracy (numbers only from the generated `rules.json`, `errorRates.json`, `factChecks.json`) | `lib/rules.ts`, `components/Why.tsx`, `lib/glossary.ts`, `lib/accuracy.ts` | 0036, 0040 |
+| Rules, glossary, accuracy (numbers only from the generated `rules.json`, `errorRates.json`, `factChecks.json`) | `lib/rules.ts`, `components/RuleMethod.tsx`, `lib/glossary.ts`, `lib/accuracy.ts` | 0036, 0040, 0200 |
 
 ## The views
 

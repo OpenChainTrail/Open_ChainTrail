@@ -63,7 +63,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "basis",
     short: "Worked out by one of the app's rules from what the chain shows, with a confidence. A lead to check, not proof.",
     long: [
-      "Every inference names the rule that made it and lists what the rule found. At Advanced, “Why am I seeing this?” under it shows how that rule decides and what it does not establish.",
+      "Every inference lists what its rule found. How each rule decides, and what it does not establish, is in this glossary.",
       "An identification made by inference is worded as “likely” and drawn with a dashed outline, so it is not mistaken for a fact.",
     ],
     see: ["rule", "confidence", "fact"],
@@ -110,7 +110,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "rule",
     term: "Rule (method)",
     group: "basis",
-    short: "One of the engine's fixed tests that turn what the chain shows into a verdict. At Advanced, “Why am I seeing this?” shows the rule behind a verdict with its thresholds.",
+    short: "One of the engine's fixed tests that turn what the chain shows into a verdict.",
     long: [
       "The rules are listed in this glossary under the terms they decide, printed from the engine's own list: the numbers shown are the ones the code applies. The method document (TRACING.md) explains the reasons for each.",
       "Advanced view also shows each rule's id, as it is written in the JSON export.",
@@ -121,7 +121,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "level",
     term: "Standard and Advanced view",
     group: "basis",
-    short: "Advanced adds technical detail to the same results, such as rule ids and raw fields. It changes only what is shown, never a trace or what is saved.",
+    short: "Advanced adds to the same results: a timeline, a check by a second source, exact amounts and block numbers, and the record of a trace. It changes only what is shown, never a trace or what is saved.",
     see: ["rule", "data-record"],
     words: ["advanced view"],
   },
@@ -413,7 +413,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "trace",
     short: "The payment's change joined an exchange's own coins. Likely, not certain.",
     long: [
-      "Some exchanges spend a customer's deposit on other customers at once. The change of that payment then joins the exchange's other coins, and that is how the deposit is named.",
+      "Some exchanges spend a customer's deposit on other customers. The change of that payment then joins the exchange's other coins, and that is how the deposit is named.",
     ],
     rules: ["label.change_home"],
     see: ["batch-wallet", "change", "endpoint"],

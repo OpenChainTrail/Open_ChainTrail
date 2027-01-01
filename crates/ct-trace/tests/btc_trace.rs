@@ -3280,6 +3280,59 @@ async fn a_busy_address_that_pays_a_companys_account_elsewhere_gets_its_name() {
     assert_eq!(title(None, 0, 1_101, false).await, busy, "more spends");
 }
 
+/// A busy address whose payments out are sweeps together with a company's other addresses is that
+/// company's deposit address (ADR-0201); change back to it, or too little beside it, leaves it a busy wallet.
+#[tokio::test]
+async fn a_busy_address_swept_with_others_gets_their_companys_name() {
+    let title = async |labels: &[(u8, &str, Confidence)], change: &dyn Fn(&mut ct_core::UtxoTx)| {
+        let mut txs = deposit_graph();
+        let sweep = txs.iter_mut().find(|t| t.txid == txid(13)).unwrap();
+        change(sweep);
+        let p = MemoryBitcoin::new(txs).with_summary(&addr(30), 2_000, 300);
+        let put =
+            |(n, who, c): &(u8, &str, Confidence)| label(*n, who, EntityCategory::Exchange, *c);
+        let labels = MemoryLabels::new(labels.iter().map(put).collect::<Vec<_>>());
+        let r = run_with_labels(&p, &labels, deposit_seed(), forward()).await;
+        let lead = r.leads.iter().find(|l| l.address == Some(addr(30)));
+        let lead = lead.expect("a lead at the busy address");
+        assert!(lead.claim.confidence() <= Confidence::Medium);
+        lead.title.clone()
+    };
+    let (high, medium, low) = (Confidence::High, Confidence::Medium, Confidence::Low);
+    let named = "Likely Exchange X (exchange): deposit address";
+    let busy = "Likely service (busy wallet)";
+    let same = |_: &mut ct_core::UtxoTx| ();
+    let x = |n: u8| (n, "Exchange X", medium);
+    // Spent with it: 50 and 51, 52 and 53, 54 and 55, 56 and 57.
+    assert_eq!(title(&[x(50), x(52), x(54)], &same).await, named);
+    assert_eq!(title(&[x(50), x(52)], &same).await, busy, "two addresses");
+    assert_eq!(title(&[x(50), x(51)], &same).await, busy, "one of four");
+    let other = (54, "Another", medium);
+    assert_eq!(
+        title(&[x(50), x(52), x(56), other], &same).await,
+        busy,
+        "two companies"
+    );
+    // Nobody beside it has a name: the wallet they paid, by a High label.
+    let paid = (60, "Exchange X", high);
+    assert_eq!(title(&[paid], &same).await, named);
+    assert_eq!(title(&[x(60)], &same).await, busy, "a Medium label");
+    assert_eq!(
+        title(&[paid, (50, "Exchange X", low)], &same).await,
+        busy,
+        "a name beside it that falls short"
+    );
+    // Change back to it, or one payment out of it alone: three of four is under 80 in a hundred.
+    let back = |t: &mut ct_core::UtxoTx| t.outputs[0].address = Some(addr(30));
+    let alone = |t: &mut ct_core::UtxoTx| {
+        t.inputs.truncate(1);
+        t.outputs[0].value = t.inputs[0].value - 1_000;
+    };
+    let all = [x(50), x(52), x(54)];
+    assert_eq!(title(&all, &back).await, busy, "paid back");
+    assert_eq!(title(&all, &alone).await, busy, "spent alone");
+}
+
 /// The service changed its wallet: nobody on the newest page names the deposit address, two older
 /// payments to a named wallet do (ADR-0195). One is not enough.
 #[tokio::test]
