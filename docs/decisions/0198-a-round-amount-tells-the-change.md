@@ -1,6 +1,6 @@
 # 0198: A round amount, or the fee rate, tells which coin is the change
 
-**Status:** Proposed (waits for the owner's yes). Rules: TRACING.md §3.4c; builds on ADR-0181 and ADR-0195.
+**Status:** Accepted (the owner said yes on 2027-01-01). Rules: TRACING.md §3.4c; builds on ADR-0181 and ADR-0195.
 
 ## Context
 Of 55 fresh Bitcoin cases (ADR-0195) 6 got a wrong name, all from one cause: the company spent a customer's deposit alone on **one** other customer. On the chain that is what a person does too. The

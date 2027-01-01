@@ -1,6 +1,6 @@
-# 0199: A busy deposit address gets its name
+# 0201: A busy deposit address gets its name
 
-**Status:** Proposed (waits for the owner's yes). Rules: TRACING.md §3.3a; builds on ADR-0159 and ADR-0195.
+**Status:** Accepted (the owner said yes on 2027-01-01). Rules: TRACING.md §3.3a; builds on ADR-0159 and ADR-0195.
 
 ## Context
 Of 55 fresh Bitcoin cases (ADR-0195) 5 ended without a name. In four the trace reached a deposit address that is as busy as a company's wallet, said "Likely service (busy wallet)" and stopped there, although

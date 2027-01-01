@@ -461,7 +461,7 @@ then the first as text; its category the label's, its confidence the lower of Me
 check), the end is the busy wallet it was. Other labels are not enough, however sure: people hand payments on to their own deposit address at an exchange
 in just this way.
 
-**A busy address swept with others** (ADR-0199). Some customers are paid so often that their deposit address is as busy as a wallet. Asked of the page just read, where
+**A busy address swept with others** (ADR-0201). Some customers are paid so often that their deposit address is as busy as a wallet. Asked of the page just read, where
 the rule above gives no name. It holds when the page has at least 3 payments out of the address (`BUSY_SWEPT_MIN_SPENDS`), none pays anything back to it, and in at least 80% of them
 two or more other addresses are spent too. The name is that of
 "Deposit forwarding", 4: what is spent with it, in at least half of the payments and at 3 or more labelled addresses, all one service's. Where that gives none, and no other address spent in those payments has a label of any

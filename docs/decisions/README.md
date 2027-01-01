@@ -200,4 +200,4 @@ Accepted unless the line says otherwise.
 | [0196](0196-a-companys-account-at-another-company-is-shown-as-one.md) | A company's account at another company is shown as one: "Nexo's account at Kraken" |
 | [0197](0197-a-companys-own-wallet-is-worked-out-on-its-page.md) | A company's own wallet is worked out on its page too |
 | [0198](0198-a-round-amount-tells-the-change.md) | A deposit paid straight on to one customer gets its company's name, where that customer is paid a round amount or the next payment has the same fee rate |
-| [0199](0199-a-busy-deposit-address-gets-its-name.md) | A very busy deposit address gets its company's name from what is spent together with it |
+| [0201](0201-a-busy-deposit-address-gets-its-name.md) | A very busy deposit address gets its company's name from what is spent together with it |

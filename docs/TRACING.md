@@ -420,7 +420,7 @@ gathering is one owner's instead, so it is followed: coins that lay still for mo
 address had funded. A deposit address is told from one page of its own history: many payers, each payment swept on
 within 14 days together with other addresses, never with change back. A busy address that hands every payment on, whole and alone, to a
 company's own account at another exchange is that company's deposit address too (ADR-0195), and so is one whose payments out are sweeps with other
-addresses of one company (ADR-0199). Coins spent together with such an account are the other
+addresses of one company (ADR-0201). Coins spent together with such an account are the other
 exchange's, which holds its keys.
 [Exactly](tracing/HEURISTICS_BITCOIN.md#33a-service-detection-by-behaviour).
 

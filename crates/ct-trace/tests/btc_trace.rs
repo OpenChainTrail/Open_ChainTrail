@@ -3281,7 +3281,7 @@ async fn a_busy_address_that_pays_a_companys_account_elsewhere_gets_its_name() {
 }
 
 /// A busy address whose payments out are sweeps together with a company's other addresses is that
-/// company's deposit address (ADR-0199); change back to it, or too little beside it, leaves it a busy wallet.
+/// company's deposit address (ADR-0201); change back to it, or too little beside it, leaves it a busy wallet.
 #[tokio::test]
 async fn a_busy_address_swept_with_others_gets_their_companys_name() {
     let title = async |labels: &[(u8, &str, Confidence)], change: &dyn Fn(&mut ct_core::UtxoTx)| {

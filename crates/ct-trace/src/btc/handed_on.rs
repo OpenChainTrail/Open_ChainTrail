@@ -1,6 +1,6 @@
 //! Forward: a busy address that is a company's deposit address all the same (TRACING.md §3.3a): it hands
 //! every payment on, whole and alone, to one company's account at another exchange (ADR-0195), or its
-//! payments out are sweeps together with other addresses of one company (ADR-0199).
+//! payments out are sweeps together with other addresses of one company (ADR-0201).
 
 use ct_core::{Address, Claim, Confidence, Label, UtxoTx};
 use ct_heuristics::btc::deposit::{
