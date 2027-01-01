@@ -94,7 +94,7 @@
     "labels_seen": [],
     "stats": {
       "txs_examined": 2,
-      "addresses_checked": 1,
+      "addresses_checked": 2,
       "fees": 3000,
       "below_threshold": 0,
       "peel_steps": 0,

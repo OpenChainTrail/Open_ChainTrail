@@ -14,4 +14,5 @@ Some companies collect their customers' deposits in an account at an exchange: N
 
 ## Consequences
 - A trace saved before this keeps the name it was saved with.
+- On Bitcoin, what is *spent* together with such an address is the other company's (ADR-0195, point 5).
 - A role in other words is shown as before, beside the name.

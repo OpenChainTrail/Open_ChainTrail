@@ -41,6 +41,41 @@ fn category_name(c: EntityCategory) -> &'static str {
     }
 }
 
+/// §2 "An account at another company": what the labels say of a payment that spends coins at the
+/// addresses. The other company holds the keys, so the address is spent as one of its own.
+pub fn spenders(labels: &Labels, m: &Muts) -> Labels {
+    let mut all = labels.clone();
+    for l in all.values_mut().filter(|_| !m.label_account_spent) {
+        let of = format!("{}'s account at ", l.entity);
+        let holder = (l.note.iter().flat_map(|n| n.split(';')))
+            .filter(|_| !l.entity.is_empty())
+            .find_map(|part| part.trim().strip_prefix(&of))
+            .map(str::to_string);
+        if let Some(holder) = holder {
+            (l.entity, l.category, l.note) = (holder, EntityCategory::Exchange, None);
+        }
+    }
+    all
+}
+
+/// ADR-0196: a company's account at another one is said as such; otherwise the entity.
+pub fn company(l: &Label) -> String {
+    let of = format!("{}'s account at ", l.entity);
+    (l.note.as_deref().unwrap_or_default().split(';'))
+        .map(str::trim)
+        .find(|part| !l.entity.is_empty() && part.starts_with(&of))
+        .unwrap_or(&l.entity)
+        .to_string()
+}
+
+/// §4.5 rule 19: as [`title`], of the name [`company`] gives.
+pub fn shown(l: &Label) -> String {
+    match company(l) {
+        name if name.is_empty() => title(l),
+        name => format!("{name} ({})", category_name(l.category)),
+    }
+}
+
 /// §4.5 rule 19: "*entity* (*category*)", or "*category*" when the entity is empty.
 pub fn title(l: &Label) -> String {
     if l.entity.is_empty() {
@@ -182,6 +217,7 @@ fn stopping<'a>(tx: &UtxoTx, labels: &'a Labels, stop: Confidence, m: &Muts) -> 
 pub fn shape_name(
     tx: &UtxoTx,
     consolidation: bool,
+    spenders: &Labels,
     labels: &Labels,
     stop: Confidence,
     m: &Muts,
@@ -193,7 +229,7 @@ pub fn shape_name(
         let listed = l.category == EntityCategory::Sanctioned && !m.label_sanction_first;
         (!listed, l.claim.confidence())
     };
-    for l in stopping(tx, labels, stop, m) {
+    for l in stopping(tx, spenders, stop, m) {
         if best.is_none_or(|b| rank(l) > rank(b) || (!m.label_tie_first && rank(l) == rank(b))) {
             best = Some(l);
         }
@@ -380,6 +416,42 @@ pub fn deposit_name(
         .cloned()
 }
 
+/// §3.3a "A busy address that hands everything on": "at least 3 payments out, each spending coins of
+/// this address alone into one single output at another address; every one of those has a label the
+/// trace stops at, all of one service; at least 2 are at such a label whose note has the part …".
+pub fn handed_on(
+    a: &Address,
+    spends: &[UtxoTx],
+    labels: &Labels,
+    stop: Confidence,
+    m: &Muts,
+) -> Option<Label> {
+    let mut to: Vec<Option<&Label>> = Vec::new();
+    for t in spends {
+        let others = t.inputs.iter().any(|i| i.address.as_ref() != Some(a));
+        if (t.outputs.len() != 1 && !m.handed_on_change) || (others && !m.handed_on_beside) {
+            return None;
+        }
+        let at = t.outputs[0].address.as_ref().filter(|x| *x != a)?;
+        to.push(labels.get(at).filter(|l| stops(l, stop, m)));
+    }
+    if to.len() < 3 || (to.contains(&None) && !m.handed_on_some) {
+        return None;
+    }
+    let all: Vec<&Label> = to.into_iter().flatten().collect();
+    let elsewhere = |l: &&Label| {
+        let mut parts = l.note.as_deref().unwrap_or_default().split(';');
+        let of = |p: &str| p.trim().strip_prefix(l.entity.as_str()).map(str::to_owned);
+        m.handed_on_any
+            || parts.any(|p| of(p).is_some_and(|rest| rest.starts_with("'s account at ")))
+    };
+    let there: Vec<&Label> = all.iter().copied().filter(elsewhere).collect();
+    let least = if m.handed_on_one { 1 } else { 2 };
+    (there.len() >= least && one_name(all.into_iter(), m) == 1)
+        .then(|| surest(there.into_iter()))
+        .flatten()
+}
+
 /// "the most confident, then the first as text"
 fn surest<'a>(found: impl Iterator<Item = &'a Label>) -> Option<Label> {
     let mut all: Vec<&Label> = found.collect();
@@ -418,7 +490,34 @@ pub fn deposit_wallets(
     surest(all.into_iter())
 }
 
-/// §3.3a deposit forwarding, 3: what `beside` (§3.3b) gives for each spend, weighed together.
+/// §3.3a deposit forwarding, 3: "at least 2 of the spends paid an address whose label is High … no spend
+/// paid an address with a label of any level that names anybody else".
+pub fn deposit_some(
+    swept: &[UtxoTx],
+    labels: &Labels,
+    stop: Confidence,
+    m: &Muts,
+) -> Option<Label> {
+    let level = if m.deposit_some_medium {
+        Confidence::Medium
+    } else {
+        Confidence::High
+    };
+    let of = |t: &UtxoTx| -> Vec<&Label> {
+        (t.outputs.iter().filter_map(|o| o.address.as_ref()))
+            .filter_map(|a| labels.get(a))
+            .collect()
+    };
+    let own = |l: &&Label| l.claim.confidence() >= level && stops(l, stop, m);
+    let found: Vec<&Label> = swept.iter().flat_map(of).filter(own).collect();
+    let spends = swept.iter().filter(|t| of(t).iter().any(own)).count();
+    let all_one = one_name(swept.iter().flat_map(of), m) == 1;
+    (spends >= if m.deposit_some_one { 1 } else { 2 } && (all_one || m.deposit_some_two))
+        .then(|| surest(found.into_iter()))
+        .flatten()
+}
+
+/// §3.3a deposit forwarding, 4: what `beside` (§3.3b) gives for each spend, weighed together.
 pub fn deposit_beside(
     a: &Address,
     swept: &[UtxoTx],

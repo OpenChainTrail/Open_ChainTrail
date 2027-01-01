@@ -45,7 +45,8 @@ use ct_heuristics::btc::connect::{
 use ct_heuristics::btc::deposit::{
     DEPOSIT_CO_SPENT_PERCENT, DEPOSIT_MAX_COINS_PER_SPEND, DEPOSIT_MIN_RECEIPTS,
     DEPOSIT_MIN_SENDER_SETS, DEPOSIT_MIN_TXS, DEPOSIT_OTHER_INPUTS, DEPOSIT_SPENDS_PER_RECEIPTS,
-    DEPOSIT_SWEPT_PERCENT, DEPOSIT_SWEPT_WITHIN_DAYS,
+    DEPOSIT_SWEPT_PERCENT, DEPOSIT_SWEPT_WITHIN_DAYS, HANDED_ON_MIN_SPENDS, HANDED_ON_SPENT_FROM,
+    HANDED_ON_SPENT_TO, HANDED_ON_TO_ACCOUNT,
 };
 use ct_heuristics::btc::dormancy::{DORMANT_AFTER_DAYS, SAMPLE_INPUTS};
 use ct_heuristics::btc::payout_chain::{
@@ -417,6 +418,16 @@ fn bitcoin_paths() -> Vec<Rule> {
     ]
 }
 
+/// The deposit-address rule's second way, at a busy address.
+fn hands_everything_on() -> String {
+    format!(
+        "Also a busy address whose newest payments out, at least {HANDED_ON_MIN_SPENDS}, each go on whole \
+                     and alone to one company's labelled addresses, {HANDED_ON_TO_ACCOUNT} or more of them to its own \
+                     account at another exchange. Asked where its spent outputs are {HANDED_ON_SPENT_FROM}% to \
+                     {HANDED_ON_SPENT_TO}% of its transactions; one page read."
+    )
+}
+
 /// Services told by their behaviour or a wallet's labels, and unconfirmed routes.
 fn services() -> Vec<Rule> {
     vec![
@@ -474,10 +485,13 @@ fn services() -> Vec<Rule> {
                      {DEPOSIT_SWEPT_WITHIN_DAYS} days. Medium."
                 ),
                 format!(
-                    "With labels it is named where every spend paid a labelled address of one service, or where at \
-                     least half of the spends also spent such addresses, {} different ones or more in all.",
+                    "With labels it is named where every spend paid a labelled address of one service, where {} or \
+                     more paid one whose label is High and none paid anybody else's, or where at least half of the \
+                     spends also spent such addresses, {} different ones or more in all.",
+                    crate::btc::DEPOSIT_NAMED_BY_SPENDS,
                     crate::btc::DEPOSIT_NAMED_BY_ADDRESSES
                 ),
+                hands_everything_on(),
             ],
             limits: "Which exchange it is, where no label says so; and that it is an exchange at \
                      all: someone forwarding each payment on its own within days, with other addresses of theirs, \
@@ -701,6 +715,9 @@ fn change_home() -> Rule {
                 "The coin was at an address of an old type (1… or 3…). The payment that spent it spends coins of \
                  one address or at most {HOME_MAX_INPUTS} coins, and pays {HOME_MIN_PAID} addresses or more, none of them its own."
             ),
+            "Or it moves everything into one new address of a newer type, which such a payment then spends alone; \
+             or it pays fewer, and also spends the change of such a payment."
+                .into(),
             format!(
                 "Its change is at an address of a newer type (bc1…) that received nothing else, spent within {} \
                  hours by a payment with the same version, the same use of the lock time and the same sequence \

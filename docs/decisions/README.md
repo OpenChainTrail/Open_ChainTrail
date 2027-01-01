@@ -196,5 +196,6 @@ Accepted unless the line says otherwise.
 | [0191](0191-long-reports-say-alike-things-once.md) | Reports give facts, without explanations, and say alike things once |
 | [0193](0193-blockscout-stands-in-for-alchemy-since-2024.md) | Blockscout stands in for Alchemy, for payments since January 2024 |
 | [0194](0194-what-an-address-page-already-says-is-not-asked-again.md) | What an address's page already says is not asked again |
+| [0195](0195-more-bitcoin-deposits-get-their-name.md) | More Bitcoin deposits get their name: a company with two gathering wallets, and a longer way home for the change |
 | [0196](0196-a-companys-account-at-another-company-is-shown-as-one.md) | A company's account at another company is shown as one: "Nexo's account at Kraken" |
 | [0197](0197-a-companys-own-wallet-is-worked-out-on-its-page.md) | A company's own wallet is worked out on its page too |

@@ -21,6 +21,14 @@ The line: under 1% on average, and more than 5% in at most one group of ten. So 
 On the shorter traces of the names test 74 payments together lost 64% of the money to the limit, and 10 more each was enough. On the other chains only such short traces
 were tried: 30 payments lost nothing on Tron and 8% on Ethereum, and 5 addresses more for each was enough. 15 were taken, because a scam wallet's own trace reads more.
 
+## §3.3a Deposit addresses by where they are emptied
+
+**Measured** (ADR-0195), rule and pass marks written down before the weeks were drawn:
+- *Some of the payments out go to a wallet with a High label.* 24 random weeks, 2019 to 2026: 300,789 right, 16 wrong; without the largest company 120,949 and 16. Seven companies.
+- *A busy address that hands everything on to its company's account elsewhere,* judged by High labels only: 992 right, 0 wrong, all of them one company's. A first test,
+  judged by Medium labels too, did not pass (275 wrong): those labels were wrong about three wallets.
+- *Tried and left out:* the last one with any High label of an exchange in place of such an account (4 right, 20 wrong).
+
 ## §3.3b The wallet that spent the coin
 
 **Measured** on stored transactions of labelled addresses, one address hidden and named by the one paid
@@ -54,6 +62,7 @@ address put in.
 - *With how many other payers beside it,* without Coinbase: 3 or more, 989 right and 3 wrong; 1 or 2, 1,171 and 5. Both are Medium.
 - *A person's own wallet?* Told by a sign (an address that gets the change of its own payment back): 4,874 on 24 other spans, none named (at most 0.06%). Companies on the same
   days: 7,989 right, 7 wrong; without Coinbase 926 and 5. Two checks before failed narrowly, and each made the rule stricter; the counts above are from before that.
+- *The longer run and the two new starts* (ADR-0195), 120 unseen spans: 1,642 right and 1 wrong; moved first 13,472 and 6; spent beside 144 and 0; none of 3,650 payments out of people's own wallets named.
 - *Tried and left out:* a change that keeps its old address type (24 right, 107 wrong), an address used before, every day before 2018.
 
 ## §3.5 Are these wallets connected
