@@ -16,8 +16,8 @@ address on the other chains often shows where the money came out.
    answers used for judging, the bridges' own numbers, are not read by the rule.
 5. **Records come first.** Where a decoded bridge or a swap service's record already shows the payment out, this is not asked.
 6. **Not at exchanges.** There the payer's receipts elsewhere were no more frequent after a payment than before it.
-7. **OP Mainnet** was held back until its own measurement was in (2026-12-31, below). Money that arrives there is now said like any other. A payment that leaves it is not
-   followed: that direction is not measured.
+7. **OP Mainnet** was held back until its own measurement was in (2026-12-31, below). Money that arrives there is now said like any other. A payment that leaves
+   it is followed since 2027-01-01, measured on its own (below).
 
 8. **BNB Chain, Polygon, Avalanche, Linea, Unichain and Scroll** (2027-01-01) are read for this question alone, each after its own measurement: no pages, histories or traces there, so they are no
    `Chain` of the app, and a "likely" one there has no button to go on. Unichain passed a second test, after the first had counted the payer's own next transactions. Scroll passed once enough payments were read.
@@ -32,9 +32,10 @@ that they could not be read.
 ## Measured
 See [MEASURED.md](../tracing/MEASURED.md#415-the-payers-own-address). The pass line was fixed before four unseen days were read: "likely" 9,224 right and 18 wrong,
 "possibly" 1,428 right and 50 wrong. OP Mainnet, read for payments whose bridge number leads there: 377 right and 6 wrong at 95%; no right answer elsewhere turned into a wrong one.
+Payments that leave OP Mainnet: 96 right and 1 wrong at 95%.
 The six of 2027: 519 right and 3 wrong in the tests they passed; by the jump of the balance, ether alone, 568 right and 5 wrong on Linea, Unichain, Arbitrum One and OP Mainnet.
 
 ## Not decided here
 - Ether paid by a contract on those chains for a payment in another coin: the balance is not read for it, so it is missed.
 - Taking into account what a contract's other payers show: it finds more and makes more mistakes.
-- Backward; payments out of OP Mainnet or the six; payments signed by a helper for a smart account, where the sender is not the payer.
+- Backward; payments out of the six; payments signed by a helper for a smart account, where the sender is not the payer.

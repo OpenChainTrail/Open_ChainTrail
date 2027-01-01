@@ -37,10 +37,6 @@ const MAX_RECEIPTS: usize = 12;
 /// too much, not a swap.
 const BACK_PART: f64 = 0.02;
 
-/// The chain whose own payments the rule is not measured on: money that arrives there is found, a payment that
-/// leaves it is not followed (ADR-0184).
-const NOT_MEASURED_FROM: Chain = Chain::Optimism;
-
 /// The transaction by which a lead's money left its payer.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Ending {
@@ -95,7 +91,7 @@ pub(crate) fn endings(report: &AccountTraceReport, known: &[SwapView]) -> Vec<En
         else {
             continue;
         };
-        if !lead.asset.chain.is_evm() || lead.asset.chain == NOT_MEASURED_FROM {
+        if !lead.asset.chain.is_evm() {
             continue;
         }
         let into = payments_in(report, &lead.asset)

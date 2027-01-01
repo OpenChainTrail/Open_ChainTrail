@@ -325,9 +325,13 @@ Live in the app, 48 of them, twelve a chain: 26 found, 22 as "likely", none on a
 | Arbitrum One | 200 | 136 | 1 | 3.4% | 23 / 0 |
 | OP Mainnet | 198 | 141 | 2 | 4.3% | 9 / 1 |
 | Scroll, one more day, all coins | 96 | 77 | 0 | 3.8% | 17 / 0 |
+| Scroll, three other days, all coins | 530 | 282 | 1 | 1.7% | 134 / 1 |
 
 On 50 payments to Scroll before that: 33 right, 0 wrong, fewer answers than asked for, so one more day was read, with the pass line fixed again.
 Reading the payer's other payments as well gave 8,776 right and 13 wrong and found 73%: not worth the longer reading.
+
+**Payments that leave OP Mainnet**, pass line fixed first, 360 payments into bridges on eight days, whatever chain they went to: "likely" 96 right, 1 wrong (at most 4.8%), "possibly" 41 and 2,
+nothing said for 220. All three wrong ones are one trading robot that holds money on several chains.
 
 **The app itself**, live, on 30 payments of 30 July and 23 September with a known answer: 22 right, 20 of them as "likely", none wrong, nothing said for 8. 2 to 8 seconds each, and about 1,600
 of the free month's 30 million units.
@@ -418,6 +422,7 @@ by §4.16, though 32 are the company's own: the company is right, the role is no
 
 On Arbitrum One 25 of 73 named, all right, 13 companies, none of 200 private wallets. On Base 14 of 46, all right, where the test had asked for 15; of 22 more from
 other days 14, all right, and none of 200 more private wallets: switched on there too.
+Asked for once more before it went in, on five other days: 6 of 20, all right, none of 200 private ones. In all on Base 34 of 88, none wrong, none of 600 private wallets.
 
 Of those 28 on Base 14 were called a customer's deposit address. The service fills its own wallets, customers fill deposit addresses: of 923 known deposit addresses 20 got 10% or more of their
 money from the service's own wallets, of 58 own wallets called deposit addresses 26 did. Those are now "an address of" the service.

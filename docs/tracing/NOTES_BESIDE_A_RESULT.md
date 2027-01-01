@@ -366,8 +366,8 @@ again from the second source on each chain.
 
 ### 4.15 Likely moved on to the payer's own address on another chain (a note, never a step)
 
-Payments out of Ethereum, Arbitrum One and Base, forward traces (ADR-0184). One key holds the same address on all of them and on OP Mainnet, so what it got is read on all
-four. A payment that leaves OP Mainnet is not followed: that direction is not measured. BNB Chain, Polygon, Avalanche, Linea, Unichain and Scroll are read for this one question only: no trace
+Payments out of Ethereum, Arbitrum One, OP Mainnet and Base, forward traces (ADR-0184). One key holds the same address on all of them, so what it got is read on all
+four. BNB Chain, Polygon, Avalanche, Linea, Unichain and Scroll are read for this one question only: no trace
 starts or goes on there.
 
 1. **Which ends.** An endpoint without a label, or labelled as a bridge, exchange contract (DEX), DeFi contract, swap service, payment processor or unknown service; not where

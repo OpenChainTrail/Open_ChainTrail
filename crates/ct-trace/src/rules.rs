@@ -1324,8 +1324,8 @@ fn at_the_payers_own_address() -> Rule {
                   At about the same time the address that sent the payment got nearly the same worth on another chain."
             .into(),
         thresholds: vec![
-            "Payments out of Ethereum, Arbitrum One and Base, and what the same address got on the other ones and on OP \
-             Mainnet, BNB Chain, Polygon, Avalanche, Linea, Unichain and Scroll, where one key holds it too. On the last six no trace \
+            "Payments out of Ethereum, Arbitrum One, OP Mainnet and Base, and what the same address got on the other ones \
+             and on BNB Chain, Polygon, Avalanche, Linea, Unichain and Scroll, where one key holds it too. On the last six no trace \
              goes on. Compared are ether, bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange."
                 .into(),
             format!(
