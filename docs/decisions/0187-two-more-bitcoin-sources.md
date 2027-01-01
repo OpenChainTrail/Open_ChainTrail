@@ -1,6 +1,6 @@
 # 0187: Two more Bitcoin sources, and a history that may change source halfway
 
-**Status:** Accepted (2027-01-01). Adds to 0113 and 0186.
+**Status:** Accepted (2027-01-01). Adds to 0113 and 0185.
 
 ## Context
 Bitcoin rested on two hosts, and on 2026-12-31 both failed one person at once: one did not answer, the other refused. Every free source found was
