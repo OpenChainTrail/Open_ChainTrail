@@ -38,6 +38,7 @@ mod batches;
 pub mod change;
 mod change_home;
 mod forward;
+mod handed_on;
 mod keys;
 
 pub use keys::{key_label, key_label_in, key_twins_in};
@@ -621,7 +622,9 @@ struct Tracer<'a> {
     /// The deposit-forwarding rule's answer per address whose history page was read, with
     /// that page's spends (to name the service they paid).
     deposits: HashMap<Address, Option<(DepositForwarding, Vec<UtxoTx>)>>,
-    /// Its spends on the newest two pages, where the first page's name nobody (ADR-0189).
+    /// Busy addresses whose history page was read, each with the end it gives (ADR-0189).
+    busy_deposits: HashMap<Address, Option<Endpoint>>,
+    /// A deposit address's spends on the newest two pages, where the first page's name nobody (ADR-0189).
     deposits_older: HashMap<Address, Vec<UtxoTx>>,
     /// Swap networks' vaults the same page showed (§3.8).
     vaults: HashMap<Address, SwapVault>,
@@ -1084,6 +1087,7 @@ impl<'a> Tracer<'a> {
             summaries: HashMap::new(),
             deposits: HashMap::new(),
             deposits_older: HashMap::new(),
+            busy_deposits: HashMap::new(),
             vaults: HashMap::new(),
             failed_checks: HashMap::new(),
             budget_branches: 0,
@@ -1332,7 +1336,8 @@ impl<'a> Tracer<'a> {
             }
         }
         self.summaries.get(address)?;
-        self.busy_wallet(address)
+        (self.busy_deposits.get(address).cloned().flatten())
+            .or_else(|| self.busy_wallet(address))
             .or_else(|| self.vault_endpoint(address))
             .or_else(|| self.deposit_endpoint(address))
     }
@@ -1672,7 +1677,7 @@ impl<'a> Tracer<'a> {
                     .or_else(|| self.deposit_endpoint(address)),
             });
         };
-        Ok(Some(busy))
+        Ok(self.busy_deposit(address).await?.or(Some(busy)))
     }
 
     /// The activity of `address`, read once in a trace; false when the allowance for such

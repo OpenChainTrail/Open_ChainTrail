@@ -13,7 +13,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ct_core::{Address, UtxoTx};
+use ct_core::{Address, AddressSummary, UtxoTx};
 use serde::{Deserialize, Serialize};
 
 /// An address is read only when its activity shows at least this many transactions (the
@@ -74,6 +74,45 @@ impl DepositForwarding {
             self.timed
         )
     }
+}
+
+/// A busy address hands everything on when it spends each coin it got on its own, so about half of
+/// its transactions are spends: its spent outputs, in percent of its transactions, from this …
+pub const HANDED_ON_SPENT_FROM: u64 = 45;
+/// … to this. Counts that do not fit are not looked at further.
+pub const HANDED_ON_SPENT_TO: u64 = 55;
+/// Payments out on the page, at least.
+pub const HANDED_ON_MIN_SPENDS: usize = 3;
+/// Of them, into the company's own account at another exchange, at least.
+pub const HANDED_ON_TO_ACCOUNT: usize = 2;
+
+/// Whether an address with these counts can be one that hands every coin on alone.
+pub fn could_hand_on(s: &AddressSummary) -> bool {
+    let spent = s.spent_outputs.saturating_mul(100);
+    spent >= s.tx_count.saturating_mul(HANDED_ON_SPENT_FROM)
+        && spent <= s.tx_count.saturating_mul(HANDED_ON_SPENT_TO)
+}
+
+/// Where the payments out of `address` on a page of its history went, one address each, when every one
+/// spends from it alone into one single output elsewhere; `None` where one does not, or too few are there.
+pub fn handed_on(address: &Address, page: &[UtxoTx]) -> Option<Vec<Address>> {
+    let mut paid = Vec::new();
+    for t in page_used(page) {
+        let from = t.input_addresses();
+        if !from.contains(&address) {
+            continue;
+        }
+        let [only] = t.outputs.as_slice() else {
+            return None;
+        };
+        let to = only.address.as_ref().filter(|a| *a != address)?;
+        let alone = (t.inputs.iter()).all(|i| i.address.as_ref() == Some(address));
+        if !alone {
+            return None;
+        }
+        paid.push(to.clone());
+    }
+    (paid.len() >= HANDED_ON_MIN_SPENDS).then_some(paid)
 }
 
 /// The transactions of a page the rule reads: confirmed, each once, and, on a full page,

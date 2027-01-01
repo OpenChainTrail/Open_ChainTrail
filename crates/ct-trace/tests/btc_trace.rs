@@ -3204,6 +3204,82 @@ async fn the_named_one_of_two_wallets_names_the_deposit() {
     assert_eq!(title(&[11, 13], &[x, same]).await, named, "its own, Low");
 }
 
+/// A busy address that hands every payment on, whole and alone, to one company's account at another
+/// exchange is that company's deposit address (ADR-0189); any other way of paying leaves it a busy wallet.
+#[tokio::test]
+async fn a_busy_address_that_pays_a_companys_account_elsewhere_gets_its_name() {
+    // The second label, by whom and noted how; how many of the four payments go there; the counts.
+    let title = async |second: Option<(&str, bool)>, there: u32, spent: u64, change: bool| {
+        let mut txs = vec![victim_payment()];
+        for k in 0..4u32 {
+            let (r, h) = (900 + 2 * k, 200 + 20 * u64::from(k));
+            let from = if k == 0 {
+                (txid(1), 0, addr(2), BTC)
+            } else {
+                (txid(950 + k), 0, addr(70 + k as u8), BTC)
+            };
+            txs.push(tx(
+                &txid(r),
+                h,
+                &[(&from.0, from.1, &from.2, from.3)],
+                &[(&addr(30), BTC - 1_000)],
+            ));
+            let to = addr(if k < there { 61 } else { 60 });
+            let mut outs = vec![(&to, BTC - 20_000)];
+            let left = addr(31);
+            if change && k == 3 {
+                outs.push((&left, 15_000));
+            }
+            txs.push(tx(
+                &txid(r + 1),
+                h + 5,
+                &[(&txid(r), 0, &addr(30), BTC - 1_000)],
+                &outs,
+            ));
+        }
+        let p = MemoryBitcoin::new(txs).with_summary(&addr(30), 2_000, spent);
+        let noted = |n: u8, who: &str, account: bool| Label {
+            note: account
+                .then(|| "Exchange X's account at Y; it collects customers' deposits".into()),
+            ..label(n, who, EntityCategory::Exchange, Confidence::High)
+        };
+        let mut labels = vec![noted(60, "Exchange X", true)];
+        labels.extend(second.map(|(who, account)| noted(61, who, account)));
+        let labels = MemoryLabels::new(labels);
+        let r = run_with_labels(&p, &labels, deposit_seed(), forward()).await;
+        let lead = r.leads.iter().find(|l| l.address == Some(addr(30)));
+        let lead = lead.expect("a lead at the busy address");
+        assert!(lead.claim.confidence() <= Confidence::Medium);
+        lead.title.clone()
+    };
+    let named = "Likely Exchange X (exchange): deposit address";
+    let busy = "Likely service (busy wallet)";
+    assert_eq!(
+        title(None, 0, 1_000, false).await,
+        named,
+        "all to the account"
+    );
+    let own = Some(("exchange x", false));
+    assert_eq!(
+        title(own, 2, 1_000, false).await,
+        named,
+        "two of four to it"
+    );
+    assert_eq!(title(own, 3, 1_000, false).await, busy, "one of four");
+    assert_eq!(
+        title(None, 1, 1_000, false).await,
+        busy,
+        "one to nobody named"
+    );
+    let other = Some(("Another", false));
+    assert_eq!(title(other, 1, 1_000, false).await, busy, "one to another");
+    assert_eq!(title(None, 0, 1_000, true).await, busy, "one left change");
+    assert_eq!(title(None, 0, 900, false).await, named, "45 in a hundred");
+    assert_eq!(title(None, 0, 1_100, false).await, named, "55 in a hundred");
+    assert_eq!(title(None, 0, 899, false).await, busy, "fewer spends");
+    assert_eq!(title(None, 0, 1_101, false).await, busy, "more spends");
+}
+
 /// The service changed its wallet: nobody on the newest page names the deposit address, two older
 /// payments to a named wallet do (ADR-0189). One is not enough.
 #[tokio::test]

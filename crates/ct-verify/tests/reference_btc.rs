@@ -926,6 +926,10 @@ const OFTEN_RULES: &[&str] = &[
     "start's own sweep: three labelled addresses",
     "start's own sweep ends as a named service",
     "lead deposit address named by a label",
+    "deposit: a second page read",
+    "deposit named over two pages",
+    "busy address: page read",
+    "busy address named by accounts elsewhere",
     "CoinJoin named by a mixer's label",
 ];
 

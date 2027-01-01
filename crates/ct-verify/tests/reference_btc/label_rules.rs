@@ -380,6 +380,42 @@ pub fn deposit_name(
         .cloned()
 }
 
+/// §3.3a "A busy address that hands everything on": "at least 3 payments out, each spending coins of
+/// this address alone into one single output at another address; every one of those has a label the
+/// trace stops at, all of one service; at least 2 are at such a label whose note has the part …".
+pub fn handed_on(
+    a: &Address,
+    spends: &[UtxoTx],
+    labels: &Labels,
+    stop: Confidence,
+    m: &Muts,
+) -> Option<Label> {
+    let mut to: Vec<Option<&Label>> = Vec::new();
+    for t in spends {
+        let others = t.inputs.iter().any(|i| i.address.as_ref() != Some(a));
+        if (t.outputs.len() != 1 && !m.handed_on_change) || (others && !m.handed_on_beside) {
+            return None;
+        }
+        let at = t.outputs[0].address.as_ref().filter(|x| *x != a)?;
+        to.push(labels.get(at).filter(|l| stops(l, stop, m)));
+    }
+    if to.len() < 3 || (to.contains(&None) && !m.handed_on_some) {
+        return None;
+    }
+    let all: Vec<&Label> = to.into_iter().flatten().collect();
+    let elsewhere = |l: &&Label| {
+        let mut parts = l.note.as_deref().unwrap_or_default().split(';');
+        let of = |p: &str| p.trim().strip_prefix(l.entity.as_str()).map(str::to_owned);
+        m.handed_on_any
+            || parts.any(|p| of(p).is_some_and(|rest| rest.starts_with("'s account at ")))
+    };
+    let there: Vec<&Label> = all.iter().copied().filter(elsewhere).collect();
+    let least = if m.handed_on_one { 1 } else { 2 };
+    (there.len() >= least && one_name(all.into_iter(), m) == 1)
+        .then(|| surest(there.into_iter()))
+        .flatten()
+}
+
 /// "the most confident, then the first as text"
 fn surest<'a>(found: impl Iterator<Item = &'a Label>) -> Option<Label> {
     let mut all: Vec<&Label> = found.collect();

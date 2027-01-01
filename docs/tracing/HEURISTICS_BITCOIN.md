@@ -444,6 +444,19 @@ inputs, this rule the address's own history. Tuned on the deposit addresses of f
 complaint 1:20-cv-00606 (Measured error rates); checked on addresses it was not tuned on in
 ADR-0045.
 
+**A busy address that hands everything on** (ADR-0189). A company can have its customers pay into addresses that hand each
+payment on by itself, to an account the company holds at another exchange. Such an address can be as busy as a wallet, and the
+busy-address rule would end there without a name. Asked forward only, not as of a block, with a stop level of Medium or lower,
+and only where the counts fit: of its transactions 45 to 55 in a hundred are spent outputs (`HANDED_ON_SPENT_FROM`, `HANDED_ON_SPENT_TO`).
+Then the newest page of its history is read as above, once, counted against the address-check budget (past it, not read, and the
+skip is counted). It holds when the page has at least 3 payments out of the address (`HANDED_ON_MIN_SPENDS`), each spends coins
+of this address alone into one single output at another address, every one of those has a label the trace stops at, all naming
+one service (letter case apart), and at least 2 of the payments (`HANDED_ON_TO_ACCOUNT`) are at a label whose note has a part
+beginning "‹the label's name›'s account at ". The coin then ends at "Likely ‹label title›: deposit address", of those labels the most confident,
+then the first as text; its category the label's, its confidence the lower of Medium and the label's. Otherwise, and where the page cannot be read (a failed address
+check), the end is the busy wallet it was. Other labels are not enough, however sure: people hand payments on to their own deposit address at an exchange
+in just this way.
+
 **Listed holders of deposits.** The labelled address of a perpetrator or an individual, or one named in a
 forfeiture case,
 makes a consolidation that wallet's own (followed, see §2) only when such addresses are at

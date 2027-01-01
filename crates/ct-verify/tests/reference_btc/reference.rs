@@ -888,7 +888,7 @@ impl St<'_> {
                     } else {
                         "busy address Medium"
                     });
-                    Check::Busy(level)
+                    self.handed_on(a, &s).unwrap_or(Check::Busy(level))
                 }
                 None => self.deposit_check(a, &s),
             },
@@ -1184,6 +1184,33 @@ impl St<'_> {
             .or_else(|| self.deposit_named_elsewhere(a, &found.swept))
             .or_else(|| self.deposit_named_by_two_pages(a, page, budget));
         Check::Deposit(name.map(Box::new))
+    }
+
+    /// §3.3a "A busy address that hands everything on": its deposit address's lead, with a name; `None`
+    /// leaves it a busy wallet. A page not read says nothing.
+    fn handed_on(&mut self, a: &Address, s: &AddressSummary) -> Option<Check> {
+        let asked = self.dir == Direction::Forward
+            && self.as_of.is_none()
+            && self.stop <= Confidence::Medium
+            && (s.spent_outputs * 100 >= s.tx_count * 45
+                && s.spent_outputs * 100 <= s.tx_count * 55);
+        if !asked || self.m.handed_on_never {
+            return None;
+        }
+        if self.addresses_checked >= (3 * self.max_txs).max(50) {
+            self.checks_skipped += 1;
+            return None;
+        }
+        self.addresses_checked += 1;
+        self.hit("busy address: page read");
+        let Ok(page) = self.data.history(a) else {
+            self.checks_failed += 1;
+            return None;
+        };
+        let spends = rules::spends_read(a, &page);
+        let l = label_rules::handed_on(a, &spends, self.labels, self.stop, self.m)?;
+        self.hit("busy address named by accounts elsewhere");
+        Some(Check::Deposit(Some(Box::new(l))))
     }
 
     /// §3.3a deposit forwarding, "Nobody named, and the page full": one more page, counted against

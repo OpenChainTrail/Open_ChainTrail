@@ -27,6 +27,8 @@ const COMPANY: Put = ("Listed Exchange", Sanctioned, Certain);
 /// A sanctioned person's (the note says so, [`label`]).
 const PERSON: Put = ("PERSON, Listed", Sanctioned, Certain);
 /// A sanctioned person's deposit address at a service (the note says so, [`label`]).
+/// A company's own account at another exchange (the note says so, [`label`]).
+const ACCOUNT: Put = ("Alpha", EntityCategory::WalletService, Medium);
 const LISTED_DEPOSIT: Put = ("Alpha", EntityCategory::PaymentProcessor, Medium);
 /// Named as the property in a court record: no crime, no holder.
 const FORFEITED: Put = ("Someone", EntityCategory::Forfeiture, High);
@@ -55,6 +57,8 @@ fn label(a: &Address, (entity, category, confidence): Put) -> Label {
         },
         note: if person {
             Some("program; Individual".into())
+        } else if (entity, category, confidence) == ACCOUNT {
+            Some("Alpha's account at Elsewhere; it collects customers' deposits".into())
         } else if (entity, category, confidence) == LISTED_DEPOSIT {
             Some("deposit address; on a sanctions list for the person paying in here".into())
         } else {
@@ -79,6 +83,7 @@ pub fn case(i: usize, base: u64) -> Case {
         6 if !turn.is_multiple_of(4) => homes(&mut w, turn - turn / 4 - 1),
         6 if turn.is_multiple_of(8) => ends(&mut w),
         6 => deposit_two_pages(&mut w, turn / 8),
+        8 if turn % 4 == 1 => busy_hands_on(&mut w, turn / 4),
         7 if turn.is_multiple_of(4) => deposit(&mut w, turn / 4),
         7 if turn % 4 == 1 => vault(&mut w, turn / 4),
         7 => batches(&mut w, turn / 2 - 1 + turn % 2),
@@ -1165,6 +1170,59 @@ fn deposit(w: &mut World, turn: usize) -> Case {
         c.labels.insert(a.clone(), label(&a, l));
     }
     c.name = "labels-deposit-beside".into();
+    c
+}
+
+/// §3.3a "A busy address that hands everything on": five payments in and out again, whole and alone, at an
+/// address said to be busy; who is paid, and how, differs in one thing each.
+fn busy_hands_on(w: &mut World, turn: usize) -> Case {
+    w.used.push("labels-busy-hands-on");
+    let (d, one, two) = (w.addr(), w.addr(), w.addr());
+    // Labels of the two wallets; which payments go to the second; a payment with change, or others' coins.
+    let plans: [(Put, Option<Put>, &[usize], u8); 9] = [
+        (ACCOUNT, None, &[], 0),
+        (ACCOUNT, Some(ALPHA), &[1, 2, 3], 0),
+        (ACCOUNT, Some(ALPHA), &[0, 1, 2, 3], 0),
+        (ACCOUNT, Some(BETA), &[2], 0),
+        (ACCOUNT, None, &[2], 0),
+        (ACCOUNT, None, &[], 1),
+        (ACCOUNT, None, &[], 2),
+        (ALPHA, None, &[], 0),
+        (ACCOUNT, Some(ALPHA_LOW), &[4], 0),
+    ];
+    let (of, other, second, odd) = plans[if turn % 13 < 9 { turn % 13 } else { 0 }];
+    let (mut h, mut seed) = (100u64, String::new());
+    for k in 0..5 {
+        let s = w.addr();
+        let c = boundaries::coin_at(w, &s, 90_000 + 10 * k as u64, h, true);
+        let v = c.value - 1_000;
+        let (r, rc) = w.make(&[c], vec![out(&d, v)], Some(h + 1), |_| {});
+        let mut ins = vec![rc[0].clone()];
+        if odd == 2 && k == 2 {
+            let a = w.addr();
+            ins.push(boundaries::coin_at(w, &a, 20_000, h + 1, true));
+        }
+        let total: u64 = ins.iter().map(|c| c.value).sum();
+        let to = if second.contains(&k) { &two } else { &one };
+        let mut outs = vec![out(to, total - 2_000)];
+        if odd == 1 && k == 2 {
+            outs[0].value -= 10_000;
+            let a = w.addr();
+            outs.push(out(&a, 9_000));
+        }
+        w.make(&ins, outs, Some(h + 2), |_| {});
+        (h, seed) = (h + 4, r);
+    }
+    // At the edges of the counts, and past them.
+    let spent = [450, 550, 449, 551, 500][(turn % 13).checked_sub(9).unwrap_or(4)];
+    w.busy.push((d.clone(), (1_000, spent)));
+    let mut cfg = boundaries::config(Direction::Forward);
+    cfg.check_addresses = true;
+    let mut c = boundaries::fixed(w, "labels-busy-hands-on", Seed::Tx { txid: seed }, cfg);
+    c.labels.insert(one.clone(), label(&one, of));
+    if let Some(l) = other {
+        c.labels.insert(two.clone(), label(&two, l));
+    }
     c
 }
 

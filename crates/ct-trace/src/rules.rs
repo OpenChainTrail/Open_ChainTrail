@@ -45,7 +45,8 @@ use ct_heuristics::btc::connect::{
 use ct_heuristics::btc::deposit::{
     DEPOSIT_CO_SPENT_PERCENT, DEPOSIT_MAX_COINS_PER_SPEND, DEPOSIT_MIN_RECEIPTS,
     DEPOSIT_MIN_SENDER_SETS, DEPOSIT_MIN_TXS, DEPOSIT_OTHER_INPUTS, DEPOSIT_SPENDS_PER_RECEIPTS,
-    DEPOSIT_SWEPT_PERCENT, DEPOSIT_SWEPT_WITHIN_DAYS,
+    DEPOSIT_SWEPT_PERCENT, DEPOSIT_SWEPT_WITHIN_DAYS, HANDED_ON_MIN_SPENDS, HANDED_ON_SPENT_FROM,
+    HANDED_ON_SPENT_TO, HANDED_ON_TO_ACCOUNT,
 };
 use ct_heuristics::btc::dormancy::{DORMANT_AFTER_DAYS, SAMPLE_INPUTS};
 use ct_heuristics::btc::payout_chain::{
@@ -415,6 +416,16 @@ fn bitcoin_paths() -> Vec<Rule> {
     ]
 }
 
+/// The deposit-address rule's second way, at a busy address.
+fn hands_everything_on() -> String {
+    format!(
+        "Also a busy address whose newest payments out, at least {HANDED_ON_MIN_SPENDS}, each go on whole \
+                     and alone to one company's labelled addresses, {HANDED_ON_TO_ACCOUNT} or more of them to its own \
+                     account at another exchange. Asked where its spent outputs are {HANDED_ON_SPENT_FROM}% to \
+                     {HANDED_ON_SPENT_TO}% of its transactions; one page read."
+    )
+}
+
 /// Services told by their behaviour or a wallet's labels, and unconfirmed routes.
 fn services() -> Vec<Rule> {
     vec![
@@ -478,6 +489,7 @@ fn services() -> Vec<Rule> {
                     crate::btc::DEPOSIT_NAMED_BY_SPENDS,
                     crate::btc::DEPOSIT_NAMED_BY_ADDRESSES
                 ),
+                hands_everything_on(),
             ],
             limits: "Which exchange it is, where no label says so; and that it is an exchange at \
                      all: someone forwarding each payment on its own within days, with other addresses of theirs, \

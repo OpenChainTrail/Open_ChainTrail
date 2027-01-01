@@ -363,6 +363,18 @@ mutations! {
     label_deposit_high => "label: a deposit address at the label's own level",
     /// §3.3a deposit forwarding: two services among the wallets the sweeps paid do not cancel.
     deposit_paid_two => "label: a deposit address named though its sweeps paid two services",
+    /// §3.3a a busy address that hands everything on: not asked.
+    handed_on_never => "label: a busy address that hands everything on stays without a name",
+    /// The same: a payment out with a second output counts as handed on.
+    handed_on_change => "label: a busy address named though a payment left change",
+    /// The same: coins of other addresses beside its own do not hinder.
+    handed_on_beside => "label: a busy address named though others' coins were spent with its own",
+    /// The same: one payment to an account elsewhere is enough.
+    handed_on_one => "label: a busy address named by one payment to an account elsewhere",
+    /// The same: any label of the company counts as its account elsewhere.
+    handed_on_any => "label: a busy address named by labels that are no accounts elsewhere",
+    /// The same: an address paid without a label does not hinder.
+    handed_on_some => "label: a busy address named though it also paid one without a label",
     /// §3.3a deposit forwarding: no second page is read.
     deposit_one_page => "label: a deposit address nobody's first page names is not looked at further",
     /// §3.3a deposit forwarding: one payment to a wallet with a High label is enough.

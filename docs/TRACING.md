@@ -107,6 +107,10 @@ writes this table from the code and fails when a constant has no row here.
 | Shared spends among its spends, at least | 80% | `DEPOSIT_CO_SPENT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Swept soon means within | 14 days | `DEPOSIT_SWEPT_WITHIN_DAYS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Payments swept soon, at least | 80% | `DEPOSIT_SWEPT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Busy address that hands everything on: spent outputs of its transactions, at least | 45% | `HANDED_ON_SPENT_FROM` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| The same, at most | 55% | `HANDED_ON_SPENT_TO` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| The same: payments out on its newest page, at least | 3 | `HANDED_ON_MIN_SPENDS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| The same: of them to the company's account at another exchange, at least | 2 | `HANDED_ON_TO_ACCOUNT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Wallet that pays in batches: coins one payment spends, at most | 3 | `BATCH_RUN_MAX_INPUTS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Wallet that pays in batches: addresses one payment pays, change included, at least | 5 | `BATCH_RUN_MIN_OUTPUTS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Wallet that pays in batches: the next payment follows within | 24 hours | `BATCH_RUN_WITHIN` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
@@ -389,7 +393,8 @@ A service nobody named is told by what it does. The trace stops at a gathering o
 50 or more addresses (100: High), or an address with 1,000 transactions and 100 spent outputs (10,000 and 1,000: High). Three rules say a
 gathering is one owner's instead, so it is followed: coins that lay still for more than 90 days, coins that came out of CoinJoins, and coins one
 address had funded. A deposit address is told from one page of its own history: many payers, each payment swept on
-within 14 days together with other addresses, never with change back.
+within 14 days together with other addresses, never with change back. A busy address that hands every payment on, whole and alone, to a
+company's own account at another exchange is that company's deposit address too (ADR-0189).
 [Exactly](tracing/HEURISTICS_BITCOIN.md#33a-service-detection-by-behaviour).
 
 ### 3.3b The wallet that spent the coin

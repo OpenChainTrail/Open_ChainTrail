@@ -490,6 +490,28 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.3a"
                 ),
                 row!(
+                    "Busy address that hands everything on: spent outputs of its transactions, at least",
+                    HANDED_ON_SPENT_FROM,
+                    |v| format!("{v}%"),
+                    "3.3a"
+                ),
+                row!(
+                    "The same, at most",
+                    HANDED_ON_SPENT_TO,
+                    |v| format!("{v}%"),
+                    "3.3a"
+                ),
+                row!(
+                    "The same: payments out on its newest page, at least",
+                    HANDED_ON_MIN_SPENDS,
+                    "3.3a"
+                ),
+                row!(
+                    "The same: of them to the company's account at another exchange, at least",
+                    HANDED_ON_TO_ACCOUNT,
+                    "3.3a"
+                ),
+                row!(
                     "Wallet that pays in batches: coins one payment spends, at most",
                     BATCH_RUN_MAX_INPUTS,
                     "3.4b"
