@@ -90,13 +90,13 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     long: [
       ...CONFIDENCE_LEVELS,
       "A route's confidence is the lowest confidence of any step on it.",
-      "Confidence is about the reasoning behind a statement. Whether the chain data itself is right is a separate question: see Second source.",
+      "Confidence is about the reasoning behind a statement. Whether the chain data itself is right is a separate question: see “Check secondary source”.",
     ],
     see: ["verification", "fact", "inference"],
   },
   {
     id: "verification",
-    term: "Second source (“Check secondary source”)",
+    term: "Check secondary source",
     group: "basis",
     short: "The on-chain facts a trace read, asked again of another source. It says nothing about inferences or labels.",
     long: [
