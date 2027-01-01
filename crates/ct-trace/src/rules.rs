@@ -1290,7 +1290,8 @@ fn at_the_payers_own_address() -> Rule {
             .into(),
         thresholds: vec![
             "Payments out of Ethereum, Arbitrum One and Base, and what the same address got on the other ones and on OP \
-             Mainnet, where one key holds it too. Compared are ether, bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange."
+             Mainnet, BNB Chain, Polygon, Avalanche and Linea, where one key holds it too. On the last four no trace \
+             goes on. Compared are ether, bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange."
                 .into(),
             format!(
                 "What arrived is worth {:.0}% to {:.0}% of what was paid, at the day's prices, and came at most {} \
@@ -1318,7 +1319,7 @@ fn at_the_payers_own_address() -> Rule {
         ],
         limits: "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to \
                  a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be \
-                 taken for the payment's. Ether paid by a contract on Arbitrum One and OP Mainnet is in no list and is \
+                 taken for the payment's. Ether paid by a contract on Arbitrum One, OP Mainnet and Linea is in no list and is \
                  missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \
                  \"Check secondary source\" checks."
             .into(),

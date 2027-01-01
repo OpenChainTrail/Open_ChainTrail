@@ -110,6 +110,7 @@ async fn said(
         near: &near,
         bitcoin: &bitcoin,
         accounts: &accounts,
+        further: &[],
     };
     notes(&readers, payments).await
 }
@@ -543,6 +544,7 @@ async fn by_its_first_bridge(after: usize) -> (Option<String>, SwapSeen) {
         near: &near,
         bitcoin: &bitcoin,
         accounts: &[],
+        further: &[],
     };
     on_bitcoin(&readers, &o, to.as_str(), &paid_in_usdt().paid).await
 }
