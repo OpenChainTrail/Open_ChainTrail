@@ -23,11 +23,12 @@ use super::{Case, View};
 
 /// Names of one service, a wallet's number left away. A branch that is a company of its own
 /// (Binance US) or another product (OKX DEX) is another name.
-const SAME: [&[&str]; 9] = [
+const SAME: [&[&str]; 10] = [
     &["Huobi (HTX)", "HTX", "Huobi"],
     &["OKX", "OKEx"],
     &["Cash App", "Cash App (Block)"],
     &["Coinbase", "Coinbase Prime"],
+    &["BitPay", "BitPay.com"],
     &["Kuna", "Kuna.io"],
     &["FTX", "FTX Exchange"],
     &["MEXC", "Mexc.com", "MEXC: Mexc.com"],

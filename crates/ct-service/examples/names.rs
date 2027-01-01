@@ -230,6 +230,12 @@ fn live(chain: Chain) -> Live {
         Chain::Bitcoin => {
             let p = ct_providers::default_bitcoin_provider().expect("a client");
             out.bitcoin = Some(Arc::new(p));
+            // A payment can go on through a swap to another chain, whose prices the app then asks for.
+            let tron = ct_providers::tron_provider(http.clone());
+            out.accounts.push((Chain::Tron, Arc::new(tron)));
+            let source: ct_providers::KeySource = Arc::new(move || key("CT_ALCHEMY_KEY"));
+            let p = ct_providers::ethereum_provider(http, source);
+            out.accounts.push((Chain::Ethereum, Arc::new(p)));
         }
         Chain::Tron => {
             let p = ct_providers::tron_provider(http);

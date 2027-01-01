@@ -31,15 +31,19 @@ Rule and pass marks were written down, with checksums, before the days were draw
 | Part | Judged on | Right | Wrong | |
 |---|---|---|---|---|
 | 1, two wallets | 24 random weeks, 2019 to 2026 | 300,789 | 16 | passed; without the largest company 120,949 and 16 |
-| 2, the longer run | 79 random spans of 3 days | 1,110 | 0 | passed |
-| 3, moved first | the same | 9,135 | 4 | passed; of companies other than Coinbase only 28 judged, all right |
-| 3, spent beside | the same | 83 | 0 | too few (100 asked); 40 more spans are being read |
+| 2, the longer run | 120 random spans of 3 days | 1,642 | 1 | passed |
+| 3, moved first | the same | 13,472 | 6 | passed; of companies other than Coinbase only 28 judged, all right |
+| 3, spent beside | the same | 144 | 0 | passed; 80 spans were the first limit, had 83 of the 100 asked, and 40 more were read under the same marks |
 | 4, the busy address | 18 weeks of 2021 and 2023 | 992 | 0 | passed; all of them Garantex's, none of Nexo's could be judged |
 
-- Of 2,243 payments out of people's own wallets that the longer run and the two new starts could be asked about, none got a name. That is too few for a rate.
+- Of 3,650 payments out of people's own wallets that the longer run and the two new starts could be asked about, none got a name (at most 0.1% with 95% certainty: passed).
+- Without Coinbase: the longer run 41 right, 1 wrong; moved first 46 and 0; spent beside 44 and 0.
 - Part 4's first test did **not** pass: 275 wrong on its seventh week. All went on to three wallets whose Medium labels give the exchange, and which the same addresses fill: more accounts of the same two companies.
   The second test lets only High labels judge, on weeks not read before.
 - The names test: 39 of the 41 stated Bitcoin cases right (28 before), 12 of 28 others (9 before), no answer worse, no person's wallet named. The 41 were used to find the causes, so they no longer say how the app does on other cases.
+- **55 fresh cases,** sealed before the first was traced, none used for any rule. 21 from a company's records or said outright: 15 right, 6 wrong. 34 from a party's own tracing: 25 right, 3 with a name two
+  companies share, 5 without a name, 1 not read. Without these rules and the longer trace: two more without a name, one wrong name fewer.
+  All 6 wrong have one cause: the company spends a customer's deposit alone on one other customer (Coinbase in 2017, SideShift), which looks like a person paying. No rule here helps; it stays open.
 
 ## What it cannot do
 - Say whose account it was: only the company can.
