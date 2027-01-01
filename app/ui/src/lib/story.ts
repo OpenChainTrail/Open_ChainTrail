@@ -889,6 +889,9 @@ export function leadsCountText(t: Trace): string {
   return `${plural(places, what, what)}${counted > places ? ` (${plural(counted, t.chain === "bitcoin" ? "coin" : "payment")})` : ""}${small > 0 ? `, and ${plural(small, "amount")} under 0.01%` : ""}`;
 }
 
+/** "The 18 places it went, one by one": the list beside the Story. */
+export const listWords = (t: Trace): string => `The ${leadsCountText(t).replace(/^1 /, "")}, one by one`;
+
 /** The line said aloud when a trace ends (and shown above its result): how many places, and the
  * answer's first bar in the Story's own words, so the spoken summary never says "0 endpoints"
  * of a trace whose headline names where most of the money stopped. */

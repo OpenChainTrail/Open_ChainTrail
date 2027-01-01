@@ -1,6 +1,4 @@
-// "Were you scammed? Start here" on the start page (ADR-0089): before, a victim saw
-// court cases as the examples and nothing saying where a transaction id is found. A few plain
-// lines, the rest in a fold: where the id is in a wallet's history and in an exchange's
+// "Were you scammed?" on the start page (ADR-0089, ADR-0201): two plain lines, the rest in a fold: where the id is in a wallet's history and in an exchange's
 // withdrawal record (drawn as generic panels, not any product's screens), what it looks like,
 // and that the address paid works too.
 
@@ -66,18 +64,11 @@ function WherePicture({ kind }: { kind: "wallet" | "exchange" }) {
 export function ScamStart() {
   return (
     <section className="scam-start" aria-labelledby="scam-head">
-      <h2 id="scam-head">Were you scammed? Start here</h2>
-      <ol className="scam-steps">
-        <li>Find the transaction id of your payment: in your wallet's history, or your exchange's list of withdrawals.</li>
-        <li>Paste it in the box above and press Look it up. Then press “Follow” at your payment, and OpenChainTrail follows the money.</li>
-        <li>
-          The answer says who to tell: the exchange the money reached, or where to report it when none is named yet. Copy the words it gives you, or save “Report to hand over” and use the file to
-          report the theft, with your own records.
-        </li>
-      </ol>
-      <p className="small">{RECOVERY_SCAM}</p>
+      <h2 id="scam-head">Were you scammed?</h2>
+      <p>Paste the id of your payment above. The answer says who to tell.</p>
+      <p className="muted">{RECOVERY_SCAM}</p>
       <details className="fold">
-        <summary>Where the transaction id is, and what it looks like</summary>
+        <summary>Where to find the id</summary>
         <ul className="key-steps-drawn scam-where">
           <li>
             <WherePicture kind="wallet" />

@@ -185,7 +185,7 @@ function basis(t: Trace, n: MNode): "fact" | "inference" | "attribution" | "none
 }
 
 /** The picture a label gives a point (lib/glyphs.ts). */
-const signAt = (t: Trace, n: MNode): Sign | null => signOf(drawnStyle(t, n), n.category, basis(t, n) === "attribution");
+export const signAt = (t: Trace, n: MNode): Sign | null => signOf(drawnStyle(t, n), n.category, basis(t, n) === "attribution");
 /** Of several drawn as one: the one they share. */
 function signOfAll(t: Trace, members: readonly MNode[]): Sign | null {
   const first = members[0] ? signAt(t, members[0]) : null;

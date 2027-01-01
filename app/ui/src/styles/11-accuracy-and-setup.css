@@ -209,7 +209,6 @@
   display: grid;
   gap: 10px;
 }
-/* "Were you scammed? Start here" (ADR-0089): three plain steps, where the id is in a fold. */
 /* What ChainTrail does by itself, said before the first time: a line, not a card or a warning. */
 .label-line {
   display: flex;
@@ -222,34 +221,14 @@
   flex: 1 1 26rem;
   max-width: 75ch;
 }
-.scam-start {
-  display: grid;
-  gap: 8px;
-  padding: 14px 18px;
-  border: 1px solid var(--rule);
-  border-left: 4px solid var(--trail);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-}
-.scam-start > h2 {
-  font-size: var(--text-l);
-  margin: 0;
-}
-.scam-steps {
-  margin: 0;
-  padding-left: 1.4em;
-  display: grid;
-  gap: 4px;
-}
 .scam-where {
   margin: 8px 0;
 }
-/* One chip per chain (ADR-0055): its name, whether it is ready, who sees its lookups; the
-   longer words are in the chip's tooltip. */
+/* One line (ADR-0055, ADR-0201): each chain and whether it is ready; the longer words are in its tooltip. */
 .readiness-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 8px 20px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -257,35 +236,14 @@
 .readiness-list > li {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  padding: 6px 8px 6px 14px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--surface);
+  align-items: baseline;
+  gap: 0 6px;
 }
-.readiness-needs {
-  border-color: var(--amber) !important;
-  background: var(--amber-wash) !important;
+.readiness-list strong {
+  font-weight: 400;
 }
-.readiness-state {
-  font-weight: 600;
-}
-.readiness-state::before {
-  content: "· ";
-  color: var(--muted);
-}
-.readiness-who {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  color: var(--muted);
-}
-.readiness-who:hover {
-  color: var(--trail);
-  background: var(--surface-2);
+.readiness-list .linklike {
+  padding-block: 0;
 }
 .home-legal {
   display: grid;
@@ -295,16 +253,6 @@
   color: var(--ok);
 }
 .readiness-needs .readiness-state {
-  color: var(--amber-text);
-}
-/* A documented case's one line; the whole sentence is its tooltip (ADR-0055). */
-.example-text {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.example-note {
   color: var(--amber-text);
 }
 /* The key's setup, opened on the start page, scrolls in clear of the top bar (ADR-0085). */

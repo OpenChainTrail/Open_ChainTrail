@@ -1,6 +1,7 @@
 // "What to do now" (ADR-0167): at most three short steps for the place chosen, one main button and the report
-// to hand over; everything else that can be done there behind "More you can do". The two buttons stay in
-// view: off the screen, they are in the bar under the Story (`MainAction`).
+// that is not the report, which is in the bar above with the other ways to keep the result; everything else
+// that can be done there behind "More you can do". The button stays in view: off the screen, it is in that
+// bar (`MainAction`).
 
 import { type ReactNode, useId } from "react";
 import { Id } from "../bits";
@@ -12,7 +13,7 @@ export interface Act {
   button: (className: string) => ReactNode;
 }
 
-export function StoryTodo({ steps, acts, leads, report, about, at = null, note, scam, children }: { steps: readonly ReactNode[]; acts: readonly Act[]; /** The first act is the main thing to do; else the report is. */ leads: boolean; report?: (className: string) => ReactNode; /** Said where another place than the answer's own is chosen. */ about: ReactNode | null; /** The address the money is still at: to act on at once. */ at?: string | null; note?: ReactNode; scam: string | null; children?: ReactNode }) {
+export function StoryTodo({ steps, acts, leads, about, at = null, note, scam, children }: { steps: readonly ReactNode[]; acts: readonly Act[]; /** The first act is the main thing to do; else the report is. */ leads: boolean; /** Said where another place than the answer's own is chosen. */ about: ReactNode | null; /** The address the money is still at: to act on at once. */ at?: string | null; note?: ReactNode; scam: string | null; children?: ReactNode }) {
   const head = useId();
   return (
     <section className="story-todo" aria-labelledby={head}>
@@ -30,16 +31,13 @@ export function StoryTodo({ steps, acts, leads, report, about, at = null, note, 
           The address: <Id value={at} />
         </p>
       )}
-      {(acts.length > 0 || report) && (
-        <MainAction>
-          {/* The one main button first, whichever it is. */}
-          {report && !leads && report("btn primary")}
+      {acts.length > 0 && (
+        <MainAction kept={leads}>
           {acts.map((a, i) => (
             <span key={a.key} className="story-act">
               {a.button(leads && i === 0 ? "btn primary" : "btn")}
             </span>
           ))}
-          {report && leads && report("btn")}
         </MainAction>
       )}
       {note}

@@ -1,0 +1,355 @@
+/* ---- the nine screens (ADR-0201): what they share ------------------------------------------- */
+
+/* ---- the bar above a trace ------------------------------------------------------------------ */
+
+/* No tabs at the Standard level: what was traced on the left, keeping the result on the right, as wide as the page. */
+.board.story-wide .view-bar {
+  align-items: center;
+  gap: 8px 16px;
+  width: 100%;
+  max-width: 1264px;
+  margin-inline: auto;
+  padding: 20px 32px 4px;
+  background: none;
+  border-bottom: 0;
+}
+.board-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+.board-line:empty {
+  display: none;
+}
+.board-line .trace-form-folded {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.board-line .fold-line {
+  margin-left: -8px;
+  color: var(--muted);
+}
+.board.story-wide .export-menu {
+  padding: 0;
+}
+.board.story-wide .export-menu > summary {
+  color: var(--trail);
+  border-color: transparent;
+  background: none;
+}
+.board.story-wide .export-items {
+  left: auto;
+  right: 0;
+}
+.board.story-wide .view-bar > .bar-actions {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  gap: 12px;
+}
+.board.story-wide .canvas-wrap {
+  background-image: none;
+}
+
+/* Under the answer stands only what there is to say: a check's progress, a report saved, an error. */
+.board.story-wide > .side:has(> .side-scroll:empty) {
+  border: 0;
+}
+.board.story-wide > .side > .side-scroll:empty {
+  padding: 0;
+}
+
+/* ---- the answer page ------------------------------------------------------------------------ */
+
+.story-places {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.story-places-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 0;
+}
+.story-route {
+  padding: 20px 24px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-l);
+  background: var(--surface);
+}
+.story-route-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+.story-route-head > .story-part {
+  margin: 0;
+}
+.story-view .story-part {
+  font-size: var(--text-xl);
+}
+.story-part > .muted {
+  margin-left: 8px;
+  font-size: var(--text-m);
+}
+.story-route-head > [data-view-switch] {
+  margin-left: auto;
+}
+.story-by-step {
+  margin-top: 12px;
+}
+
+/* ---- the picture of the route --------------------------------------------------------------- */
+
+.way {
+  container: way / inline-size;
+  --dot: 56px;
+  --line: 4px;
+  /* Where a part of the money leaves the line: this far from its point, in columns. */
+  --split: 34%;
+}
+.way-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  margin: 0;
+  padding: 0 0 20px;
+  list-style: none;
+}
+.way-part {
+  --dot: 40px;
+  --line: 2px;
+  padding-bottom: 12px;
+}
+.way-stop {
+  position: relative;
+  grid-column: var(--col);
+  grid-row: 1;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.way-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 4px var(--route);
+}
+.way-row:not(.way-part) > .way-stop:first-child > .way-dot,
+.way-part .way-dot {
+  box-shadow: none;
+}
+.way-dot svg {
+  width: 44%;
+  height: 44%;
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.way-words {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  width: calc(2 * var(--split));
+  text-align: center;
+  font-size: var(--text-s);
+  overflow-wrap: break-word;
+}
+.way-stop.end .way-words,
+.way-stop:last-child .way-words {
+  width: 92%;
+}
+.way-words strong {
+  font-size: var(--text-m);
+}
+.way-part .way-words strong {
+  font-weight: 400;
+}
+.way-at {
+  color: var(--muted);
+}
+.way-amount,
+.way-leg b {
+  font-variant-numeric: tabular-nums;
+}
+/* The line into a point, from the one before it: the amount over it, the date under it. */
+.way-leg {
+  position: absolute;
+  top: 0;
+  left: calc(-50% + var(--dot) / 2);
+  width: calc(100% - var(--dot));
+  height: var(--dot);
+  display: grid;
+  grid-template-rows: calc((var(--dot) - var(--line)) / 2) var(--line) auto;
+  justify-items: center;
+  font-size: var(--text-s);
+}
+.way-leg b {
+  align-self: end;
+  padding-bottom: 3px;
+  font-size: var(--text-m);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.way-part .way-leg b {
+  font-weight: 400;
+}
+.way-leg i {
+  justify-self: stretch;
+  background: var(--route);
+}
+.way-leg.inferred i {
+  background: repeating-linear-gradient(90deg, var(--route) 0 8px, transparent 8px 12px);
+}
+.way-leg.gap i {
+  background: repeating-linear-gradient(90deg, var(--route) 0 3px, transparent 3px 9px);
+}
+.way-part .way-leg i {
+  background: var(--n-unexplored);
+}
+.way-part .way-leg.inferred i {
+  background: repeating-linear-gradient(90deg, var(--n-unexplored) 0 8px, transparent 8px 12px);
+}
+.way-part .way-leg.gap i {
+  background: repeating-linear-gradient(90deg, var(--n-unexplored) 0 3px, transparent 3px 9px);
+}
+.way-date {
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-self: start;
+  margin-top: 4px;
+  padding: 0 4px;
+  background: var(--surface);
+  color: var(--muted);
+  white-space: nowrap;
+}
+/* A part's first line starts where it left the route, not at the point. */
+.way-part > .way-stop:first-child > .way-leg {
+  left: calc(-50% + var(--split));
+  width: calc(100% - var(--split) - var(--dot) / 2);
+}
+.way-drop {
+  position: absolute;
+  top: 30px;
+  bottom: 0;
+  left: calc((var(--col) - 0.5) * 100% / var(--columns) + var(--split) / var(--columns));
+  width: 2px;
+  background: var(--n-unexplored);
+}
+.way-drop.pass {
+  top: 0;
+}
+/* Down to the middle of the row under it, where that part's own line starts. */
+.way-drop.last {
+  bottom: -21px;
+}
+
+/* No room for a row: one under another, the line beside them. */
+@container way (max-width: 760px) {
+  .way-row {
+    display: block;
+    padding-bottom: 8px;
+  }
+  .way-part {
+    padding-top: 10px;
+    border-top: 1px solid var(--rule);
+  }
+  .way-part::before {
+    content: attr(data-share);
+    color: var(--muted);
+    font-size: var(--text-s);
+  }
+  .way-drop {
+    display: none;
+  }
+  .way-stop {
+    --dot: 40px;
+    grid-template-columns: var(--dot) minmax(0, 1fr);
+    justify-items: start;
+    gap: 0 12px;
+  }
+  .way-words,
+  .way-stop.end .way-words,
+  .way-stop:last-child .way-words {
+    justify-items: start;
+    width: auto;
+    min-height: var(--dot);
+    align-content: center;
+    text-align: left;
+  }
+  .way-leg,
+  .way-part > .way-stop:first-child > .way-leg {
+    position: static;
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 36px;
+  }
+  .way-leg b {
+    order: 1;
+    align-self: center;
+    padding: 0;
+  }
+  .way-leg .way-date {
+    order: 2;
+    display: flex;
+    gap: 10px;
+    margin: 0;
+    align-self: center;
+  }
+  .way-leg i {
+    align-self: stretch;
+    width: 4px;
+    margin: 0 8px 0 18px;
+  }
+  .way-leg.inferred i,
+  .way-part .way-leg.inferred i {
+    background: repeating-linear-gradient(180deg, var(--way, var(--route)) 0 8px, transparent 8px 12px);
+  }
+  .way-leg.gap i,
+  .way-part .way-leg.gap i {
+    background: repeating-linear-gradient(180deg, var(--way, var(--route)) 0 3px, transparent 3px 9px);
+  }
+  .way-part {
+    --way: var(--n-unexplored);
+  }
+}
+@media (max-width: 640px) {
+  :root {
+    --head: 1.625rem;
+    --head-start: 2rem;
+  }
+  .board.story-wide .view-bar {
+    padding: 12px 14px 4px;
+  }
+  .board.story-wide .export-items {
+    left: 0;
+    right: auto;
+  }
+}
+/* The trace's form is gone once it has run: the board keeps the row that fills the window. */
+.workspace > .board {
+  grid-row: 2;
+}

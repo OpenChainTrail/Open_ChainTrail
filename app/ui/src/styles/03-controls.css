@@ -5,8 +5,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
-  border: 1px solid var(--rule);
+  padding: 7px 16px;
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-m);
   background: var(--surface);
   cursor: pointer;
@@ -97,7 +97,7 @@
 
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-m);
   overflow: hidden;
 }
@@ -130,8 +130,8 @@
 .panel {
   background: var(--surface);
   border: 1px solid var(--rule);
-  border-radius: var(--radius-m);
-  padding: 18px 20px;
+  border-radius: var(--radius-l);
+  padding: 20px 24px;
 }
 
 .panel-head {

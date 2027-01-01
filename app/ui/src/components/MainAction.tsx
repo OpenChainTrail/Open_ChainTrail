@@ -1,5 +1,5 @@
 // The one thing to do first, in view wherever the Story stands: while its button is off the
-// screen, the same button is in the bar under the Story, which always is. (It was under the
+// screen, the same button is in the bar above the Story, which always is. (It was under the
 // bars of the answer, below the edge of most windows, and the bar then had no main button.)
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 /** Where the bar takes it (`KeepActions`). */
 export const MAIN_SLOT = "data-main-slot";
 
-export function MainAction({ children }: { children: ReactNode }) {
+export function MainAction({ children, kept = true }: { children: ReactNode; /** False where it is not the first thing to do: it then stays where it is. */ kept?: boolean }) {
   const at = useRef<HTMLSpanElement | null>(null);
   const [away, setAway] = useState(false);
   useEffect(() => {
@@ -24,7 +24,7 @@ export function MainAction({ children }: { children: ReactNode }) {
       <span ref={at} className="main-action">
         {children}
       </span>
-      {slot && createPortal(children, slot)}
+      {kept && slot && createPortal(children, slot)}
     </>
   );
 }

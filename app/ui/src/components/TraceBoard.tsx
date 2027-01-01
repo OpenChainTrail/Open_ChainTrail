@@ -52,7 +52,7 @@ import { BoardPictures, useBoardPictures } from "./Snips";
 import { useDrawing, useGraphSettings } from "./board/drawing";
 import { ExportMenu } from "./board/ExportMenu";
 import { useExports } from "./board/exports";
-import { HandoverButton, useHandoverReport } from "./board/handover";
+import { useHandoverReport } from "./board/handover";
 import { copyFirst } from "../lib/nextSteps";
 import { pastService } from "./NextSteps";
 import { useBoardFollows } from "./board/follows";
@@ -67,7 +67,7 @@ import { SnipButton, useSnip } from "./board/snip";
 import { useSteps } from "./board/steps";
 import { SeveralBar, SideTabs } from "./board/severalBar";
 import { type Within, useEndsBoard, useSeveral } from "./board/several";
-import { ViewTabs } from "./board/Tabs";
+import { ViewSwitch, ViewTabs, tabbed as hasTabs, useSwitchFocus } from "./board/Tabs";
 import { CanvasTools, FindForm, WorkspaceBar, useFind } from "./board/Tools";
 import { ViewNote } from "./board/ViewNote";
 import { type ViewState, openingState, savedViewState, useKeepViewState } from "./board/viewState";
@@ -91,6 +91,8 @@ function traceKey(t: Trace): number {
 
 export function TraceBoard(props: {
   trace: Trace | null;
+  /** What was traced, in one line, with "Edit". */
+  line?: ReactNode;
   own?: boolean;
   running: boolean;
   /** The canvas before any result (the start screen, with any error). */
@@ -143,6 +145,7 @@ export function TraceBoard(props: {
 
 function Board({
   trace,
+  line,
   own = false,
   error,
   restore,
@@ -156,6 +159,7 @@ function Board({
   focusLead,
 }: {
   trace: Trace;
+  line?: ReactNode;
   own?: boolean;
   error: unknown;
   restore: ViewState | null;
@@ -227,6 +231,7 @@ function Board({
   // The list of the chosen route's transfers, under the Story (ADR-0186).
   const [routeOpen, setRouteOpen] = useState(false);
   const tabs = useId();
+  useSwitchFocus(shownView(useAdvanced() ? "advanced" : "standard", chosenView));
   const underId = useId();
   const advanced = useAdvanced();
   // At the Advanced level the details stand in place of the list ("Back to results" returns to it):
@@ -238,6 +243,7 @@ function Board({
   const views = levelViews(advanced ? "advanced" : "standard");
   const more = moreViews(advanced ? "advanced" : "standard");
   const view = shownView(advanced ? "advanced" : "standard", chosenView);
+  const tabbed = hasTabs(views);
   const folded = useSideHidden(layout, view === "route");
   // A trace too small for the River or the 3D view says so on their tabs: at Standard they are drawn only
   // when asked for, at Advanced at once, under that line.
@@ -540,8 +546,8 @@ function Board({
         : check.verifying
           ? "A second source is being asked: how far it is stands with the results."
           : null;
-  const tabbed = listed && !actionsOnly && (view === "graph" || view === "space");
-  const finding = tabbed && board.tab === "find";
+  const sideTabs = listed && !actionsOnly && (view === "graph" || view === "space");
+  const finding = sideTabs && board.tab === "find";
   // Always the same one, a point chosen or not: what it says after saving stays with it.
   const actionsPinned = !sideHidden && !actionsOnly;
   const opener = ex.ref.current?.querySelector("summary") ?? null;
@@ -555,7 +561,8 @@ function Board({
     >
       <div className={`canvas-wrap${under ? " has-under" : ""}`} ref={wrapRef}>
         <div className="view-bar">
-          <ViewTabs views={views} more={more} view={view} tabs={tabs} onShow={showView} />
+          {tabbed ? <ViewTabs views={views} more={more} view={view} tabs={tabs} onShow={showView} /> : view === "graph" && <ViewSwitch to="story" onShow={showView} />}
+          <div className="board-line">{line}</div>
           <SnipButton snip={snip} view={view} notDrawn={small !== null} />
           {(view === "graph" || view === "space") && <WorkspaceBar steps={{ ...steps, undo: undoStep, redo: redoStep }} bt={bt} change={change} />}
           {view === "space" && small === null && <div className="space-find">{findForm}</div>}
@@ -571,10 +578,10 @@ function Board({
               <span>Full screen</span>
             </button>
           )}
-          {sideHidden && (
+          {(sideHidden || actionsOnly) && (
             <KeepActions
               className="bar-actions"
-              report={!actionsOnly}
+              short={!actionsOnly}
               save={save}
               handover={handover}
               check={check}
@@ -641,7 +648,10 @@ function Board({
           tabs={tabs}
           trace={trace}
           own={own}
-          report={actionsOnly ? (className) => <HandoverButton handover={handover} className={className} /> : undefined}
+          tabbed={tabbed}
+          onShow={showView}
+          onShowList={actionsOnly ? () => setListOpen((o) => !o) : undefined}
+          listOpen={listOpen}
           bt={bt}
           lead={firstLead}
           onChooseLead={(i) => {
@@ -760,7 +770,7 @@ function Board({
       <aside id={sideId} ref={sideRef} className={`side${detailsFull && !actionsOnly && !finding ? " details-full" : ""}${advanced ? " one-at-a-time" : ""}${finding ? " listing" : ""}`} aria-label="Results">
         {/* Keeping the result stays in view, also while a point's details stand over the list. */}
         {actionsPinned && <KeepActions className="side-actions" imported={report?.imported === "not_checked"} save={save} handover={handover} check={check} onVerify={check.start} />}
-        {tabbed && <SideTabs board={board} sideId={sideId} />}
+        {sideTabs && <SideTabs board={board} sideId={sideId} />}
         {finding && (
           <ErrorBoundary>
             <Suspense fallback={<div className="side-scroll ends" aria-busy="true" />}>
@@ -821,12 +831,13 @@ function Board({
         <DetailsSplitter sideId={sideId} layout={layout} setLayout={setLayout} boardRef={boardRef} sideRef={sideRef} detailsRef={detailsRef} />
         <ResultsList
           header={header}
-          save={save}
           handover={handover}
           actionsOnly={actionsOnly}
-          actionsAbove={sideHidden || actionsPinned}
           listOpen={listOpen}
-          onList={setListOpen}
+          onCloseList={() => {
+            setListOpen(false);
+            document.querySelector<HTMLElement>("[data-show-list]")?.focus();
+          }}
           saved={ex.saved}
           error={error}
           check={check}

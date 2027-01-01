@@ -14,7 +14,6 @@ export function StoryKnow({ items, more, moreRef }: { items: readonly KnowItem[]
   if (items.length === 0 && !more) return null;
   return (
     <section className="story-know" aria-label="Good to know">
-      <h2 className="story-part">Good to know</h2>
       {items.map((k) =>
         k.body ? (
           <details key={k.key} data-know={k.key}>

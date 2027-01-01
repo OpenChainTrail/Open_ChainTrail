@@ -268,6 +268,18 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
 
   // What the folded line says, and what "Edit" opens the form with: the result's own facts.
   const shownFacts = trace && shown ? factsOfResult({ chain: CHAIN_NAMES[chain], direction: shown.form.direction, id: shown.form.hash.trim(), to: shown.form.to.trim() || null, more: filledRows(shown.form).length, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }, { direction: trace.direction, start: trace.starts[0] }) : null;
+  const folded = trace && shown && !running && !editing && !formError;
+  const line = folded ? (
+    <FoldedForm
+      facts={shownFacts!}
+      onEdit={() => {
+        setForm(formAsTraced(shown.form, shownFacts!));
+        setEditing(true);
+        requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());
+      }}
+      again={shown.again !== null ? { tracedAt: shown.again, run: () => void run(shown.form, true) } : null}
+    />
+  ) : null;
   return (
     <div className="workspace">
       <button type="button" className="skip-link" onClick={() => document.querySelector<HTMLElement>(".side-scroll")?.focus()}>
@@ -278,17 +290,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         {page.announce}
       </p>
       {askAgain && !running && <RetraceAsk onRun={() => void run(form, true)} />}
-      {trace && shown && !running && !editing && !formError ? (
-        <FoldedForm
-          facts={shownFacts!}
-          onEdit={() => {
-            setForm(formAsTraced(shown.form, shownFacts!));
-            setEditing(true);
-            requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());
-          }}
-          again={shown.again !== null ? { tracedAt: shown.again, run: () => void run(shown.form, true) } : null}
-        />
-      ) : (
+      {!folded && (
       <form className="trace-form" onSubmit={submit} aria-label="Trace settings" ref={formEl}>
         <ChainSwitch chain={chain} />
         <label className="field">
@@ -512,6 +514,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
 
       <TraceBoard
         trace={trace}
+        line={line}
         own={form.own === true}
         save={shown ? { kind: "account", request: shown.req, view: shown.view, own: form.own === true } : null}
         running={running}

@@ -4,7 +4,7 @@
 // while they were shown, now parked, ADR-0186): still tabs of the same list, set apart and quieter; the words "More views" are drawn for the eye, and each of those tabs says it in its
 // description.
 
-import type { KeyboardEvent } from "react";
+import { type KeyboardEvent, useEffect, useRef } from "react";
 import type { BoardView } from "../../lib/boardView";
 
 /** Each view's tab: its name and what it shows. */
@@ -17,6 +17,28 @@ const TAB_TITLES: Record<BoardView, string | undefined> = {
   route: "The selected lead's route as a table: every transfer in order, with how each amount is known",
   timeline: "When the money moved on the selected lead's route: how long it sat at each point",
 };
+
+/** With the answer and the graph alone there are no tabs (ADR-0201): each has the way to the other. */
+export const tabbed = (views: readonly BoardView[]): boolean => views.length > 2;
+
+/** The way from the answer to the graph, and back. */
+export function ViewSwitch({ to, onShow, className = "btn" }: { to: "story" | "graph"; onShow: (v: BoardView) => void; className?: string }) {
+  return (
+    <button type="button" className={className} data-view-switch={to} title={TAB_TITLES[to]} onClick={() => onShow(to)}>
+      {to === "story" ? "Back to the answer" : "Open the full graph"}
+    </button>
+  );
+}
+
+/** The button pressed went with the view it stood in: the focus goes to the one that leads back. */
+export function useSwitchFocus(view: BoardView) {
+  const shown = useRef(view);
+  useEffect(() => {
+    if (shown.current === view) return;
+    shown.current = view;
+    if (!document.activeElement || document.activeElement === document.body) document.querySelector<HTMLElement>("[data-view-switch]")?.focus({ preventScroll: true });
+  }, [view]);
+}
 
 /** `tabs`: the id the tabs and their panels are named from (`${tabs}-${view}`, `${tabs}-${view}-panel`). */
 export function ViewTabs({

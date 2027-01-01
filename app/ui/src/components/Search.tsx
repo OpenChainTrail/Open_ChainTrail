@@ -5,7 +5,7 @@
 // in the case it is, and its chain. Arrow keys move through the matches, Enter opens one,
 // Escape closes the list.
 
-import { type FormEvent, type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { call } from "../api/client";
 import { ErrorBox } from "./bits";
 import { LookingUp } from "./LookingUp";
@@ -36,6 +36,7 @@ export function Search({
   page = "",
   looking = null,
   onStop = () => {},
+  children,
 }: {
   onLookup: (query: string) => void;
   hero?: boolean;
@@ -47,6 +48,8 @@ export function Search({
   /** What is being looked up from this box now; the big box says so under itself. */
   looking?: string | null;
   onStop?: () => void;
+  /** Stands right under the big box, above its suggestions. */
+  children?: ReactNode;
 }) {
   const [query, setQuery] = useState("");
   const [empty, setEmpty] = useState(false);
@@ -193,10 +196,7 @@ export function Search({
             setExpanded((x) => !x);
           }}
         >
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-            <circle cx="6.5" cy="6.5" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <path d="M10 10 14.5 14.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
+          <Magnifier />
           Search
         </button>
       )}
@@ -220,17 +220,28 @@ export function Search({
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
-          placeholder={hero ? "Transaction id or address" : `Address, transaction or case (${isMac ? "⌘K" : "Ctrl+K"})`}
+          placeholder={hero ? "Transaction id or address" : "Address, transaction or case"}
           aria-invalid={failed ? true : undefined}
           aria-describedby={described}
           spellCheck={false}
           autoComplete="off"
         />
         {/* Not `disabled`: that would drop the keyboard's focus. A second press asks nothing. */}
-        <button className={looking ? "btn primary busy" : "btn primary"} type="submit" aria-disabled={looking ? true : undefined}>
-          {looking ? "Looking…" : hero ? "Look it up" : "Look up"}
-        </button>
+        {hero ? (
+          <button className={looking ? "btn primary busy" : "btn primary"} type="submit" aria-disabled={looking ? true : undefined}>
+            {looking ? "Looking…" : "Look it up"}
+          </button>
+        ) : (
+          <>
+            <kbd aria-hidden="true">{isMac ? "⌘K" : "Ctrl+K"}</kbd>
+            {/* Drawn before the text (styles): the magnifier is the button. */}
+            <button className="search-go" type="submit" aria-disabled={looking ? true : undefined} aria-label={looking ? "Looking…" : "Look up"} title="Look up">
+              <Magnifier />
+            </button>
+          </>
+        )}
       </form>
+      {children}
       {shown && (
         <div className="search-results">
           <ul id={listId} role="listbox" aria-label="Search results">
@@ -271,8 +282,16 @@ export function Search({
       )}
       {looking && <LookingUp key={looking} query={looking} onStop={onStop} />}
       {!!error && <ErrorBox error={error} id={errorId} onRetry={onRetry} />}
-      <p className="muted small search-hero-hint">You can also type a word to find it in your own saved cases and notes ({isMac ? "⌘K" : "Ctrl+K"} from any page).</p>
     </div>
+  );
+}
+
+function Magnifier() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <circle cx="6.5" cy="6.5" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M10 10 14.5 14.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
   );
 }
 

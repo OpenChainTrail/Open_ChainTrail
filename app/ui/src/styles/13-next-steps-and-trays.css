@@ -80,27 +80,21 @@
   margin: 0 0 12px;
 }
 
-/* The big search under the home page's headline. */
+/* The big search under the start page's headline: one thick box, its button inside. */
 .hero-search {
-  display: flex;
   gap: 8px;
-  max-width: 760px;
+  padding: 8px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-l);
+  background: var(--surface);
 }
 .hero-search input {
-  flex: 1;
-  min-width: 0;
+  padding: 9px 12px;
   font-size: var(--text-l);
-  padding: 12px 14px;
-  border: 1px solid var(--field-border);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-  color: inherit;
-  font-family: var(--mono);
 }
 .hero-search .btn {
-  font-size: var(--text-l);
-  padding-left: 18px;
-  padding-right: 18px;
+  padding: 10px 24px;
+  font-weight: 700;
 }
 
 /* The Alchemy key steps, drawn: simple panels, not the provider's site. */

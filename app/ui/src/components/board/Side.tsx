@@ -20,7 +20,7 @@ import { otherLimitNotes } from "../../lib/export";
 import type { Display } from "../../lib/graph";
 import type { BoardView } from "../../lib/boardView";
 import type { Trace } from "../../lib/model";
-import { leadsCountText } from "../../lib/story";
+import { listWords } from "../../lib/story";
 import type { Workspace, WorkspaceChange } from "../../lib/workspace";
 import { DataRecord } from "../Advanced";
 import { ErrorBox } from "../bits";
@@ -147,16 +147,14 @@ export function SelectionDetails({
 /** Keeping the result, the report to hand over and the check of the facts: in the results panel,
  * or in the bar above the view while the panel is hidden (before: at
  * a window where the panel folds away by itself they were behind its narrow strip). */
-export function KeepActions({ save, handover, check, onVerify, report = true, imported = false, className = "" }: { save?: Saveable | null; handover: Handover; check: FactCheck; onVerify: () => void; /** False where the Story's own card has the report's button. */ report?: boolean; /** From another case file and not checked here yet: the check is at hand at every level. */ imported?: boolean; className?: string }) {
+export function KeepActions({ save, handover, check, onVerify, short = false, imported = false, className = "" }: { save?: Saveable | null; handover: Handover; check: FactCheck; onVerify: () => void; /** A bar without room for the longer words. */ short?: boolean; /** From another case file and not checked here yet: the check is at hand at every level. */ imported?: boolean; className?: string }) {
   const { target, verification, verifying } = check;
   const advanced = useAdvanced();
-  // The bar above the view has no room for the longer words; the results panel has.
-  const short = className === "bar-actions";
   return (
     <div className={`actions keep-actions${className ? ` ${className}` : ""}`}>
       <span className="main-slot" {...{ [MAIN_SLOT]: "" }} />
       {save && <SaveToCase save={save} />}
-      {report && <HandoverButton handover={handover} short={short} />}
+      <HandoverButton handover={handover} short={short} />
       {/* Advanced only (ADR-0189). Its progress is under it; its result stays below the list. */}
       {(advanced || imported) && <button
         type="button"
@@ -180,12 +178,10 @@ export function KeepActions({ save, handover, check, onVerify, report = true, im
 
 export function ResultsList({
   header,
-  save,
   handover,
   actionsOnly,
-  actionsAbove = false,
   listOpen = false,
-  onList,
+  onCloseList,
   saved,
   error,
   check,
@@ -204,16 +200,13 @@ export function ResultsList({
 }: {
   /** Shown above the leads (a saved trace's record, say). */
   header?: ReactNode;
-  save?: Saveable | null;
   /** "Report to hand over" (ADR-0089). */
   handover: Handover;
-  /** The actions only, the leads in a fold (under the Story at the Standard level). */
+  /** Under the Story at the Standard level: what there is to say, and the leads once they are asked for. */
   actionsOnly: boolean;
-  /** The actions stand in the bar above the view (the panel is hidden). */
-  actionsAbove?: boolean;
-  /** The list under the Story was opened or closed: opened, the panel stands beside the Story. */
+  /** The list was opened from the Story: the panel stands beside it. */
   listOpen?: boolean;
-  onList?: (open: boolean) => void;
+  onCloseList?: () => void;
   /** Where the last export went. */
   saved: string;
   error: unknown;
@@ -282,10 +275,6 @@ export function ResultsList({
         ) : (
           header
         ))}
-      {/* Keeping the result comes first, above the list ("Save to case" was under every lead),
-          with the one report to hand over (ADR-0089). The other formats are in the Export menu.
-          While the panel is hidden they stand in the bar above the view instead. */}
-      {!actionsAbove && <KeepActions save={save} handover={handover} check={check} onVerify={check.start} report={!actionsOnly} imported={imported} />}
       {(advanced || imported) && <BeforeCheck check={check} chain={trace.chain} />}
       <CheckProgress check={check} chain={trace.chain} ref={verifyRef} />
       <HandoverStatus handover={handover} started={verifying?.started ?? null} after={sinceReport(check.verification)} />
@@ -306,14 +295,15 @@ export function ResultsList({
       {actionsOnly ? (
         <>
           {checkBlock}
-          {/* The Story tells the breakdown; the list is one click away. */}
-          <details className="fold side-leads" open={listOpen} onToggle={(e) => onList?.(e.currentTarget.open)}>
-            <summary>
-              {/* "The 18 places it went, one by one": the Standard level's words for the leads. */}
-              The {leadsCountText(trace).replace(/^1 /, "")}, one by one
-            </summary>
-            {leads}
-          </details>
+          {/* The Story tells the breakdown and opens this list beside itself. */}
+          {listOpen && (
+            <section className="side-leads" aria-label={listWords(trace)}>
+              <button type="button" className="btn small" onClick={onCloseList}>
+                Close the list
+              </button>
+              {leads}
+            </section>
+          )}
         </>
       ) : (
         <>
