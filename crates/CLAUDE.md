@@ -22,7 +22,7 @@ A new file worth finding gets a row here; CI fails when a named file is gone.
 | Swap services' own records | `thornode.rs`, `near.rs`, `saved_swaps.rs` | 0104, 0125, 0143 |
 | Prices | `prices.rs`, `coin_price.rs` | 0134, 0164 |
 | The one HTTP client: pace per host, keys in headers, proxy | `http.rs` | 0020 |
-| Several sources of one answer; a list of the requests sent | `race.rs`, `requests.rs` | 0155, 0060 |
+| Several sources of one answer, giving one up soon; a list of the requests sent | `race.rs`, `bitcoin.rs`, `requests.rs` | 0155, 0185, 0060 |
 | What our tools may use of the shared keys (a new tool calls `allowance::watch` first) | `allowance.rs` | |
 | Damaged answers for the tests (a new reader or checker gets its line in both `tests/damaged_answers.rs`) | `damage.rs` | 0118 |
 

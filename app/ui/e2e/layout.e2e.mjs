@@ -728,10 +728,17 @@ try {
       check(done.height <= h * 0.3 && !(await low.locator(".verify-panel details.verify-rest").evaluate((d) => d.open)), `${w}x${h}: after a check the bar says the verdict and folds the rest (${Math.round(done.height)} px)`);
       if (w === 1024) {
         // On the other tabs the panel is folded away at this width: the actions stand above the view,
-        // the second source among them at Advanced.
+        // the second source among them at Advanced. At Standard they share the tabs' row (the parked views' tabs,
+        // ADR-0186, which only the suite shows, taken out).
+        const oneRow = ".view-tabs .tab-more, .view-tabs .tabs-more-label { display: none !important; }";
+        await low.getByRole("tab", { name: "Graph" }).click();
+        await low.addStyleTag({ content: oneRow });
+        const row = await box(low, ".view-bar");
+        check(row.height <= 60, `1024 px, Graph: they share the tabs' row (${Math.round(row.height)} px)`);
+        await low.getByRole("tab", { name: "Story" }).click();
         await low.evaluate(() => localStorage.setItem("chaintrail-level", "advanced"));
         await low.reload();
-        await low.locator(".story-outcome").first().waitFor();
+        await low.locator(".summary-amount").first().waitFor();
         await low.getByRole("tab", { name: "Graph" }).click();
         const acts = low.locator(".view-bar .bar-actions");
         check(
@@ -742,10 +749,9 @@ try {
           "1024 px, Graph: Save, Report and the second source are in the bar above the view while the panel is folded",
         );
         check((await low.locator("[data-verify-facts]").count()) === 1, "1024 px, Graph: each action is there once");
-        // The suite shows the parked views' tabs (ADR-0186); without them, as it is used, all stand in one row.
-        await low.addStyleTag({ content: ".view-tabs .tab-more, .view-tabs .tabs-more-label { display: none !important; }" });
+        await low.addStyleTag({ content: oneRow });
         const tabs = await box(low, ".view-bar");
-        check(tabs.height <= 60, `1024 px, Graph: they share the tabs' row (${Math.round(tabs.height)} px)`);
+        check(tabs.height <= 100, `1024 px, Graph at Advanced: two rows at most (${Math.round(tabs.height)} px)`);
         await acts.locator("[data-verify-facts]").click();
         await low.locator("aside.side .verify-panel").waitFor({ timeout: 30000 });
         check(await low.locator("aside.side").isVisible(), "1024 px, Graph: a check started there opens the panel for its result");

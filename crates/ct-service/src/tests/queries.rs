@@ -120,7 +120,7 @@ async fn an_id_tron_could_not_be_asked_about_is_not_called_a_bitcoin_payment() {
     assert_eq!(e.kind, ErrorKind::Unavailable);
     assert!(
         e.message
-            .contains("Tron could not be asked whether it is there"),
+            .starts_with("This payment is not on Bitcoin, and Tron's sources are not answering"),
         "{}",
         e.message
     );
@@ -132,6 +132,123 @@ async fn an_id_tron_could_not_be_asked_about_is_not_called_a_bitcoin_payment() {
             ..
         }
     ));
+}
+
+/// Bitcoin as `Down` is, or answering after so many seconds that it does not have the payment.
+struct SlowBitcoin(Option<u64>);
+
+#[async_trait::async_trait]
+impl BitcoinProvider for SlowBitcoin {
+    fn name(&self) -> &str {
+        "slow"
+    }
+    async fn tip_height(&self) -> ct_providers::Result<u64> {
+        unreachable!()
+    }
+    async fn address_summary(&self, _: &Address) -> ct_providers::Result<ct_core::AddressSummary> {
+        unreachable!()
+    }
+    async fn address_txs(
+        &self,
+        _: &Address,
+        _: Option<&str>,
+    ) -> ct_providers::Result<Vec<ct_core::UtxoTx>> {
+        unreachable!()
+    }
+    async fn tx(&self, id: &str) -> ct_providers::Result<ct_core::UtxoTx> {
+        let Some(seconds) = self.0 else {
+            return Err(Down(Chain::Bitcoin).down());
+        };
+        tokio::time::sleep(std::time::Duration::from_secs(seconds)).await;
+        Err(ProviderError::NotFound(id.into()))
+    }
+    async fn outspends(&self, _: &str) -> ct_providers::Result<Vec<ct_core::OutputSpend>> {
+        unreachable!()
+    }
+}
+
+/// A Tron payment could not be found while Bitcoin's sources were down, or not before they had
+/// answered (ADR-0185).
+#[tokio::test(start_paused = true)]
+async fn a_tron_payment_is_found_while_bitcoin_does_not_answer() {
+    use ct_trace::account::testing::{atx, eth, ether};
+    let t = || atx(1, 100, 0, &eth(1), 21_000, &[(eth(1), eth(2), ether(), 5)]);
+    for (bitcoin, seconds) in [(None, 0), (Some(60), 1)] {
+        let mut s = service().with_account_provider(Box::new(SoonOnly(Down(Chain::Tron), t())));
+        s.provider = Box::new(SlowBitcoin(bitcoin));
+        let asked = tokio::time::Instant::now();
+        let query = "b".repeat(64);
+        let found = s.resolve(ResolveRequest { query }).await;
+        assert!(
+            matches!(
+                &found,
+                Ok(ResolveView::Transaction {
+                    chain: Chain::Tron,
+                    ..
+                })
+            ),
+            "{found:?}"
+        );
+        assert_eq!(asked.elapsed().as_secs(), seconds);
+    }
+    // Neither answers: said so, and no Bitcoin page is opened that asks it all again.
+    let mut s = service().with_account_provider(Box::new(Down(Chain::Tron)));
+    s.provider = Box::new(SlowBitcoin(None));
+    let query = "b".repeat(64);
+    let e = s.resolve(ResolveRequest { query }).await.unwrap_err();
+    assert_eq!(e.kind, ErrorKind::Unavailable);
+    assert!(
+        e.message.starts_with(
+            "Bitcoin's and Tron's sources are not answering right now. Try again in a minute."
+        ),
+        "{}",
+        e.message
+    );
+}
+
+/// Nobody waits minutes for a look-up because Tron's sources hang.
+#[tokio::test(start_paused = true)]
+async fn a_look_up_gives_tron_up_after_a_while() {
+    struct Hangs(Down);
+    #[async_trait::async_trait]
+    impl AccountProvider for Hangs {
+        fn name(&self) -> &str {
+            "hangs"
+        }
+        fn chain(&self) -> Chain {
+            self.0.0
+        }
+        async fn tip_height(&self) -> ct_providers::Result<u64> {
+            self.0.tip_height().await
+        }
+        async fn account(&self, a: &Address) -> ct_providers::Result<ct_core::AccountSummary> {
+            self.0.account(a).await
+        }
+        async fn history(
+            &self,
+            a: &Address,
+            token: Option<&Address>,
+            cursor: Option<&str>,
+        ) -> ct_providers::Result<ct_core::HistoryPage> {
+            self.0.history(a, token, cursor).await
+        }
+        async fn tx(&self, _: &str) -> ct_providers::Result<ct_core::AccountTx> {
+            std::future::pending().await
+        }
+        async fn recent(
+            &self,
+            a: &Address,
+            cursor: Option<&str>,
+        ) -> ct_providers::Result<ct_core::HistoryPage> {
+            self.0.recent(a, cursor).await
+        }
+    }
+    let s = service().with_account_provider(Box::new(Hangs(Down(Chain::Tron))));
+    let asked = tokio::time::Instant::now();
+    let query = "b".repeat(64);
+    let e = s.resolve(ResolveRequest { query }).await.unwrap_err();
+    assert_eq!(e.kind, ErrorKind::Unavailable);
+    assert_eq!(asked.elapsed().as_secs(), 20);
 }
 
 /// A source that answers a single look-up at once ([`AccountProvider::tx_soon`]), and refuses the call a trace makes.

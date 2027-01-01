@@ -229,10 +229,6 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
               >
                 Check secondary source
               </button>
-              <details className="fold">
-                <summary>What that does</summary>
-                <p>It asks a source from this computer for the same facts. Once every one agrees, this note says so.</p>
-              </details>
             </div>
           )}
           {isImportedChecked(entry) && (

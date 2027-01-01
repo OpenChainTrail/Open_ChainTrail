@@ -374,6 +374,12 @@ details.caution-fold > .label-caution {
   background: color-mix(in srgb, var(--danger) 10%, transparent);
   border-radius: 0 var(--radius-s) var(--radius-s) 0;
 }
+.error-again {
+  margin-left: 10px;
+}
+.error details {
+  margin-top: 6px;
+}
 
 .copy {
   border: 0;

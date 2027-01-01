@@ -71,8 +71,8 @@ To trace your own transaction, paste its id into the search box. On Bitcoin, use
 whole transaction. On Ethereum and Tron, use *Where it went* or *Where it came from* on the transfer you care about.
 Click a lead to see its path and why OpenChainTrail believes it.
 
-*Check secondary source* checks the on-chain facts the trace read against independent sources, live, and lists what it could
-not check as not verified. Labels and inferences are not facts, and the check does not raise their confidence.
+*Check secondary source* (Advanced level) asks independent sources for the on-chain facts the trace read, and lists what
+they could not confirm. Labels and inferences are not facts, and the check does not raise their confidence.
 
 Fetched data is cached in your user data folder (`chaintrail/cache.sqlite`), so repeat traces are fast. Bridge
 arrivals and withdrawal finalizations are always read live. *Settings → Forget my data* deletes the cache, the log,

@@ -12,6 +12,7 @@ gate checked on that commit.
 This will be 0.1.0, the first release. [Every change, one line each](docs/changes/0.1-detail.md), goes back to November 2026.
 
 **Tracing**
+- "Verify facts" is now "Check secondary source" and is at the Advanced level. Its result says whether two sources agree; a difference is still said plainly.
 - Follow a payment forward or backward on Bitcoin, Ethereum, Tron, Arbitrum One, OP Mainnet and Base, to the exchange or
   service where it ended.
 - Start from one payment or from several, with the money counted once. On Bitcoin the app asks which address you paid, so that
@@ -25,6 +26,8 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 - A busy wallet nobody can name is called that, with its owner unknown; a possible owner is said as "possibly".
 - "Are these wallets connected?" compares up to 20 addresses and says what joins them, and how that can be wrong.
 - Look-alike addresses (address poisoning) are pointed out.
+- A Bitcoin source that does not answer is given up after a few seconds, and a Tron payment is found meanwhile; where nobody answers, one
+  sentence says so, with "Try again".
 
 **Labels**
 - About 52.7 million labelled addresses are built in. Each says what the wallet is thought to be and how sure that is.

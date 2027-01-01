@@ -160,7 +160,7 @@ export function App() {
   const route = useRoute();
   // Which box the failed look-up came from: the start page's own box shows it under itself;
   // the top bar's shows it at the top of the page, under the bar.
-  const [searchError, setSearchError] = useState<{ error: unknown; from: "top" | "home" } | null>(null);
+  const [searchError, setSearchError] = useState<{ error: unknown; from: "top" | "home"; again?: () => void } | null>(null);
   const [status, setStatus] = useState<StatusView | null>(null);
   // The look-up that is running: said at once beside its box, never asked twice.
   const [looking, setLooking] = useState<{ query: string; from: "top" | "home" } | null>(null);
@@ -242,7 +242,7 @@ export function App() {
       else if (r.chain === "bitcoin") go({ page: "address", address: r.address, own });
       else go({ page: "aaddress", chain: r.chain, address: r.address, own });
     } catch (err) {
-      if (mine === lookups.current) setSearchError({ error: err, from });
+      if (mine === lookups.current) setSearchError({ error: err, from, again: () => void lookup(text, from, own) });
     } finally {
       if (mine === lookups.current) setLooking(null);
     }
@@ -251,7 +251,7 @@ export function App() {
   let page;
   switch (route.page) {
     case "home":
-      page = <Home unknownLink={route.unknown === true} onLookup={(q, own) => void lookup(q, "home", own)} lookupError={searchError?.from === "home" ? searchError.error : null} looking={looking?.from === "home" ? looking.query : null} onStop={stopLooking} />;
+      page = <Home unknownLink={route.unknown === true} onLookup={(q, own) => void lookup(q, "home", own)} lookupError={searchError?.from === "home" ? searchError.error : null} onRetry={searchError?.again} looking={looking?.from === "home" ? looking.query : null} onStop={stopLooking} />;
       break;
     case "address":
       page = <AddressView key={route.address} address={route.address} own={route.own === true} />;
@@ -395,7 +395,7 @@ export function App() {
         ) : null}
         {searchError?.from === "top" && route.page !== "home" ? (
           <div className="search-error">
-            <ErrorBox error={searchError.error} />
+            <ErrorBox error={searchError.error} onRetry={searchError.again} />
           </div>
         ) : null}
         {/* Notes on addresses and transactions go into the current case; case pages provide
