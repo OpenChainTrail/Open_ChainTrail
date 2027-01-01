@@ -29,13 +29,13 @@ Read from the chains 2026-12-27 to 2027-01-01: 299 of 324 cases.
 | Deposit addresses in court orders, not confirmed | Tron | 0 | 0 | 1 | 0 | 0 | 0 |
 | Deposit addresses in court orders, the ledger agreeing | Bitcoin | 50 | 0 | 4 | 7 | 0 | 0 |
 | Deposit addresses in court orders, the ledger agreeing | Ethereum | 29 | 0 | 0 | 1 | 0 | 0 |
-| Deposit addresses in court orders, the ledger agreeing | Tron | 10 | 0 | 6 | 7 | 5 | 0 |
+| Deposit addresses in court orders, the ledger agreeing | Tron | 10 | 0 | 5 | 8 | 4 | 0 |
 
 The last two columns are part of "No name": the app gave no name to the end and says beside the trace what it is possibly.
 
 - Deposit addresses a court paper states from the exchange's records: no percentage (27 of the 52 are Binance's, more than a quarter).
 - Deposit addresses in court orders, not confirmed: no percentage (34 decided cases, 35 needed).
-- Deposit addresses in court orders, the ledger agreeing: no percentage (71 of the 99 are Binance's, more than a quarter).
+- Deposit addresses in court orders, the ledger agreeing: no percentage (71 of the 98 are Binance's, more than a quarter).
 
 ## People's own wallets
 
@@ -59,10 +59,11 @@ The last two columns are part of "No name": the app gave no name to the end and 
 | Deposit addresses a court paper states from the exchange's records | not decided: needs reading again (ethereum history) | 1 |
 | Deposit addresses a court paper states from the exchange's records | not decided: no payment into it that a trace can start before | 1 |
 | Deposit addresses a court paper states from the exchange's records | not decided: none of the 5 payments tried is followed as far as the address | 1 |
-| Deposit addresses in court orders, the ledger agreeing | no name: stopped at the address, not named | 9 |
+| Deposit addresses in court orders, the ledger agreeing | no name: stopped at the address, not named | 8 |
 | Deposit addresses in court orders, the ledger agreeing | no name: the right name on less than half of it | 1 |
 | Deposit addresses in court orders, the ledger agreeing | not decided: its history is too long to find the oldest payment | 7 |
 | Deposit addresses in court orders, the ledger agreeing | not decided: needs reading again (ethereum history) | 1 |
+| Deposit addresses in court orders, the ledger agreeing | not decided: needs reading again (tron own_signature) | 1 |
 | Deposit addresses in court orders, the ledger agreeing | not decided: no payment into it that a trace can start before | 3 |
 | Deposit addresses in court orders, the ledger agreeing | not decided: none of the 4 payments tried is followed as far as the address | 2 |
 | Deposit addresses in court orders, the ledger agreeing | not decided: none of the 5 payments tried is followed as far as the address | 2 |

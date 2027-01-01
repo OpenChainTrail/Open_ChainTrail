@@ -154,11 +154,8 @@
     },
     "agreed-020": {
       "read": "2027-01-01",
-      "verdict": "no_name",
-      "possibly": [
-        "OKX"
-      ],
-      "why": "stopped at the address, not named"
+      "verdict": "not_decided",
+      "why": "needs reading again (tron own_signature)"
     },
     "agreed-021": {
       "read": "2027-01-01",
