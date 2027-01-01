@@ -222,7 +222,7 @@ try {
   await page.locator(".river.night").waitFor();
   const night = () => page.evaluate(() => getComputedStyle(document.querySelector(".river.night")).getPropertyValue("--night").trim());
   check((await night()) === "1", "River is drawn as night in the dark theme");
-  check((await page.locator("aside.side .keep-actions").getByRole("button", { name: "Save to case…" }).count()) === 1 && (await page.locator("aside.side .keep-actions").getByRole("button", { name: "Report to hand over (PDF)" }).count()) === 1, "Save to case and the report to hand over are first in the results panel (ADR-0089)");
+  check((await page.locator("[data-save-case]:visible, button:visible", { hasText: /^Save to case…$/ }).count()) === 1 && (await page.locator("[data-handover-report]:visible").count()) === 1, "Save to case and the report to hand over are each on the page once (ADR-0201)");
   check((await page.getByRole("button", { name: "Check secondary source" }).count()) === 0, "the second source is not offered at Standard (ADR-0189)");
   await page.goto(`${BASE}/?mock=1#/settings`);
   await page.getByRole("radio", { name: "Light", exact: true }).check();

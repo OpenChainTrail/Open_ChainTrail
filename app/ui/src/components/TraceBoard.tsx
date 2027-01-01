@@ -588,6 +588,8 @@ function Board({
               imported={report?.imported === "not_checked"}
               onVerify={() => {
                 setForCheck(true);
+                // Its answer stands with the results, which a chosen place's details would cover.
+                showList();
                 check.start();
               }}
             />

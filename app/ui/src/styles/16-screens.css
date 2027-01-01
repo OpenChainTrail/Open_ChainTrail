@@ -36,6 +36,7 @@
   color: var(--muted);
 }
 .board.story-wide .export-menu {
+  margin-left: auto;
   padding: 0;
 }
 .board.story-wide .export-menu > summary {
@@ -347,8 +348,9 @@
     padding: 12px 14px 4px;
   }
   .board.story-wide .export-items {
-    left: 0;
+    left: 14px;
     right: auto;
+    max-width: calc(100vw - 28px);
   }
 }
 /* The trace's form is gone once it has run: the board keeps the row that fills the window. */
@@ -1188,11 +1190,33 @@ h2.flow-word {
 /* A low window keeps its height for the page. */
 @media (max-height: 820px) {
   .board.story-wide .view-bar {
+    row-gap: 0;
     padding-top: 10px;
   }
   .board.plain:not(.story-wide) .view-bar {
     padding-block: 8px 4px;
   }
+}
+/* A laptop at 200%: the tools stand in one row that scrolls sideways, so the graph keeps the room. */
+@media (max-height: 500px) {
+  .board.plain .canvas-tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block: 6px 8px;
+  }
+  .board.plain .canvas-tools > * {
+    flex-shrink: 0;
+  }
+}
+/* The list beside the answer: its parts stand apart. */
+.board.story-wide .side-leads {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+.board.story-wide .side-leads > section {
+  width: 100%;
+  min-width: 0;
 }
 @media (max-width: 860px) {
   .topbar {
@@ -1203,4 +1227,20 @@ h2.flow-word {
 /* The end of a page that scrolls is not its very edge. */
 .board.story-wide .side-scroll > .verify-panel:last-child {
   margin-bottom: 8px;
+}
+/* One row, also with a case open and its saved time beside it: the box gives way, the case's name is cut. */
+@media (min-width: 861px) {
+  .topbar .search-box {
+    min-width: 180px;
+  }
+  .topbar .current-case {
+    max-width: 15rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+/* A saved trace's head stands over the answer's own edges. */
+.workspace:has(> .board.story-wide) > .saved-trace-bar {
+  padding-inline: max(32px, calc((100% - 1200px) / 2));
 }

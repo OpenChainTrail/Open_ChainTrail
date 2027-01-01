@@ -11,7 +11,7 @@ import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser, showView } from "./setup.mjs";
+import { e2ePort, launchBrowser, openSteps, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4186);
@@ -175,6 +175,8 @@ try {
       (await page.locator("aside.side .side-leads").count()) === 0,
     "the report and saving stand in the bar once; the list of places is one click away",
   );
+  check(!(await page.locator(".story-line").first().isVisible()), "the steps in words are one click under the picture (ADR-0201)");
+  await openSteps(page);
   check(!(await page.locator(".story-text").first().isVisible()), "a step shows one line until it is clicked");
   await page.locator(".story-line").first().click();
   check(await page.locator(".story-text").first().isVisible(), "clicking a step opens its sentence, basis and transaction");
@@ -304,10 +306,10 @@ try {
       `${BASE}/?mock=1#/trace?chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&dir=backward&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&hops=3&addrs=20&run=1`,
     );
     await p.locator(".story-headline").waitFor({ timeout: 30000 });
-    const lines = await p.locator(".story-route > .story-steps > li").evaluateAll((els) => els.map((e) => e.className));
+    const lines = await p.locator(".story-route .story-by-step > .story-steps > li").evaluateAll((els) => els.map((e) => e.className));
     check(/story-origin/.test(lines[0]) && /story-asked/.test(lines.at(-1)) && lines.filter((c) => /story-origin|story-asked/.test(c)).length === 2, `a backward route opens with where the money came from and ends with the payment asked about (${lines.join(" | ")})`);
     // The picture of the shares stands over the lines that say them, a part for each.
-    const parts = await p.locator(".story-answer .exposure-bar > span").count();
+    const parts = await p.locator(".story-view .exposure-bar > span").count();
     check(parts >= (await p.locator("button.story-outcome").count()), "the share bar has a part for each line of the answer");
     await p.close();
   }
@@ -372,6 +374,7 @@ try {
     const small = await browser.newPage({ viewport: { width: 360, height: 800 } });
     await small.goto(`${BASE}/?mock=1${trace()}`);
     await small.locator(".story-headline").waitFor({ timeout: 15000 });
+    await openSteps(small);
     await small.locator(".story-line").first().click();
     const shortened = await small.evaluate(() => {
       const el = document.querySelector(".story-text .nowrap");
@@ -391,7 +394,7 @@ try {
         const w = window.innerWidth;
         // A table scrolls in its own box, and so does the tab bar.
         return [...document.querySelectorAll(".workspace *")]
-          .filter((e) => !e.closest(".route-scroll, .view-tabs") && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > w + 1)
+          .filter((e) => !e.closest(".route-scroll, .view-tabs") && e.checkVisibility() && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > w + 1)
           .map((e) => String(e.className.baseVal ?? e.className))
           .slice(0, 3);
       });
@@ -543,10 +546,14 @@ try {
     token: "0xdac17f958d2ee523a2206206994597c13d831ec7",
     run: "1",
   });
+  await unnamed.setViewportSize({ width: 1280, height: 900 });
   await unnamed.goto(`${BASE}/?mock=1#/trace?${ex10}`);
   // How the name is known is a line under the answer; what to report is the main button, in the first screen.
   const offer = unnamed.locator(".story-todo .story-name-offer");
   await offer.waitFor({ state: "attached", timeout: 30000 });
+  // Under the picture of the route (ADR-0201): once in sight it is the page's one main button.
+  await unnamed.locator(".story-todo .main-action .btn").scrollIntoViewIfNeeded();
+  await unnamed.waitForTimeout(300);
   const offerAt = await offer.evaluate((el) => {
     const copy = document.querySelector(".story-todo .main-action .btn");
     return { text: el.querySelector("p").textContent, first: copy.textContent.trim(), main: copy.classList.contains("primary"), bottom: copy.getBoundingClientRect().bottom, win: innerHeight, withdrawals: document.querySelectorAll(".story-view a[href*='withdrawal=']").length };
@@ -557,7 +564,7 @@ try {
   );
   // One list of what to do: the words to send are the main button, the report the second one, and the ways to
   // a name stand once, with the end itself.
-  check(offerAt.first === "Copy what to report" && offerAt.main && offerAt.bottom < offerAt.win, "the first and main button copies what to report, in the first screen");
+  check(offerAt.first === "Copy what to report" && offerAt.main && offerAt.bottom < offerAt.win, "the first and main button copies what to report");
   check(offerAt.withdrawals === 0 && (await unnamed.locator(".story-todo .next-steps ol").count()) === 0, "the steps are said once, without a longer text behind them (ADR-0188)");
   check((await unnamed.locator(".board .btn.primary:visible").count()) === 1, "one main button on the screen");
   // The ways to a name are in the end's own details.
@@ -704,6 +711,7 @@ try {
     await page.goto(`${BASE}/?mock=1${trace(2)}`);
     const limit = page.locator(".story-outcome", { hasText: "Stopped at an address labelled" }).getByText("it may have moved on").first();
     check(await limit.waitFor({ timeout: 30000 }).then(() => true, () => false), "a stop at the trace's limit says what that means for the money, in sight beside its share");
+    await openSteps(page);
     await page.locator(".story-end summary").first().click();
     check(await page.getByText("(this trace's limit was reached here; the money may have moved on)", { exact: false }).first().isVisible(), "and the route's last step says it whole once opened");
     await page.close();
@@ -966,6 +974,7 @@ try {
     );
     await p.waitForSelector("button.story-outcome", { timeout: 20000 });
     // A step of several payments has two dates: each stays whole, on two rows at most, in its column.
+    await openSteps(p);
     for (const width of [1440, 1280, 1024]) {
       await p.setViewportSize({ width, height: 900 });
       await p.waitForTimeout(200);
@@ -1040,15 +1049,15 @@ try {
     p.on("pageerror", (e) => errors.push(e.message));
     const tx = "a82d60986dda7b3cde8a480a73d0be6a3b07b4554bfe7a93e87637f5b5ae2c08";
     await p.goto(`${BASE}/?mock=1#/tx/${tx}`);
-    await p.waitForSelector(".which-paid", { timeout: 20000 });
-    const main = p.locator(".which-paid a.btn.primary");
-    check((await main.count()) === 1 && /^Follow [\d.,]+ BTC to /.test((await main.textContent()) ?? ""), "the transaction page asks which address was paid, the payment its main button");
+    await p.waitForSelector(".payment-flow", { timeout: 20000 });
+    const main = p.locator(".page a.btn.primary");
+    check((await main.count()) === 1 && /^Follow this money: [\d.,]+ BTC to /.test((await main.getAttribute("aria-label")) ?? "") && (await p.locator("h1").textContent()) === "Which address did you pay?", "the transaction page asks which address was paid, the payment its main button");
     check(/vout=0(&|$)/.test((await main.getAttribute("href")) ?? ""), "and that button traces the payment output alone, not the likely change");
     check((await p.locator(".page a.btn.primary", { hasText: "Follow it" }).count()) === 0, "every output is no longer the main button");
-    check((await p.locator(".which-paid a", { hasText: "the likely change too" }).count()) === 1, "every output is still there, said as including the change");
-    const box = (await p.locator(".which-paid").textContent()) ?? "";
+    check((await p.locator(".tx-ways a", { hasText: "the likely change too" }).count()) === 1, "every output is still there, said as including the change");
+    const box = (await p.locator(".page-head, .page header").first().textContent()) ?? "";
     check(/likely the sender’s own change/.test(box) && !/Output #/.test(box), "in plain words, the change still said as likely");
-    check((await p.locator(".looks-like p").count()) === 1 && (await p.locator(".looks-like details").count()) === 0, "and what the transaction looks like in one sentence, the rest at Advanced");
+    check((await p.locator(".looks-like").count()) === 1 && (await p.locator(".looks-like details").count()) === 0, "and what the transaction looks like in one sentence, the rest at Advanced");
     // The trace form warns when every output, the change too, is asked for.
     await p.goto(`${BASE}/?mock=1#/trace?txid=${tx}&dir=forward`);
     await p.waitForSelector(".change-warning", { timeout: 20000 });
@@ -1104,7 +1113,7 @@ try {
         await p.goto(`${BASE}/?mock=1${url}`);
         await p.evaluate((l) => localStorage.setItem("chaintrail-level", l), level);
         await p.reload();
-        await p.locator("aside.side .keep-actions").waitFor({ timeout: 20000 });
+        await p.locator("[data-handover-report]:visible").first().waitFor({ timeout: 20000 });
         const bad = [];
         for (const name of level === "advanced" ? ["Story", "Graph", "Route", "River", "Timeline"] : ["Story", "Graph", "Route", "River"]) {
           await p.getByRole("tab", { name, exact: true }).click();
@@ -1118,11 +1127,11 @@ try {
   }
 
   {
-    // Small windows: the answer's bars stay in view, the closed
+    // Small windows: the answer and the head of its picture stay in view (ADR-0201), the closed
     // panel counts what the Story counts, and "Edit" shows the settings of the answer on screen.
     const p = await fresh();
     const card = `#/trace?txid=${TXID}&vout=1&dir=forward&hops=2&run=1`;
-    const firstBar = async () => (await p.locator(".story-outcomes li").first().boundingBox()) ?? { y: 1e6, height: 0 };
+    const pictureHead = async () => (await p.locator(".story-route h2").first().boundingBox()) ?? { y: 1e6, height: 0 };
     for (const [w, h] of [
       [1280, 800],
       [1024, 768],
@@ -1131,13 +1140,13 @@ try {
       await p.goto(`${BASE}/?mock=1${card}`);
       await p.reload();
       await p.locator(".story-outcomes li").first().waitFor({ timeout: 20000 });
-      let bar = await firstBar();
-      check(bar.y + bar.height <= h, `${w} x ${h}: the answer's first bar is in view when the trace opens`);
+      let bar = await pictureHead();
+      check(bar.y + bar.height <= h, `${w} x ${h}: the answer and the head of its picture are in view when the trace opens`);
       await p.locator("[data-handover-report]:visible").first().click();
       await p.locator("[data-about-skip]").click();
       await p.locator(".verify-panel, .verdict").first().waitFor({ timeout: 20000 });
       await p.waitForTimeout(1500);
-      bar = await firstBar();
+      bar = await pictureHead();
       check(bar.y + bar.height <= h, `${w} x ${h}: and still after the report has asked a second source (its bottom at ${Math.round(bar.y + bar.height)})`);
     }
     // A look-alike address is said before the bars, in one line, and both are on the first screen.
@@ -1154,9 +1163,9 @@ try {
         const [alike, bars] = [document.querySelector(".story-alike"), document.querySelector(".story-outcomes li")];
         return /address poisoning/.test(alike?.textContent ?? "") && alike.getBoundingClientRect().bottom <= bars.getBoundingClientRect().top;
       });
-      const bar = await firstBar();
+      const bar = await pictureHead();
       check(above, `${w} x ${h}: a look-alike address is said before the answer's bars`);
-      check(bar.y + bar.height <= h, `${w} x ${h}: and the first bar is still in view under it`);
+      check(bar.y + bar.height <= h, `${w} x ${h}: and the head of the picture is still in view under it`);
       await p.locator(".story-alike button").click();
       check(await p.locator("#story-lookalike").evaluate((e) => e.contains(document.activeElement) || e === document.activeElement), "its button goes to the two addresses");
       await p.locator("[data-handover-report]:visible").first().click();

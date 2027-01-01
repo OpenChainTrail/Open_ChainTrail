@@ -466,6 +466,7 @@ details[open] > .story-line .story-line-text::after {
 
 .story-step-body[open] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   font-size: var(--text-m);
 }
@@ -496,7 +497,7 @@ details[open] > .story-line .story-line-text::after {
 }
 
 .story-text {
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* A step's one line; its sentence, basis and transaction open under it. */

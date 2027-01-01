@@ -7,7 +7,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, openSteps } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4231); // its own port: none of the other scripts uses it
@@ -83,6 +83,7 @@ try {
   for (const width of [1440, 360]) {
     const page = await open("standard", width, null);
     const link = page.getByRole("button", { name: "Every transfer on this route" });
+    await openSteps(page);
     await link.click();
     const list = page.locator(".story-transfers");
     await list.locator(".route-table tbody tr").first().waitFor();
@@ -92,6 +93,7 @@ try {
     check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${width} px: it does not widen the page`);
     await page.getByRole("button", { name: "Close the list of transfers" }).click();
     check((await list.count()) === 0, `${width} px: the same button closes it`);
+    await openSteps(page);
     await link.click();
     const edge = await list.locator(".route-table tr[data-edge]").first().getAttribute("data-edge");
     await list.locator(".route-pick").first().click();

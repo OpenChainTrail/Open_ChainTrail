@@ -42,3 +42,10 @@ export async function showView(page, name) {
   // Without its button the page already shows it.
   else if ((await button.count()) > 0) await button.first().click();
 }
+
+/** Opens the steps in words, folded under the picture of the route (ADR-0201); where no picture is drawn they stand open. */
+export async function openSteps(page) {
+  await page.locator(".story-steps").first().waitFor({ state: "attached", timeout: 30_000 });
+  const fold = page.locator("details.story-by-step:not([open]) > summary");
+  if ((await fold.count()) > 0) await fold.first().click();
+}

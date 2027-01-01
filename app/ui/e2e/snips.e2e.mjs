@@ -15,7 +15,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, openSteps } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4194); // its own port: none of the other scripts uses it
@@ -163,6 +163,7 @@ try {
   await page.waitForTimeout(300);
   // The Story is words: no button for a picture there; the shortcut still answers with why.
   check((await page.locator("[data-act=snip]").count()) === 0, "the Story has no Snip button");
+  await openSteps(page);
   await page.locator(".story-line").first().focus();
   await page.keyboard.press("Control+Shift+S");
   await page.locator(".snip-note").waitFor({ timeout: 5000 });

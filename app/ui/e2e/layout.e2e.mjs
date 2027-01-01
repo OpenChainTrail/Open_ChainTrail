@@ -47,6 +47,7 @@ const near = (a, b, by = 2) => Math.abs(a - b) <= by;
 try {
   await waitForServer();
   const browser = await launchBrowser({ parked: true });
+  const real = await launchBrowser();
   const errors = [];
   const watch = (page) => {
     page.on("pageerror", (e) => errors.push(String(e)));
@@ -237,10 +238,17 @@ try {
   await page.getByRole("tab", { name: "Route", exact: true }).click();
   await showView(page, "Graph");
   await settled();
-  const seen = await page.evaluate(() => {
+  // As people have it, without the parked views' row of tabs.
+  const zoomed = watch(await real.newPage({ viewport: { width: 720, height: 450 } }));
+  await zoomed.goto(page.url());
+  await showView(zoomed, "Graph");
+  await zoomed.locator(".canvas canvas").first().waitFor();
+  await zoomed.waitForTimeout(600);
+  const seen = await zoomed.evaluate(() => {
     const r = document.querySelector(".canvas").getBoundingClientRect();
     return (Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0)) / window.innerHeight;
   });
+  await zoomed.close();
   check(seen >= 0.6, `in a 720 x 450 window the graph has ${Math.round(seen * 100)}% of the height`);
   await page.setViewportSize({ width: 1440, height: 900 });
   check(await page.locator("aside.side").isVisible(), "with room for both the panel is beside the graph");
@@ -358,7 +366,7 @@ try {
 
   // In a narrow, low window a check's result, opened, can be scrolled to its end.
   {
-    const low = watch(await browser.newPage({ viewport: { width: 720, height: 450 } }));
+    const low = watch(await real.newPage({ viewport: { width: 720, height: 450 } }));
     await low.goto(`${BASE}/?mock=1${trace()}`);
     await low.locator("[data-handover-report]:visible").first().click({ timeout: 15000 });
     await low.locator("[data-about-skip]").click({ timeout: 15000 });
@@ -700,7 +708,7 @@ try {
   {
     const box = (pg, sel) => pg.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; });
     for (const [w, h] of [[1280, 800], [1024, 768]]) {
-      const low = watch(await browser.newPage({ viewport: { width: w, height: h } }));
+      const low = watch(await real.newPage({ viewport: { width: w, height: h } }));
       await low.goto(`${BASE}/?mock=1#/`);
       await low.getByRole("link", { name: /USDT seized/ }).first().click();
       await low.locator(".story-headline").waitFor({ timeout: 30000 });
@@ -813,6 +821,7 @@ try {
   }
 
   await browser.close();
+  await real.close();
 } finally {
   server.kill();
   // The preview server holds its port until it has exited: wait for that (at most 10 s), so a
