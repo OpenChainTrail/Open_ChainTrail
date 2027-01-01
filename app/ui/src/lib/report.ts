@@ -118,6 +118,8 @@ export type Block =
   | { kind: "place"; n: string; title: string; figure: string; address: string | null; meta: string; lines: { label: string; text: string }[]; compact?: boolean }
   | {
       kind: "table";
+      /** Each row printed as an entry (`requestEntries`), not in columns; a spreadsheet keeps the columns. */
+      entries?: boolean;
       /** `strong`: a cell's first line is its name, the lines under it say more about it. */
       /** `under` (the last column only): on paper its cell is a line under the row, across the page, not a
        * narrow column; the web page and the workbook have the room for a column. */
@@ -451,7 +453,6 @@ export function payoutChainBlocks(t: Trace): Block[] {
         rows: [
           { label: "Address paid", value: n.found.address, mono: true },
           { label: "Paid by transaction", value: n.found.paid_in, mono: true },
-          { label: "Run starts at", value: n.found.first, mono: true },
           ...(c.kind === "inference" ? [{ label: "How sure", value: `Inferred, ${CONFIDENCE_NAMES[c.confidence].toLowerCase()} confidence` }] : []),
         ],
       },
@@ -590,7 +591,11 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   }
   // The look one step past a sweep is a lead beside the answer: after it, never before it.
   out.push(...lookBlocks(ctx.look));
-  out.push(...payoutChainBlocks(t));
+  // Right after the answer: it is what a reader does next (ADR-0191).
+  if (has("request") && past !== "service") out.push(...requestBlocks(t, past, "main", has("leads") ? pastChainPlaces(t) : []));
+  if (warnsOfRecovery(t, past)) out.push({ kind: "text", text: RECOVERY_SCAM });
+  // "Who to ask" has its address and payment already.
+  if (!has("request") || past === "service") out.push(...payoutChainBlocks(t));
   if (known) out.push(...feePayerBlocks(t), ...paysIntoBlocks(t));
   if (past === null) out.push(...swapPayeeBlocks(t));
   out.push(...swapBlocks(t));
@@ -606,8 +611,6 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...graphBlocks(t, ctx.scene ?? null).filter((b) => !(pictured && b.kind === "graph")));
   out.push(...placed.space.flatMap((p) => pictureBlocks(p, `${partName}: the 3D view`)));
   out.push(...(ctx.guide ?? []));
-  if (has("request") && past !== "service") out.push(...requestBlocks(t, past));
-  if (warnsOfRecovery(t, past)) out.push({ kind: "text", text: RECOVERY_SCAM });
 
   out.push(...lookalikeBlocks(t));
 
@@ -711,7 +714,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push(...placed.own.flatMap((p) => pictureBlocks(p, `${partName}: ${OWN_HEADING}`)));
   }
 
-  if (has("request") && past !== "service") out.push(...requestBlocks(t, past, "past_chain", has("leads") ? pastChainPlaces(t) : []));
+  // With every place listed, the line under "Who to ask" has their numbers.
+  if (has("request") && past !== "service" && !has("leads")) out.push(...requestBlocks(t, past, "past_chain"));
   out.push(...noteBlocks(t, ctx, has("item_notes")));
   out.push(...detailBlocks(t, ctx, checked, has("transfers")));
 
@@ -737,19 +741,16 @@ function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean, listed: boo
         ...(ctx.savedAt ? [{ label: "Saved", value: formatUtc(ctx.savedAt) }] : []),
         ...(startLabelText(t) ? [{ label: "Start address", value: startLabelText(t)! }] : []),
         ...(t.seedAsset.contract ? [{ label: "Token contract", value: t.seedAsset.contract, mono: true }] : []),
-        { label: "Followed", value: `up to ${formatInt(t.config.maxHops)} steps, amounts of ${amount(t.minAmount)} or more${t.chain === "bitcoin" ? "" : `, by the rule “${RULE_NAMES[t.rule]}”`}` },
+        { label: "Limits", value: `${formatInt(t.config.maxHops)} steps${t.flows.some((f) => f.peel) ? ", peel steps not counted" : ""}; amounts under ${amount(t.minAmount)} not followed further${t.chain === "bitcoin" ? "" : `, by the rule “${RULE_NAMES[t.rule]}”`}` },
         ...(listed || t.flows.length === 0 ? [] : [{ label: "Transfers", value: `${formatInt(t.flows.length)}, each in the ${ctx.inCase ? "" : "Excel report and the "}CSV export` }]),
-        { label: "Fees", value: amount(t.fees) },
+        ...(t.fees > 0n ? [{ label: "Fees", value: amount(t.fees) }] : []),
         ...(t.belowThreshold > 0n ? [{ label: "Too small to follow", value: amount(t.belowThreshold) }] : []),
         ...(twice > 0n ? [{ label: AT_START_NAME, value: `${amount(twice)}, followed from that start and counted once` }] : []),
         ...readInPartLines(t).map((value) => ({ label: "Read in part", value })),
         ...(t.overAllocated > 0n ? [{ label: "Counted twice", value: `-${amount(t.overAllocated)}` }] : []),
         ...(worthSource(t) ? [{ label: "Price used", value: worthSource(t)! }] : []),
         ...(checked ? [] : [{ label: "Second source", value: "Not asked" }]),
-        {
-          label: "Made with",
-          value: d ? `OpenChainTrail ${versionText(d.app_version, d.build)}; ${formatInt(d.labels.labelled_addresses)} labelled addresses (${d.labels.digest.slice(0, 16)})${fetched ? `; ${fetched}` : ""}` : "a version of OpenChainTrail that did not record it",
-        },
+        ...(d ? [{ label: "Made with", value: `OpenChainTrail ${versionText(d.app_version, d.build)}; ${formatInt(d.labels.labelled_addresses)} labelled addresses (${d.labels.digest.slice(0, 16)})${fetched ? `; ${fetched}` : ""}` }] : []),
       ],
     },
   ];

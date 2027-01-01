@@ -21,6 +21,7 @@ import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTra
 import { type Outcome, answerDocumentNote, beyondBar, leadCanBeAsked, limitSaid, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import { heldAfterSwap, swapAt, swapNotes } from "./swaps";
+import { PAID_FROM_NOTE } from "./reportEntries";
 import type { PastService } from "./nextSteps";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
@@ -105,10 +106,10 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
   }));
   if (a.rest > 0n)
     rows.push({
-      label: "Fees and small branches",
+      label: "Fees and amounts too small to follow",
       share: formatShare(a.rest, a.total),
       permille: a.total > 0n ? Number((a.rest * 1000n) / a.total) : 0,
-      detail: "not followed further",
+      detail: "",
       tone: "rest",
     });
   return [
@@ -172,11 +173,13 @@ function outcomeNames(o: Outcome): string {
   const seen = new Map<string, number>();
   for (const n of o.names) seen.set(pattern(n), (seen.get(pattern(n)) ?? 0) + 1);
   const names = o.group === "exchange" ? o.names : [...new Set(o.names.map((n) => (seen.get(pattern(n))! > 1 ? pattern(n) : n)))];
+  // What a service nobody names was told by is not what a reader asks of it.
+  if (/unknown services/.test(o.label)) return "Likely, not confirmed";
   return names.flatMap((n) => (o.group === "exchange" ? n.replace(/ \(exchange\)(: deposit address)?$/, "") : [beyondBar(o.group, n) ?? []].flat().map(reportName))).join(", ");
 }
 
 /** An end's title as a report prints it: what it is, without the pattern it was told by (its place says that). */
-export const reportName = (title: string): string => title.replace(/^(Likely|Possibly|Possible) service: .*$/, (_, how: string) => `${how} service, name unknown`);
+export const reportName = (title: string): string => title.replace(/^(Likely|Possibly|Possible) service: .*$/, (_, how: string) => `${how} service, name unknown`).replace(/^(.+\)): (?!deposit address).*$/, "$1");
 
 /** The key figures at the top of a trace (ADR-0058): the traced amount, the largest outcome,
  * how much the trace followed, and whether its facts were checked (`facts`, from the report).
@@ -189,10 +192,6 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
   // Counted as a lead's hops are (before: the cover said "up to 1 hop" of a lead its details
   // said was 2 hops away, the second the sweep that showed it is a service).
   const hops = traceHops(t);
-  // Past the hop limit set: said, so the two numbers do not read as a contradiction.
-  const past = hops > t.config.maxHops && t.flows.some((f) => f.peel) ? ` (the limit of ${formatInt(t.config.maxHops)} does not count peel steps)` : "";
-  // Money counted at another start is no lead to count (ADR-0095).
-  const ends = t.leads.filter((l) => !isAtStart(l)).length;
   const span =
     times.length === 0
       ? ""
@@ -217,7 +216,7 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
         {
           label: "Followed",
           value: t.flows.length === 0 ? nothingFollowed(t).short : `${formatInt(t.flows.length)} transfer${t.flows.length === 1 ? "" : "s"}`,
-          detail: t.flows.length === 0 ? nothingFollowed(t).long : `${formatInt(ends)} lead${ends === 1 ? "" : "s"}, up to ${formatInt(hops)} step${hops === 1 ? "" : "s"} from the start${past}${span}`,
+          detail: t.flows.length === 0 ? nothingFollowed(t).long : `Up to ${formatInt(hops)} step${hops === 1 ? "" : "s"}${span}`,
           accent: TRAIL,
         },
         ...(facts ? [{ label: "Facts", ...facts }] : []),
@@ -358,7 +357,7 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
             : `${formatUtc(Math.min(...times))} to ${formatUtc(Math.max(...times))}`,
       tx: txids.length === 1 ? `transaction ${txids[0]}` : `transactions ${txids[0]} and ${formatInt(txids.length - 1)} more (${where})`,
       inferred: rows.some(stepInferred),
-      basis: rows.some((x) => x.basis === "allocation") ? "allocated" : "",
+      basis: rows.some((x) => x.basis === "allocation") ? "share" : "",
     };
     steps.push({ point: point(r.to), link: null });
     at = r.to.node;
@@ -451,7 +450,7 @@ export function routeBlocks(t: Trace, after: (lead: number) => Block[] = () => [
       out.push(...after(i));
       continue;
     }
-    if (out.length === 0) out.push({ kind: "heading", level: 2, text: "The main route" });
+    if (out.length === 0) out.push({ kind: "heading", level: 2, text: t.leads[i]!.equiv * 10n < t.shareBase ? "The largest single route" : "The main route" });
     out.push({
       kind: "route",
       title: routeTitle(t, i),
@@ -471,8 +470,6 @@ const REQUEST_COLUMNS = [
   { title: "Traced amount", width: 0.17 },
 ];
 
-/** Said in a records request beside the address one step before a service's wallet. */
-export const PAID_FROM_NOTE = "Paid from this address\nPossibly the deposit address";
 
 /** The transfers into a lead's address: those a records request names. */
 /** The address a forward trace starts at, where it is itself a busy wallet (ADR-0066): the first
@@ -510,7 +507,7 @@ export function payoutChainRows(t: Trace): { row: string[]; share: bigint }[] {
       found.address,
       found.paid_in,
       flow?.time != null ? formatUtc(flow.time) : "not known",
-      `${exactAmount(t, share)} (${flow && isAllocated(t, flow) ? "allocated" : "on-chain"})`,
+      `${exactAmount(t, share)} (${flow && isAllocated(t, flow) ? "share" : "on-chain"})`,
     ];
     return { row, share };
   });
@@ -542,12 +539,16 @@ export type RequestPart = "main" | "past_chain";
 /** Over the services past a possible payout chain, at the end of a trace's report. */
 export const PAST_CHAIN_HEADING = "Services past a possible payout chain";
 
+/** A backward trace's end that has neither a name nor an address, only payments out of it: there is nobody to ask, and the
+ * address it paid is not its own. */
+export const payerNotKnown = (t: Trace, l: MLead): boolean => t.direction === "backward" && l.address === null && (l.category === null || l.category === "unknown_service");
+
 /** What to ask which service for: for each exchange or service the trace reached, its address
  * and each transfer into it (a backward trace: out of it) (transaction, time, traced amount), with the basis of the name. */
 export function requestBlocks(t: Trace, past: PastService = null, part: RequestPart = "main", places: readonly string[] = []): Block[] {
   const all = t.leads
     .map((l, i) => ({ l, i }))
-    .filter((x) => leadCanBeAsked(t, x.i))
+    .filter((x) => leadCanBeAsked(t, x.i) && !payerNotKnown(t, x.l))
     .sort((a, b) => byEquivDesc(a.l, b.l));
   // What lies past a possible payout chain may be other people's payments: the first request goes to
   // the others, and these stand in a table of their own at the end (`PAST_CHAIN_HEADING`).
@@ -558,25 +559,34 @@ export function requestBlocks(t: Trace, past: PastService = null, part: RequestP
   const out: Block[] = [{ kind: "heading", level: 2, text: part === "past_chain" ? PAST_CHAIN_HEADING : "Who to ask" }];
   if (part === "past_chain") {
     out.push({ kind: "text", style: "small", text: "These may be other people's payments: ask them last." });
-    // Their addresses, amounts and payments in stand under these numbers already.
-    if (places.length > 0) return [...out, { kind: "text", text: `${places.length === 1 ? "It is number" : "They are numbers"} ${places.join(", ")} under “${placesHeading(t)}”.` }];
     return [...out, ...requestTable(t, leads, past, [])];
   }
   const paid = busyStartRows(t);
   const chains = payoutChainRows(t);
   if (paid.length > 0) out.push({ kind: "text", text: busyStartAsk(t, leads.length > 0) });
   if (leads.length === 0 && paid.length + chains.length > 0) {
-    out.push({ kind: "table", columns: REQUEST_COLUMNS, rows: [...paid, ...chains.map((c) => c.row)] });
+    out.push({ kind: "table", entries: true, columns: REQUEST_COLUMNS, rows: [...paid, ...chains.map((c) => c.row)] });
     return out;
   }
   if (leads.length === 0) {
-    out.push({ kind: "text", text: "No company was identified." });
+    out.push({ kind: "text", text: "No company was identified, so there is nobody to ask yet." });
     return out;
   }
   out.push(...requestTable(t, leads, past, paid, chains));
   if (later.length > 0)
-    out.push({ kind: "text", style: "small", text: `${formatInt(later.length)} more ${later.length === 1 ? "service lies" : "services lie"} past a possible payout chain: under “${PAST_CHAIN_HEADING}” at the end of this trace's part.` });
+    out.push({ kind: "text", style: "small", text: `Ask last: ${formatInt(later.length)} more ${later.length === 1 ? "service" : "services"}, ${places.length > 0 ? `${places.length === 1 ? "number" : "numbers"} ${ranges(places)} under “${placesHeading(t)}”` : `under “${PAST_CHAIN_HEADING}” at the end of this trace's part`}. These may be other people's payments.` });
   return out;
+}
+
+/** "4–6, 10" of 4, 5, 6 and 10. */
+export function ranges(numbers: readonly string[]): string {
+  const runs: [number, number][] = [];
+  for (const n of numbers.map(Number)) {
+    const last = runs[runs.length - 1];
+    if (last && n === last[1] + 1) last[1] = n;
+    else runs.push([n, n]);
+  }
+  return runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ");
 }
 
 /** One address of a records request, on one line however many transfers it got: the largest of them,
@@ -584,7 +594,7 @@ export function requestBlocks(t: Trace, past: PastService = null, part: RequestP
  * filled pages of a report, and the one address that mattered was lost among them. */
 function requestRow(t: Trace, who: string, address: string, into: readonly RouteRow[]): string[] {
   const largest = into.reduce((a, b) => (b.asset.symbol === a.asset.symbol && b.amount > a.amount ? b : a));
-  const amount = (r: RouteRow) => `${exactAmount(t, r.amount, r.asset)} (${r.basis === "allocation" ? "allocated" : "on-chain"})${wholeLine(t, r.amount, r.whole, r.asset)}`;
+  const amount = (r: RouteRow) => `${exactAmount(t, r.amount, r.asset)} (${r.basis === "allocation" ? "share" : "on-chain"})${wholeLine(t, r.amount, r.whole, r.asset)}`;
   const time = largest.time !== null ? formatUtc(largest.time) : "not known";
   if (into.length === 1) return [who, address, largest.txid, time, amount(largest)];
   // Several assets are not added up: each has its own sum.
@@ -594,7 +604,7 @@ function requestRow(t: Trace, who: string, address: string, into: readonly Route
     const had = sums.get(key);
     sums.set(key, { sum: (had?.sum ?? 0n) + r.amount, asset: r.asset, allocated: (had?.allocated ?? false) || r.basis === "allocation" });
   }
-  const all = [...sums.values()].map((s) => `${exactAmount(t, s.sum, s.asset)} (${s.allocated ? "allocated" : "on-chain"})`).join(" and ");
+  const all = [...sums.values()].map((s) => `${exactAmount(t, s.sum, s.asset)} (${s.allocated ? "share" : "on-chain"})`).join(" and ");
   return [who, address, `${largest.txid}\n${LARGEST_OF(into.length)}`, time, `${all}\nin ${formatInt(into.length)} transfers; this one ${amount(largest)}`];
 }
 
@@ -632,7 +642,7 @@ function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastServ
     const possibly = feePayerAt(feePayer, i) ?? paysIntoAt(paysInto, i);
     const who = `${asked.title}${l.category && l.category !== "unknown_service" ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${l.pastChain || past === "chain" ? "\nPast a possible payout chain: may be another person's payment" : ""}${lateLine(t, i)}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = [...new Map((with_.get(i) ?? [{ i }]).flatMap((x) => serviceTransfers(t, x.i)).map((r) => [r.edge, r])).values()];
-    const basis = isAllocated(t, l) ? "allocated" : "on-chain";
+    const basis = isAllocated(t, l) ? "share" : "on-chain";
     const same = `${who}|${l.address ?? ""}|${into.map((r) => r.edge).join()}`;
     if (l.address && into.length > 0 && told.has(same)) continue;
     told.add(same);
@@ -640,7 +650,7 @@ function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastServ
       rows.push([who, l.address ?? "", l.txid ?? "", l.first_time !== null ? formatUtc(l.first_time) : "", `${exactAmount(t, l.amount, l.asset)} (${basis})`]);
       continue;
     }
-    rows.push(requestRow(t, who, l.address ?? into[0]!.to.address ?? "", into));
+    rows.push(requestRow(t, who, l.address ?? (t.direction === "backward" ? `not known; it paid ${into[0]!.to.address ?? "the address after it"}` : (into[0]!.to.address ?? "")), into));
     // The address that paid the service's wallet, and the transfers into it: the deposit address
     // where the service gathered deposits into the wallet named above.
     const before = paidFrom(t, i);
@@ -649,6 +659,7 @@ function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastServ
   rows.push(...waiting.map((c) => c.row));
   out.push({
     kind: "table",
+    entries: true,
     columns: REQUEST_COLUMNS,
     rows,
   });
@@ -739,12 +750,12 @@ export function transferBlocks(t: Trace): Block[] {
     const [from, to] = [formatUtc(Math.min(...times)), formatUtc(Math.max(...times))];
     const when = times.length === 0 ? "time not known" : from === to ? from : `${from} to ${to}`;
     const way = sameFrom ? `→ ${f.to ?? "(receiver not known)"}` : `${gathered ? `from ${formatInt(froms.size)} addresses` : (f.from ?? "(sender not known)")}\n→ ${f.to ?? "(receiver not known)"}`;
-    const whole = g.length > 1 ? "" : wholeLine(t, f.amount, f.transfer, f.asset).replace(/^\nof a (.*) (?:output|transfer)$/, "\nallocated, of $1");
+    const whole = g.length > 1 ? "" : wholeLine(t, f.amount, f.transfer, f.asset).replace(/^\nof a (.*) (?:output|transfer)$/, "\nshare of $1");
     const several = gathered ? [] : g.length > 1 ? [`in ${formatInt(g.length)} transfers; the transaction is the largest one's`] : [];
     return [
       again ? "" : numbers.get(tx)!,
       again ? way : `${tx}\n${way}`,
-      [`${exactAmount(t, g.reduce((s, x) => s + x.amount, 0n), f.asset)}${whole || (isAllocated(t, f) ? " (allocated)" : "")}`, ...several, again ? "" : `${when} · step ${stepOf(t, f.hop)}`, transferWhat(t, f)].filter(Boolean).join("\n"),
+      [`${exactAmount(t, g.reduce((s, x) => s + x.amount, 0n), f.asset)}${whole || (isAllocated(t, f) ? " (share)" : "")}`, ...several, again ? "" : `${when} · step ${stepOf(t, f.hop)}`, transferWhat(t, f)].filter(Boolean).join("\n"),
     ];
   });
   out.push({

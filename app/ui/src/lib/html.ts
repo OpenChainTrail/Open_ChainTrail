@@ -7,6 +7,7 @@
 // words and labels come from third parties, and neither may ever become markup.
 
 import type { Block, ReportDoc, RouteStep, TextStyle } from "./report";
+import { requestEntries } from "./reportEntries";
 import { GRAPH_FONT, type GraphPicture, amountGap, amountLines } from "./reportGraph";
 import { BAR_COLOURS, type BarTone, ROUTE, TONES } from "./reportStyle";
 
@@ -171,6 +172,7 @@ function block(b: Block, next: () => number, h: Heading): string {
     case "list":
       return `<ul${cls(b.mono && "mono")}>\n${b.items.map((i) => `<li>${escapeHtml(i)}</li>`).join("\n")}\n</ul>`;
     case "table": {
+      if (b.entries) return requestEntries(b.rows).map((e) => block(e, next, h)).join("\n");
       // A column of small numbers is still as wide as its own title ("Step" broke after three letters).
       const all = b.columns.reduce((s, c) => s + c.width, 0) || 1;
       const widths = b.columns.map((c) => Math.max(c.width / all, 0.065));

@@ -11,6 +11,7 @@ import fontkit from "@pdf-lib/fontkit";
 import { type PDFFont, type PDFImage, type PDFPage, PDFDocument, rgb } from "pdf-lib";
 import type { Block, ReportDoc, RouteStep } from "./report";
 import { formatInt, withoutDirection } from "./format";
+import { requestEntries } from "./reportEntries";
 import { GRAPH_FONT, type GraphPicture, amountGap, amountLines, graphText } from "./reportGraph";
 import { type Tag, type TagType, Tagger } from "./pdfTags";
 import {
@@ -473,7 +474,7 @@ class Layout {
         return h <= HEADING_WORDS || next === "place" ? h + 5 + (with_ ? this.startHeight(blocks, at + 1) : 0) : lineHeight(style) * LINES_TOGETHER;
       }
       case "table":
-        return this.tableStart(b.columns, b.rows);
+        return b.entries && b.rows.length > 0 ? this.placeLaid(requestEntries(b.rows)[0]!).start : this.tableStart(b.columns, b.rows);
       case "callout":
       case "note":
         // An answer whose bars may go over the page: its sentence, and the largest of them here.
@@ -573,6 +574,10 @@ class Layout {
         this.y -= 4;
         return;
       case "table":
+        if (b.entries) {
+          for (const e of requestEntries(b.rows)) this.place(e);
+          return;
+        }
         this.inTable = true;
         this.tags.block("Table", () => this.table(b.columns, b.rows, Math.min(this.keyHeight(next), HEADING_WORDS)));
         this.inTable = false;
@@ -1311,7 +1316,8 @@ class Layout {
 
   private placeWords(b: Extract<Block, { kind: "place" }>) {
     const { bold, cellMono, small, cell } = this.look;
-    const numW = 20;
+    // The number of several told together ("14–20") takes more room.
+    const numW = Math.max(20, Math.ceil(this.type.wrap(b.n, "bold", bold.size, 90)[0]?.width ?? 0) + 6);
     const inner = this.width - numW;
     const x = MARGIN.left + numW;
     const said: Style = { ...cell, size: 8.4 };

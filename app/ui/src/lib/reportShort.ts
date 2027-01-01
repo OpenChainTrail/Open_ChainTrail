@@ -45,7 +45,7 @@ import {
   paysIntoBlocks,
   swapBlocks,
 } from "./report";
-import { askedService, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, nothingFollowed, outcomeTone, payoutChainRows, routeChanges, routeInferred, routeSteps, routeTitle, statBlocks } from "./reportParts";
+import { askedService, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, nothingFollowed, payerNotKnown, outcomeTone, payoutChainRows, routeChanges, routeInferred, routeSteps, routeTitle, statBlocks } from "./reportParts";
 import { paymentBlocks, wholeAmount, wholeWords } from "./reportPayment";
 import { mainRouteLead } from "./reportSections";
 import { paidFrom, serviceTransfers } from "./routeTable";
@@ -158,7 +158,7 @@ export interface Asked {
 export function askedPlaces(t: Trace, wanted: (l: MLead) => boolean): Asked[] {
   const by = new Map<string, Asked>();
   t.leads.forEach((l, i) => {
-    if (!leadCanBeAsked(t, i) || !wanted(l)) return;
+    if (!leadCanBeAsked(t, i) || payerNotKnown(t, l) || !wanted(l)) return;
     // Two assets at one address are not added up.
     const key = `${l.address ?? i}|${l.asset.symbol}|${l.asset.contract ?? ""}|${l.title}`;
     const had = by.get(key) ?? by.set(key, { leads: [], equiv: 0n }).get(key)!;
@@ -225,7 +225,7 @@ function askedBlock(t: Trace, x: Asked, n: string, said: boolean): Block {
     address: l.address ?? first?.to.address ?? null,
     meta: [
       `${knownAs(t, x.leads[0]!)}${said ? "" : namedByCell(t, l)}`,
-      shared ? "amount is a share, the money was mixed (allocated)" : "amount on-chain",
+      shared ? "amount is an estimated share" : "amount on-chain",
       ...(time !== null && time !== undefined ? [formatUtc(time)] : []),
     ].join(" · "),
     lines: [
@@ -258,7 +258,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
   if (paid.length > 0) out.push({ kind: "text", text: busyStartAsk(t, asked.length > 0) });
   if (asked.length + paid.length + chains.length === 0) {
     const possibly = [...new Set([...feePayerNotes(t), ...paysIntoNotes(t)].map((x) => x.found.entity))];
-    out.push({ kind: "text", text: possibly.length > 0 ? `Ask ${possibly.join(" and ")} about the address above: it is possibly an address there (inferred). No label or behaviour names another service.` : "No company was identified." });
+    out.push({ kind: "text", text: possibly.length > 0 ? `Ask ${possibly.join(" and ")} about the address above: it is possibly an address there (inferred). No label or behaviour names another service.` : "No company was identified, so there is nobody to ask yet." });
     // As on the answer page: money that has not moved on is the urgent thing to say.
     const end = t.leads[storyAnswer(t).outcomes[0]?.leads[0] ?? -1];
     if (end?.address && t.direction === "forward" && !end.swapped && !end.pastChain && nextSteps(t, end, null).kind === "at_rest")
@@ -338,7 +338,7 @@ export function shortCautions(t: Trace, ctx: TraceContext, past: PastService, a:
 
 /** How far to rely on the report, under its title, in one line (ADR-0191). */
 export const SHORT_ABOUT =
-  "Transfers are facts on the public blockchain. Names are leads, not proof. What is “inferred” or “allocated” is worked out.";
+  "Transfers are facts on the public blockchain. Names are leads, not proof. What is “inferred” or a “share” is worked out.";
 
 export const SHORT_FULL =
   "The full report has every place.";
@@ -499,7 +499,7 @@ function shortRoute(t: Trace, steps: number): Block[] {
       {
         kind: "text",
         style: "small",
-        text: "Dashed arrow: an inferred step, a swap or cross-chain link, or an allocated amount.",
+        text: "Dashed arrow: an inferred step, a swap or cross-chain link, or a shared amount.",
       },
     ];
   const whole = routeSteps(t, lead, Number.MAX_SAFE_INTEGER, true)!;
