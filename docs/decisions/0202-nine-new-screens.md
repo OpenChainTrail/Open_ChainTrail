@@ -29,6 +29,8 @@ picture. A new visitor had to read to find out where to look.
    Each line carries its name and date. The list of links and what was shared but not counted are folded below.
 9. **Pictures are drawn on white** in the light theme (`--canvas`).
 10. Pages other than the start page and a trace load when they are opened, so the first screen's file stays well under its limit.
+11. A wallet the money went through is "on the route"; with a label of crime or a sanctions list it is a "flagged wallet on the
+    route", the words of the report.
 
 ## Consequences
 - No trace, amount or name changes. Reports and saved files share the shorter sentences.
