@@ -413,7 +413,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "trace",
     short: "The payment's change joined an exchange's own coins. Likely, not certain.",
     long: [
-      "Some exchanges spend a customer's deposit on other customers at once. The change of that payment then joins the exchange's other coins, and that is how the deposit is named.",
+      "Some exchanges spend a customer's deposit on other customers. The change of that payment then joins the exchange's other coins, and that is how the deposit is named.",
     ],
     rules: ["label.change_home"],
     see: ["batch-wallet", "change", "endpoint"],

@@ -27,7 +27,9 @@ were tried: 30 payments lost nothing on Tron and 8% on Ethereum, and 5 addresses
 - *Some of the payments out go to a wallet with a High label.* 24 random weeks, 2019 to 2026: 300,789 right, 16 wrong; without the largest company 120,949 and 16. Seven companies.
 - *A busy address that hands everything on to its company's account elsewhere,* judged by High labels only: 992 right, 0 wrong, all of them one company's. A first test,
   judged by Medium labels too, did not pass (275 wrong): those labels were wrong about three wallets.
-- *Tried and left out:* the last one with any High label of an exchange in place of such an account (4 right, 20 wrong).
+- *A busy address swept with others* (ADR-0201), 28 unseen spans, 2014 to 2026: 20,693 right and 4 wrong, 177 companies; the form in the app 17,088 and 0, by names from outside the ledger alone 7,673 and 0. Of 25,791 busy
+  wallets that get their own change back the app's form can name none.
+- *Tried and left out:* the one before with any High label of an exchange in place of such an account (4 right, 20 wrong).
 
 ## §3.3b The wallet that spent the coin
 
@@ -63,7 +65,10 @@ address put in.
 - *A person's own wallet?* Told by a sign (an address that gets the change of its own payment back): 4,874 on 24 other spans, none named (at most 0.06%). Companies on the same
   days: 7,989 right, 7 wrong; without Coinbase 926 and 5. Two checks before failed narrowly, and each made the rule stricter; the counts above are from before that.
 - *The longer run and the two new starts* (ADR-0195), 120 unseen spans: 1,642 right and 1 wrong; moved first 13,472 and 6; spent beside 144 and 0; none of 3,650 payments out of people's own wallets named.
-- *Tried and left out:* a change that keeps its old address type (24 right, 107 wrong), an address used before, every day before 2018.
+- *Round payments* (ADR-0198), 40 unseen spans, 2014 to 2026: 3,810 right and 10 wrong, over 139 companies; without Coinbase 3,024 and 8; by names from outside the ledger alone 2,401 and 3. None of 1,416 payments out of people's own
+  wallets named.
+- *By the fee rate* (ADR-0198), 24 other unseen spans: 3,015 right and 16 wrong, 82 companies; without Coinbase 1,846 and 14; by names from outside the ledger alone 1,587 and 12. None of 6,249 payments out of people's own wallets named.
+- *Tried and left out:* a change that keeps its old address type (24 right, 107 wrong), an address used before, every day before 2018; one customer paid an uneven amount, without asking for the fee rate: at best 658 right and 39 wrong.
 
 ## §3.5 Are these wallets connected
 

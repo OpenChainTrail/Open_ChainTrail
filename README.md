@@ -63,7 +63,7 @@ into the search box and follow the transfer you made. Then press *Report to hand
 | Tron | TRX, USDT and any other TRC-20 | nothing (free keys make it faster) |
 | Arbitrum One, OP Mainnet, Base | ETH, USDC and other ERC-20 | the same Alchemy key |
 
-About 77.6 million labelled addresses ship with the app, about 38.3 million of them in one list of Bitcoin wallets of
+About 81.9 million labelled addresses ship with the app, about 38.3 million of them in one list of Bitcoin wallets of
 services. Each says what the wallet is thought to be and how sure that is; none is proof. What the app cannot do is in
 [TRACING.md, Known limits](docs/TRACING.md#8-known-limits).
 
