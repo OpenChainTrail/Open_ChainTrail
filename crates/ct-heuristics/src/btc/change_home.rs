@@ -39,6 +39,14 @@ pub const HOME_ROUND_UNIT: u64 = 100_000;
 pub const HOME_ODD_UNIT: u64 = 100;
 /// Payments in a row that each pay one customer a round amount, at most.
 pub const HOME_ROUND_RUN: usize = 6;
+/// A wallet's next payment at the same fee rate: the two rates differ by this many percent, at most
+/// (ADR-0198).
+pub const HOME_RATE_PERCENT: u64 = 1;
+/// Not asked of a payment at under this many satoshis per virtual byte: too many pay the least there is.
+pub const HOME_RATE_LEAST: u64 = 2;
+/// The payment that gathers such a change spends this many coins, at most: a larger one is a company
+/// sweeping what it was paid.
+pub const HOME_RATE_GATHERS: usize = 100;
 
 /// Whether an address of this type may be a deposit address the rule names (1… and 3…).
 pub fn old_type(t: &ScriptType) -> bool {
@@ -84,6 +92,9 @@ pub enum Start {
     /// It pays one customer a round amount, and its change is the rest ([`rest`]): the run begins with
     /// it, and every payment of it is like that.
     Rounds,
+    /// It pays one customer, neither amount tells the change, but its fee rate may ([`rate_told`]): the
+    /// run is like the one before.
+    Rates,
     /// It pays few, but may spend, beside the coin, the change of a payment that pays several
     /// ([`change_beside`]): the run begins with it.
     Gathers,
@@ -103,6 +114,9 @@ pub fn asked(tx: &UtxoTx) -> Option<Start> {
     }
     if rest(tx).is_some() {
         return Some(Start::Rounds);
+    }
+    if rate_told(tx) {
+        return Some(Start::Rates);
     }
     (tx.inputs.len() <= HOME_MAX_INPUTS && !spends_one_address(tx)).then_some(Start::Gathers)
 }
@@ -130,6 +144,33 @@ pub fn rest(tx: &UtxoTx) -> Option<&TxOutput> {
         && !rest.value.is_multiple_of(HOME_ODD_UNIT)
         && from.script_type.as_ref() == Some(&rest.script_type))
     .then_some(rest)
+}
+
+/// Whether the change of `tx` may be told by the fee rate (ADR-0198): one coin spent on two other
+/// addresses, one at least of the coin's own type, at a rate that is not the least there is.
+pub fn rate_told(tx: &UtxoTx) -> bool {
+    let ([from], [a, b]) = (&tx.inputs[..], &tx.outputs[..]) else {
+        return false;
+    };
+    from.address.is_some()
+        && [a, b]
+            .iter()
+            .all(|o| o.address.is_some() && o.address != from.address)
+        && a.address != b.address
+        && [a, b]
+            .iter()
+            .any(|o| from.script_type.as_ref() == Some(&o.script_type))
+        && tx.vsize > 0
+        && tx.fee >= u64::from(tx.vsize) * HOME_RATE_LEAST
+}
+
+/// Whether `next` paid the same fee rate as `tx`, to within [`HOME_RATE_PERCENT`].
+pub fn same_rate(tx: &UtxoTx, next: &UtxoTx) -> bool {
+    let (a, b) = (
+        u128::from(tx.fee) * u128::from(next.vsize),
+        u128::from(next.fee) * u128::from(tx.vsize),
+    );
+    a > 0 && b > 0 && a.abs_diff(b) * 100 <= a * u128::from(HOME_RATE_PERCENT)
 }
 
 /// Whether `tx` spends one address alone on [`HOME_MIN_PAID`] others or more, its change not back

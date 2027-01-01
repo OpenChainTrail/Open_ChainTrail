@@ -76,6 +76,8 @@ pub fn case(i: usize, base: u64) -> Case {
     );
     let turn = i / 10;
     match i % 10 {
+        0 if turn % 4 == 3 => busy_swept(&mut w, turn / 4),
+        1 if turn % 8 == 3 => rates(&mut w, turn / 8),
         0..=2 => own_wallet(&mut w, turn * 3 + i % 10),
         3 | 4 => sweep(&mut w, turn * 2 + i % 10 - 3),
         5 if turn.is_multiple_of(3) => start_spent(&mut w, turn / 3),
@@ -1951,6 +1953,144 @@ fn rounds(w: &mut World, v: usize) -> Case {
     cfg.change_home = true;
     cfg.max_txs = 100;
     labelled(w, "rounds", Seed::Tx { txid: seed }, cfg, &put)
+}
+
+/// §3.4c "The same fee rate": the deposit is spent on two addresses in uneven amounts, and the payment
+/// that gathers one of them with a company's coin pays the same rate; one condition decides per variant.
+fn rates(w: &mut World, turn: usize) -> Case {
+    w.used.push("labels-rates");
+    let v = turn % 13;
+    let old = |a: &Address, value| OutSpec {
+        script: ScriptType::P2pkh,
+        ..out(a, value)
+    };
+    // Every payment here is of 200 virtual bytes.
+    let (fee, gathers) = match v {
+        1 => (398, 398),
+        2 => (10_000, 9_700),
+        6 => (10_000, 10_100),
+        8 => (400, 400),
+        _ => (10_000, 10_000),
+    };
+    let steps = match v {
+        5 => 1,
+        9 => 6,
+        _ => 0,
+    };
+    let mut h = 1_000;
+    let start = boundaries::fed(w, 900_010_000, h - 3).1;
+    let d = w.addr();
+    let (seed, coins) = w.make(&[start], vec![old(&d, 900_000_000)], Some(h), |_| {});
+    let mut last = coins[0].clone();
+    let mut paid = Vec::new();
+    let mut own = Vec::new();
+    for _ in 0..=steps {
+        h += 2;
+        let (a, c) = (w.addr(), w.addr());
+        // A round amount that goes on, beside an uneven one that does not: the amount tells nothing.
+        let rest = if v == 7 {
+            800_000_000
+        } else {
+            850_000_017 - 10_000_000 * own.len() as u64
+        };
+        let rest = rest.min(last.value - 5_000_017 - fee);
+        let outs = vec![old(&c, rest), old(&a, last.value - rest - fee)];
+        let (_, coins) = w.make(&[last], outs, Some(h), |_| {});
+        last = coins[0].clone();
+        paid.push(coins[1].clone());
+        own.push(c);
+    }
+    let mut put: Vec<(Address, Put)> = Vec::new();
+    h += if v == 10 { 289 } else { 3 };
+    let many = match v {
+        4 => 100,
+        11 => 99,
+        _ => 1,
+    };
+    let mut ins = vec![last];
+    for _ in 0..many {
+        let x = w.addr();
+        let fed = boundaries::fed(w, 800_000, h - 5).1;
+        let theirs = w
+            .make(&[fed], vec![old(&x, 700_000)], Some(h - 4), |_| {})
+            .1;
+        ins.push(theirs[0].clone());
+        put.push((x, ALPHA));
+    }
+    let to = [w.addr(), w.addr()];
+    let sum: u64 = ins.iter().map(|c| c.value).sum();
+    let outs = vec![out(&to[0], sum - 333_333 - gathers), out(&to[1], 333_333)];
+    w.make(&ins, outs, Some(h), |_| {});
+    if v == 3 {
+        let (x, coin) = (w.addr(), paid.remove(0));
+        let outs = vec![old(&x, coin.value - fee)];
+        w.make(&[coin], outs, Some(h), |_| {});
+    }
+    if v == 12 {
+        w.busy.push((own[0].clone(), (2, 1)));
+    }
+    let mut cfg = config(w, Direction::Forward);
+    cfg.change_home = true;
+    cfg.max_txs = 100;
+    labelled(w, "rates", Seed::Tx { txid: seed }, cfg, &put)
+}
+
+/// §3.3a "A busy address swept with others": five payments in, each paid out with coins of other
+/// addresses, at an address said to be busy; one condition decides per variant.
+fn busy_swept(w: &mut World, turn: usize) -> Case {
+    w.used.push("labels-busy-swept");
+    let v = [0, 5, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11][turn % 12];
+    let (d, one, two) = (w.addr(), w.addr(), w.addr());
+    let mut put: Vec<(Address, Put)> = Vec::new();
+    let (mut h, mut seed) = (100u64, String::new());
+    let rounds = if v == 7 { 2 } else { 5 };
+    for k in 0..rounds {
+        let s = w.addr();
+        let c = boundaries::coin_at(w, &s, 90_000 + 10 * k as u64, h, true);
+        let value = c.value - 1_000;
+        let (r, rc) = w.make(&[c], vec![out(&d, value)], Some(h + 1), |_| {});
+        let mut ins = vec![rc[0].clone()];
+        // How many of the payments out spend the coin with others.
+        let with = match v {
+            2 => k < 3,
+            3 => k < 4,
+            _ => true,
+        };
+        for n in 0..if with { 2 } else { 0 } {
+            let a = w.addr();
+            ins.push(boundaries::coin_at(w, &a, 20_000, h + 1, true));
+            match v {
+                0..=3 | 7 => put.push((a, ALPHA)),
+                5 if k == 0 && n == 0 => put.push((a, ALPHA)),
+                9 => put.push((a, if k == 4 { BETA } else { ALPHA })),
+                _ => {}
+            }
+        }
+        let total: u64 = ins.iter().map(|c| c.value).sum();
+        let to = if k < 2 || v == 6 && k == 2 {
+            &one
+        } else {
+            &two
+        };
+        let mut outs = vec![out(to, total - 2_000)];
+        if v == 1 && k == 2 {
+            outs[0].value -= 10_000;
+            outs.push(out(&d, 9_000));
+        }
+        w.make(&ins, outs, Some(h + 2), |_| {});
+        (h, seed) = (h + 4, r);
+    }
+    match v {
+        4..=6 | 11 => put.push((one.clone(), ALPHA)),
+        8 => put.push((one.clone(), BETA_MEDIUM)),
+        10 => put.extend([(one.clone(), ALPHA), (two.clone(), BETA)]),
+        _ => {}
+    }
+    let spent = if v % 2 == 0 { 500 } else { 100 };
+    w.busy.push((d.clone(), (1_000, spent)));
+    let mut cfg = boundaries::config(Direction::Forward);
+    cfg.check_addresses = true;
+    labelled(w, "busy-swept", Seed::Tx { txid: seed }, cfg, &put)
 }
 
 // ---- labels strewn over a random graph ----

@@ -12,6 +12,7 @@ use ct_heuristics::btc::change_home::{
 };
 
 use super::batches::unread;
+use super::rest_home::Told;
 use super::{Coin, Tracer, inconsistent, label_evidence};
 use crate::report::StopReason;
 
@@ -79,8 +80,13 @@ impl Tracer<'_> {
         start: Start,
         deposit: &ScriptType,
     ) -> Result<Option<Home>, StopReason> {
-        if start == Start::Rounds {
-            return self.rest_home(tx, deposit).await;
+        if start == Start::Rounds
+            && let Some(home) = self.rest_home(tx, deposit, Told::Amount).await?
+        {
+            return Ok(Some(home));
+        }
+        if matches!(start, Start::Rounds | Start::Rates) {
+            return self.rest_home(tx, deposit, Told::Rate).await;
         }
         let mut reads = 0;
         let Some(first) = self.run_begins(tx, start, deposit, &mut reads).await? else {
@@ -147,7 +153,7 @@ impl Tracer<'_> {
         match start {
             Start::Pays => Ok(Some(run)),
             // Has a way of its own (`rest_home`).
-            Start::Rounds => Ok(None),
+            Start::Rounds | Start::Rates => Ok(None),
             Start::Moves => {
                 let Some(into) = tx.outputs[0].address.clone() else {
                     return Ok(None);

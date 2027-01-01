@@ -1445,16 +1445,24 @@ impl<'a> Tracer<'a> {
             );
             return Some((l, why));
         }
-        if let Some((l, n)) = self.some_sweeps_paid(spends) {
-            let why = format!(
-                "{n} of the {} spends on the page paid addresses that labels give to {}, {} among \
-                 them, and none paid an address labelled as anybody else's",
-                spends.len(),
-                l.entity,
-                l.address
-            );
-            return Some((l, why));
-        }
+        (self.paid_own_wallet(spends)).or_else(|| self.spent_together(addr, spends))
+    }
+
+    /// The third place of [`Self::sweeper_named`].
+    fn paid_own_wallet(&self, spends: &[UtxoTx]) -> Option<(Label, String)> {
+        let (l, n) = self.some_sweeps_paid(spends)?;
+        let why = format!(
+            "{n} of the {} spends on the page paid addresses that labels give to {}, {} among them, \
+             and none paid an address labelled as anybody else's",
+            spends.len(),
+            l.entity,
+            l.address
+        );
+        Some((l, why))
+    }
+
+    /// The fourth place of [`Self::sweeper_named`].
+    fn spent_together(&self, addr: &Address, spends: &[UtxoTx]) -> Option<(Label, String)> {
         let mut best: Option<Label> = None;
         let mut named = 0;
         let mut others: HashSet<&Address> = HashSet::new();
