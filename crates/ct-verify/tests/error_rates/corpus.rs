@@ -29,8 +29,9 @@ use sha2::{Digest, Sha256};
 /// trace recording (about 1.2 MB for the 20 cases); raised to 24 MiB for the deposit-forwarding
 /// rule (ADR-0045): the court rows keep the first history page of every address their traces
 /// checked (283 pages, about 14.6 MB); raised to 26 MiB for the change-detection rows and the
-/// Tron deposit row (ADR-0096: about 1.6 MB of transactions and 0.8 MB of recordings).
-pub const MAX_BYTES: u64 = 26 * 1024 * 1024;
+/// Tron deposit row (ADR-0096: about 1.6 MB of transactions and 0.8 MB of recordings); raised to
+/// 28 MiB for what is spent together with a busy deposit address (ADR-0199: about 1.2 MB of pages).
+pub const MAX_BYTES: u64 = 28 * 1024 * 1024;
 
 pub const WASABI: &str = "wasabi.json.gz";
 pub const COURT: &str = "court.json.gz";
