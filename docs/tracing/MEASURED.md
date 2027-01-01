@@ -63,7 +63,9 @@ address put in.
 - *A person's own wallet?* Told by a sign (an address that gets the change of its own payment back): 4,874 on 24 other spans, none named (at most 0.06%). Companies on the same
   days: 7,989 right, 7 wrong; without Coinbase 926 and 5. Two checks before failed narrowly, and each made the rule stricter; the counts above are from before that.
 - *The longer run and the two new starts* (ADR-0195), 120 unseen spans: 1,642 right and 1 wrong; moved first 13,472 and 6; spent beside 144 and 0; none of 3,650 payments out of people's own wallets named.
-- *Tried and left out:* a change that keeps its old address type (24 right, 107 wrong), an address used before, every day before 2018.
+- *Round payments* (ADR-0198), 40 unseen spans, 2014 to 2026: 3,810 right and 10 wrong, over 139 companies; without Coinbase 3,024 and 8; by names from outside the ledger alone 2,401 and 3. None of 1,416 payments out of people's own
+  wallets named.
+- *Tried and left out:* a change that keeps its old address type (24 right, 107 wrong), an address used before, every day before 2018; one customer paid an uneven amount, at best 658 right and 39 wrong.
 
 ## §3.5 Are these wallets connected
 

@@ -1,5 +1,5 @@
 //! The change comes home: whose wallet spent a coin, by where its change is gathered
-//! (TRACING.md §3.4c, ADR-0181, ADR-0195).
+//! (TRACING.md §3.4c, ADR-0181, ADR-0195, ADR-0198).
 //!
 //! Some exchanges spend a customer's deposit alone on other customers, so nothing beside the coin
 //! names them. The change goes to a new address of a newer type, and the next payment of the same
@@ -8,7 +8,7 @@
 
 use std::collections::HashSet;
 
-use ct_core::{Address, OutputSpend, ScriptType, UtxoTx};
+use ct_core::{Address, OutputSpend, ScriptType, TxOutput, UtxoTx};
 
 use super::batch_chain::{alike, seconds};
 use super::connect::joint_but_for_price;
@@ -32,6 +32,13 @@ pub const HOME_READS: usize = 120;
 /// Payments read by the rule in one trace, at most this many times the trace's own budget: what
 /// three long searches need, so that the largest branch does not use it all up.
 pub const HOME_BUDGETS: u32 = 3;
+
+/// A payment to one customer: what it pays is a whole number of this many satoshis (0.001 BTC).
+pub const HOME_ROUND_UNIT: u64 = 100_000;
+/// And its change is not a whole number of this many.
+pub const HOME_ODD_UNIT: u64 = 100;
+/// Payments in a row that each pay one customer a round amount, at most.
+pub const HOME_ROUND_RUN: usize = 6;
 
 /// Whether an address of this type may be a deposit address the rule names (1… and 3…).
 pub fn old_type(t: &ScriptType) -> bool {
@@ -74,6 +81,9 @@ pub enum Start {
     /// It moves everything into one address of a newer type: the run begins with the payment that
     /// spends that address, if that one [`pays_several`].
     Moves,
+    /// It pays one customer a round amount, and its change is the rest ([`rest`]): the run begins with
+    /// it, and every payment of it is like that.
+    Rounds,
     /// It pays few, but may spend, beside the coin, the change of a payment that pays several
     /// ([`change_beside`]): the run begins with it.
     Gathers,
@@ -91,7 +101,35 @@ pub fn asked(tx: &UtxoTx) -> Option<Start> {
         return (tx.inputs.len() <= HOME_MAX_INPUTS || spends_one_address(tx))
             .then_some(Start::Pays);
     }
+    if rest(tx).is_some() {
+        return Some(Start::Rounds);
+    }
     (tx.inputs.len() <= HOME_MAX_INPUTS && !spends_one_address(tx)).then_some(Start::Gathers)
+}
+
+/// The change of a payment that spends one coin on one customer, told by the amounts (ADR-0198): what
+/// is paid is round, the rest is not and goes to another address of the payer's own type. A company
+/// does this with a customer's deposit, and so does a person: whose wallet it is, only the coins
+/// gathered with the change can say.
+pub fn rest(tx: &UtxoTx) -> Option<&TxOutput> {
+    let ([from], [a, b]) = (&tx.inputs[..], &tx.outputs[..]) else {
+        return None;
+    };
+    let round = |o: &TxOutput| o.value > 0 && o.value.is_multiple_of(HOME_ROUND_UNIT);
+    let (paid, rest) = match (round(a), round(b)) {
+        (true, false) => (a, b),
+        (false, true) => (b, a),
+        _ => return None,
+    };
+    let to_others = [paid, rest]
+        .iter()
+        .all(|o| o.address.is_some() && o.address != from.address);
+    (to_others
+        && paid.address != rest.address
+        && from.address.is_some()
+        && !rest.value.is_multiple_of(HOME_ODD_UNIT)
+        && from.script_type.as_ref() == Some(&rest.script_type))
+    .then_some(rest)
 }
 
 /// Whether `tx` spends one address alone on [`HOME_MIN_PAID`] others or more, its change not back

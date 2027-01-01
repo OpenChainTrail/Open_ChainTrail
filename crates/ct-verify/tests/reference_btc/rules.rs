@@ -517,6 +517,18 @@ mutations! {
     home_gathers_old => "label: change home: spent beside a change from more than three days before",
     /// §3.4c.
     home_gathers_used => "label: change home: spent beside a coin at an address used before",
+    /// §3.4c.
+    home_rounds_none => "label: change home: not asked where one address is paid a round amount",
+    /// §3.4c.
+    home_rounds_half => "label: change home: a whole number of 50,000 sats taken as round",
+    /// §3.4c.
+    home_rounds_rest => "label: change home: a rest that ends on two zeros taken as uneven",
+    /// §3.4c.
+    home_rounds_type => "label: change home: the uneven rest at an address of another type",
+    /// §3.4c.
+    home_rounds_seven => "label: change home: seven payments of a round amount in a row",
+    /// §3.4c.
+    home_rounds_both => "label: change home: named where the round amount is gathered too",
 }
 
 /// §3.3 "Exact rules": the outputs that are not OP_RETURN, in output order.
@@ -2181,6 +2193,7 @@ pub enum HomeStart {
     Pays,
     Moves,
     Gathers,
+    Rounds,
 }
 
 /// §3.4c "F.", what the transaction alone shows; `at` is the type of the coin's address.
@@ -2199,9 +2212,30 @@ pub fn home_begins(f: &UtxoTx, at: &ScriptType, m: &Muts) -> Option<HomeStart> {
             .then_some(HomeStart::Moves)
     } else if home_paid(f) >= if m.home_four_paid { 4 } else { 5 } {
         (few || one).then_some(HomeStart::Pays)
+    } else if home_rest(f, m).is_some() && !m.home_rounds_none {
+        Some(HomeStart::Rounds)
     } else {
         (few && !one && !m.home_gathers_none).then_some(HomeStart::Gathers)
     }
+}
+
+/// §3.4c "A round payment": the output that is its uneven rest.
+pub fn home_rest<'a>(t: &'a UtxoTx, m: &Muts) -> Option<&'a TxOutput> {
+    if t.inputs.len() != 1 || t.outputs.len() != 2 || home_paid(t) != 2 || home_pays_itself(t) {
+        return None;
+    }
+    let spent = &t.inputs[0];
+    spent.address.as_ref()?;
+    let whole = if m.home_rounds_half { 50_000 } else { 100_000 };
+    for (c, other) in [(0, 1), (1, 0)] {
+        let (c, other) = (&t.outputs[c], &t.outputs[other]);
+        let uneven = c.value % 100 != 0 || (m.home_rounds_rest && c.value % 1_000 != 0);
+        let kind = Some(&c.script_type) == spent.script_type.as_ref() || m.home_rounds_type;
+        if uneven && kind && other.value != 0 && other.value % whole == 0 {
+            return Some(c);
+        }
+    }
+    None
 }
 
 pub fn home_old_type(t: &ScriptType) -> bool {

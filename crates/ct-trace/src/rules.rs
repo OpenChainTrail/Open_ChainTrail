@@ -718,6 +718,11 @@ fn change_home() -> Rule {
              or it pays fewer, and also spends the change of such a payment."
                 .into(),
             format!(
+                "Or it spends one coin on one address, a whole number of {HOME_ROUND_UNIT} satoshis, and the rest, no \
+                 whole number of {HOME_ODD_UNIT}, goes to a new address of the coin's own type. Up to {HOME_ROUND_RUN} such \
+                 payments in a row are followed until one gathers the rest with coins of one named service."
+            ),
+            format!(
                 "Its change is at an address of a newer type (bc1…) that received nothing else, spent within {} \
                  hours by a payment with the same version, the same use of the lock time and the same sequence \
                  number. Up to {HOME_RUN_STEPS} more payments out of the change alone are followed.",

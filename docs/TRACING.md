@@ -122,6 +122,9 @@ writes this table from the code and fails when a constant has no row here.
 | Wallet that pays in batches, not named by that payment: equal outputs in it, at least | 5 | `BATCH_END_EQUAL_OUTPUTS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Change that comes home: coins the first payment spends, unless all are of one address, at most | 3 | `HOME_MAX_INPUTS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Change that comes home: addresses the first payment pays, at least | 5 | `HOME_MIN_PAID` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: or it pays one address a whole number of | 100000 satoshis | `HOME_ROUND_UNIT` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: and its change then is no whole number of | 100 satoshis | `HOME_ODD_UNIT` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: such payments in a row, at most | 6 | `HOME_ROUND_RUN` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Change that comes home: the change is spent within | 48 hours | `HOME_SPENT_WITHIN` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Change that comes home: payments out of the change alone that are followed, at most | 12 | `HOME_RUN_STEPS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Change that comes home: payments read that made the other coins, at most | 8 | `HOME_COINS_READ` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
@@ -429,7 +432,7 @@ out what looks like one person dividing their own money.
 Some exchanges spend a customer's deposit alone on other customers, so nothing beside it names them. The change of that payment goes to a new
 address, and the wallet's next payment gathers it with the company's other coins. From there the trace names the wallet and ends: "Likely ‹service›:
 the change went to its wallet", at most Medium, forward only (ADR-0181). It also holds where the deposit is first moved whole into a new address, or spent beside
-the change of such a payment (ADR-0195).
+the change of such a payment (ADR-0195), or alone on one customer who is paid a round amount: the uneven rest is the change then (ADR-0198).
 [Exactly](tracing/HEURISTICS_BITCOIN.md#34c-the-change-comes-home).
 
 ### 3.5 Are these wallets connected?

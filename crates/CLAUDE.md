@@ -43,7 +43,7 @@ A new file worth finding gets a row here; CI fails when a named file is gone.
 | Deposit contracts by their code | `account/deposit_code.rs` | 0127 |
 | Change that comes back to a company | `change_to_service` in `btc.rs` | 0149 |
 | A wallet paying many in batches | `btc/batch_chain.rs`, `btc/batches.rs` | 0156 |
-| A wallet named by where its change went | `btc/change_home.rs` in both crates | 0181 |
+| A wallet named by where its change went | `btc/change_home.rs` in both crates, `btc/rest_home.rs` in ct-trace | 0181, 0197 |
 | A swap network's vault | `btc/swap_vault.rs` | 0148 |
 | Ether the rollups do not list, placed by balance; money passed on by CCTP | `account/unlisted.rs`, `account/passed_on.rs` | 0026, 0117 |
 | Swaps that pay back several assets | `account/swap_split.rs` | 0152 |

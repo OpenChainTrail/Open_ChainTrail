@@ -2814,6 +2814,9 @@ impl St<'_> {
         }
         let m = self.m;
         let mut left = if m.home_reads { 1_000 } else { 120 };
+        if start == rules::HomeStart::Rounds {
+            return self.home_rounds(f, deposit, &mut left);
+        }
         let Some(first) = self.home_first(f, start, deposit, &mut left)? else {
             return Ok(None);
         };
@@ -2929,6 +2932,7 @@ impl St<'_> {
         let time = |t: &UtxoTx| t.block.as_ref().map(|b| b.time);
         match start {
             rules::HomeStart::Pays => Ok(Some(f.clone())),
+            rules::HomeStart::Rounds => unreachable!("asked apart"),
             rules::HomeStart::Moves => {
                 *left -= 1;
                 let spends = self.look_at_spends(&f.txid).map_err(|e| {
@@ -2996,19 +3000,16 @@ impl St<'_> {
         }
     }
 
-    /// §3.4c "The name": whom `n` names, which gathers the change `c`.
-    fn home_name(
+    /// §3.4c "The name", 1 and 2: the label on the coins `n` spends beside the wallet's own.
+    fn home_label(
         &mut self,
-        txs: &[UtxoTx],
         n: &UtxoTx,
         from: &BTreeSet<Address>,
-        c: &TxOutput,
+        a: &Address,
         deposit: &ScriptType,
-        left: &mut u32,
-    ) -> Result<Option<Label>, String> {
+    ) -> Option<Label> {
         use EntityCategory::{MiningPool, Mixer, Sanctioned};
         let (m, labels, stop) = (self.m, self.spenders, self.stop);
-        let a = c.address.as_ref().expect("has one");
         let own = |x: &Address| from.contains(x) || x == a;
         let theirs = |x: &Address| {
             labels.get(x).filter(|l| {
@@ -3022,16 +3023,14 @@ impl St<'_> {
             .filter(|(x, _)| !own(x))
             .filter_map(|(x, t)| Some((theirs(x)?, t)))
             .collect();
-        let Some(sure) = beside.iter().map(|(l, _)| l.claim.confidence()).max() else {
-            return Ok(None);
-        };
+        let sure = beside.iter().map(|(l, _)| l.claim.confidence()).max()?;
         let label = (beside.iter().find(|(l, _)| l.claim.confidence() == sure))
             .expect("one")
             .0
             .clone();
         if !beside.iter().any(|(_, t)| *t) && !m.home_any_type {
             self.hit("home: no name on the deposit's type");
-            return Ok(None);
+            return None;
         }
         // 2.
         let name = label.entity.to_lowercase();
@@ -3044,8 +3043,94 @@ impl St<'_> {
         if (there.into_iter().any(other) || from.iter().any(other) || other(a)) && !m.home_two_names
         {
             self.hit("home: another name");
-            return Ok(None);
+            return None;
         }
+        Some(label)
+    }
+
+    /// §3.4c "A round payment": the label of the company whose coins gather the rest.
+    fn home_rounds(
+        &mut self,
+        f: &UtxoTx,
+        deposit: &ScriptType,
+        left: &mut u32,
+    ) -> Result<Option<Label>, String> {
+        let m = self.m;
+        let most = if m.home_rounds_seven { 7 } else { 6 };
+        let (mut t, mut from) = (f.clone(), BTreeSet::new());
+        for _ in 0..most {
+            from.extend(label_rules::input_addresses(&t).into_iter().cloned());
+            let Some(c) = rules::home_rest(&t, m).cloned() else {
+                self.hit("home: no round amount further on");
+                return Ok(None);
+            };
+            let a = c.address.clone().expect("two addresses paid");
+            let spends = self.look_at_spends(&t.txid).map_err(|e| {
+                format!("could not read the next payments of the wallet that spent this: {e}")
+            })?;
+            let by = |k: usize| (spends.get(k).filter(|s| s.spent))?.spending_txid.clone();
+            let Some(id) = by(c.index as usize) else {
+                return Ok(None);
+            };
+            let paid_too = by(1 - c.index as usize).as_ref() == Some(&id) && !m.home_rounds_both;
+            let Some(n) = self.home_tx(&id, left)? else {
+                return Ok(None);
+            };
+            let soon = match (&n.block, &t.block) {
+                (Some(n), Some(t)) => n.time <= t.time + 48 * 3_600 || m.home_late,
+                _ => false,
+            };
+            if paid_too
+                || !soon
+                || n.total_out() > n.total_in()
+                || (label_rules::input_addresses(&n).iter()).any(|a| self.start_addrs.contains(*a))
+                || label_rules::holders_own(&n, self.labels, self.stop, m)
+                || (!rules::home_alike(f, &n) && !m.home_habits)
+            {
+                self.hit("home: the rest is another wallet's");
+                return Ok(None);
+            }
+            if n.inputs.len() == 1 {
+                if !self.home_new(&a)? && !m.home_used_way {
+                    return Ok(None);
+                }
+                self.hit("home: one more round amount");
+                t = n;
+                continue;
+            }
+            if rules::built_by_several(&n, m).is_some() && !m.home_several {
+                return Ok(None);
+            }
+            let Some(label) = self.home_label(&n, &from, &a, deposit) else {
+                return Ok(None);
+            };
+            if !self.home_new(&a)? && !m.home_used {
+                return Ok(None);
+            }
+            self.hit("home: the rest of a round amount named it");
+            return Ok(Some(label));
+        }
+        Ok(None)
+    }
+
+    /// §3.4c "The name": whom `n` names, which gathers the change `c`.
+    fn home_name(
+        &mut self,
+        txs: &[UtxoTx],
+        n: &UtxoTx,
+        from: &BTreeSet<Address>,
+        c: &TxOutput,
+        deposit: &ScriptType,
+        left: &mut u32,
+    ) -> Result<Option<Label>, String> {
+        let (m, labels) = (self.m, self.labels);
+        let a = c.address.as_ref().expect("has one");
+        let Some(label) = self.home_label(n, from, a, deposit) else {
+            return Ok(None);
+        };
+        let own = |x: &Address| from.contains(x) || x == a;
+        let name = label.entity.to_lowercase();
+        let other = |x: &Address| (labels.get(x)).is_some_and(|l| l.entity.to_lowercase() != name);
         // 3.
         let mut made: Vec<&String> = Vec::new();
         for i in &n.inputs {

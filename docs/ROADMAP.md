@@ -190,7 +190,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] A mutation run on a pull request that changes a rule, limited to the files it changes
 - [ ] "Possibly an address at" on Ethereum and the rollups: measure first (ADR-0100)
 - [ ] Bitcoin: a company that spends a customer's deposit alone on one other customer (Coinbase in 2017, SideShift) is followed
-      as if it were a person, and the trace names where the other customer's money went (6 of 21 fresh cases, ADR-0195)
+      as if it were a person, and the trace names where the other customer's money went (6 of 21 fresh cases, ADR-0195).
+      Round amounts are solved (ADR-0198); of uneven ones nothing tells the change yet
 - [ ] A followed wallet with more than 2,000 movements of ETH ends the trace (2 of 21 Ethereum traces, ADR-0178); reading such a history in
       part, as rule 4c does for tokens, is to be measured first
 - [ ] Bitcoin "swept into it" as a name for a busy address: needs a sample whose truth does not come from the

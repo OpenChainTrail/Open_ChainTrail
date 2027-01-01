@@ -692,6 +692,7 @@ has a label of any kind or level.
 - F has one output, at an address A of a new type: with the transaction P that spends that output, if P pays several, is alike, at most 48 hours after F by block time, does not pay out more than its inputs, has no input address of the two kinds
   passed over below, and A is new. What is read: the spends of F's output, P, A's activity.
 - F has more outputs and pays at least 5 different addresses: with F, if it spends at most 3 coins or coins of one address alone.
+- F is a *round payment*: see there. Nothing of "The run" and "The name" holds for it but what is named there.
 - F pays fewer: with F, if it spends at most 3 coins, of several addresses, and one of them, at an address A of a new type, was made by a transaction B that pays several, is alike, at most 3 days before F, does not pay out more than its
   inputs, spent an address of the coin's type, and A is new. The coins are asked in input order: B is read, and A's activity where the rest holds.
 
@@ -707,6 +708,13 @@ first output counts as the change C.
   with N added is asked later in the same way, after every run found before it. Otherwise it is passed over.
 - N spends coins of several addresses: it is passed over if it spends more than one of the outputs looked at or shows a sign of
   several parties (as for F). Otherwise it is asked for the name, and the first N that gives one ends the search.
+
+*A round payment* (ADR-0198). It spends one coin and has two outputs, to two different addresses, neither of them the coin's. One value is a whole number of 100,000 sats and not 0; the other, its *rest*, is no whole number of 100 sats
+and at an address of the coin's own type. A company pays one customer out of another's deposit like this, and so does a person: whose wallet it is, only the coins gathered with the rest say.
+- Of the last payment T (F first) the transaction N that spends the rest is read. The rule says nothing where the rest is unspent, N spends the other output too, N is more than 48 hours after T or not confirmed, is not alike,
+  or would be passed over by the first point of "The run".
+- N spends one coin: the rest's address must be new, and N must be a round payment itself. It is then the last payment. At most 6 payments in a row are looked at, F the first.
+- N spends several: it shows no sign of several parties (as for F), names somebody by points 1 and 2 of "The name", and the rest's address is new. Own addresses are those the payments spent from, and the last rest's.
 
 *New* is an address whose activity counts exactly one received output, ever.
 
@@ -727,8 +735,8 @@ not followed, with "could not read the next payments of the wallet that spent th
 
 **Measured** on unseen spans of three days, companies and people's own wallets: [MEASURED.md](MEASURED.md#34c-the-change-comes-home).
 
-**What it cannot do.** It says the company held the wallet, not whose account it was. It says nothing before 2018, when nearly all payments were put together
-the same way, nor where the change stays at an address of the old type. The start's own coin is not named. The Coinbase cases of the names test (ADR-0154) shaped the rule: they
+**What it cannot do.** It says the company held the wallet, not whose account it was. Before 2018, when nearly all payments were put together the same way, and where the change stays
+at an address of the old type, it knows round payments only: of uneven amounts nothing tells the change from what was paid. The start's own coin is not named. The Coinbase cases of the names test (ADR-0154) shaped the rule: they
 are no proof of it.
 
 ### 3.5 Are these wallets connected?

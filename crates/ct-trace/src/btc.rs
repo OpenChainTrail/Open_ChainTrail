@@ -40,6 +40,7 @@ mod change_home;
 mod forward;
 mod handed_on;
 mod keys;
+mod rest_home;
 
 pub use keys::{key_label, key_label_in, key_twins_in};
 

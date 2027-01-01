@@ -198,3 +198,4 @@ Accepted unless the line says otherwise.
 | [0194](0194-what-an-address-page-already-says-is-not-asked-again.md) | What an address's page already says is not asked again |
 | [0195](0195-more-bitcoin-deposits-get-their-name.md) | More Bitcoin deposits get their name: a company with two gathering wallets, and a longer way home for the change |
 | [0196](0196-a-companys-account-at-another-company-is-shown-as-one.md) | A company's account at another company is shown as one: "Nexo's account at Kraken" |
+| [0198](0198-a-round-amount-tells-the-change.md) | A deposit paid straight on to one customer gets its company's name, where that customer is paid a round amount |
