@@ -1,0 +1,4 @@
+[{"jsonrpc":"2.0","result": "0x0","id": 0}
+,{"jsonrpc":"2.0","error": {"code":-32602,"message":"Balance not found"},"id": 1}
+,{"jsonrpc":"2.0","result": "0x0000000000000000000000000000000000000000000000000000000000000000","id": 2}
+]

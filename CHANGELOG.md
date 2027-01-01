@@ -29,6 +29,8 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 - When a Bitcoin source does not answer, the next one is asked after a few seconds, and a Tron payment is found meanwhile; where nobody answers, one
   sentence says so, with "Try again".
 - Bitcoin has four free sources instead of two: when one does not answer, the next is asked.
+- With an optional free Blockscout key, Ethereum wallets first used since January 2024 can still be followed while Alchemy is not
+  answering.
 
 **Labels**
 - About 52.7 million labelled addresses are built in. Each says what the wallet is thought to be and how sure that is.

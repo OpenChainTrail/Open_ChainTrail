@@ -651,14 +651,14 @@ fn account_provider(
                     c.display_name()
                 );
             };
-            Box::new(
-                ct_providers::evm_provider(
-                    c,
-                    ct_providers::default_http_client()?,
-                    std::sync::Arc::new(move || Some(key.clone())),
-                )
-                .expect("an EVM chain"),
-            )
+            let http = verify_cmd::keyed_http_client()?;
+            let key: ct_providers::KeySource = std::sync::Arc::new(move || Some(key.clone()));
+            match c {
+                ct_core::Chain::Ethereum => {
+                    Box::new(ct_providers::ethereum_with_stand_in(http, key))
+                }
+                _ => Box::new(ct_providers::evm_provider(c, http, key).expect("an EVM chain")),
+            }
         }
         ct_core::Chain::Tron => {
             Box::new(ct_providers::tron_provider(verify_cmd::keyed_http_client()?))

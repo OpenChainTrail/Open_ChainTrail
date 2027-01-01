@@ -14,6 +14,7 @@ A new file worth finding gets a row here; CI fails when a named file is gone.
 | Bridge deposits from receipts, a file per bridge | `bridges.rs`, `bridges/zksync.rs`, `bridges/hop.rs`, `bridges/synapse.rs`, `bridges/wormhole.rs`, `alchemy/zk_chains.rs`, `alchemy/synapse.rs`, `alchemy/wormhole.rs` | 0025, 0028, 0030 to 0033 |
 | Arrivals on the rollups; withdrawals and their finalization | `alchemy/arrivals.rs`, `withdrawals.rs`, `alchemy/finalizations.rs` | 0026, 0027 |
 | Circle's CCTP | `bridges/cctp.rs`, `alchemy/cctp.rs` | 0117 |
+| Ethereum's backup, since January 2024 only: Alchemy's list made from Blockscout's | `blockscout.rs` | 0193 |
 | Tron; block heights from times; who signed | `trongrid.rs`, `trongrid/blocks.rs`, `trongrid/counts.rs`, `trongrid/node.rs`, `trongrid/slots.rs`, `trongrid/signer.rs`, `trongrid/loans.rs` | 0020, 0039, 0121, 0150, 0179 |
 | Relay's payments and their answers, by call data | `alchemy/relay.rs` | 0180 |
 | Issuer freeze lists | `alchemy/freezes.rs`, `trongrid.rs` | 0051 |
