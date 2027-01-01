@@ -7,6 +7,8 @@ use ct_trace::account::testing::{MemoryAccount, atx, eth, ether};
 /// Two wallets that the built-in names give to different exchanges.
 const KRAKEN: &str = "0x267be1c1d684f78cb4f6a176c4911b741e4ffdc0";
 const BINANCE: &str = "0x28c6c06298d514db089934071355e5743bf21d60";
+/// Named as an exchange's too, but a bridge that people pay from their own wallets.
+const BRIDGE: &str = "0x604dd02d620633ae427888d41bfd15e38483736e";
 
 fn at(hex: &str) -> Address {
     Address::parse(Chain::Ethereum, hex).unwrap()
@@ -78,6 +80,11 @@ async fn an_address_that_paid_nobody_or_nobody_known_stays_unknown() {
         pays(2, eth(2), eth(9), 5_000),
     ];
     assert_eq!(said(MemoryAccount::new(nameless)).await, None);
+    let bridged = vec![
+        pays(1, eth(1), eth(2), 5_000),
+        pays(2, eth(2), at(BRIDGE), 5_000),
+    ];
+    assert_eq!(said(MemoryAccount::new(bridged)).await, None);
 }
 
 /// What the page says of real addresses, one line each, to be read: it checks nothing. `CT_ADDRESSES`

@@ -40,8 +40,10 @@ fn own_wallet(labels: &LabelIndex, address: &Address) -> Option<Service> {
             continue;
         }
         let role = l.role.as_deref().unwrap_or_default().to_ascii_lowercase();
-        // "wallet that empties customers' deposit addresses" is the service's.
+        // "wallet that empties customers' deposit addresses" is the service's. A bridge is paid
+        // from people's own wallets, so paying it says nothing of whose the payer is.
         if !has_customers(l.category)
+            || role.contains("bridge")
             || role.contains(DEPOSIT_ROLE_WORDS) && !role.starts_with("wallet")
         {
             return None;

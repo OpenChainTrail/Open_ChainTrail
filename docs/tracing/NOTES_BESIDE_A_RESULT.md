@@ -394,7 +394,7 @@ never looked at. Nothing is asked on the other chains: it was not measured there
 1. **Read:** its newest movements, `WHOSE_PAGES` (3) pages at most, stopping early at a page that rules it out. Kept are ether and the official USDT and
    USDC; a payment to itself is left out.
 2. **A service's own wallet** is an address whose labels of Medium or more are all of an exchange, swap service, payment processor, wallet service or gambling
-   site, all name that one (wallet numbers left out), and none of which calls it a deposit address.
+   site, all name that one (wallet numbers left out), and none of which calls it a deposit address or a bridge.
 3. **The service** is that of the first payment out to such a wallet. Something must have come in from somebody else.
 4. **Of each coin paid out,** at least `WHOSE_TO_SERVICE_PERCENT` (99%) went to the service's wallets. What was paid out is at least `WHOSE_PASSED_ON_PERCENT` (90%)
    of what came in before the coin's last payment out; of ether `SWEEP_RESERVE_MOST` (0.05) may stay instead.

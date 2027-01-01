@@ -15,6 +15,10 @@ address page showed the same payments and drew no conclusion.
 5. **Only where nothing else names it,** asked once the payments are on screen. The screen shows the name and how sure, or that it is unknown, and no explanation.
 6. **Ethereum only,** the one chain it was measured on. No new host; the reads use the key Ethereum needs anyway.
 
+## What the test said
+Rule and pass line were fixed before 890 addresses of 24 to 27 December 2026 were read: as "likely" 259 right and none wrong (at most 1.2% wrong at 95% certainty), 27 services;
+none of 187 private wallets got a "likely" name. Of 300 random receivers 114 got an answer, where the built-in names know 2 in 300. More in `docs/tracing/MEASURED.md`.
+
 ## Not decided here
 - The busy wallets of services themselves, and wallets that pass everything to a wallet without a name.
 - Tron, Bitcoin and the rollups.
