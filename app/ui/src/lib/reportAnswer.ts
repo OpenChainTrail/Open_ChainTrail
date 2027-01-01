@@ -349,6 +349,9 @@ function startChip(t: Trace): Lead["chip"] {
   return { text: `${sender ? "From" : "Paid to"} ${words}`, name: shortLabel(l.entity) || categoryName(l.category), what: labelWords(l.category, unsure), bad: l.category === "sanctioned" || CRIME_CATEGORIES.has(l.category) };
 }
 
+/** What the report calls a wallet with a label of crime between the two ends: never that the money is that crime's. */
+export const FLAGGED = "Flagged wallet on the route";
+
 /** "Ransomware, labelled": what a name on the way is, and how sure. */
 export const labelWords = (category: EntityCategory, unsure: boolean) => `${categoryName(category)}, ${unsure ? "unsure" : "labelled"}`;
 
@@ -379,7 +382,7 @@ export function leadFacts(t: Trace, lead: Lead, met: boolean): LeadFact[] {
   };
   const busy = busyStartNote(t);
   const most = busy && stoppedAtStart(t, busy) ? null : mostFact(t, storyAnswer(t));
-  const label: LeadFact | null = lead.chip && { label: met ? "Passed through" : lead.chip.text.startsWith("From") ? "From" : "Paid to", value: lead.chip.name, more: lead.chip.what, bad: lead.chip.bad };
+  const label: LeadFact | null = lead.chip && { label: met ? FLAGGED : lead.chip.text.startsWith("From") ? "From" : "Paid to", value: lead.chip.name, more: lead.chip.what, bad: lead.chip.bad };
   return [money, ...(label?.label === "From" ? [label, most] : [most, label])].filter((x) => x !== null);
 }
 
@@ -399,7 +402,7 @@ export function leadBlock(t: Trace, past: PastService): Lead {
     if (busy && past === null && stoppedAtStart(t, busy)) return { text: busyHeadline(busy, false), bold: null, notes: [busyStoppedText(t, false)] };
     const plain = plainHead(t, a, past);
     const limit = a.outcomes[0]?.group === "open" ? (limitSaid(t)?.replace(/, so some of .*$/, ".").replace(/^The trace reached/, "The trace stopped at").replace(" and used up its budget", " and its budget") ?? null) : null;
-    const way = plain && a.way ? `On the way, ${a.way.equiv * 2n > a.total ? "most" : "part"} of it passed through an address labelled ${shortLabel(a.way.entity)}.` : null;
+    const way = plain && a.way ? `Also on the route: ${shortLabel(a.way.entity)}, labelled.` : null;
     const notes = [way, busy && past === null ? "The shares past the busy wallet are estimates. Report the address paid first." : null, limit].filter((x) => x !== null);
     if (plain) return { ...plain, notes };
     const text = moneyAnswer(t, a, { past, own: false })?.short ?? a.short;

@@ -92,6 +92,13 @@ describe("the report on one trace (ADR-0192)", () => {
     expect(html).not.toMatch(/\bPress “/);
   });
 
+  it("says a label of crime between the two ends in one way, and not as where the money is from", () => {
+    const { blocks } = paperReport(of("btc_trace_colonial_backward"), {}, when);
+    expect(one(blocks, "lead")!.facts.at(-1)).toEqual({ label: "Flagged wallet on the route", value: "Colonial Pipeline ransom 2021", more: "Ransomware, labelled", bad: true });
+    expect(one(blocks, "ask")!.text).toContain("Flagged wallet on the route: “Colonial Pipeline ransom 2021” (ransomware).");
+    expect(words(blocks)).not.toMatch(/[Pp]assed (?:through|an address)/);
+  });
+
   it("keeps the largest examples to a few pages", async () => {
     for (const [name, most] of [["btc_trace_payout_chain", 2], ["tron_trace_hamas", 2], ["btc_trace_fanin", 3], ["btc_trace_large", 3], ["btc_trace_colonial_backward", 3]] as const) {
       const doc = await PDFDocument.load(await renderPdf(paperReport(of(name), {}, when), fontFiles()));

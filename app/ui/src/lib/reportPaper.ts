@@ -16,7 +16,7 @@ import { RECOVERY_SCAM, pastByTrail, warnsOfRecovery } from "./nextSteps";
 import { exactAmount, otherLimitNotes, partialNotes } from "./export";
 import { payoutChainNotes } from "./payoutChain";
 import { aboutBlocks, aboutEmpty, aboutTrimmed } from "./reportAbout";
-import { type Company, LINES_SHOWN, PAYMENTS_SHOWN, type Payment, type Way, biggestWay, companies, dayWords, labelWords, largestPayments, leadBlock, leadFacts, nextBlock, payBlock, paymentsAt, splitBlock, stripBlock, sureText, timeWords, unnamedEnds, wordsNote } from "./reportAnswer";
+import { type Company, FLAGGED, LINES_SHOWN, PAYMENTS_SHOWN, type Payment, type Way, biggestWay, companies, dayWords, labelWords, largestPayments, leadBlock, leadFacts, nextBlock, payBlock, paymentsAt, splitBlock, stripBlock, sureText, timeWords, unnamedEnds, wordsNote } from "./reportAnswer";
 import { factsWarning } from "./reportShort";
 import { listingBlocks, reportName, requestBlocks } from "./reportParts";
 import { paymentBlocks } from "./reportPayment";
@@ -126,7 +126,7 @@ function companyBlocks(t: Trace, c: Company, count: Count, first: boolean, lead:
   const likely = c.sure === "likely" || c.sure === "possibly" ? ` ${c.sure}` : "";
   const question = back ? `Which account${n > 1 ? "s" : ""} sent ${n > 1 ? `these ${n} payments` : "this payment"}?` : `Which account${n > 1 ? "s" : ""} received ${n > 1 ? `these ${n} payments` : "this payment"}?`;
   const chip = lead.chip?.text ?? "";
-  const about = `${back ? "The money went to" : "The money comes from"} ${severalStarts(t) ? "" : "a payment of "}${lead.sub.replace(/ (?:paid|received)/, "")}${chip.startsWith("The biggest") ? `. ${chip}` : chip ? `, ${chip.charAt(0).toLowerCase()}${chip.slice(1)}` : ""}.`;
+  const about = `${back ? "The money went to" : "The money comes from"} ${severalStarts(t) ? "" : "a payment of "}${lead.sub.replace(/ (?:paid|received)/, "")}${chip.startsWith(FLAGGED) ? `. ${chip}` : chip ? `, ${chip.charAt(0).toLowerCase()}${chip.slice(1)}` : ""}.`;
   return [
     ...(first && c.category !== "bridge" ? [{ kind: "ask", question, text: `${sureText(c)} ${about}`, asks: asksOf(t, c), tx: t.starts.length === 1 ? t.starts[0]!.txid : null } as Block] : []),
     heading(`Payments${likely} ${back ? "from" : "to"} ${c.name}`),
@@ -266,7 +266,7 @@ function onTheWay(t: Trace): Block[] {
   const met = metLabels(t);
   if (met.length === 0) return [];
   return [
-    heading("Labelled addresses on the way"),
+    heading(met.length > 1 ? "Flagged wallets on the route" : FLAGGED),
     {
       kind: "lines",
       columns: [
@@ -286,7 +286,7 @@ function withMet(t: Trace, lead: Extract<Block, { kind: "lead" }>, way: Way | nu
   const met = metLabels(t).find((s) => on.has(s.address) && s.category !== "mixer");
   if (!met) return lead;
   const name = shortLabel(met.entity);
-  return { ...lead, chip: { name, what: labelWords(met.category, met.claim.kind !== "fact" && met.claim.confidence === "low"), text: `The biggest route passed an address labelled “${name}” (${categoryName(met.category).toLowerCase()}${unsure(met)})`, bad: true }, notes: lead.notes.filter((n) => !n.startsWith("On the way,") || !n.includes(name)) };
+  return { ...lead, chip: { name, what: labelWords(met.category, met.claim.kind !== "fact" && met.claim.confidence === "low"), text: `${FLAGGED}: “${name}” (${categoryName(met.category).toLowerCase()}${unsure(met)})`, bad: true }, notes: lead.notes.filter((n) => !n.startsWith("Also on the route:") || !n.includes(name)) };
 }
 
 /** Short lines that belong to the names of the answer. */
@@ -321,7 +321,7 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   const ref = ctx.about ? aboutTrimmed(ctx.about).reference : "";
   const first = withMet(t, leadBlock(t, past), way);
   // The day it was made, and the person's own reference where a short one was given: what a reader files it under.
-  const lead = { ...first, made: [dayWords(generatedAt.getTime() / 1000), ref && ref.length <= 24 ? `Ref. ${ref}` : ""].filter(Boolean).join(" · "), facts: leadFacts(t, first, /^The biggest/.test(first.chip?.text ?? "")) };
+  const lead = { ...first, made: [dayWords(generatedAt.getTime() / 1000), ref && ref.length <= 24 ? `Ref. ${ref}` : ""].filter(Boolean).join(" · "), facts: leadFacts(t, first, (first.chip?.text ?? "").startsWith(FLAGGED)) };
   const split = splitBlock(t, past);
   const next = nextBlock(t, past, asked);
   const count = new Count();
