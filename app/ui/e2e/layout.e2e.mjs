@@ -671,6 +671,28 @@ try {
     await namePage.close();
   }
 
+  // ---- The graph alone on the whole screen (ADR-0188): Esc closes the chosen point first, then goes back ------
+  {
+    const big = watch(await browser.newPage({ viewport: { width: 1920, height: 1080 } }));
+    await big.goto(`${BASE}/?mock=1&debug=1#/`);
+    await big.getByRole("link", { name: /Colonial Pipeline/ }).first().click();
+    await big.getByRole("tab", { name: "Graph", exact: true }).click();
+    await big.waitForFunction(() => window.__chaintrailCy?.nodes(".lead").length > 0);
+    await big.getByRole("button", { name: "Full screen", exact: true }).click();
+    await big.locator(".board.full").waitFor();
+    await big.waitForTimeout(800);
+    const at = await big.locator(".board.full .canvas").evaluate((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; });
+    check(at.w >= 1900 && at.h >= 980, `full screen: the graph has the whole window (${Math.round(at.w)}x${Math.round(at.h)})`);
+    await big.evaluate(() => window.__chaintrailCy.nodes(".lead")[0].emit("tap"));
+    check(await big.locator(".side-details .details").waitFor({ timeout: 5000 }).then(() => true, () => false), "full screen: a chosen point's panel stands beside the graph");
+    await big.keyboard.press("Escape");
+    await big.waitForTimeout(300);
+    check((await big.locator(".board.full").count()) === 1 && (await big.locator(".side-details .details").count()) === 0, "full screen: Esc closes the point first");
+    await big.keyboard.press("Escape");
+    check(await big.locator(".board:not(.full)").waitFor({ timeout: 5000 }).then(() => true, () => false), "full screen: Esc again goes back to the page");
+    await big.close();
+  }
+
   // ---- Low and narrow windows keep the answer and the actions in reach ---------------------------
   {
     const box = (pg, sel) => pg.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; });
