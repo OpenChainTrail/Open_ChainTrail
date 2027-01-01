@@ -9,6 +9,7 @@ import { labelRecord, toTrace, traceLabels } from "./model";
 import { type Block, traceReport } from "./report";
 import { storyRoute } from "./story";
 import { labelsTable } from "./workbook";
+import { ALL_SECTIONS } from "./reportSections";
 
 const DARKSIDE = "bc1q7eqww9dmm9p48hx5yz5gcvmncu65w43wfytpsf";
 const BITFINEX = "1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g";
@@ -112,10 +113,10 @@ describe("a label's record with the trace (ADR-0083)", () => {
   });
 
   it("says in the report what a lead's label says, how sure it is and its caution", () => {
-    const doc = text(traceReport(backwardWith).blocks);
+    const doc = text(traceReport(backwardWith, { sections: ALL_SECTIONS }).blocks);
     expect(doc).toMatch(/Labelled addresses the trace met/);
     expect(doc).toMatch(new RegExp(`${BITFINEX} \\| stopped here \\| Label, high confidence`));
-    const withCaution = text(traceReport(colonialWith).blocks);
+    const withCaution = text(traceReport(colonialWith, { sections: ALL_SECTIONS }).blocks);
     expect(withCaution).toContain(`Caution: ${CAUTION}`);
   });
 

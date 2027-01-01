@@ -121,12 +121,10 @@ describe("possibly a service's payout chain (ADR-0098)", () => {
     expect(payoutChainNotes({ ...t, direction: "backward" })).toEqual([]);
   });
 
-  it("is printed in the full report with both readings, and in one sentence in the short one", () => {
+  it("is printed in the full report with how sure it is, and in one sentence in the short one", () => {
     const blocks = payoutChainBlocks(t);
     expect(blocks[0]).toEqual({ kind: "heading", level: 2, text: "Possibly a service on the way" });
-    const text = blocks.map((b) => (b.kind === "text" ? b.text : "")).join(" ");
-    expect(text).toContain("So does one holder paying out in parts, and the transactions cannot tell which.");
-    expect(text).toContain("confidence low");
+    expect(JSON.stringify(blocks)).toContain("Inferred, low confidence");
     const full = JSON.stringify(traceBlocks(chain as unknown as TraceView));
     expect(full).toContain("Possibly a service on the way");
     // Its sentence stands with the answer, before the shares: on the report's first page.
@@ -136,7 +134,6 @@ describe("possibly a service's payout chain (ADR-0098)", () => {
     expect(all[answer + 2]).toMatchObject({ kind: "bars" });
     const short = JSON.stringify(shortReport(chain as unknown as TraceView));
     expect(short).toContain("possibly a service's payout chain (inferred)");
-    expect(short).not.toContain("So does one holder paying out in parts, and the transactions cannot tell which.");
   });
 });
 

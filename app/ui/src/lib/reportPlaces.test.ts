@@ -6,6 +6,7 @@ import { toTrace } from "./model";
 import { type Block, traceBlocks } from "./report";
 import { pastChainPlaces, placesOf, txNames, withNumbers } from "./reportPlaces";
 import { transferBlocks, transferNumbers } from "./reportParts";
+import { ALL_SECTIONS } from "./reportSections";
 
 const all = Object.entries(import.meta.glob<{ default: TraceView | AccountTraceView }>("../../fixtures/*trace*.json", { eager: true }));
 const place = (blocks: Block[]) => blocks.flatMap((b) => (b.kind === "place" ? [b] : []));
@@ -20,7 +21,7 @@ describe("the numbered transfers (ADR-0167)", () => {
       const rows = table?.kind === "table" ? table.rows : [];
       for (const [id, n] of numbers) expect(rows.some((r) => r[0] === n && r[1]!.startsWith(`${id}\n`)), `${file} ${n}`).toBe(true);
       const printed = new Set(numbers.values());
-      for (const p of place(traceBlocks(v))) for (const l of p.lines) for (const [n] of l.text.matchAll(/\bT\d+\b/g)) expect(printed.has(n), `${file} ${n}`).toBe(true);
+      for (const p of place(traceBlocks(v, { sections: ALL_SECTIONS }))) for (const l of p.lines) for (const [n] of l.text.matchAll(/\bT\d+\b/g)) expect(printed.has(n), `${file} ${n}`).toBe(true);
     }
   });
 
@@ -44,7 +45,7 @@ describe("every place it went", () => {
   it("says a text once, and points to a place that has it", () => {
     let pointed = 0;
     for (const [file, { default: v }] of all) {
-      const places = place(traceBlocks(v));
+      const places = place(traceBlocks(v, { sections: ALL_SECTIONS }));
       places.forEach((p, i) => {
         expect(p.n).toBe(String(i + 1));
         for (const l of p.lines)
@@ -68,7 +69,7 @@ describe("every place it went", () => {
     expect(at.length).toBeGreaterThan(5);
     const places = placesOf(t);
     for (const n of at) expect(places[Number(n) - 1]!.first.pastChain).toBe(true);
-    expect(traceBlocks(v).some((b) => b.kind === "text" && b.text.startsWith(`They are numbers ${at.join(", ")} under “Every place it went”`))).toBe(true);
+    expect(traceBlocks(v, { sections: ALL_SECTIONS }).some((b) => b.kind === "text" && b.text.startsWith(`They are numbers ${at.join(", ")} under “Every place it went”`))).toBe(true);
   });
 
   it("names a transaction by its number and the start by its word", () => {
@@ -81,7 +82,7 @@ describe("every place it went", () => {
     let said = 0;
     for (const [file, { default: v }] of all) {
       const t = toTrace(v);
-      const printed = place(traceBlocks(v));
+      const printed = place(traceBlocks(v, { sections: ALL_SECTIONS }));
       placesOf(t).forEach((p, i) => {
         const why = printed[i]!.lines.filter((x) => x.label.startsWith("Why") && x.label !== "Why no share");
         expect(why.length, file).toBeLessThan(2);
@@ -113,7 +114,7 @@ describe("a long report (ADR-0191)", () => {
     for (const [file, { default: view }] of all) {
       const t = toTrace(view);
       const places = placesOf(t);
-      place(traceBlocks(view)).forEach((p, i, printed) => {
+      place(traceBlocks(view, { sections: ALL_SECTIONS })).forEach((p, i, printed) => {
         if (!p.compact) return;
         compact += 1;
         const l = places[i]!.first;

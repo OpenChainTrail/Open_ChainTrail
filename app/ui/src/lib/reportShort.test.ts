@@ -17,7 +17,7 @@ import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
 import { renderPdfCounted } from "./pdf";
 import { type Block, traceReport } from "./report";
-import { ASK_SHARE_PCT, SHORT_ABOUT, SHORT_ABOUT_HEADING, SHORT_FITS, SHORT_PAGES, answerBlock, shortCautions, shortFacts, shortReport, shortRequestBlocks } from "./reportShort";
+import { ASK_SHARE_PCT, SHORT_ABOUT, SHORT_FITS, SHORT_PAGES, answerBlock, shortCautions, shortFacts, shortReport, shortRequestBlocks } from "./reportShort";
 import { mainRouteLead, routeLeads } from "./reportSections";
 import { EMPTY_ABOUT } from "./reportAbout";
 import { answerLead, outcomeGroup, sharesNote, storyAnswer } from "./story";
@@ -122,14 +122,13 @@ describe("the short report (ADR-0061)", () => {
     expect(numbers(1)).toEqual([all.length]);
   });
 
-  it("opens with what it is and how far to rely on it, and ends without a guide (ADR-0188)", () => {
+  it("opens with how far to rely on it in one line, and explains nothing at its end (ADR-0191)", () => {
     for (const [name, v] of traces) {
       const { blocks } = shortReport(v, {}, when);
-      expect(blocks[1], name).toMatchObject({ kind: "heading", text: SHORT_ABOUT_HEADING });
-      expect(blocks[2], name).toEqual({ kind: "text", style: "small", text: SHORT_ABOUT });
+      expect(blocks[1], name).toEqual({ kind: "text", style: "small", text: SHORT_ABOUT });
       expect(JSON.stringify(blocks), name).not.toContain("How to read this");
     }
-    expect(SHORT_ABOUT).toMatch(/lead, not proof.*Inferred.*allocated/);
+    expect(SHORT_ABOUT).toMatch(/leads, not proof.*inferred.*allocated/);
   });
 
   it.each(traces)("fits two pages: %s", async (_name, view) => {
@@ -188,7 +187,7 @@ describe("the short report (ADR-0061)", () => {
     const full = traceReport(poison as unknown as AccountTraceView, {}, when).blocks;
     const short = shortReport(poison as unknown as AccountTraceView, {}, when).blocks;
     const at = full.findIndex((b) => b.kind === "heading" && b.text === "Look-alike address");
-    const part = full.slice(at, at + 6).filter((b) => b.kind !== "list");
+    const part = full.slice(at, at + 5).filter((b) => b.kind !== "list");
     if (at < 0) return expect(short.some((b) => b.kind === "heading" && b.text === "Look-alike address")).toBe(false);
     for (const b of part) expect(short).toContainEqual(b);
   });
@@ -232,9 +231,9 @@ describe("the short report (ADR-0061)", () => {
     const doc = shortReport(sdny as unknown as AccountTraceView, {}, when);
     // Right under the answer it is about, before anything else on page one, and once.
     const answered = doc.blocks.findIndex((b) => b.kind === "answer");
-    expect(doc.blocks[answered + 1]).toEqual({ kind: "text", style: "small", text: `${f.line} ${f.text}` });
+    expect(doc.blocks[answered + 1]).toEqual({ kind: "text", style: "small", text: f.line });
     expect(JSON.stringify(doc.blocks).split("Second source:")).toHaveLength(2);
-    expect(doc.blocks.flatMap(words).join(" ")).toContain("is a lead, not proof");
+    expect(doc.blocks.flatMap(words).join(" ")).toContain("Names are leads, not proof");
     // A check that found a wrong fact is no line among others: it stands over the answer.
     const wrong = shortReport(sdny as unknown as AccountTraceView, { recorded: { outcome: "wrong", at: 1 } } as never, when).blocks;
     const at = wrong.findIndex((b) => b.kind === "callout" && b.tone === "bad" && b.text.startsWith("Second source: differs."));

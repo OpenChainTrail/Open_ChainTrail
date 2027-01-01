@@ -15,7 +15,7 @@
 import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { payoutChainNotes } from "./payoutChain";
 import { feePayerNotes } from "./feePayer";
-import { SWAP_PAYEES_HEADING, SWAP_PAYEES_MEANS, swapPayeeNotes, swapPayeesLine } from "./swapPayees";
+import { SWAP_PAYEES_HEADING, swapPayeeNotes, swapPayeesLine } from "./swapPayees";
 import { paysIntoNotes } from "./paysInto";
 import { restoreWorth, worthSource } from "./worth";
 import { type CasePayment, caseGlance, casePaymentBlocks } from "./reportCase";
@@ -32,7 +32,7 @@ import { OWN_GUIDE, OWN_HEADING, SUPPLIED_GUIDE, SUPPLIED_HEADING, inOrder, pict
 import { DEMO_TEXT, DEMO_TITLE, isDemo } from "./demo";
 import { aboutBlocks, traceAboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
-import { ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection, routeLeads } from "./reportSections";
+import { ALWAYS_IN_REPORT, ALL_SECTIONS, REPORT_SECTIONS, ONE_TRACE, type ReportSection, routeLeads } from "./reportSections";
 import { answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
 import { listedCustomerText, startLabelText } from "./labelNotes";
 import { type PastService, RECOVERY_SCAM, pastServiceNote, warnsOfRecovery, pastByTrail } from "./nextSteps";
@@ -67,7 +67,7 @@ import { basisTag, labelCaution } from "./labelBasis";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
 import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";
 import { type Rule, claimRule, edgeReasons, leadReasons, ruleById, rulesVersionNote, sectionText } from "./rules";
-import { SEVERITY_NAMES, VERIFICATION_GUIDE, notRemadeText, tallies, verdict, whenAndWhere } from "./verification";
+import { SEVERITY_NAMES, notRemadeText, tallies, verdict, whenAndWhere } from "./verification";
 import { fetchedPacksText } from "./labelUpdate";
 
 export type TextStyle = "normal" | "bold" | "small" | "warn";
@@ -181,15 +181,12 @@ export function labelBasisText(t: Trace, s: { address: string; claim: MLead["cla
   if (s.claim.kind !== "attribution") return describeClaim(s.claim).kind;
   const record = labelRecord(t, s.address, s.claim);
   const tag = record ? basisTag(record) : "Label";
-  const words = record ? labelCaution(record) : null;
-  // The same caution stands on many labels: once in a table.
-  const key = words ?? "";
-  const caution = words && said?.has(key) ? null : words;
-  if (words) said?.add(key);
+  // The caution only where the reasons are asked for, and once in a table: many labels have the same.
+  const words = said && record ? labelCaution(record) : null;
+  const caution = words && !said?.has(words) ? words : null;
+  if (words) said?.add(words);
   return (
-    `Label, ${CONFIDENCE_NAMES[s.claim.confidence].toLowerCase()} confidence` +
-    (tag !== "Label" ? ` (${tag.toLowerCase()})` : "") +
-    (caution ? `. Caution: ${caution}` : "")
+    `Label, ${CONFIDENCE_NAMES[s.claim.confidence].toLowerCase()} confidence` + (tag !== "Label" ? ` (${tag.toLowerCase()})` : "") + (caution ? `. Caution: ${caution}` : "")
   );
 }
 
@@ -198,7 +195,7 @@ export const INVESTIGATOR_NOTE = "Note: the words of the person who made this re
 
 /** The one line on how to take a report's words (ADR-0188). */
 export const READING_GUIDE = [
-  "Names are leads, not proof. “Likely”, “possibly” and “inferred” mark what was worked out. “Allocated” amounts are shares, because the money was mixed.",
+  "Names are leads, not proof.",
 ];
 
 function noteTitle(a: Annotation): string {
@@ -424,7 +421,6 @@ export function lookalikeBlocks(t: Trace): Block[] {
     { kind: "fields", rows: l.addresses.map((r) => ({ ...r, mono: true })) },
     { kind: "text", text: l.reading, style: "warn" },
     { kind: "list", items: l.moves },
-    { kind: "text", text: l.limits, style: "small" },
   ];
 }
 
@@ -436,15 +432,10 @@ export function busyStartBlocks(t: Trace): Block[] {
   const l = busyStartReportLines(n);
   return [
     { kind: "text", text: l.reading, style: "warn" },
-    { kind: "text", text: l.means },
     // One payment has its address right above, in full.
     ...(severalStarts(t) ? [{ kind: "fields", rows: [{ label: "Address", value: n.found.address, mono: true }] } as Block] : []),
-    { kind: "text", text: l.basis, style: "small" },
   ];
 }
-
-const PAYOUT_CHAIN_MEANS =
-  "An exchange or swap service paying its customers looks like this. So does one holder paying out in parts, and the transactions cannot tell which. Ask about this address and the payment to it.";
 
 /** ADR-0098: the trace went on through what is possibly a service's payout chain. The run is
  * read from the transactions; whose it is, is not, and both readings are printed. After the
@@ -454,21 +445,15 @@ export function payoutChainBlocks(t: Trace): Block[] {
     const c = n.found.claim;
     return [
       { kind: "heading", level: 2, text: "Possibly a service on the way" },
-      // The answer, on the first page, says the rest (`n.short`).
-      { kind: "text", text: PAYOUT_CHAIN_MEANS, style: "warn" },
-      { kind: "text", text: n.means[0]! },
+      // The answer, on the first page, has its sentence.
       {
         kind: "fields",
         rows: [
           { label: "Address paid", value: n.found.address, mono: true },
           { label: "Paid by transaction", value: n.found.paid_in, mono: true },
           { label: "Run starts at", value: n.found.first, mono: true },
+          ...(c.kind === "inference" ? [{ label: "How sure", value: `Inferred, ${CONFIDENCE_NAMES[c.confidence].toLowerCase()} confidence` }] : []),
         ],
-      },
-      {
-        kind: "text",
-        text: c.kind === "inference" ? `Inferred from the shape of the transactions (confidence ${c.confidence}); no label names this address.` : "",
-        style: "small",
       },
     ];
   });
@@ -483,13 +468,7 @@ export function paysIntoBlocks(t: Trace): Block[] {
     return [
       { kind: "heading", level: 2, text: `Possibly at ${n.found.entity}: a busy wallet the trace ended at` },
       { kind: "text", text: n.short, style: "warn" },
-      ...n.means.map((text): Block => ({ kind: "text", text })),
-      { kind: "fields", rows: [{ label: "Busy wallet", value: n.found.address, mono: true }] },
-      {
-        kind: "text",
-        text: c.kind === "inference" ? `Inferred from the wallet's own payments (confidence ${c.confidence}); no label names this address and this is not a finding about who owns it.` : "",
-        style: "small",
-      },
+      { kind: "fields", rows: [{ label: "Busy wallet", value: n.found.address, mono: true }, ...(c.kind === "inference" ? [{ label: "How sure", value: `Inferred, ${CONFIDENCE_NAMES[c.confidence].toLowerCase()} confidence` }] : [])] },
     ];
   });
 }
@@ -500,19 +479,14 @@ export function feePayerBlocks(t: Trace): Block[] {
   return feePayerNotes(t).flatMap((n): Block[] => [
     { kind: "heading", level: 2, text: n.title },
     { kind: "text", text: n.short, style: "warn" },
-    ...n.means.map((text): Block => ({ kind: "text", text })),
     {
       kind: "fields",
       rows: [
         { label: "Address", value: n.found.address, mono: true },
         { label: "The lender", value: n.found.lender, mono: true },
         { label: "The loan", value: n.found.loan_tx, mono: true },
+        ...(n.found.claim.kind === "inference" ? [{ label: "How sure", value: `Inferred, ${CONFIDENCE_NAMES[n.found.claim.confidence].toLowerCase()} confidence` }] : []),
       ],
-    },
-    {
-      kind: "text",
-      text: n.found.claim.kind === "inference" ? `Inferred, confidence ${n.found.claim.confidence}: no label names this address, and this is not a finding about who owns it.` : "",
-      style: "small",
     },
   ]);
 }
@@ -526,7 +500,6 @@ export function swapPayeeBlocks(t: Trace): Block[] {
     { kind: "text", text: swapPayeesLine(t, notes) ?? "" },
     ...notes.map((n): Block => ({ kind: "text", text: n.text })),
     { kind: "fields", rows: notes.map((n) => ({ label: "Paid to", value: n.found.address, mono: true })) },
-    { kind: "text", text: SWAP_PAYEES_MEANS, style: "small" },
   ];
 }
 
@@ -537,8 +510,6 @@ export function swapBlocks(t: Trace): Block[] {
   return swapNotes(t).flatMap((n): Block[] => [
     { kind: "heading", level: 2, text: n.heading ?? `Swapped through ${n.found.service}: where ${n.basis} says the ${n.found.back ? "money came from" : "payment went"}` },
     { kind: "text", text: n.short, style: "warn" },
-    ...n.outs.map((o): Block => ({ kind: "text", text: o.text })),
-    ...n.means.map((text): Block => ({ kind: "text", text })),
     {
       kind: "fields",
       rows: [
@@ -563,7 +534,6 @@ export function payoutMatchBlocks(t: Trace): Block[] {
     return [
       { kind: "heading", level: 2, text: n.claim ? `Possibly paid out by ${n.found.service}` : `Swapped through ${n.found.service}` },
       { kind: "text", text: n.short, style: "warn" },
-      ...n.means.map((text): Block => ({ kind: "text", text })),
       {
         kind: "fields",
         rows: [
@@ -589,7 +559,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   const past = ctx.past ?? pastByTrail(t);
   const known = past === null || past === "chain";
   const out: Block[] = [];
-  const has = (part: ReportSection) => !ctx.sections || ctx.sections.has(part);
+  const has = (part: ReportSection) => (ctx.sections ?? ONE_TRACE).has(part);
   // The payment the trace is about, before anything said of it (a covered report has it right
   // under its cover).
   if (!ctx.covered) out.push({ kind: "heading", level: 1, text: ctx.heading ?? traceHeading(t) }, ...paymentBlocks(t));
@@ -628,7 +598,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...listingBlocks(t));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
   // view's after the scene, a lead's in its details, the rest under "Your pictures".
-  const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("leads") && has("lead_details"));
+  const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("leads"));
   const partName = ctx.heading ?? traceHeading(t);
   out.push(...routeBlocks(t, (i) => (placed.main.get(i) ?? []).flatMap((p) => pictureBlocks(p, `${partName}: the main route`)), has("transfers")));
   // The person's own picture of the graph stands for it: not the same points drawn twice (ADR-0188).
@@ -686,12 +656,12 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         ],
         rows: v.findings.map((f) => [SEVERITY_NAMES[f.severity], f.subject, f.detail]),
       });
-    out.push({ kind: "text", style: "small", text: `${whenAndWhere(v)} ${VERIFICATION_GUIDE}` });
+    out.push({ kind: "text", style: "small", text: whenAndWhere(v) });
   }
 
   // Every place, largest first, then the transfers their ways are told in (ADR-0167).
   if (has("leads")) {
-    const notes = has("item_notes") && has("lead_details") ? (ctx.annotations ?? []).filter((a) => a.chain === t.chain && a.target === "address") : [];
+    const notes = has("item_notes") ? (ctx.annotations ?? []).filter((a) => a.chain === t.chain && a.target === "address") : [];
     const on = (p: Place) => notes.filter((a) => a.item === p.first.address);
     const pictures = (p: Place) => p.members.flatMap((x) => placed.lead.get(x.index) ?? []);
     out.push(
@@ -709,9 +679,10 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   if (has("transfers")) out.push(...transferBlocks(t));
 
   // Labels the trace met: on the way, at its ends and at its start (ADR-0083).
-  const met = traceLabels(t);
+  // Those the trace stopped at are places already, each with its name: only the others, unless all is asked for.
+  const met = traceLabels(t).filter((s) => has("lead_details") || !has("leads") || !t.leads.some((l) => l.address === s.address));
   if (has("labels") && met.length > 0) {
-    const cautions = new Set<string>();
+    const cautions = has("lead_details") ? new Set<string>() : undefined;
     out.push({ kind: "heading", level: 2, text: "Labelled addresses the trace met" });
     out.push({
       kind: "table",
@@ -740,16 +711,16 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push(...placed.own.flatMap((p) => pictureBlocks(p, `${partName}: ${OWN_HEADING}`)));
   }
 
-  if (has("request") && past !== "service") out.push(...requestBlocks(t, past, "past_chain", has("transfers") && has("leads") ? pastChainPlaces(t) : []));
+  if (has("request") && past !== "service") out.push(...requestBlocks(t, past, "past_chain", has("leads") ? pastChainPlaces(t) : []));
   out.push(...noteBlocks(t, ctx, has("item_notes")));
-  out.push(...detailBlocks(t, ctx, checked));
+  out.push(...detailBlocks(t, ctx, checked, has("transfers")));
 
   return out;
 }
 
 /** The end of a trace's part: when and how far it was traced, what is in no place above, and the record it
  * can be checked by later. The whole record is in the evidence bundle and the data files (ADR-0188). */
-function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean): Block[] {
+function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean, listed: boolean): Block[] {
   const amount = (a: bigint) => exactAmount(t, a, t.seedAsset);
   const d = t.source.view.data;
   const at = t.source.view.generated_at;
@@ -767,6 +738,7 @@ function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean): Block[] {
         ...(startLabelText(t) ? [{ label: "Start address", value: startLabelText(t)! }] : []),
         ...(t.seedAsset.contract ? [{ label: "Token contract", value: t.seedAsset.contract, mono: true }] : []),
         { label: "Followed", value: `up to ${formatInt(t.config.maxHops)} steps, amounts of ${amount(t.minAmount)} or more${t.chain === "bitcoin" ? "" : `, by the rule “${RULE_NAMES[t.rule]}”`}` },
+        ...(listed || t.flows.length === 0 ? [] : [{ label: "Transfers", value: `${formatInt(t.flows.length)}, each in the Excel report and the CSV export` }]),
         { label: "Fees", value: amount(t.fees) },
         ...(t.belowThreshold > 0n ? [{ label: "Too small to follow", value: amount(t.belowThreshold) }] : []),
         ...(twice > 0n ? [{ label: AT_START_NAME, value: `${amount(twice)}, followed from that start and counted once` }] : []),
@@ -1214,7 +1186,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
         inCase: true,
         answered: true,
         scene: options.scenes?.get(e.id) ?? null,
-        sections: options.sections,
+        sections: options.sections ?? ALL_SECTIONS,
         recorded: options.verifications?.byTrace.has(e.id) ? (options.verifications.byTrace.get(e.id) ?? null) : "unknown",
         logDamaged: options.verifications?.damaged,
         pictures: (options.pictures ?? []).filter((p) => p.trace === e.id),

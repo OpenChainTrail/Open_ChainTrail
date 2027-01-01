@@ -73,7 +73,7 @@ export class Said {
 export interface PlaceOptions {
   /** The report prints the Transfers table: its numbers stand for the ids. */
   transfers: boolean;
-  /** Why each place is taken for what it is; without it, its first lines alone. */
+  /** Why each place is taken for what it is, and its cautions; without it, its facts alone (ADR-0191). */
   details: boolean;
   /** Places given in full whatever their size (a note or a picture is on them). */
   inFull: (p: Place) => boolean;
@@ -101,9 +101,9 @@ function placeMeta(t: Trace, p: Place): string {
   ].join(" · ");
 }
 
-/** What a person has to know of a place, a line each: why it is taken for what it is, and its cautions. All of the
+/** What a person has to know of a place, a line each, with `reasons` why it is taken for what it is and its cautions. All of the
  * evidence is in the CSV export and the evidence bundle (ADR-0188). */
-function placeLines(t: Trace, p: Place, n: number, name: NameTx, said: Said): Line[] {
+function placeLines(t: Trace, p: Place, n: number, name: NameTx, said: Said, reasons: boolean): Line[] {
   const l = p.first;
   const index = p.members[0]!.index;
   const c = describeClaim(l.claim);
@@ -117,11 +117,11 @@ function placeLines(t: Trace, p: Place, n: number, name: NameTx, said: Said): Li
   const why = l.claim.kind === "inference" ? c.evidence.find((e) => !e.startsWith("the traced funds were mixed")) : undefined;
   return [
     ...(isAtStart(l) ? [once("Why no share", atStartText(t.direction))] : []),
-    ...(saysConfidence(l) ? (why ? [once("Why", why)] : []) : [once("What is known", heldMeaning(t, index) ?? knownAtStop(l.kind, t.direction))]),
-    ...(from ? [once("The name", `${from.says.split(". Of that address: ")[0]!}.`)] : []),
+    ...(!reasons ? [] : saysConfidence(l) ? (why ? [once("Why", why)] : []) : [once("What is known", heldMeaning(t, index) ?? knownAtStop(l.kind, t.direction))]),
+    ...(from && reasons ? [once("The name", `${from.says.split(". Of that address: ")[0]!}.`)] : []),
     ...(linksAt(t, l).length > 0 ? [once("Linked company", linksText(linksAt(t, l)))] : []),
-    ...(caution ? [once("Caution", reportCaution(caution))] : []),
-    ...(before ? [{ label: "Paid from", text: `${before.address}: the deposit address, if the service gathered it into this wallet` }] : []),
+    ...(caution && reasons ? [once("Caution", reportCaution(caution))] : []),
+    ...(before ? [{ label: "Paid from", text: `${before.address} (possibly the deposit address)` }] : []),
     ...(l.bridgeExits ?? []).map((e): Line => {
       const x = bridgeExitText(e);
       return { label: x.kind, text: withNumbers([cap(x.headline), ...x.details].join("; "), name) };
@@ -155,7 +155,7 @@ export function placeBlocks(t: Trace, o: PlaceOptions): Block[] {
   const each = t.chain === "bitcoin" ? "coins" : "leads";
   const out: Block[] = [{ kind: "heading", level: 2, text: `${placesHeading(t)} (${formatInt(places.length)})` }];
   if (places.length === 0) return [...out, { kind: "text", text: "None." }];
-  const inFull = (p: Place, i: number) => o.details && (i < DETAIL_LEADS || p.first.category === "exchange" || o.inFull(p));
+  const inFull = (p: Place, i: number) => (i < DETAIL_LEADS || p.first.category === "exchange" || o.inFull(p));
   places.forEach((p, i) => {
     const l = p.first;
     const share = leadShare(t, { ...l, equiv: p.equiv }) ?? "not a share";
@@ -186,7 +186,7 @@ export function placeBlocks(t: Trace, o: PlaceOptions): Block[] {
       meta: placeMeta(t, p),
       lines: [
         ...(many ? [{ label: "In all", text: `${formatInt(p.members.length)} ${each}, the largest ${amountText(t, l)} (${formatShare(l.equiv, t.shareBase)})` }] : []),
-        ...(full ? joined(placeLines(t, p, i + 1, name, said)) : []),
+        ...(full ? joined(placeLines(t, p, i + 1, name, said, o.details)) : []),
       ],
     });
     if (full) out.push(...o.under(p, i + 1));

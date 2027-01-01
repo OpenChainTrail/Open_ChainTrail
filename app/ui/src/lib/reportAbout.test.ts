@@ -65,7 +65,7 @@ describe("details for a report's first page (ADR-0068)", () => {
       expect(blocks[0]!.kind).toBe("cover");
       // Cover (and in the short report what it is), the payment's heading and its fields, then these.
       const payment = blocks.findIndex((b) => b.kind === "heading" && b.text === PAYMENT_HEADING);
-      expect([1, 3]).toContain(payment);
+      expect([1, 2]).toContain(payment);
       expect(headingAt(blocks)).toBe(payment + 2);
     }
     const c = caseReport(file(about), [], when).blocks;

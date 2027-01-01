@@ -17,7 +17,7 @@ import { transfersTable } from "./workbook";
 import { RECOVERY_SCAM, nextSteps, recordsFrom, requestLetter, warnsOfRecovery, whoToTell } from "./nextSteps";
 import { nameNotChecked, traceReport } from "./report";
 import { namesNobody, storyAnswer } from "./story";
-import { OWN_NOTES, REPORT_SECTIONS } from "./reportSections";
+import { ALL_SECTIONS, OWN_NOTES, REPORT_SECTIONS } from "./reportSections";
 import { shortReport, shortRequestBlocks } from "./reportShort";
 import { routeTable } from "./routeTable";
 import { leadMarks } from "./spoken";
@@ -194,7 +194,7 @@ describe("whom to tell", () => {
     // Nor in the report's list of places: only the amount has a basis there.
     const v = structuredClone(alloutputs) as unknown as TraceView;
     for (const l of v.report.leads) if (l.kind.kind === "unexplored") l.claim = { kind: "fact" };
-    const open = traceReport(v).blocks.flatMap((b) => (b.kind === "place" && b.lines.some((l) => l.label === "What is known") ? [b] : []));
+    const open = traceReport(v, { sections: ALL_SECTIONS }).blocks.flatMap((b) => (b.kind === "place" && b.lines.some((l) => l.label === "What is known") ? [b] : []));
     expect(open.length).toBeGreaterThan(0);
     for (const p of open) {
       expect(p.meta).toMatch(/\d steps?$/);

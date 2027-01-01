@@ -230,7 +230,7 @@ function askedBlock(t: Trace, x: Asked, n: string, said: boolean): Block {
     ].join(" · "),
     lines: [
       ...line(t.direction === "backward" ? "Paid out by" : "Paid in by", txid && `${txid}${into.length > 1 ? ` (the largest of ${formatInt(into.length)} transfers)` : ""}${whole ? `, ${wholeWords(t)} ${whole}` : ""}`),
-      ...line("Paid from", before && `${before.address}: the deposit address, if the service gathered it into the wallet above`),
+      ...line("Paid from", before && `${before.address} (possibly the deposit address)`),
       ...line("Late", late),
       ...line("Possibly", possibly?.cell),
       ...line("Caution", l.pastChain && "past a possible payout chain: may be another person's payment"),
@@ -239,7 +239,7 @@ function askedBlock(t: Trace, x: Asked, n: string, said: boolean): Block {
 }
 
 /** Who to ask for records: an entry for each address at a service, with the payment into it. */
-export function shortRequestBlocks(t: Trace, services: number, brief = false): Block[] {
+export function shortRequestBlocks(t: Trace, services: number): Block[] {
   const main = askedPlaces(t, (l) => !l.pastChain);
   const beyond = askedPlaces(t, (l) => l.pastChain === true);
   // Past a possible payout chain it may be another person's payment: here only where there is nothing else.
@@ -258,7 +258,7 @@ export function shortRequestBlocks(t: Trace, services: number, brief = false): B
   if (paid.length > 0) out.push({ kind: "text", text: busyStartAsk(t, asked.length > 0) });
   if (asked.length + paid.length + chains.length === 0) {
     const possibly = [...new Set([...feePayerNotes(t), ...paysIntoNotes(t)].map((x) => x.found.entity))];
-    out.push({ kind: "text", text: possibly.length > 0 ? `Ask ${possibly.join(" and ")} about the address above: it is possibly an address there (inferred). No label or behaviour names another service.` : "No company was identified. If one is, you can contact them to confirm the wallet and ask about next steps." });
+    out.push({ kind: "text", text: possibly.length > 0 ? `Ask ${possibly.join(" and ")} about the address above: it is possibly an address there (inferred). No label or behaviour names another service.` : "No company was identified." });
     // As on the answer page: money that has not moved on is the urgent thing to say.
     const end = t.leads[storyAnswer(t).outcomes[0]?.leads[0] ?? -1];
     if (end?.address && t.direction === "forward" && !end.swapped && !end.pastChain && nextSteps(t, end, null).kind === "at_rest")
@@ -269,7 +269,7 @@ export function shortRequestBlocks(t: Trace, services: number, brief = false): B
     out.push({
       kind: "text",
       style: "small",
-      text: brief ? "Ask for the account behind each address, and to confirm the address is theirs. It usually takes an official request or a court order." : `Ask for the account behind each address, and to confirm the address is theirs: a label is not proof and an inferred service is a guess from behaviour. A company usually says who holds an account only on an official request or a court order.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
+      text: "Ask whose account each address is. It usually takes an official request or a court order.",
     });
   let n = 0;
   const row = ([who, address, txid, time, amount]: string[]): Block => {
@@ -336,16 +336,12 @@ export function shortCautions(t: Trace, ctx: TraceContext, past: PastService, a:
   ];
 }
 
-/** What the report is and how far to rely on it, under its title: a line each, calm (ADR-0188). */
-export const SHORT_ABOUT_HEADING = "What this is";
+/** How far to rely on the report, under its title, in one line (ADR-0191). */
 export const SHORT_ABOUT =
-  "This report follows money on the public blockchain. Transfers are facts anyone can look up. A name on an address is a lead, not proof of who owns it. “Inferred” is worked out by a rule; “allocated” is an estimated share of mixed money.";
+  "Transfers are facts on the public blockchain. Names are leads, not proof. What is “inferred” or “allocated” is worked out.";
 
 export const SHORT_FULL =
-  "This is the short version. The full report from the same trace (Export, “Save full report (PDF)”) has every place and transfer, the rules behind each inference, what a second source says and what the trace could not follow. Hand both over where you can.";
-
-/** The same where two pages are full. */
-export const SHORT_FULL_BRIEF = "This is the short version: the full report (Export, “Save full report (PDF)”) has the rest. Hand both over where you can.";
+  "The full report has every place.";
 
 /** Under the graph: this report has no table of the transfers to send the reader to. */
 export function shortGraphCaption(forward: boolean): string {
@@ -397,7 +393,6 @@ export function shortReport(
       subtitle: `${traced} · made ${formatUtc(generatedAt.getTime() / 1000)}`,
       meta: [...(ctx.caseTitle ? [{ label: "Case", value: ctx.caseTitle }] : []), ...(ctx.heading ? [{ label: "Trace", value: ctx.heading }] : [])],
     },
-    ...(fit.bare ? [] : [{ kind: "heading", level: 2, text: SHORT_ABOUT_HEADING } as Block]),
     { kind: "text", style: "small", text: SHORT_ABOUT },
     // The payment the trace is about: when, how much, who paid whom, in which transaction.
     ...paymentBlocks(t, { short: true }),
@@ -424,7 +419,7 @@ export function shortReport(
   blocks.push(answer);
   // Whether the facts were checked stands with the answer it is about, on page one: never last in a list.
   const facts = shortFacts(t, ctx);
-  if (!facts.bad) blocks.push({ kind: "text", style: "small", text: `${facts.line} ${facts.text}`.trim() });
+  if (!facts.bad) blocks.push({ kind: "text", style: "small", text: facts.line.endsWith("not asked.") ? facts.line : `${facts.line} ${facts.text}`.trim() });
   // Who got the other coin of a swap, all in one small line: the full report names each address.
   const swapped = past === null ? swapPayeeNotes(t) : [];
   const swapLine = swapPayeesLine(t, swapped, true);
@@ -437,13 +432,13 @@ export function shortReport(
   blocks.push(...swaps, ...payouts, ...possibly);
   // The look one step past a sweep is a lead beside the answer: after it, never in its place on page one.
   blocks.push(...lookBlocks(ctx.look));
-  if (past !== "service" && past !== "chain") blocks.push(...shortRequestBlocks(t, fit.services, fit.brief));
+  if (past !== "service" && past !== "chain") blocks.push(...shortRequestBlocks(t, fit.services));
   const cautions = shortCautions(t, ctx, past).filter((x) => x.line !== facts.line);
   // No heading over nothing.
   if (cautions.length > 0)
     blocks.push(
       { kind: "heading", level: 2, text: "What to know before relying on this" },
-      { kind: "points", items: fit.brief ? cautions.map((x) => ({ line: x.line, text: x.text.includes("payout chain") ? x.text : "" })) : cautions },
+      { kind: "points", items: cautions.map((x) => ({ line: x.line, text: /payout chain|compare it with/.test(x.text) ? x.text : "" })) },
     );
   if (fit.split) blocks.push({ kind: "pagebreak" });
 
@@ -477,8 +472,7 @@ export function shortReport(
   const steps = t.flows.length === 0 ? nothingFollowed(t).long : `It followed ${followedText(t, ctx)}.`;
   blocks.push(
     ...(warnsOfRecovery(t, past) ? [{ kind: "text", text: RECOVERY_SCAM } as Block] : []),
-    { kind: "text", style: "small", text: `Traced ${t.source.view.generated_at ? formatUtc(t.source.view.generated_at) : "at a time not recorded"}${app ? ` with ${app.value.startsWith("OpenChainTrail") ? app.value : `OpenChainTrail ${app.value}`}` : ""}. ${steps}${fit.brief ? ` ${SHORT_FULL_BRIEF}` : ""}` },
-    ...(fit.brief ? [] : [{ kind: "text", style: "small", text: SHORT_FULL } as Block]),
+    { kind: "text", style: "small", text: `Traced ${t.source.view.generated_at ? formatUtc(t.source.view.generated_at) : "at a time not recorded"}${app ? ` with ${app.value.startsWith("OpenChainTrail") ? app.value : `OpenChainTrail ${app.value}`}` : ""}. ${steps} ${SHORT_FULL}` },
   );
   return finishReport(title, generatedAt, ctx.app ?? t.source.view.data?.app_version ?? null, blocks);
 }
@@ -505,7 +499,7 @@ function shortRoute(t: Trace, steps: number): Block[] {
       {
         kind: "text",
         style: "small",
-        text: "Solid arrow: the transfer and its amount are on-chain facts. Dashed arrow: something in it is not: an inferred step, a swap or cross-chain link, or an allocated amount.",
+        text: "Dashed arrow: an inferred step, a swap or cross-chain link, or an allocated amount.",
       },
     ];
   const whole = routeSteps(t, lead, Number.MAX_SAFE_INTEGER, true)!;

@@ -40,7 +40,7 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
     what: "Printed under each place: why it is taken for what it is, and its cautions",
   },
   { id: "transfers", name: "Transfers", what: "Every transfer each trace followed, by step, each transaction with its number (the first 150 rows of a long trace)" },
-  { id: "labels", name: "Labelled addresses the trace met", what: "The labelled addresses each trace met, how sure each label is and its caution" },
+  { id: "labels", name: "Labelled addresses the trace met", what: "The labelled addresses each trace met and how sure each label is" },
   { id: "item_notes", name: "Notes on traces, addresses and transactions", what: "Your notes on each saved trace and on addresses and transactions, word for word (left out unless ticked)" },
   {
     id: "method",
@@ -60,7 +60,10 @@ export const ALL_SECTIONS: ReadonlySet<ReportSection> = new Set(REPORT_SECTIONS.
 export const OWN_NOTES: ReadonlySet<ReportSection> = new Set<ReportSection>(["notes", "item_notes"]);
 
 /** Left out the first time: a reader wants the answers, and who wants to check the method ticks it (ADR-0188). */
-export const LEFT_OUT: ReadonlySet<ReportSection> = new Set<ReportSection>([...OWN_NOTES, "method", "accuracy"]);
+export const LEFT_OUT: ReadonlySet<ReportSection> = new Set<ReportSection>([...OWN_NOTES, "method", "accuracy", "transfers", "lead_details"]);
+
+/** What a report on one trace prints, whose parts nobody ticks: neither every transfer nor the reasons (ADR-0191). */
+export const ONE_TRACE: ReadonlySet<ReportSection> = new Set([...ALL_SECTIONS].filter((s) => s !== "transfers" && s !== "lead_details"));
 
 /** What no choice leaves out. */
 export const ALWAYS_IN_REPORT =

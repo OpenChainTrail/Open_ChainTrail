@@ -117,7 +117,6 @@ describe("a payment into a network that swaps across chains (ADR-0104)", () => {
     const full = text(swapBlocks(t));
     expect(full).toContain("Swapped through THORChain: where its own record says the payment went");
     expect(full).toContain(n!.short);
-    expect(full).toContain(n!.outs[0]!.text);
     expect(text(traceBlocks(view) as ReturnType<typeof swapBlocks>)).toContain(n!.short);
     const short = JSON.stringify(shortReport(view));
     expect(short).toContain("Its record says it paid out 58.94 ETH on Ethereum");
@@ -222,6 +221,6 @@ describe("a payment into NEAR Intents (ADR-0125)", () => {
   it("prints the same words in a report", () => {
     const all = text(swapBlocks(toTrace(usdt)));
     expect(all).toContain("Swapped through NEAR Intents: where NEAR's public ledger says the payment went");
-    expect(all).toContain("NEAR's public ledger says NEAR Intents paid out 719.35 USDT on Tron");
+    expect(all).toContain("says it paid out 719.35 USDT on Tron");
   });
 });

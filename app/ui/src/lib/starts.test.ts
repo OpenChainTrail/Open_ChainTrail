@@ -412,8 +412,8 @@ describe("a trace from several starts (ADR-0095): the reports", () => {
     expect(rows.some((r) => r.label === "Starts")).toBe(false);
     // Said once: with the payments, first, and not again over the answer.
     expect(texts(doc.blocks).filter((x) => x === NOTE)).toHaveLength(1);
-    const table = doc.blocks[5]!;
-    expect(doc.blocks[3]).toMatchObject({ kind: "heading", text: "The payments traced" });
+    const table = doc.blocks[4]!;
+    expect(doc.blocks[2]).toMatchObject({ kind: "heading", text: "The payments traced" });
     expect(table.kind === "table" && table.rows.length).toBe(3);
     const t = fwd();
     expect(isAtStart(t.leads[mainRouteLead(t)!]!)).toBe(false);

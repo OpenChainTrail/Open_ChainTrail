@@ -25,7 +25,7 @@ import type { PastService } from "./nextSteps";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
 import { graphCaption, graphPicture } from "./reportGraph";
-import { LISTING_GUIDE, listedCustomerText, listingNotes, listingSentence } from "./labelNotes";
+import { listedCustomerText, listingNotes, listingSentence } from "./labelNotes";
 import { BAR_COLOURS, type BarTone, INK, TRAIL } from "./reportStyle";
 
 /** Steps of a route picture in the full report; a longer path keeps its first and last steps
@@ -116,7 +116,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     ...first,
     { kind: "callout", tone: "info", text: `${busy && past === null && reportFirst ? `${busyFirst(busy, false)} ` : ""}${money ? [money.headline, a.outcomes[0]?.group === "open" ? limitSaid(t) : null].filter((x) => x !== null).join(" ") : a.headline}` },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
-    ...(grouped ? [{ kind: "text", style: "small", text: grouped } as Block] : []),
+    ...(grouped ? [{ kind: "text", style: "small", text: grouped.replace(/: such a group can .*$/, ".") } as Block] : []),
     ...linked.map((x) => ({ kind: "text", style: "small", text: linksText([x]) }) as Block),
     ...(sameDocument ? [{ kind: "text", style: "small", text: sameDocument } as Block] : []),
     ...(guide ? [{ kind: "text", style: "small", text: guide === true ? ANSWER_GUIDE : guide } as Block] : []),
@@ -131,7 +131,7 @@ export function listingBlocks(t: Trace): Block[] {
   return [
     { kind: "heading", level: 2, text: "Sanctions lists: the dates" },
     ...notes.map((n): Block => ({ kind: "text", text: listingSentence(n) })),
-    { kind: "text", style: "small", text: LISTING_GUIDE },
+    { kind: "text", style: "small", text: "Comparing the two dates is not a legal finding." },
   ];
 }
 
@@ -472,7 +472,7 @@ const REQUEST_COLUMNS = [
 ];
 
 /** Said in a records request beside the address one step before a service's wallet. */
-export const PAID_FROM_NOTE = "Paid from this address: the deposit address, if the service gathered it into the wallet above. A service finds the account by it.";
+export const PAID_FROM_NOTE = "Paid from this address\nPossibly the deposit address";
 
 /** The transfers into a lead's address: those a records request names. */
 /** The address a forward trace starts at, where it is itself a busy wallet (ADR-0066): the first
@@ -485,7 +485,7 @@ export function busyStartRows(t: Trace): string[][] {
     .filter((s) => s.address === n.found.address)
     .map((s, k) => [
       k === 0
-        ? `The address paid\nNot identified: ${n.large ? "it behaves like a service's busy wallet (inferred)" : "a busy wallet, a service's or one that whoever was paid collects money in (inferred)"}. Find out who runs it first.`
+        ? `The address paid\nNot identified: ${n.large ? "it behaves like a service's busy wallet (inferred)" : "a busy wallet, a service's or one that whoever was paid collects money in (inferred)"}`
         : "",
       k === 0 ? n.found.address : "",
       s.txid,
@@ -497,7 +497,7 @@ export function busyStartRows(t: Trace): string[][] {
 /** Said over that row: why the address paid is the one to ask about. */
 export function busyStartAsk(t: Trace, others: boolean): string {
   const paid = t.starts.length > 1 ? "these payments" : "this payment";
-  return `${others ? "Ask about the address paid first" : "The address paid is the one to ask about; the trace reached no exchange or other service past it"}. No name is known for it, so find out who runs it before a request is sent (an explorer's page for the address, or the place the address was given). Whoever runs it can say whose account ${paid} went to.`;
+  return `${others ? "Ask about the address paid first" : "The address paid is the one to ask about; the trace reached no exchange or other service past it"}. No name is known for it. Whoever runs it can say whose account ${paid} went to.`;
 }
 
 /** The address paid just before a possible payout chain, to ask about in its place by share: if the chain is a service's, only its records say what became of the money. */
@@ -506,7 +506,7 @@ export function payoutChainRows(t: Trace): { row: string[]; share: bigint }[] {
     const flow = t.flows.find((f) => f.txid === found.paid_in && f.to === found.address);
     const share = leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
     const row = [
-      `Possibly a service's own address\nNot identified: money went on from it as a service pays its customers (inferred). Find out who runs it first.`,
+      `Possibly a service's own address\nNot identified: money went on from it as a service pays its customers (inferred)`,
       found.address,
       found.paid_in,
       flow?.time != null ? formatUtc(flow.time) : "not known",
@@ -524,7 +524,7 @@ export function askedService(t: Trace, leadIndex: number): { title: string; know
   if (swap) return { title: swap.found.service, known: `Swap service, known from ${swap.basis}` };
   if (l.restLabel) return { title: l.restLabel.entity, known: `${describeClaim(l.restLabel.claim).kind}; the money is still held there` };
   const unknown = l.category === "unknown_service" || l.category === null;
-  return { title: reportName(l.title), known: unknown ? `${describeClaim(l.claim).kind}: find out who runs it first` : describeClaim(l.claim).kind };
+  return { title: reportName(l.title), known: unknown ? `${describeClaim(l.claim).kind}, name not known` : describeClaim(l.claim).kind };
 }
 
 /** How long after the traced payment a service was reached, as a line of its cell. */
@@ -557,9 +557,9 @@ export function requestBlocks(t: Trace, past: PastService = null, part: RequestP
   const leads = part === "past_chain" ? later : all.filter((x) => !later.includes(x));
   const out: Block[] = [{ kind: "heading", level: 2, text: part === "past_chain" ? PAST_CHAIN_HEADING : "Who to ask" }];
   if (part === "past_chain") {
-    out.push({ kind: "text", style: "small", text: "The trace went on past what is possibly a service's payout chain. What it reached there may be other people's payments: ask the services named for a records request first, and these only once that is ruled out." });
+    out.push({ kind: "text", style: "small", text: "These may be other people's payments: ask them last." });
     // Their addresses, amounts and payments in stand under these numbers already.
-    if (places.length > 0) return [...out, { kind: "text", text: `${places.length === 1 ? "It is number" : "They are numbers"} ${places.join(", ")} under “${placesHeading(t)}”, each with its address; every payment into ${places.length === 1 ? "it" : "them"} is in the Transfers table.` }];
+    if (places.length > 0) return [...out, { kind: "text", text: `${places.length === 1 ? "It is number" : "They are numbers"} ${places.join(", ")} under “${placesHeading(t)}”.` }];
     return [...out, ...requestTable(t, leads, past, [])];
   }
   const paid = busyStartRows(t);
@@ -570,10 +570,9 @@ export function requestBlocks(t: Trace, past: PastService = null, part: RequestP
     return out;
   }
   if (leads.length === 0) {
-    out.push({ kind: "text", text: "No company was identified. If one is, you can contact them to confirm the wallet and ask about next steps." });
+    out.push({ kind: "text", text: "No company was identified." });
     return out;
   }
-  out.push({ kind: "text", text: "Ask whose account the address is and to look at the payment listed." });
   out.push(...requestTable(t, leads, past, paid, chains));
   if (later.length > 0)
     out.push({ kind: "text", style: "small", text: `${formatInt(later.length)} more ${later.length === 1 ? "service lies" : "services lie"} past a possible payout chain: under “${PAST_CHAIN_HEADING}” at the end of this trace's part.` });

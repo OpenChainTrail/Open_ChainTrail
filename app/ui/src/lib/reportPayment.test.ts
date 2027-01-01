@@ -19,6 +19,7 @@ import { busyReportLines, payerField, paymentLines } from "./reportPayment";
 import { shortReport } from "./reportShort";
 import { reportSheet, traceWorkbook } from "./workbook";
 import { workbookFiles } from "./xlsx";
+import { ALL_SECTIONS } from "./reportSections";
 
 const when = new Date("2026-12-23T09:05:00Z");
 const btc = colonial as unknown as TraceView;
@@ -67,7 +68,7 @@ const stoppedAtStart = (() => {
 
 describe("the payment comes first, as the chain has it", () => {
   it.each([
-    ["short", shortReport(btc, {}, when), 3],
+    ["short", shortReport(btc, {}, when), 2],
     ["full", traceReport(btc, {}, when), 1],
   ])("date and time, amount, from, to and transaction id: %s report", (_, doc, at) => {
     const p = payment(doc);
@@ -149,7 +150,7 @@ describe("a trace that did not get past the address paid", () => {
     expect(text).toContain("The trace did not get past the address paid");
     expect(text).not.toMatch(/\b0 transfers|up to 0 steps/);
     expect(text).not.toContain("No company was identified");
-    expect(text).toMatch(/[Ff]ind out who runs it first/);
+    expect(text).toMatch(/Not identified/);
     const at = doc.blocks.findIndex((b) => b.kind === "heading" && /records|^Who to ask/i.test(b.text));
     const first = doc.blocks.slice(at).find((b) => b.kind === "table" || b.kind === "place");
     expect(first?.kind === "table" ? first.rows[0]!.join(" ") : first?.kind === "place" && first.address).toContain(toTrace(stoppedAtStart).starts[0]!.address!);
@@ -204,7 +205,7 @@ describe("the Excel report sheet", () => {
 describe("a Bitcoin output paid by several senders", () => {
   it("is said to be from all of them, never one sender's transfer", () => {
     for (const v of [silkroad, colonial]) {
-      const words = said(traceReport(v as unknown as TraceView, {}, when).blocks) + said(shortReport(v as unknown as TraceView, {}, when).blocks);
+      const words = said(traceReport(v as unknown as TraceView, { sections: ALL_SECTIONS }, when).blocks) + said(shortReport(v as unknown as TraceView, {}, when).blocks);
       expect(words).toMatch(/allocated, of [\d,.]+ BTC|of a [\d,.]+ BTC output/);
       expect(words).not.toMatch(/whole transfer on chain|of a [\d,.]+ \S+ transfer/i);
     }

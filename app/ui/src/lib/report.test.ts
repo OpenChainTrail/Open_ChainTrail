@@ -80,7 +80,7 @@ describe("a trace report", () => {
   it("lists every lead with its amount, confidence and basis, and the way to it", () => {
     for (const view of [btc, eth, tron]) {
       const t = toTrace(view);
-      const blocks = traceBlocks(view);
+      const blocks = traceBlocks(view, { sections: ALL_SECTIONS });
       const s = text(blocks);
       for (const l of t.leads) {
         const own = blocks.find((b) => b.kind === "place" && b.title === l.title && b.address === l.address);
@@ -786,7 +786,7 @@ describe("what is known at an end the trace did not follow", () => {
     return c;
   };
   const known = (v: TraceView | AccountTraceView) =>
-    traceBlocks(asFact(v), {}).flatMap((b) => (b.kind === "place" ? b.lines.filter((r) => r.label.includes("hat is known") && !r.text.startsWith("the same as at")).map((r) => ({ value: r.text, start: b.lines.some((x) => x.label.includes("hy no share")) })) : []));
+    traceBlocks(asFact(v), { sections: ALL_SECTIONS }).flatMap((b) => (b.kind === "place" ? b.lines.filter((r) => r.label.includes("hat is known") && !r.text.startsWith("the same as at")).map((r) => ({ value: r.text, start: b.lines.some((x) => x.label.includes("hy no share")) })) : []));
   it("is said in the trace's own direction, and never against the row that says where the money is followed", () => {
     const seen = { forward: 0, backward: 0, start: 0 };
     for (const [file, { default: v }] of Object.entries(all)) {

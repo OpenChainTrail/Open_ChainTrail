@@ -191,4 +191,4 @@ Accepted unless the line says otherwise.
 | [0186](0186-route-river-and-3d-are-parked.md) | Route, River and 3D are parked; the Graph is the one picture |
 | [0188](0188-one-calm-graph-picture-and-report.md) | One calm graph, a plain picture, shorter reports |
 | [0189](0189-check-secondary-source.md) | "Verify facts" is "Check secondary source", at Advanced only |
-| [0191](0191-long-reports-say-alike-things-once.md) | A long report says alike things once: gathered senders, places without a name |
+| [0191](0191-long-reports-say-alike-things-once.md) | Reports give facts, without explanations, and say alike things once |

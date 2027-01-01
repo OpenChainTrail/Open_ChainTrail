@@ -178,7 +178,7 @@ describe("for a records request", () => {
     expect(before).toBeGreaterThan(0);
     expect(table.rows[before]![1]).not.toBe(table.rows[0]![1]);
     expect(String(table.rows[before]![4])).toMatch(/\((on-chain|allocated)\)$/);
-    expect(table.rows[0]![0]).toContain("Inferred: find out who runs it first");
+    expect(table.rows[0]![0]).toContain("Inferred, name not known");
     expect(table.rows[0]![1]).toBe("0xf71afe21cd32959113fc47ae2ef886b43a9413d5");
     expect(table.rows[0]![4]).toBe("194,491.33 USDT (on-chain)\nin 2 transfers; this one 104,481.33 USDT (on-chain)");
     expect(table.rows[0]![2]).toMatch(/^0x[0-9a-f]{64}\n\(the largest of 2 transfers\)$/);
@@ -211,7 +211,7 @@ describe("for a records request", () => {
     expect(got(least + 1n).said).toBe(false);
     expect(got(least - 1n).said).toBe(true);
     expect(got(least - 1n).rows).toBeLessThan(got(least + 1n).rows);
-    expect(requestBlocks(btc)).toContainEqual({ kind: "text", text: "No company was identified. If one is, you can contact them to confirm the wallet and ask about next steps." });
+    expect(requestBlocks(btc)).toContainEqual({ kind: "text", text: "No company was identified." });
   });
 });
 
