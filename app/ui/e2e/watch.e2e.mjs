@@ -49,6 +49,7 @@ try {
   await notice.waitFor();
   check(/Money left a wallet you watch, .*1,250\.50 ETH to 0x222/.test(await notice.innerText()), "the notice says what left which wallet, and where to");
   const rows = page.locator(".watched");
+  await rows.nth(1).waitFor();
   check((await rows.count()) === 2, "the start page lists both wallets");
   check(/1 payment out/.test(await rows.nth(0).innerText()), "the one that paid says so");
   check(/No ETH, USDT or USDC has left/.test(await rows.nth(1).innerText()), "the quiet one names the coins that were looked for");

@@ -78,7 +78,7 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
 - Address and transaction pages: `views/AddressView.tsx` with `lib/addressPage.ts`, `views/TxView.tsx`, `views/AccountTxView.tsx` with
   `lib/txStarts.ts`. A look-up: `lib/lookingUp.ts`, `lib/pasteHint.ts`, `lib/otherChains.ts`, `lib/secretWords.ts` (a recovery
   phrase is taken out at once).
-- Watched wallets (button, start page, notice): `lib/watch.ts`, `components/Watch.tsx` (ADR-0199).
+- Watched wallets (button, start page, notice): `lib/watch.ts`, `components/Watch.tsx`, `components/WatchedWallets.tsx` (ADR-0199).
 - Settings: `lib/privacy.ts` is the one list of hosts per action; `components/KeySetup.tsx`, `components/Keychain.tsx`,
   `lib/labelUpdate.ts`.
 
