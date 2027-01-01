@@ -3,9 +3,7 @@
     "ordered-014": "No label names the deposit address or the wallet it was emptied into, so the trace goes on through it, and half of the money reaches a wallet of Huobi's five payments after the address. Open: ROADMAP, Accuracy control.",
     "ordered-022": "The address is itself a wallet that pays out to about 200 addresses at a time, and the app says so: a service, without a name. The names hold 1% of the money, on side branches.",
     "ordered-038": "Two names of one company: the document names the company (Yolo Group), the label its casino (Bitcasino), whose wallet the deposit address paid the money on to in one step. The judge's fixed list of names does not hold the pair, and it is not changed after a case was seen.",
-    "stated-002": "No label names the deposit address. The main part ends, unnamed, at a wallet that pays many people in batches (ADR-0156). The names hold under 1% of the money: people paid in the deposit's own first payment, whose change goes to another address type, so the rule begins one payment later.",
-    "stated-008": "No label names the deposit address. The main part ends, unnamed, at a wallet that pays many people in batches (ADR-0156). The names hold 0.3% of the money: people paid in the deposit's own first payment, whose change goes to another address type, so the rule begins one payment later.",
-    "stated-010": "The coins did go to Kraken: the address passed them on to an address of Kraken's in one step. The complaint says the customer's account was at Nexo; most likely Nexo passed the deposit on to an account of its own at Kraken. Nothing the app reads shows Nexo."
+    "stated-010": "The coins did go to Kraken, into an account Nexo held there: the addresses emptied into it were also emptied into Nexo's own wallets. The label that says so is on its way (ADR-0189); this case's own address is not part of its evidence."
   },
   "cases": {
     "agreed-001": {
@@ -444,7 +442,7 @@
       ]
     },
     "agreed-081": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -589,7 +587,7 @@
       ]
     },
     "agreed-156": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "no_name",
       "named": [
         [
@@ -685,7 +683,7 @@
       ]
     },
     "agreed-216": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -705,7 +703,7 @@
       ]
     },
     "agreed-226": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -1195,18 +1193,33 @@
     },
     "ordered-018": {
       "read": "2027-01-01",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "ordered-019": {
-      "read": "2026-12-31",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "read": "2027-01-01",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "ordered-020": {
-      "read": "2026-12-27",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "read": "2027-01-01",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "ordered-021": {
       "read": "2026-12-27",
@@ -1217,6 +1230,10 @@
       "read": "2027-01-01",
       "verdict": "wrong",
       "named": [
+        [
+          "Binance",
+          10
+        ],
         [
           "CoinCola",
           9
@@ -1272,7 +1289,7 @@
       "why": "stopped at the address, not named"
     },
     "ordered-030": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
@@ -1749,21 +1766,22 @@
       "why": "no payment into it that a trace can start before"
     },
     "stated-001": {
-      "read": "2026-12-31",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
-    },
-    "stated-002": {
-      "read": "2026-12-31",
-      "verdict": "wrong",
+      "read": "2027-01-01",
+      "verdict": "right",
       "named": [
         [
-          "Huobi",
-          7
-        ],
+          "Coinbase",
+          1000
+        ]
+      ]
+    },
+    "stated-002": {
+      "read": "2027-01-01",
+      "verdict": "right",
+      "named": [
         [
-          "Bybit",
-          1
+          "Coinbase",
+          1000
         ]
       ]
     },
@@ -1779,8 +1797,13 @@
     },
     "stated-004": {
       "read": "2027-01-01",
-      "verdict": "no_name",
-      "why": "went past, to an unnamed service"
+      "verdict": "right",
+      "named": [
+        [
+          "Coinbase",
+          1000
+        ]
+      ]
     },
     "stated-005": {
       "read": "2027-01-01",
@@ -1788,16 +1811,12 @@
       "named": [
         [
           "Coinbase",
-          999
-        ],
-        [
-          "Bybit",
-          0
+          1000
         ]
       ]
     },
     "stated-006": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -1807,53 +1826,37 @@
       ]
     },
     "stated-007": {
-      "read": "2026-12-31",
-      "verdict": "no_name",
-      "why": "went past, to an unnamed service"
-    },
-    "stated-008": {
-      "read": "2026-12-31",
-      "verdict": "wrong",
+      "read": "2027-01-01",
+      "verdict": "right",
       "named": [
         [
-          "Paxos",
-          2
-        ],
+          "Coinbase",
+          1000
+        ]
+      ]
+    },
+    "stated-008": {
+      "read": "2027-01-01",
+      "verdict": "right",
+      "named": [
         [
           "Coinbase",
-          1
+          1000
         ]
       ]
     },
     "stated-009": {
-      "read": "2026-12-31",
-      "verdict": "no_name",
+      "read": "2027-01-01",
+      "verdict": "right",
       "named": [
         [
           "Coinbase",
-          6
-        ],
-        [
-          "Robinhood",
-          5
-        ],
-        [
-          "CoinsPaid",
-          2
-        ],
-        [
-          "ChangeNOW",
-          1
-        ],
-        [
-          "Kraken",
-          0
+          1000
         ]
-      ],
-      "why": "the right name on less than half of it"
+      ]
     },
     "stated-010": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "wrong",
       "named": [
         [
@@ -1948,7 +1951,7 @@
       ]
     },
     "stated-021": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -2008,7 +2011,7 @@
       ]
     },
     "stated-027": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -2018,9 +2021,14 @@
       ]
     },
     "stated-028": {
-      "read": "2026-12-31",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "read": "2027-01-01",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "stated-029": {
       "read": "2026-12-27",
@@ -2043,9 +2051,14 @@
       ]
     },
     "stated-031": {
-      "read": "2026-12-31",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "read": "2027-01-01",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "stated-032": {
       "read": "2027-01-01",
@@ -2078,7 +2091,7 @@
       ]
     },
     "stated-035": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -2098,9 +2111,14 @@
       ]
     },
     "stated-039": {
-      "read": "2026-12-27",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "read": "2027-01-01",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "stated-041": {
       "read": "2026-12-27",
@@ -2214,17 +2232,27 @@
       ]
     },
     "stated-065": {
-      "read": "2026-12-31",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "read": "2027-01-01",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "stated-066": {
-      "read": "2026-12-31",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "read": "2027-01-01",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "stated-067": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -2234,7 +2262,7 @@
       ]
     },
     "stated-068": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -2244,9 +2272,9 @@
       ]
     },
     "stated-070": {
-      "read": "2026-12-27",
-      "verdict": "not_decided",
-      "why": "its history is too long to find the oldest payment"
+      "read": "2027-01-01",
+      "verdict": "no_name",
+      "why": "stopped at the address, not named"
     },
     "stated-071": {
       "read": "2027-01-01",
