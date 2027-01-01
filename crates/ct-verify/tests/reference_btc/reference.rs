@@ -8,7 +8,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use ct_core::{
-    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, UtxoTx,
+    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, ScriptType,
+    TxOutput, UtxoTx,
 };
 use ct_trace::{
     Direction, Flow, FlowRole, Lead, LeadKind, Seed, SeedOutput, SmallBranch, StopReason,
@@ -322,6 +323,8 @@ struct St<'a> {
     txs_examined: u32,
     chain_txs: u32,
     sampled: HashMap<String, UtxoTx>,
+    /// §3.4c "Reading": what that rule read, an allowance of its own.
+    home_read: HashMap<String, UtxoTx>,
     spends: HashMap<String, Vec<OutputSpend>>,
     /// The guess used per transaction, where the card was asked (§3.2).
     guesses: HashMap<String, rules::Guess>,
@@ -348,6 +351,9 @@ struct St<'a> {
     own_verdicts: HashMap<String, OwnWallet>,
     /// Whether §3.4b is asked, and what it said of each payment asked about.
     runs_on: bool,
+    /// Whether §3.4c is asked, and what it said per first payment and address type.
+    homes_on: bool,
+    homes: HashMap<(String, ScriptType), Option<Label>>,
     past: bool,
     runs: HashMap<String, Option<Option<Label>>>,
     /// Transactions §3.3b leaves alone as a perpetrator's own: that verdict is the edges' note.
@@ -404,6 +410,7 @@ pub fn trace(
         txs_examined: 0,
         chain_txs: 0,
         sampled: HashMap::new(),
+        home_read: HashMap::new(),
         spends: HashMap::new(),
         guesses: HashMap::new(),
         checks: HashMap::new(),
@@ -422,6 +429,8 @@ pub fn trace(
         verdicts: HashMap::new(),
         own_verdicts: HashMap::new(),
         runs_on: cfg.batch_runs,
+        homes_on: cfg.change_home,
+        homes: HashMap::new(),
         past: cfg.past_start,
         runs: HashMap::new(),
         own_noted: HashSet::new(),
@@ -834,6 +843,15 @@ impl St<'_> {
         let s = self.data.outspends(txid)?;
         self.spends.insert(txid.to_string(), s.clone());
         Ok(s)
+    }
+
+    /// As [`Self::read_spends`], for a rule that only looks: past the budget these are not known (§2,
+    /// "Limits limit requests too").
+    fn look_at_spends(&mut self, txid: &str) -> Result<Vec<OutputSpend>, String> {
+        match self.spends.get(txid) {
+            Some(s) => Ok(s.clone()),
+            None => self.data.outspends(txid),
+        }
     }
 
     /// §2 step 3: an address check, with its budget. `None`: not an endpoint.
@@ -2572,6 +2590,9 @@ impl St<'_> {
         }
         self.boundaries(&tx);
         let kind = rules::kind(&tx, self.m);
+        if !matches!(kind, Kind::CoinJoin(_)) && self.fwd_home(&c, &at, &tx, exempt) {
+            return;
+        }
         match kind {
             Kind::CoinJoin(cj) => self.fwd_coinjoin(c, &at, &tx, cj),
             Kind::Shape(sh) => {
@@ -2623,6 +2644,291 @@ impl St<'_> {
         self.hit("lead spent with a labelled address");
         self.own_lead(c, at, tx, level, Some(label));
         true
+    }
+
+    /// §3.4c: the change of the payment that spent the coin came home. `true`: it ended here.
+    fn fwd_home(&mut self, c: &Coin, at: &At, f: &UtxoTx, exempt: bool) -> bool {
+        let m = self.m;
+        if !self.homes_on || exempt || self.stop > Confidence::Medium || m.home_none {
+            return false;
+        }
+        let own = f.inputs.iter().find(|i| i.address == at.address);
+        let Some(kind) = own
+            .filter(|_| at.address.is_some())
+            .and_then(|i| i.script_type.clone())
+        else {
+            return false;
+        };
+        let ins = label_rules::input_addresses(f);
+        if !rules::home_begins(f, &kind, m) || ins.iter().any(|a| self.start_addrs.contains(*a)) {
+            return false;
+        }
+        if ins.iter().any(|a| self.labels.contains_key(*a)) && !m.home_labelled {
+            self.hit("home: a label on the deposit");
+            return false;
+        }
+        let key = (f.txid.clone(), kind);
+        let found = match self.homes.get(&key) {
+            Some(l) => l.clone(),
+            None => match self.home(f, &key.1) {
+                Ok(l) => {
+                    self.homes.insert(key, l.clone());
+                    l
+                }
+                Err(e) => {
+                    self.hit("home: an answer could not be read");
+                    self.unexplored(at, c.amount, StopReason::Error(e));
+                    return true;
+                }
+            },
+        };
+        let Some(l) = found else {
+            return false;
+        };
+        self.hit("lead change home");
+        let level = l.claim.confidence().min(Confidence::Medium);
+        let title = format!(
+            "Likely {}: the change went to its wallet",
+            label_rules::title(&l)
+        );
+        let claim = inference("label.change_home", level);
+        self.spent_lead(c, at, f, title, l.category, claim);
+        true
+    }
+
+    /// §3.4c "Reading": a transaction, `None` past an allowance.
+    fn home_tx(&mut self, id: &str, left: &mut u32) -> Result<Option<UtxoTx>, String> {
+        if *left == 0 {
+            self.hit("home: sixty answers read");
+            return Ok(None);
+        }
+        *left -= 1;
+        if let Some(t) = (self.fetched.get(id).or_else(|| self.sampled.get(id)))
+            .or_else(|| self.home_read.get(id))
+        {
+            return Ok(Some(t.clone()));
+        }
+        if self.home_read.len() as u32 >= self.max_txs {
+            self.hit("home: past the allowance");
+            *left = 0;
+            return Ok(None);
+        }
+        let t = self.data.tx(id).map_err(|e| {
+            format!("could not read the next payments of the wallet that spent this: {e}")
+        })?;
+        self.home_read.insert(id.into(), t.clone());
+        Ok(Some(t))
+    }
+
+    /// §3.4c: "whose activity counts exactly one received output, ever".
+    fn home_new(&mut self, a: &Address, left: &mut u32) -> Result<bool, String> {
+        if *left == 0 {
+            self.hit("home: sixty answers read");
+            return Ok(false);
+        }
+        *left -= 1;
+        match self.activity(a) {
+            None => Ok(false),
+            Some(Ok(s)) => Ok(s.received_outputs == 1),
+            Some(Err(e)) => Err(format!("address check failed: {e}")),
+        }
+    }
+
+    /// §3.4c "The run.": the label of the company the change came home to.
+    fn home(&mut self, f: &UtxoTx, deposit: &ScriptType) -> Result<Option<Label>, String> {
+        struct Asked {
+            txs: Vec<UtxoTx>,
+            changes: Vec<TxOutput>,
+        }
+        let m = self.m;
+        let mut left = if m.home_reads { 1_000 } else { 60 };
+        let mut asked = vec![Asked {
+            txs: vec![f.clone()],
+            changes: Vec::new(),
+        }];
+        let mut k = 0;
+        while k < asked.len() {
+            let (txs, changes) = (asked[k].txs.clone(), asked[k].changes.clone());
+            k += 1;
+            let t = txs.last().expect("one");
+            if left == 0 {
+                self.hit("home: sixty answers read");
+                return Ok(None);
+            }
+            left -= 1;
+            let spends = self.look_at_spends(&t.txid).map_err(|e| {
+                format!("could not read the next payments of the wallet that spent this: {e}")
+            })?;
+            let made = t.block.as_ref().expect("confirmed").time;
+            let from: BTreeSet<Address> = (txs.iter())
+                .flat_map(|t| label_rules::input_addresses(t))
+                .cloned()
+                .collect();
+            // The outputs looked at: when spent, by what.
+            let mut at: Vec<(u64, u32, TxOutput, String)> = Vec::new();
+            for o in rules::spendable(t) {
+                let (Some(a), Some(s)) = (&o.address, spends.get(o.index as usize)) else {
+                    continue;
+                };
+                let kind = match changes.last() {
+                    Some(c) if !m.home_type_way => o.script_type == c.script_type,
+                    _ => rules::home_new_type(&o.script_type) || m.home_old_change,
+                };
+                if !kind || from.contains(a) || !self.made(s) {
+                    continue;
+                }
+                let (Some(b), Some(by)) = (&s.block, &s.spending_txid) else {
+                    continue;
+                };
+                if b.time <= made + 48 * 3_600 || m.home_late {
+                    at.push((b.time, o.index, o.clone(), by.clone()));
+                }
+            }
+            at.sort_by_key(|x| (if m.home_first { 0 } else { x.0 }, x.1));
+            let mut seen = BTreeSet::new();
+            for (_, _, c, by) in &at {
+                if !seen.insert(by.clone()) {
+                    continue;
+                }
+                let Some(n) = self.home_tx(by, &mut left)? else {
+                    return Ok(None);
+                };
+                let ins = label_rules::input_addresses(&n);
+                if n.total_out() > n.total_in()
+                    || ins.iter().any(|a| self.start_addrs.contains(*a))
+                    || label_rules::holders_own(&n, self.labels, self.stop, m)
+                    || n.block.is_none()
+                    || (!rules::home_alike(f, &n) && !m.home_habits)
+                {
+                    self.hit("home: another wallet's payment");
+                    continue;
+                }
+                let a = c.address.clone().expect("has one");
+                let mut all = changes.clone();
+                all.push(c.clone());
+                if rules::home_one_address(&n) {
+                    if rules::home_pays_two(&n, m)
+                        && txs.len() <= if m.home_nine { 9 } else { 8 }
+                        && (self.home_new(&a, &mut left)? || m.home_used_way)
+                    {
+                        self.hit("home: one payment further");
+                        let mut on = txs.clone();
+                        on.push(n);
+                        asked.push(Asked {
+                            txs: on,
+                            changes: all,
+                        });
+                    }
+                    continue;
+                }
+                let several = rules::built_by_several(&n, m).is_some() && !m.home_several;
+                if several || (at.iter().filter(|x| x.3 == *by).count() > 1 && !m.home_two) {
+                    self.hit("home: gathered by several or twice");
+                    continue;
+                }
+                let named = self.home_name(&txs, &n, &from, c, deposit, &mut left)?;
+                if named.is_some() {
+                    return Ok(named);
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// §3.4c "The name": whom `n` names, which gathers the change `c`.
+    fn home_name(
+        &mut self,
+        txs: &[UtxoTx],
+        n: &UtxoTx,
+        from: &BTreeSet<Address>,
+        c: &TxOutput,
+        deposit: &ScriptType,
+        left: &mut u32,
+    ) -> Result<Option<Label>, String> {
+        use EntityCategory::{MiningPool, Mixer, Sanctioned};
+        let (m, labels, stop) = (self.m, self.labels, self.stop);
+        let a = c.address.as_ref().expect("has one");
+        let own = |x: &Address| from.contains(x) || x == a;
+        let theirs = |x: &Address| {
+            labels.get(x).filter(|l| {
+                label_rules::stops(l, stop, m)
+                    && !matches!(l.category, Mixer | MiningPool | Sanctioned)
+            })
+        };
+        // 1.
+        let beside: Vec<(&Label, bool)> = (n.inputs.iter())
+            .filter_map(|i| Some((i.address.as_ref()?, i.script_type.as_ref() == Some(deposit))))
+            .filter(|(x, _)| !own(x))
+            .filter_map(|(x, t)| Some((theirs(x)?, t)))
+            .collect();
+        let Some(sure) = beside.iter().map(|(l, _)| l.claim.confidence()).max() else {
+            return Ok(None);
+        };
+        let label = (beside.iter().find(|(l, _)| l.claim.confidence() == sure))
+            .expect("one")
+            .0
+            .clone();
+        if !beside.iter().any(|(_, t)| *t) && !m.home_any_type {
+            self.hit("home: no name on the deposit's type");
+            return Ok(None);
+        }
+        // 2.
+        let name = label.entity.to_lowercase();
+        let other = |x: &Address| {
+            labels
+                .get(x)
+                .is_some_and(|l| l.entity.to_lowercase() != name)
+        };
+        let there = label_rules::input_addresses(n);
+        if (there.into_iter().any(other) || from.iter().any(other) || other(a)) && !m.home_two_names
+        {
+            self.hit("home: another name");
+            return Ok(None);
+        }
+        // 3.
+        let mut made: Vec<&String> = Vec::new();
+        for i in &n.inputs {
+            let (Some(x), Some(p)) = (&i.address, &i.prev_txid) else {
+                continue;
+            };
+            let of_run = txs.iter().any(|t| t.txid == *p);
+            if i.script_type.as_ref() == Some(&c.script_type)
+                && !own(x)
+                && !of_run
+                && !made.contains(&p)
+            {
+                made.push(p);
+            }
+        }
+        let mut counted = m.home_alone;
+        for p in made.into_iter().take(if m.home_nine_read { 9 } else { 8 }) {
+            let Some(t) = self.home_tx(p, left)? else {
+                return Ok(None);
+            };
+            let payers = label_rules::input_addresses(&t);
+            if (!rules::home_alike(&txs[0], &t) && !m.home_other_habits)
+                || (payers.iter().any(|x| other(x)) && !m.home_payer_name)
+            {
+                self.hit("home: a coin of another wallet");
+                return Ok(None);
+            }
+            // 4.
+            let near = match (&t.block, &n.block) {
+                (Some(t), Some(n)) => t.time + 3 * 86_400 >= n.time || m.home_old_coins,
+                _ => false,
+            };
+            counted |= near && !payers.is_empty() && !payers.iter().any(|x| own(x));
+        }
+        if !counted {
+            self.hit("home: no other payer");
+            return Ok(None);
+        }
+        // 5.
+        if !self.home_new(a, left)? && !m.home_used {
+            self.hit("home: the change at an address used before");
+            return Ok(None);
+        }
+        Ok(Some(label))
     }
 
     /// §3.4b: the coin was spent by a wallet that pays many people, batch after batch. `true`: it
@@ -2750,7 +3056,7 @@ impl St<'_> {
             self.hit("batches: eight payments on");
             return Ok(None);
         }
-        let spends = self.read_spends(&last.txid)?;
+        let spends = self.look_at_spends(&last.txid)?;
         let Some(s) = spends.get(vout as usize).cloned() else {
             return Err(format!(
                 "unexpected response from {}: no spend record for {}:{vout}",

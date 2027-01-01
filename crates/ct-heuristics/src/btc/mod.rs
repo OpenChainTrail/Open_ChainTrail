@@ -3,6 +3,7 @@
 pub mod batch_chain;
 pub mod change;
 pub mod change_card;
+pub mod change_home;
 pub mod coinjoin;
 pub mod company_key;
 pub mod connect;

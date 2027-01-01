@@ -61,4 +61,26 @@ describe("an end at a wallet that pays many people in batches", () => {
     expect(outcomeGroup(named.leads[0]!)).toBe("exchange");
     expect(leadMeaning(named, named.leads[0]!)).toMatch(/a label names a coin it spent a few payments later/);
   });
+
+  it("names the company its change went to, and says whom to ask (ADR-0181)", () => {
+    const lead = view.report.leads[0]!;
+    const home = fromBtc({
+      ...view,
+      report: {
+        ...view.report,
+        leads: [
+          {
+            ...lead,
+            title: "Likely Example Exchange (exchange): the change went to its wallet",
+            category: "exchange",
+            claim: { ...lead.claim, heuristic: "label.change_home" },
+          },
+        ],
+      },
+    } as TraceView);
+    const named = home.leads[0]!;
+    expect(isBatchPayer(named)).toBe(false);
+    expect(storyAnswer(home).headline).toMatch(/Example Exchange/);
+    expect(leadMeaning(home, named)).toMatch(/likely a customer's deposit there/);
+  });
 });

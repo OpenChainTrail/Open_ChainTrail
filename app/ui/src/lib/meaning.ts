@@ -250,6 +250,8 @@ export function leadKindExplanation(
         return `The funds ${back ? "came from" : "reached"} an address without a label of its own. The private key that runs it also runs an address labelled as a service's on another chain, so whoever holds the one holds the other.`;
       if (claim?.kind === "inference" && claim.heuristic === "label.batch_run")
         return "The funds reached a wallet that pays many people, one batch after another, and a label names a coin it spent a few payments later. What the wallet pays belongs to the people it pays, so the trace stops here. The company the label names can be asked whose account the funds were paid into.";
+      if (claim?.kind === "inference" && claim.heuristic === "label.change_home")
+        return "The funds reached an address that a wallet then spent on other people. The change of that payment went on into coins of the company named here, so the address was likely a customer's deposit there. What the wallet pays belongs to the people it pays, so the trace stops here. The company can be asked whose account the funds were paid into.";
       if (claim?.kind === "inference" && claim.heuristic === "service.swap_vault")
         return "The funds reached an address whose own payments carry the notes a swap network like THORChain writes: likely one of its vaults, which pools what it is paid and pays out on another chain. It has no customer accounts to ask about: where the money went is in the network's own record of the swap.";
       if (category === "bridge")
@@ -314,6 +316,7 @@ const HEURISTIC_NAMES: Record<string, string> = {
   "service.swap_vault": "the notes in the address's own payments",
   "service.batch_run": "payments to many people, one batch after another",
   "label.batch_run": "a label on a later coin of a wallet that pays many people in batches",
+  "label.change_home": "where the wallet's change went (gathered with a company's own coins)",
   "service.same_wallet": "a busy address of the same wallet",
   "label.same_key": "the private key it shares with a labelled address",
   "label.company_key": "a key in its script (one a service puts into all its shared-signature addresses)",

@@ -112,7 +112,7 @@ Both parts belong to [§2](../TRACING.md#2-endpoints-where-tracing-stops).
   taken from the queue, from the same samples.)
 - **Limits limit requests too.** Once the transaction budget is used up, a coin is followed
   only if where it went is already known: where an output of its transaction went was already
-  read (ADR-0119; for the trace itself, not for the score card of §3.2), and it
+  read (ADR-0119; for the trace itself, not for the score card of §3.2 or the rules of §3.4b and §3.4c), and it
   is unspent (as of the block) or the transaction spending it was already fetched to follow
   funds (one only sampled does not count). Otherwise only labels and earlier checks apply and
   it is "not followed: budget". This holds for a
@@ -281,6 +281,10 @@ decides:
 9. *CoinJoin* (§3.3, any kind and level): the coin's matched change, if any, is queued as a
    coin (counted hops + 1, not on a peel chain, mixed in the CoinJoin unless already mixed);
    the rest, if more than 0, is the CoinJoin's lead.
+    Then, with labels, where that did not end it and the coin is not exempt: a company the change of this
+    transaction came home to ([§3.4c](HEURISTICS_BITCOIN.md#34c-the-change-comes-home)). The whole coin is the lead
+    "Likely ‹service›: the change went to its wallet" (`label.change_home`) at the coin's address, with this transaction,
+    at hop + 1. An answer it needs that cannot be read: "not followed: data error" at the coin, and no answer is kept.
 10. *Service:* the transaction's verdict (§3.3a) is a service: the whole coin is the
     service's lead. The verdict is computed once per transaction, by the first part that
     reaches this step there, and every later part gets the same. It is *at the start* when
@@ -400,7 +404,7 @@ BTC without trailing zeros (0.001, 0.01, 0.05, 0.5).
   an unconfirmed coin, or a fact made an inference by an unconfirmed route, `unconfirmed`; a
   fact made an inference by mixing `allocation.pro_rata` (§6). (With labels, a label's own
   claim, `label.same_wallet` for a service named from a label or an address in a named service's wallet (ADR-0140:
-  with labels, between forward steps 10 and 11, §3.3b), `label.batch_run` for a wallet named by a later coin of it (§3.4b), `label.change_address` for one known by the
+  with labels, between forward steps 10 and 11, §3.3b), `label.batch_run` for a wallet named by a later coin of it (§3.4b), `label.change_home` for one named by where its change went (§3.4c), `label.change_address` for one known by the
   labelled address its transaction returned its change to, or `label.company_key` or `label.same_key` for an
   address named by its keys.) The level is a rule (the
   table, §6); the evidence texts are explanations.
