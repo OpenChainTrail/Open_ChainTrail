@@ -790,4 +790,182 @@ mod tests {
         assert_eq!(SwapCoin::of(Chain::Ethereum, Some(&weth)), None);
         assert_eq!(SwapCoin::of(Chain::Base, None), None);
     }
+
+    #[test]
+    fn compared_requires_another_priced_coin_and_uses_open_time_bounds() {
+        let service = SwapService::FixedFloat;
+        let same_coin = out(TETHER_IN.coin, 10.0, 0.0);
+        assert!(compared(service, &TETHER_IN, &same_coin, &market()).is_none());
+
+        let mut no_bitcoin_price = market();
+        no_bitcoin_price.price[SwapCoin::Bitcoin as usize] = None;
+        assert!(
+            compared(
+                service,
+                &TETHER_IN,
+                &out(SwapCoin::Bitcoin, 1.0, 0.0),
+                &no_bitcoin_price
+            )
+            .is_none()
+        );
+
+        for coin in [SwapCoin::Bitcoin, SwapCoin::UsdtTron] {
+            let start = -PAYOUT_MATCH_BEFORE;
+            let end = coin.looked_for();
+            for (after, in_time) in [
+                (start - 0.001, false),
+                (start, true),
+                (start + 0.001, true),
+                (end - 0.001, true),
+                (end, false),
+                (end + 0.001, false),
+            ] {
+                let result =
+                    compared(service, &TETHER_IN, &out(coin, 1.0, after), &market()).unwrap();
+                assert_eq!(result.in_time, in_time, "{coin:?} at {after} seconds");
+            }
+        }
+
+        let payout = out(SwapCoin::UsdtTron, 10.0, 95.0);
+        let result = compared(service, &TETHER_IN, &payout, &market()).unwrap();
+        // FixedFloat keeps 0.29 USDT: (10 + 0.29) * $1 / $4,321.77.
+        assert_near(result.part, (10.0 + 0.29) / TETHER_IN.dollars);
+        assert!(result.dollars);
+    }
+
+    #[test]
+    fn scores_match_the_hand_calculation_and_count_only_other_nearby_payouts() {
+        let service = SwapService::FixedFloat;
+        let candidate = out(
+            SwapCoin::UsdtTron,
+            TETHER_IN.dollars * 0.995 - service.network_fee(SwapCoin::UsdtTron),
+            95.0,
+        );
+        let (baseline_scores, none) = scores(service, &TETHER_IN, &[candidate], &market());
+
+        // By hand: (0.6 * 8,551 / (8,551 + 1,579 + 2,780 + 8,158 + 4,225))
+        // * ((0.97 * 0.85 / (0.00018 * 2.5066) + 0.6) * 0.28)
+        // / (0.3 / 699 / (2 * 0.004)) = 1,935.296194743277; none = 0.4.
+        let likely = SEEN * 8_551.0 / (8_551.0 + 1_579.0 + 2_780.0 + 8_158.0 + 4_225.0);
+        let fit = (1.0 - EVEN) * 0.85 / (0.00018 * ROOT_TWO_PI) + EVEN / (EVEN_TO - EVEN_FROM);
+        let by_chance = COUNT_AT_LEAST / 699.0 / (2.0 * ABOUT_DOLLARS);
+        assert_near(baseline_scores[0], likely * fit * 0.28 / by_chance);
+        assert_near(none, NOT_SEEN);
+
+        let score = |payouts: &[Payout]| scores(service, &TETHER_IN, payouts, &market()).0[0];
+        let alone = score(&[candidate]);
+        assert!(
+            score(&[
+                candidate,
+                out(SwapCoin::UsdtTron, candidate.amount, -3_000.0)
+            ]) < alone
+        );
+        assert_near(
+            score(&[candidate, out(SwapCoin::UsdtTron, candidate.amount, 130.0)]),
+            alone,
+        );
+        assert_near(
+            score(&[candidate, out(SwapCoin::UsdtTron, 1_000.0, -3_000.0)]),
+            alone,
+        );
+        assert_near(
+            score(&[
+                candidate,
+                out(
+                    SwapCoin::UsdtTron,
+                    candidate.amount,
+                    -PAYOUT_MATCH_AROUND - 1.0,
+                ),
+            ]),
+            alone,
+        );
+
+        for part in [LEAST_PART, MOST_PART] {
+            let payout = out(
+                SwapCoin::UsdtTron,
+                TETHER_IN.dollars * part - service.network_fee(SwapCoin::UsdtTron),
+                95.0,
+            );
+            assert_near(scores(service, &TETHER_IN, &[payout], &market()).0[0], 0.0);
+        }
+
+        let (empty, no_unknown_coins) = scores(service, &TETHER_IN, &[], &market());
+        assert!(empty.is_empty());
+        assert_near(no_unknown_coins, NOT_SEEN);
+        let mut one_unknown_coin = market();
+        one_unknown_coin.price[SwapCoin::Bitcoin as usize] = None;
+        let (_, one_unknown) = scores(service, &TETHER_IN, &[], &one_unknown_coin);
+        let all_other_coins = 8_551.0 + 1_579.0 + 2_780.0 + 8_158.0 + 4_225.0;
+        assert_near(one_unknown, NOT_SEEN + SEEN * 8_158.0 / all_other_coins);
+
+        // The largest u128 amount in six-decimal USDT remains finite and cannot fit the rate.
+        let largest = out(SwapCoin::UsdtTron, u128::MAX as f64 / 1_000_000.0, 95.0);
+        assert_near(scores(service, &TETHER_IN, &[largest], &market()).0[0], 0.0);
+
+        // A missing time represented as NaN is not in the payout window.
+        let no_time = out(SwapCoin::UsdtTron, candidate.amount, f64::NAN);
+        assert_near(scores(service, &TETHER_IN, &[no_time], &market()).0[0], 0.0);
+    }
+
+    #[test]
+    fn fit_counts_only_other_nearby_payouts_of_the_same_coin_and_size() {
+        let service = SwapService::FixedFloat;
+        let candidate = out(
+            SwapCoin::UsdtTron,
+            TETHER_IN.dollars * 0.995 - service.network_fee(SwapCoin::UsdtTron),
+            95.0,
+        );
+        let similar_same_coin = out(SwapCoin::UsdtTron, candidate.amount, -3_000.0);
+        let similar_other_coin = out(
+            SwapCoin::Trx,
+            TETHER_IN.dollars * 0.995 / 0.27 - 0.27,
+            -3_000.0,
+        );
+        let different_size = out(SwapCoin::UsdtTron, 1_000.0, -3_000.0);
+        let too_far = out(
+            SwapCoin::UsdtTron,
+            candidate.amount,
+            PAYOUT_MATCH_AROUND + 1.0,
+        );
+        let payouts = [
+            candidate,
+            similar_same_coin,
+            similar_other_coin,
+            different_size,
+            too_far,
+        ];
+        let result = fit(service, &TETHER_IN, &payouts, 0, &market()).unwrap();
+        assert_near(result.part, 0.995);
+        assert_eq!(result.alike, 1);
+        assert!(fit(service, &TETHER_IN, &[], 0, &market()).is_none());
+        assert!(fit(service, &TETHER_IN, &payouts, payouts.len(), &market()).is_none());
+    }
+
+    #[test]
+    fn the_minimum_deposit_is_included_for_matching_and_counting() {
+        let service = SwapService::FixedFloat;
+        let payout = out(
+            SwapCoin::UsdtTron,
+            PAYOUT_MATCH_MIN_DOLLARS * 0.995 - service.network_fee(SwapCoin::UsdtTron),
+            95.0,
+        );
+        let below = PaidIn {
+            coin: TETHER_IN.coin,
+            dollars: PAYOUT_MATCH_MIN_DOLLARS - 0.01,
+        };
+        assert!(payout_match(service, &below, &[payout], &market()).is_none());
+        assert!(coins_to_count(service, &below, &[payout], &market()).is_empty());
+
+        let minimum = PaidIn {
+            coin: TETHER_IN.coin,
+            dollars: PAYOUT_MATCH_MIN_DOLLARS,
+        };
+        let (index, chance) = payout_match(service, &minimum, &[payout], &market()).unwrap();
+        assert_eq!(index, 0);
+        assert!(chance >= PAYOUT_MATCH_CHANCE);
+        assert_eq!(
+            coins_to_count(service, &minimum, &[payout], &market()),
+            [SwapCoin::UsdtTron]
+        );
+    }
 }
