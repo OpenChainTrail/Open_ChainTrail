@@ -1,6 +1,7 @@
-# Asks the outside reviewer (CodeRabbit) for its one review of a pull request that changes the program's code, so that nobody
-# has to remember to (ADR-0176). It asks when the pull request is opened or marked ready, and so while the checks still
-# run. It runs nothing from the pull request and blocks nothing.
+# Reminds whoever opens a pull request that changes the program's code to ask the outside reviewer (CodeRabbit), since it was
+# forgotten on 26 of 29 (ADR-0176). One comment, when the pull request is opened or marked ready; a Claude session is told of
+# it as it arrives. The job can't ask by itself: CodeRabbit does not answer GitHub's own robot. It runs nothing from the pull
+# request and blocks nothing.
 name: Outside review
 
 on:
@@ -22,8 +23,8 @@ on:
 permissions: {}
 
 jobs:
-  ask:
-    name: ask the outside reviewer
+  remind:
+    name: remind of the outside reviewer
     # A pull request from a fork gets no right to write; the robots' own are library updates.
     if: >-
       !github.event.pull_request.draft
@@ -34,12 +35,13 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - name: Ask once
+      - name: Say it once, unless it was asked
         env:
           GH_TOKEN: ${{ github.token }}
           COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
         run: |
           set -euo pipefail
-          asked=$(gh api --paginate "$COMMENTS?per_page=100" --jq '.[] | select(.body | test("^@coderabbitai (full )?review"; "m")) | .id')
-          if [ -n "$asked" ]; then echo "It was asked already."; exit 0; fi
-          gh api "$COMMENTS" -f body='@coderabbitai review' --silent
+          done=$(gh api --paginate "$COMMENTS?per_page=100" --jq '.[] | select((.body | test("^@coderabbitai (full )?review"; "m"))
+            or (.user.login == "github-actions[bot]" and (.body | startswith("**Outside review**")))) | .id')
+          if [ -n "$done" ]; then echo "Asked or said already."; exit 0; fi
+          gh api "$COMMENTS" --silent -f body='**Outside review**: this changes the program'"'"'s code, and CodeRabbit has not been asked. Ask it now, while the checks run, with a comment of your own that begins `@coderabbitai review`, and wait for its answer at most 30 minutes before merging. If it has no review left or does not fit here, write "Not reviewed:" and why in the description. (AGENTS.md, "The outside reviewer")'
