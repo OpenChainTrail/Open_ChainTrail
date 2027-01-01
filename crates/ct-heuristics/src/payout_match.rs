@@ -503,6 +503,139 @@ mod tests {
         payout_match(SwapService::FixedFloat, &TETHER_IN, payouts, market)
     }
 
+    fn assert_near(actual: f64, expected: f64) {
+        assert!(
+            (actual - expected).abs() < 1e-9,
+            "{actual} is not within 1e-9 of {expected}"
+        );
+    }
+
+    #[test]
+    fn payout_addresses_and_known_dates_match_each_service_and_chain() {
+        let addresses = [
+            (
+                SwapService::FixedFloat,
+                Chain::Bitcoin,
+                Some("bc1qns9f7yfx3ry9lj6yz7c9er0vwa0ye2eklpzqfw"),
+            ),
+            (
+                SwapService::FixedFloat,
+                Chain::Ethereum,
+                Some("0x4e5b2e1dc63f6b91cb6cd759936495434c7e972f"),
+            ),
+            (
+                SwapService::FixedFloat,
+                Chain::Tron,
+                Some("TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf"),
+            ),
+            (SwapService::FixedFloat, Chain::Arbitrum, None),
+            (SwapService::FixedFloat, Chain::Optimism, None),
+            (SwapService::FixedFloat, Chain::Base, None),
+            (SwapService::SideShift, Chain::Bitcoin, None),
+            (
+                SwapService::SideShift,
+                Chain::Ethereum,
+                Some("0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2"),
+            ),
+            (
+                SwapService::SideShift,
+                Chain::Tron,
+                Some("TBEkD71bkL7fNz2HuCeisRbtvwwT2JWaMr"),
+            ),
+            (
+                SwapService::SideShift,
+                Chain::Arbitrum,
+                Some("0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2"),
+            ),
+            (
+                SwapService::SideShift,
+                Chain::Optimism,
+                Some("0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2"),
+            ),
+            (
+                SwapService::SideShift,
+                Chain::Base,
+                Some("0xcdd37ada79f589c15bd4f8fd2083dc88e34a2af2"),
+            ),
+        ];
+        for (service, chain, expected) in addresses {
+            assert_eq!(
+                service.pays_from(chain),
+                expected,
+                "{service:?} on {chain:?}"
+            );
+            if let Some(address) = expected {
+                let address = Address::parse(chain, address).unwrap();
+                assert_eq!(
+                    SwapService::paying_from(&address),
+                    Some(service),
+                    "{address}"
+                );
+            }
+        }
+
+        // Midnight UTC on the documented first days: 1 August 2025 and 1 January 2026.
+        assert_eq!(SwapService::FixedFloat.known_since(), 1_754_006_400);
+        assert_eq!(SwapService::SideShift.known_since(), 1_767_225_600);
+    }
+
+    #[test]
+    fn side_shift_dollar_rate_and_even_part_match_the_table() {
+        let service = SwapService::SideShift;
+        // 98.08%: 97% * exp(0) / (0.06% * 2.5066) + 3% / 5% = 645.5639618.
+        assert_near(service.at_rate(0.9808, true), 645.5639618074949);
+        // 98.02%, one spread below: 97% * exp(-1/2) / (0.06% * 2.5066) + 3% / 5% = 391.7904172.
+        assert_near(service.at_rate(0.9802, true), 391.7904172459442);
+        // 98.20%, two spreads above: 97% * exp(-2) / (0.06% * 2.5066) + 3% / 5% = 87.8863804.
+        assert_near(service.at_rate(0.9820, true), 87.8863804486313);
+
+        // At 99%, the rate curve is negligible and the even part is 3% / 5% = 0.6.
+        assert_near(service.at_rate(0.99, true), 0.6);
+        for part in [0.959, 0.96, 1.01, 1.011] {
+            assert_near(service.at_rate(part, true), 0.0);
+        }
+    }
+
+    #[test]
+    fn payout_waits_match_the_bitcoin_curve_and_other_coin_steps() {
+        for minutes in [-1.5, -1.0, 60.0, 61.0] {
+            assert_near(at_minute(minutes, SwapCoin::Bitcoin), 0.0);
+        }
+        // Before and at the deposit: .95 / 14 = .0678571429 per minute.
+        assert_near(at_minute(-0.5, SwapCoin::Bitcoin), 0.0678571428571429);
+        assert_near(at_minute(0.0, SwapCoin::Bitcoin), 0.0678571428571429);
+        // At 1 minute: (.95 / 14) * exp(-1 / 14) = .0631792601.
+        assert_near(at_minute(1.0, SwapCoin::Bitcoin), 0.0631792600513444);
+        // At 14 minutes: (.95 / 14) * exp(-1) = .0249632478.
+        assert_near(at_minute(14.0, SwapCoin::Bitcoin), 0.0249632477937764);
+        assert!(at_minute(14.0, SwapCoin::Bitcoin) < at_minute(1.0, SwapCoin::Bitcoin));
+        assert!(at_minute(1.0, SwapCoin::Bitcoin) < at_minute(0.0, SwapCoin::Bitcoin));
+
+        let coin = SwapCoin::UsdtTron;
+        assert_near(at_minute(-1.1, coin), 0.0);
+        assert_near(at_minute(20.0, coin), 0.0);
+        assert_near(at_minute(20.1, coin), 0.0);
+        // Each interval's rate times its width is the table's part; those parts sum to 1.
+        let intervals = [
+            (1.0, -0.5, 0.02),
+            (0.5, 0.25, 0.36),
+            (0.5, 0.75, 0.48),
+            (1.0, 1.5, 0.28),
+            (1.0, 2.5, 0.10),
+            (2.0, 4.0, 0.035),
+            (5.0, 7.5, 0.012),
+            (10.0, 15.0, 0.005),
+        ];
+        let mut total = 0.0;
+        for (width, minute, expected_rate) in intervals {
+            let actual_rate = at_minute(minute, coin);
+            assert_near(actual_rate, expected_rate);
+            total += width * actual_rate;
+        }
+        // .02 + .18 + .24 + .28 + .10 + .07 + .06 + .05 = 1.0.
+        assert_near(total, 1.0);
+    }
+
     #[test]
     fn the_payout_at_the_services_rate_minutes_later_is_named() {
         // 99.5% of 4,321.77 less 0.29 for the network, among payouts of other sizes.
@@ -637,21 +770,6 @@ mod tests {
 
     #[test]
     fn wallets_and_coins_are_known_by_address() {
-        for s in SwapService::ALL {
-            for chain in [Chain::Ethereum, Chain::Tron, Chain::Bitcoin] {
-                let Some(a) = s.pays_from(chain) else {
-                    continue;
-                };
-                let a = Address::parse(chain, a).unwrap();
-                assert_eq!(SwapService::paying_from(&a), Some(s), "{a}");
-                assert_eq!(
-                    s.pays_from(chain),
-                    Some(a.as_str()),
-                    "written as addresses are"
-                );
-            }
-        }
-        assert_eq!(SwapService::SideShift.pays_from(Chain::Bitcoin), None);
         for (entity, service) in [
             ("FixedFloat", Some(SwapService::FixedFloat)),
             ("fixed float: hot wallet", Some(SwapService::FixedFloat)),

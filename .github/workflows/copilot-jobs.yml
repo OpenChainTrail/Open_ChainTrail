@@ -103,7 +103,7 @@ jobs:
             --no-custom-instructions --disable-builtin-mcps --secret-env-vars=GITHUB_TOKEN --deny-tool shell write url > "$RUNNER_TEMP/report.md"
       - name: What it used
         if: always()
-        run: if [ -f "$RUNNER_TEMP/usage.json" ]; then cat "$RUNNER_TEMP/usage.json" >> "$GITHUB_STEP_SUMMARY"; fi
+        run: if [ -f "$RUNNER_TEMP/usage.json" ]; then tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/usage.json"; fi
       - name: What it leaves
         run: |
           set -euo pipefail

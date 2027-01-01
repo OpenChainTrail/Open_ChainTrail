@@ -396,6 +396,31 @@ mod tests {
     use super::*;
     use sha3::{Digest, Keccak256};
 
+    fn deposit(protocol: BridgeProtocol) -> BridgeDeposit {
+        BridgeDeposit {
+            index: 0,
+            protocol,
+            contract: Address::parse(
+                Chain::Ethereum,
+                "0x0000000000000000000000000000000000000001",
+            )
+            .unwrap(),
+            relay: None,
+            depositor: None,
+            recipient: "0x0000000000000000000000000000000000000002".into(),
+            token: None,
+            remote_token: None,
+            amount: 1,
+            fee: Default::default(),
+            arrival: None,
+            withdrawal: None,
+            to_chain: None,
+            swap: None,
+            cctp: None,
+            wormhole: None,
+        }
+    }
+
     #[test]
     fn a_word_is_an_address_only_with_12_zero_high_bytes() {
         let tail = "5e903981f9c8fce6c2c48214e3c8056de91c291b";
@@ -428,5 +453,112 @@ mod tests {
             let h = format!("0x{}", hex::encode(Keccak256::digest(sig.as_bytes())));
             assert_eq!(topic, h, "{sig}");
         }
+    }
+
+    #[test]
+    fn underived_reasons_name_each_protocol() {
+        for (protocol, expected) in [
+            (
+                BridgeProtocol::OpStack,
+                "the deposit was recorded by a contract of a chain this app does not read",
+            ),
+            (
+                BridgeProtocol::PolygonPos,
+                "this app does not read Polygon PoS",
+            ),
+            (
+                BridgeProtocol::Scroll,
+                "the deposit was recorded by a contract of a chain this app does not read",
+            ),
+            (
+                BridgeProtocol::Linea,
+                "the deposit was recorded by a contract of a chain this app does not read",
+            ),
+            (
+                BridgeProtocol::Starknet,
+                "the deposit was recorded by a contract of a chain this app does not read",
+            ),
+            (
+                BridgeProtocol::Ronin,
+                "the deposit was recorded by a contract of a chain this app does not read",
+            ),
+            (
+                BridgeProtocol::Zksync,
+                "this app does not read the ZKsync chains",
+            ),
+            (
+                BridgeProtocol::Hop,
+                "Hop delivers by a message through the other chain's own bridge, which this app does not follow yet",
+            ),
+            (
+                BridgeProtocol::HopCctp,
+                "Circle mints the USDC there when the burn's message is relayed, later and by anyone: this app does not search for that transaction yet",
+            ),
+            (
+                BridgeProtocol::Synapse,
+                "Synapse's nodes, run off-chain, are to pay the recipient there in a transaction of their own, known by an id this app does not derive: not looked up",
+            ),
+            (
+                BridgeProtocol::SynapseAndSwap,
+                "Synapse's nodes, run off-chain, are to pay the recipient there in a transaction of their own, known by an id this app does not derive: not looked up",
+            ),
+            (
+                BridgeProtocol::Wormhole,
+                "by Wormhole's design (its whitepaper), its guardians, run off-chain, are to sign the message, and someone must then redeem it with Wormhole's token bridge on the other chain, in a transaction of its own that this app does not search for: not looked up",
+            ),
+            (
+                BridgeProtocol::WormholeWithPayload,
+                "by Wormhole's design (its whitepaper), its guardians, run off-chain, are to sign the message, and someone must then redeem it with Wormhole's token bridge on the other chain, in a transaction of its own that this app does not search for: not looked up",
+            ),
+        ] {
+            assert_eq!(
+                underived_reason(&deposit(protocol)),
+                expected,
+                "{protocol:?}"
+            );
+        }
+
+        let mut cctp = deposit(BridgeProtocol::Cctp);
+        cctp.to_chain = Some(ct_core::ToChain {
+            id: 0,
+            contract: None,
+            numbering: Default::default(),
+        });
+        assert_eq!(underived_reason(&cctp), "this app does not read Ethereum");
+        cctp.to_chain.as_mut().unwrap().id = 999;
+        assert_eq!(
+            underived_reason(&cctp),
+            "this app does not read the chain Circle numbers 999"
+        );
+        cctp.to_chain = None;
+        assert_eq!(underived_reason(&cctp), "the burn's record names no chain");
+    }
+
+    #[test]
+    fn arbitrum_underived_reasons_check_refund_and_token_conditions() {
+        let mut d = deposit(BridgeProtocol::Arbitrum);
+        assert_eq!(
+            underived_reason(&d),
+            "the deposit was recorded by a contract of a chain this app does not read"
+        );
+
+        d.fee.refund_to = Some("0x0000000000000000000000000000000000000003".into());
+        assert_eq!(
+            underived_reason(&d),
+            "ether carried by an Arbitrum retryable ticket arrives when the ticket is redeemed, which this app does not follow yet"
+        );
+
+        d.fee = Default::default();
+        d.token = Some(
+            Address::parse(
+                Chain::Ethereum,
+                "0x0000000000000000000000000000000000000004",
+            )
+            .unwrap(),
+        );
+        assert_eq!(
+            underived_reason(&d),
+            "Arbitrum token deposits arrive by a retryable ticket, which this app does not follow yet"
+        );
     }
 }
