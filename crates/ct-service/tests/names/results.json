@@ -1,6 +1,6 @@
 {
   "explained": {
-    "ordered-014": "No label names the deposit address or the wallet it was emptied into, so the trace goes on through it, and two fifths of the money reach a wallet of Huobi's five payments after the address. Open: ROADMAP, Accuracy control.",
+    "ordered-014": "No label names the deposit address or the wallet it was emptied into, so the trace goes on through it, and half of the money reaches a wallet of Huobi's five payments after the address. Open: ROADMAP, Accuracy control.",
     "ordered-022": "The address is itself a wallet that pays out to about 200 addresses at a time, and the app says so: a service, without a name. The names hold 1% of the money, on side branches.",
     "ordered-038": "Two names of one company: the document names the company (Yolo Group), the label its casino (Bitcasino), whose wallet the deposit address paid the money on to in one step. The judge's fixed list of names does not hold the pair, and it is not changed after a case was seen.",
     "stated-002": "No label names the deposit address. The main part ends, unnamed, at a wallet that pays many people in batches (ADR-0156). The names hold under 1% of the money: people paid in the deposit's own first payment, whose change goes to another address type, so the rule begins one payment later.",
@@ -154,14 +154,20 @@
       "why": "none of the 5 payments tried is followed as far as the address"
     },
     "agreed-020": {
-      "read": "2026-12-27",
-      "verdict": "not_decided",
-      "why": "needs reading again (tron fee_page)"
+      "read": "2027-01-01",
+      "verdict": "no_name",
+      "possibly": [
+        "OKX"
+      ],
+      "why": "stopped at the address, not named"
     },
     "agreed-021": {
-      "read": "2026-12-27",
-      "verdict": "not_decided",
-      "why": "needs reading again (tron fee_page)"
+      "read": "2027-01-01",
+      "verdict": "no_name",
+      "possibly": [
+        "OKX"
+      ],
+      "why": "stopped at the address, not named"
     },
     "agreed-022": {
       "read": "2026-12-27",
@@ -189,9 +195,14 @@
       ]
     },
     "agreed-026": {
-      "read": "2026-12-27",
-      "verdict": "not_decided",
-      "why": "needs reading again (tron fee_page)"
+      "read": "2027-01-01",
+      "verdict": "right",
+      "named": [
+        [
+          "KuCoin",
+          1000
+        ]
+      ]
     },
     "agreed-027": {
       "read": "2026-12-27",
@@ -393,7 +404,7 @@
       ]
     },
     "agreed-061": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -403,7 +414,7 @@
       ]
     },
     "agreed-066": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -473,7 +484,7 @@
       ]
     },
     "agreed-101": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -503,7 +514,7 @@
       ]
     },
     "agreed-116": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -523,7 +534,7 @@
       ]
     },
     "agreed-126": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -558,7 +569,7 @@
       "why": "its history is too long to find the oldest payment"
     },
     "agreed-146": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -568,7 +579,7 @@
       ]
     },
     "agreed-151": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -609,7 +620,7 @@
       ]
     },
     "agreed-176": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
@@ -624,7 +635,7 @@
       ]
     },
     "agreed-186": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -704,7 +715,7 @@
       ]
     },
     "agreed-231": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -724,7 +735,7 @@
       ]
     },
     "agreed-241": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -744,7 +755,7 @@
       ]
     },
     "agreed-251": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -754,7 +765,7 @@
       ]
     },
     "agreed-256": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
@@ -789,7 +800,7 @@
       ]
     },
     "agreed-276": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -799,7 +810,7 @@
       ]
     },
     "agreed-281": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -869,7 +880,7 @@
       "why": "its history is too long to find the oldest payment"
     },
     "agreed-321": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -879,7 +890,7 @@
       ]
     },
     "agreed-326": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -919,9 +930,14 @@
       ]
     },
     "agreed-342": {
-      "read": "2026-12-27",
-      "verdict": "not_decided",
-      "why": "needs reading again (ethereum own_signature)"
+      "read": "2027-01-01",
+      "verdict": "right",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "agreed-343": {
       "read": "2026-12-27",
@@ -1134,12 +1150,12 @@
       ]
     },
     "ordered-014": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "wrong",
       "named": [
         [
           "Huobi",
-          421
+          521
         ],
         [
           "THORChain",
@@ -1153,12 +1169,12 @@
       "why": "its history is too long to find the oldest payment"
     },
     "ordered-016": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "no_name",
       "named": [
         [
           "Huobi",
-          366
+          447
         ],
         [
           "THORChain",
@@ -1178,7 +1194,7 @@
       ]
     },
     "ordered-018": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
@@ -1198,7 +1214,7 @@
       "why": "stopped at the address, not named"
     },
     "ordered-022": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "wrong",
       "named": [
         [
@@ -1216,17 +1232,17 @@
       ]
     },
     "ordered-023": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
     "ordered-024": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
     "ordered-025": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
@@ -1339,23 +1355,23 @@
       "why": "stopped at the address, not named"
     },
     "own-001": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-002": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-003": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-004": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-005": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-006": {
@@ -1363,7 +1379,7 @@
       "verdict": "right"
     },
     "own-007": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-008": {
@@ -1371,35 +1387,35 @@
       "verdict": "right"
     },
     "own-009": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-010": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-011": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-012": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-013": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-014": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-015": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-016": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-017": {
@@ -1407,23 +1423,23 @@
       "verdict": "right"
     },
     "own-018": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-019": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-020": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-021": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-022": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-023": {
@@ -1432,7 +1448,7 @@
       "why": "no payment into it that a trace can start before"
     },
     "own-024": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-025": {
@@ -1440,39 +1456,39 @@
       "verdict": "right"
     },
     "own-026": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-027": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-028": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-029": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-030": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-031": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-032": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-033": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-034": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-035": {
@@ -1480,15 +1496,15 @@
       "verdict": "right"
     },
     "own-036": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-037": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-038": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-039": {
@@ -1497,51 +1513,51 @@
       "why": "no payment into it that a trace can start before"
     },
     "own-040": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-041": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-042": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-043": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-044": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-045": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-046": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-047": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-048": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-049": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-050": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-051": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-052": {
@@ -1762,12 +1778,12 @@
       ]
     },
     "stated-004": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "no_name",
       "why": "went past, to an unnamed service"
     },
     "stated-005": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -1867,7 +1883,7 @@
       "why": "no payment into it that a trace can start before"
     },
     "stated-014": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -2032,7 +2048,7 @@
       "why": "stopped at the address, not named"
     },
     "stated-032": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -2117,7 +2133,7 @@
       ]
     },
     "stated-054": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -2178,7 +2194,7 @@
       "why": "stopped at the address, not named"
     },
     "stated-063": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -2233,7 +2249,7 @@
       "why": "its history is too long to find the oldest payment"
     },
     "stated-071": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [

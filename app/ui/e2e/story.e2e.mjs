@@ -690,7 +690,7 @@ try {
   await limited.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=0&dir=forward&hops=3&run=1`);
   await limited.locator(".story-further").waitFor({ timeout: 30000 });
   const go = await limited.locator(".story-todo").innerText();
-  check(/92\.72% stopped at this trace's own limit, after 3 steps/.test(go) && /Follow it further \(up to 8 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
+  check(/92\.72% stopped at this trace's own limit, after 3 steps/.test(go) && /Follow it further \(up to 12 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
 
   // ---- Whom to tell, where no exchange is named; and what a stop at the trace's limit means -------
   {
