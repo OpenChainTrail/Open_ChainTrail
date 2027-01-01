@@ -224,7 +224,7 @@ function Board({
   const [selection, setSelection] = useState<Selection>(null);
   // The view chosen, and the one shown: a level that has no such tab shows the story (`shownView`).
   const [chosenView, setView] = useState<BoardView>(initial.view);
-  // The list of the chosen route's transfers, under the Story (ADR-0185).
+  // The list of the chosen route's transfers, under the Story (ADR-0186).
   const [routeOpen, setRouteOpen] = useState(false);
   const tabs = useId();
   const underId = useId();
@@ -564,8 +564,11 @@ function Board({
           )}
           <ExportMenu ex={ex} handover={handover} pictures={pictures.list.length} />
           {view === "graph" && (
-            <button type="button" className="btn snip-btn" onClick={full.toggle} title="The graph alone on the whole screen">
-              Full screen
+            <button type="button" className="btn snip-btn full-btn" onClick={full.toggle} aria-label="Full screen" title="Full screen: the graph alone on the whole screen">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9" />
+              </svg>
+              <span>Full screen</span>
             </button>
           )}
           {sideHidden && (

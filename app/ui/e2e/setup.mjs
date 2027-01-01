@@ -12,7 +12,7 @@ export function e2ePort(port) {
 }
 
 /** Starts the browser CT_E2E_BROWSER names, or Playwright's own, with the script's own options.
- * `parked`: its pages show the parked views too (Route, River and 3D, ADR-0185), which no level of the
+ * `parked`: its pages show the parked views too (Route, River and 3D, ADR-0186), which no level of the
  * app shows: for the checks that keep their code working. What people see is `tabs.e2e.mjs`'s. */
 export async function launchBrowser({ parked = false, ...options } = {}) {
   const executablePath = process.env.CT_E2E_BROWSER;

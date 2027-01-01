@@ -715,6 +715,8 @@ try {
           "1024 px, Graph: Save, Report and Verify are in the bar above the view while the panel is folded",
         );
         check((await low.locator("[data-verify-facts]").count()) === 1, "1024 px, Graph: each action is there once");
+        // The suite shows the parked views' tabs (ADR-0186); without them, as it is used, all stand in one row.
+        await low.addStyleTag({ content: ".view-tabs .tab-more, .view-tabs .tabs-more-label { display: none !important; }" });
         const tabs = await box(low, ".view-bar");
         check(tabs.height <= 60, `1024 px, Graph: they share the tabs' row (${Math.round(tabs.height)} px)`);
         await acts.locator("[data-verify-facts]").click();

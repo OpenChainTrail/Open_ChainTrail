@@ -122,7 +122,7 @@ describe("the short report (ADR-0061)", () => {
     expect(numbers(1)).toEqual([all.length]);
   });
 
-  it("opens with what it is and how far to rely on it, and ends without a guide (ADR-0186)", () => {
+  it("opens with what it is and how far to rely on it, and ends without a guide (ADR-0188)", () => {
     for (const [name, v] of traces) {
       const { blocks } = shortReport(v, {}, when);
       expect(blocks[1], name).toMatchObject({ kind: "heading", text: SHORT_ABOUT_HEADING });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Browser checks of the tabs as people see them, in mock mode (no network): Story and Graph (and the
-// Timeline at Advanced) and none of the parked views (ADR-0185), also where one was chosen before they
+// Timeline at Advanced) and none of the parked views (ADR-0186), also where one was chosen before they
 // were parked; and the list of a route's transfers, which opens in the Story. Run after
 // `npm run build`:  npm run e2e
 

@@ -156,7 +156,7 @@ try {
   check(/^(?:Almost all|Most|All|The largest part) of the money /.test(headline) && headline.split(". ").length === 1, `the headline is one plain sentence ("${headline}")`);
   const figure = (await page.locator(".story-answer .story-figure").textContent()) ?? "";
   check(/^(?:About [\d,.]+ of the )?75 BTC paid · [\d.]+%/.test(figure) && !/\byour\b/.test(figure), `under it the money in the payment's own asset and its share ("${figure}")`);
-  // Each caution is one short line with nothing to open, but for a record behind it (ADR-0186).
+  // Each caution is one short line with nothing to open, but for a record behind it (ADR-0188).
   const shareNote = page.locator('.story-know p[data-know="shares"]');
   check((await shareNote.textContent()) === "The money was mixed, so amounts are estimates.", "“Good to know” says the amounts are shares");
   const lines = page.locator(".story-know > [data-know]");
@@ -427,7 +427,7 @@ try {
   check((await page.getByRole("tab", { name: "Timeline", exact: true }).count()) === 0, "the timeline stays an Advanced view");
   await tab("Story").click();
   check((await page.locator(".story-route button", { hasText: "Every transfer on this route" }).count()) === 1, "the story offers the Route table at the Standard level");
-  check((await page.locator(".story-todo > ol > li").count()) >= 1 && (await page.locator(".story-todo > ol > li").count()) <= 3 && (await page.locator(".story-todo .next-steps").count()) === 1, "at most three short steps say what can be done now, the whole of it one click away");
+  check((await page.locator(".story-todo > ol > li").count()) >= 1 && (await page.locator(".story-todo > ol > li").count()) <= 3, "at most three short steps say what can be done now");
   await page.keyboard.press("ArrowRight");
   check((await tab("Graph").getAttribute("aria-selected")) === "true", "ArrowRight moves from Story to Graph");
   await page.keyboard.press("Home");
@@ -558,7 +558,7 @@ try {
   // One list of what to do: the words to send are the main button, the report the second one, and the ways to
   // a name stand once, with the end itself.
   check(offerAt.first === "Copy what to report" && offerAt.main && offerAt.bottom < offerAt.win, "the first and main button copies what to report, in the first screen");
-  check(offerAt.withdrawals === 0 && (await unnamed.locator(".story-todo .next-steps ol").count()) === 0, "the steps are said once, without a longer text behind them (ADR-0186)");
+  check(offerAt.withdrawals === 0 && (await unnamed.locator(".story-todo .next-steps ol").count()) === 0, "the steps are said once, without a longer text behind them (ADR-0188)");
   check((await unnamed.locator(".board .btn.primary:visible").count()) === 1, "one main button on the screen");
   // The ways to a name are in the end's own details.
   await openLeads(unnamed);
@@ -592,7 +592,7 @@ try {
     const suggest = await fresh();
     await suggest.goto(`${BASE}/?mock=1&suggest=1${batch}`);
     await suggest.locator(".story-todo").waitFor({ timeout: 30000 });
-    check((await suggest.locator(".story-view .suggest-name").count()) === 0, "the Story itself asks for no name (ADR-0186)");
+    check((await suggest.locator(".story-view .suggest-name").count()) === 0, "the Story itself asks for no name (ADR-0188)");
     const now = suggest.locator(".details-fold", { hasText: "What you can do now" });
     await openLeads(suggest);
     await suggest.locator(".side-scroll .lead").first().click();

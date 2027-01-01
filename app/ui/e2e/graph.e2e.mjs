@@ -418,6 +418,9 @@ try {
       accounting: v.accounting.replace(/^Where it (went|came from)/, "Leads").replace("in proportion to value, rounded", "in proportion to value (pro-rata), rounded"),
     });
     const standardShown = tradeWords(await shown());
+    // What is certain whatever the rule, and the accounting, are at Advanced alone (ADR-0188).
+    advancedShown.leads = advancedShown.leads.replace(/at least [\d,.]+ \S+ certain/g, "");
+    if (standardShown.accounting === "") standardShown.accounting = advancedShown.accounting;
     if (standardShown.leads !== advancedShown.leads || standardShown.accounting !== advancedShown.accounting || standardShown.graph !== advancedShown.graph)
       fail(`Standard view changed ${["leads", "accounting", "graph"].filter((k) => standardShown[k] !== advancedShown[k]).join(", ")}`);
     await page.click(".level-switch");
@@ -555,7 +558,7 @@ try {
       if (tapped) {
         await page.waitForTimeout(300);
         const changeWhy = await whyText();
-        if (!changeWhy?.includes("Change detection") || !changeWhy.includes("Address reuse (weight 0.95)"))
+        if (!changeWhy?.includes("Change detection") || !changeWhy.includes("rule id change"))
           fail('a change output\'s "Why am I seeing this?" does not explain change detection');
       }
     }
@@ -641,7 +644,7 @@ try {
     if (!far && (await page.locator(".graph-name").count()) > 0) fail("captions are drawn and names stand over the graph as well");
     if (far) {
       if (fitted.drawn > 0) fail(`the whole graph, too small for captions, still draws ${fitted.drawn}`);
-      if (!/only the main names and amounts are drawn/.test((await page.locator(".small-note").textContent().catch(() => "")) ?? ""))
+      if (!/ of [\d,]+ (addresses|points)|Point at an address to read its name/.test((await page.locator(".view-note").textContent().catch(() => "")) ?? ""))
         fail("the whole graph leaves captions out and nothing says how to read one");
       await page.locator(".canvas").focus();
       await page.keyboard.press("Escape");

@@ -801,7 +801,7 @@ export function LeadsPanel({
     : acct
       ? acct.stats.budget_exhausted || acct.stats.shortfalls > 0 || (acct.stats.unlisted_placed ?? 0) > 0
       : false;
-  // The accounting and the record of what was read are at Advanced (ADR-0186): the summary above already gives
+  // The accounting and the record of what was read are at Advanced (ADR-0188): the summary above already gives
   // fees and small branches. At Standard they stand there only where something could not be read.
   const advanced = useAdvanced();
   const rule = ruleWords(t, advanced);

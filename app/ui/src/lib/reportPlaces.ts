@@ -1,4 +1,4 @@
-// Every place a trace found, one entry each (ADR-0167): what it is, how much and how sure that is (ADR-0186).
+// Every place a trace found, one entry each (ADR-0167): what it is, how much and how sure that is (ADR-0188).
 // A transaction is printed in full once, in the Transfers table, and named by its number (T1, T2 …) everywhere
 // else in the part; before, a trace of twenty places printed the same ids over eleven pages. What two places have
 // word for word in common is said at the first of them and pointed to from the next. An id the table does not
@@ -102,7 +102,7 @@ function placeMeta(t: Trace, p: Place): string {
 }
 
 /** What a person has to know of a place, a line each: why it is taken for what it is, and its cautions. All of the
- * evidence is in the CSV export and the evidence bundle (ADR-0186). */
+ * evidence is in the CSV export and the evidence bundle (ADR-0188). */
 function placeLines(t: Trace, p: Place, n: number, name: NameTx, said: Said): Line[] {
   const l = p.first;
   const index = p.members[0]!.index;

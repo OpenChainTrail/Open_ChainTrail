@@ -340,7 +340,7 @@ export function shortCautions(t: Trace, ctx: TraceContext, past: PastService, a:
   ];
 }
 
-/** What the report is and how far to rely on it, under its title: a line each, calm (ADR-0186). */
+/** What the report is and how far to rely on it, under its title: a line each, calm (ADR-0188). */
 export const SHORT_ABOUT_HEADING = "What this is";
 export const SHORT_ABOUT =
   "This report follows money on the public blockchain. Transfers are facts anyone can look up. A name on an address is a lead, not proof of who owns it. “Inferred” is worked out by a rule; “allocated” is an estimated share of mixed money.";

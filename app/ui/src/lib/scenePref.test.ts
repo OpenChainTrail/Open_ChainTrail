@@ -31,7 +31,7 @@ describe("the 3D picture report preference", () => {
     expect(stored.has("chaintrail-report-scene")).toBe(false);
   });
 
-  it("counts for nothing while the 3D view is parked (ADR-0185)", () => {
+  it("counts for nothing while the 3D view is parked (ADR-0186)", () => {
     setSceneInReports(true);
     stored.delete("chaintrail-parked-views");
     expect(sceneInReports()).toBe(false);

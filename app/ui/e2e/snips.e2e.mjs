@@ -239,7 +239,7 @@ try {
   const html = (await download("Save as HTML")).bytes.toString("utf8");
   const supplied = html.indexOf("Pictures supplied by the person making this report");
   check(supplied > 0 && html.indexOf("reply, page 2") > supplied, "the HTML report prints the supplied picture in its own part, with the person's words");
-  check(html.includes("In the words of the person who took it: The first hops after the start") && html.includes('src="data:image/png;base64,'), "and the snip with its caption, as a picture in the file");
+  check(html.includes("The first hops after the start") && html.includes('src="data:image/png;base64,'), "and the snip with its caption, as a picture in the file");
   check(!html.includes("River,"), "the picture left out is not in it");
   const jpegs = [...html.matchAll(/src="data:image\/jpeg;base64,([A-Za-z0-9+/=]+)"/g)].map((m) => Buffer.from(m[1], "base64"));
   const hiding = jpegs.filter((b) => b.includes("FixtureCam") || b.includes("Fixture Artist") || b.includes("FixturePhone"));

@@ -316,7 +316,7 @@ export function StoryView({
         Look it up on {offer.explorer.link.name}
       </a>
     ) : null;
-  // What the fold holds beyond the steps above it, which are not said twice at Standard (ADR-0186).
+  // What the fold holds beyond the steps above it, which are not said twice at Standard (ADR-0188).
   const moreToDo = (next && !shownNext) || sayOwn || looking || next?.others?.length || (tooBusy && node && !(atStart && further)) || offer?.who || explorer || (lead && hasBriefSteps(t, lead));
 
   const top = (

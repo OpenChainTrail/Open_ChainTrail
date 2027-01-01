@@ -607,6 +607,17 @@ table.ledger td.tick-cell input {
   grid-template-rows: minmax(0, 1fr);
   background: var(--paper);
 }
+.full-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* On a narrow board the picture alone, so that the row stays one row. */
+@media (max-width: 1100px) {
+  .full-btn > span {
+    display: none;
+  }
+}
 .board.full .view-bar {
   display: contents;
 }

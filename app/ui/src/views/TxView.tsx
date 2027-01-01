@@ -76,7 +76,7 @@ function LooksLike({ tx }: { tx: TxDetail }) {
   );
 }
 
-/** At Advanced, one line: the signs the page's words rest on (ADR-0186). */
+/** At Advanced, one line: the signs the page's words rest on (ADR-0188). */
 function WorkedOut({ tx }: { tx: TxDetail }) {
   const why = [...tx.shape.evidence, ...(tx.change?.evidence ?? [])];
   if (why.length === 0) return null;

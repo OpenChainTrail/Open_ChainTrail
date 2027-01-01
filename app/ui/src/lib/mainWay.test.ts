@@ -11,7 +11,7 @@ const first = toTrace(colonial as unknown as TraceView);
 const lead = answerLead(first)!;
 const end = nodeForLead(first, lead)!.id;
 
-describe("the straight route through the traces followed on (ADR-0186)", () => {
+describe("the straight route through the traces followed on (ADR-0188)", () => {
   it("is the answer's own where nothing was followed", () => {
     const way = mainWay(first, joinTraces(first, []))!;
     expect([...way.nodes].every((id) => leadSpine(first, lead).nodes.has(id))).toBe(true);

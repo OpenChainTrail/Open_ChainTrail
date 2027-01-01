@@ -1,4 +1,4 @@
-// "Good to know" (ADR-0167, ADR-0186): what has to be known before relying on the answer, one short line each.
+// "Good to know" (ADR-0167, ADR-0188): what has to be known before relying on the answer, one short line each.
 // A line opens only where it holds more records (two look-alike addresses, a court document's claims).
 
 import type { ReactNode, RefObject } from "react";

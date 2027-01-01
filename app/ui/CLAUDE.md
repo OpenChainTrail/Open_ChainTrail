@@ -6,11 +6,11 @@ row here; CI fails when a named file is gone.
 
 At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- /tabs -->, at Advanced <!-- tabs:advanced -->Story, Graph and Timeline<!-- /tabs -->
 (`lib/boardView.ts`; the lists here are written by `tools/check_architecture.py --write`). Route, River and 3D are **parked**
-(ADR-0185): `localStorage["chaintrail-parked-views"] = "1"` shows them, and `launchBrowser({ parked: true })` in a browser check.
+(ADR-0186): `localStorage["chaintrail-parked-views"] = "1"` shows them, and `launchBrowser({ parked: true })` in a browser check.
 
 ## Rules for a screen
 - Say what was found and what to do, in plain words: "This looks like a peel chain", "Likely ProBit exchange". Never how the app
-  works or why it is right, at Advanced either (it adds data and tools); that is in the glossary and in the documents. A guess keeps its "likely" and its mark (ADR-0186).
+  works or why it is right, at Advanced either (it adds data and tools); that is in the glossary and in the documents. A guess keeps its "likely" and its mark (ADR-0188).
 - Answer first, details on a click: longer sentences go into a `<details className="fold">` (ADR-0055). Under
   the Story's answer a caution is one line; only records open, in "Details" as a `.story-more-part`.
 - One name, one share and one set of words for an end everywhere: take them from `lib/leadNames.ts`, `lib/meaning.ts` and
@@ -32,7 +32,7 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
 | Subject | Files | ADR |
 |---|---|---|
 | One model for Bitcoin and account traces | `lib/model.ts` | |
-| The board and its parts | `components/TraceBoard.tsx`, `components/board/` (`viewState.ts` what is kept, `exports.ts` what each export saves) | 0036 |
+| The board and its parts | `components/TraceBoard.tsx`, `components/board/` (`viewState.ts` what is kept, `exports.ts` what each export saves, `fullScreen.ts`) | 0036 |
 | The answer: headline, money, steps, short words, what is unknown | `lib/story.ts`, `lib/storyMoney.ts`, `lib/shortAnswer.ts`, `lib/onTheWay.ts`, `components/StoryView.tsx`, `components/story/` | 0041, 0064, 0141, 0163, 0167 |
 | What to do now, and what to copy (a new kind of end needs its words here) | `lib/nextSteps.ts`, `components/NextSteps.tsx`, `components/MainAction.tsx` | 0048, 0153 |
 | Going on: further, to another chain, past a sweep, from a carried share | `lib/goOn.ts`, `lib/goesOn.ts`, `lib/carryOn.ts`, `lib/autoLook.ts`, `lib/carriedShare.test.ts` | 0077, 0089, 0104 |
@@ -52,10 +52,10 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
 | Hide, light, mark, gather, undo; the menu on a point | `lib/workspace.ts`, `lib/pointMenu.ts`, `components/PointBar.tsx` | 0073 |
 | "Find and filter", several points at once | `lib/ends.ts`, `components/board/ends.tsx`, `components/board/several.ts` | 0146 |
 | "Follow from here" | `lib/join.ts`, `lib/mainWay.ts` (the straight route through them), `lib/follow.ts`, `components/Follows.tsx` | 0074, 0186 |
-| The list of a route's transfers (under the Story, or under the graph); bridges and swaps across chains | `lib/routeTable.ts`, `components/RouteView.tsx`, `lib/cross.ts` | 0185 |
-| Parked: the Route map | `lib/transit.ts`, `components/TransitMap.tsx` | 0056, 0185 |
-| Timeline; parked: River | `lib/timeline.ts`; `lib/river.ts` | 0056, 0067, 0085, 0185 |
-| Parked: 3D: layout, first person, the stage | `lib/scene3d.ts`, `lib/firstPerson.ts`, `components/Scene3D.tsx`, `components/scene3d/` | 0054, 0076, 0185 |
+| The list of a route's transfers (under the Story, or under the graph); bridges and swaps across chains | `lib/routeTable.ts`, `components/RouteView.tsx`, `lib/cross.ts` | 0186 |
+| Parked: the Route map | `lib/transit.ts`, `components/TransitMap.tsx` | 0056, 0186 |
+| Timeline; parked: River | `lib/timeline.ts`; `lib/river.ts` | 0056, 0067, 0085, 0186 |
+| Parked: 3D: layout, first person, the stage | `lib/scene3d.ts`, `lib/firstPerson.ts`, `components/Scene3D.tsx`, `components/scene3d/` | 0054, 0076, 0186 |
 | Theme, motion, layout | `lib/theme.ts`, `lib/motion.ts`, `lib/layout.ts` | 0065 |
 
 ## Reports and exports

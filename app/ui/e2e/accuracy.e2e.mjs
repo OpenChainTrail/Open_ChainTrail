@@ -93,7 +93,7 @@ try {
   );
   check(await page.$eval(".acc-row.current .acc-detail", (d) => d.open), "with its full measurement open");
 
-  // A tested rule's glossary entry says how the rule did, and links to the test (ADR-0186).
+  // A tested rule's glossary entry says how the rule did, and links to the test (ADR-0188).
   await page.goto(`${BASE}/?mock=1#/glossary`);
   await page.waitForSelector(".acc-tested", { state: "attached" });
   {

@@ -278,7 +278,7 @@ try {
     traceHtml.name.startsWith("DEMO-OpenChainTrail-report") && traceHtml.name.endsWith(".html") && traceHtmlText.startsWith("<!doctype html>") && traceHtmlText.includes("Content-Security-Policy") && !/<script/i.test(traceHtmlText),
     "a saved trace saves its report as one HTML file that loads nothing",
   );
-  check(traceHtmlText.includes(`<title>${DEMO}Trace report</title>`) && traceHtmlText.includes("Leads are leads, not proof") && /<h2[^>]*>/.test(traceHtmlText), "the HTML report has the trace report's title, headings and disclaimer");
+  check(traceHtmlText.includes(`<title>${DEMO}Trace report</title>`) && traceHtmlText.includes("Names are leads, not proof") && /<h2[^>]*>/.test(traceHtmlText), "the HTML report has the trace report's title, headings and disclaimer");
 
   // The case page lists the trace and the note; case notes save.
   await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Colonial Pipeline ransom/ }).first().click();
@@ -302,9 +302,9 @@ try {
     "the check says the report can still be made, with nothing left out",
   );
   // The parts only.
-  check((await report.locator(".report-part").getByRole("checkbox").count()) === 11 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 9, "every part of the report is in to begin with but the person's own notes");
+  check((await report.locator(".report-part").getByRole("checkbox").count()) === 11 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 7, "every part of the report is in to begin with but the person's own notes, the method and its accuracy");
   check(!(await report.getByRole("checkbox", { name: /^Case notes/ }).isChecked()) && !(await report.getByRole("checkbox", { name: /^Notes on traces/ }).isChecked()), "notes written for oneself go into a report only when ticked");
-  check((await report.locator(".report-scene").count()) === 0, "no picture of the parked 3D view is offered (ADR-0185)");
+  check((await report.locator(".report-scene").count()) === 0, "no picture of the parked 3D view is offered (ADR-0186)");
   const casePdf = await pdfOf("Save as PDF");
   check(casePdf.name.startsWith("DEMO-OpenChainTrail-case-") && casePdf.doc.getPageCount() >= 3, "the case saves a PDF report with every trace");
   check(casePdf.doc.getTitle() === `${DEMO}Case report: Colonial Pipeline ransom`, "the case report is titled with the case");
@@ -394,7 +394,7 @@ try {
   // The activity log: what was done, newest first, including the reports made.
   const activity = (await page.locator(".activity-list").textContent()) ?? "";
   check(
-    ["Finding f1 changed", "Finding f1 added", "Bookmark “", "Trace saved as t1", "Case notes changed", "Case report saved (PDF; left out: Case notes, Notes on traces, addresses and transactions)", "Report on saved trace t1", "Evidence bundle of saved trace t1 made"].every(
+    ["Finding f1 changed", "Finding f1 added", "Bookmark “", "Trace saved as t1", "Case notes changed", "Case report saved (PDF; left out: Case notes, Notes on traces, addresses and transactions, Method, How accurate the method is)", "Report on saved trace t1", "Evidence bundle of saved trace t1 made"].every(
       (t) => activity.includes(t),
     ),
     "the case's activity lists traces, notes, findings, bookmarks and reports",
@@ -449,7 +449,7 @@ try {
   // file is one page that asks the network for nothing and runs nothing.
   await report.getByRole("checkbox", { name: /^Case notes/ }).check();
   await report.getByRole("checkbox", { name: /^Notes on traces/ }).check();
-  await report.getByRole("checkbox", { name: /^Method/ }).uncheck();
+  await report.getByRole("checkbox", { name: /^How accurate/ }).check();
   check(((await report.locator(".report-kept").textContent()) ?? "").includes("this part was left out: Method"), "leaving a part out is said before the report is made");
   const html = await saved("Save as HTML");
   const htmlText = html.bytes.toString("utf8");
@@ -472,7 +472,7 @@ try {
   check(asked.length === 1 && asked[0].startsWith("file:"), "opening the HTML report asks the network for nothing");
   check(
     (await sheet.title()) === `${DEMO}Case report: Colonial Pipeline ransom` &&
-      ["Limits of this report", "Findings", "Operator is known", "Leads are leads, not proof"].every((t) => sheetText.includes(t)),
+      ["Limits of this report", "Findings", "Operator is known", "Names are leads, not proof"].every((t) => sheetText.includes(t)),
     "the HTML report reads as the case report: its limits, findings and the leads-are-not-proof line",
   );
   check(

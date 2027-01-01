@@ -533,7 +533,7 @@ function drawLogo(x: CanvasRenderingContext2D, left: number, top: number, size: 
 }
 
 /** The one small line in a saved picture's corner: what a reader who sees nothing but the picture must know
- * (ADR-0186). Everything else about the trace is in the reports and the data files. */
+ * (ADR-0188). Everything else about the trace is in the reports and the data files. */
 export function pictureLine(t: Trace, demo: boolean = isDemo(), mark?: ImportedMark): string {
   return [
     demo ? "DEMO, not a real trace" : "",

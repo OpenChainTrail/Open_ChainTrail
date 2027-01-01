@@ -66,7 +66,7 @@ function layOutNow(cy: Core) {
       return;
     }
     // The main route drawn alone is never laid out another way, however much was opened beside it; nor is a graph that
-    // grew by a trace followed on (ADR-0186): its route goes on level, where dagre's places made it go up and down.
+    // grew by a trace followed on (ADR-0188): its route goes on level, where dagre's places made it go up and down.
     if (cy.scratch("_mainOnly") === true || cy.nodes(".followed").nonempty()) {
       moveTo(cy, layoutToFit(nodes, edges(), REFERENCE_CANVAS, true, rows));
       return;

@@ -87,7 +87,7 @@ export function hasBriefSteps(trace: Trace, lead: MLead): boolean {
   return Object.values(foundAt(trace, lead)).some(Boolean);
 }
 
-/** `brief`: only what was found, without the steps again (the Story at Standard says them above, ADR-0186). `copyShown`: the page already shows the button that copies these details. `lookShown`: the page already shows the "Look one step past the sweep" button beside this block. */
+/** `brief`: only what was found, without the steps again (the Story at Standard says them above, ADR-0188). `copyShown`: the page already shows the button that copies these details. `lookShown`: the page already shows the "Look one step past the sweep" button beside this block. */
 export function NextStepsBlock({
   trace,
   lead,

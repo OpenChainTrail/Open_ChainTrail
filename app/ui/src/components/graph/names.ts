@@ -107,7 +107,7 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
       lines.set(n.id(), text);
       const p = n.renderedPosition();
       const size = (ls: string[]) => ({ w: Math.min(NAMED_WIDEST * big, Math.ceil(Math.max(...ls.map((l) => ctx.measureText(l).width)))) + 8, h: ls.length * NAMED_LINE * big + 2 });
-      return { id: n.id(), x: p.x, y: p.y, r: halfOf(n).y, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...(rank(n) < 5 ? { key: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
+      return { id: n.id(), x: p.x, y: p.y, r: halfOf(n).y, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...(rank(n) < 5 ? { key: true } : {}), ...(Number(n.data("size") ?? 0) >= LARGE ? { large: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
     });
     return placeCaptions(items, points, { width: w, height: h }, [legendBox(h), ...marks], ways).map((p) => {
       const text = lines.get(p.id)!;

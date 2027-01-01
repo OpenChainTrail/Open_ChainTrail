@@ -1,4 +1,4 @@
-// "Why am I seeing this?" (ADR-0036 stage 4, ADR-0186): at Advanced only, a closed box under a verdict with what was
+// "Why am I seeing this?" (ADR-0036 stage 4, ADR-0188): at Advanced only, a closed box under a verdict with what was
 // found here, what that does not establish and the records it rests on. How the rule decides is in the glossary.
 
 import { useContext } from "react";

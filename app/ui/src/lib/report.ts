@@ -196,7 +196,7 @@ export function labelBasisText(t: Trace, s: { address: string; claim: MLead["cla
 /** The label on every note in the investigator's own words. */
 export const INVESTIGATOR_NOTE = "Note: the words of the person who made this report, not from the blockchain or a label";
 
-/** The one line on how to take a report's words (ADR-0186). */
+/** The one line on how to take a report's words (ADR-0188). */
 export const READING_GUIDE = [
   "Names are leads, not proof. “Likely”, “possibly” and “inferred” mark what was worked out. “Allocated” amounts are shares, because the money was mixed.",
 ];
@@ -627,7 +627,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("leads") && has("lead_details"));
   const partName = ctx.heading ?? traceHeading(t);
   out.push(...routeBlocks(t, (i) => (placed.main.get(i) ?? []).flatMap((p) => pictureBlocks(p, `${partName}: the main route`)), has("transfers")));
-  // The person's own picture of the graph stands for it: not the same points drawn twice (ADR-0186).
+  // The person's own picture of the graph stands for it: not the same points drawn twice (ADR-0188).
   const pictured = [...placed.main.values()].flat().some((p) => p.image && p.kind !== "supplied" && /^graph/i.test(p.shows));
   out.push(...graphBlocks(t, ctx.scene ?? null).filter((b) => !(pictured && b.kind === "graph")));
   out.push(...placed.space.flatMap((p) => pictureBlocks(p, `${partName}: the 3D view`)));
@@ -744,7 +744,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 }
 
 /** The end of a trace's part: when and how far it was traced, what is in no place above, and the record it
- * can be checked by later. The whole record is in the evidence bundle and the data files (ADR-0186). */
+ * can be checked by later. The whole record is in the evidence bundle and the data files (ADR-0188). */
 function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean): Block[] {
   const amount = (a: bigint) => exactAmount(t, a, t.seedAsset);
   const d = t.source.view.data;

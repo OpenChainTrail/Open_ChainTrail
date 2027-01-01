@@ -721,7 +721,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // A court caption is its first words on the graph, the whole caption in the details
     // (ADR-0068); the short id under it tells points with one name apart.
     // A point of a trace the person followed on (ADR-0074) carries that trace's number.
-    // Once, where that trace begins: on every name of it the number was most of what was read (ADR-0186).
+    // Once, where that trace begins: on every name of it the number was most of what was read (ADR-0188).
     const begins = n.followed !== undefined && (parents.get(id) ?? []).some((e) => byId.get(e.source === id ? e.target : e.source)?.followed !== n.followed);
     const mark = begins ? `${traceMark(n.followed!)} ` : "";
     // Where two points read the same, the name already ends in the short address that tells them

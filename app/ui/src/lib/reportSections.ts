@@ -59,7 +59,7 @@ export const ALL_SECTIONS: ReadonlySet<ReportSection> = new Set(REPORT_SECTIONS.
 /** Left out until the person ticks them: notes written for themselves went into a report unasked. */
 export const OWN_NOTES: ReadonlySet<ReportSection> = new Set<ReportSection>(["notes", "item_notes"]);
 
-/** Left out the first time: a reader wants the answers, and who wants to check the method ticks it (ADR-0186). */
+/** Left out the first time: a reader wants the answers, and who wants to check the method ticks it (ADR-0188). */
 export const LEFT_OUT: ReadonlySet<ReportSection> = new Set<ReportSection>([...OWN_NOTES, "method", "accuracy"]);
 
 /** What no choice leaves out. */

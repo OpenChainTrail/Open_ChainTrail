@@ -177,7 +177,7 @@
   outline-offset: -2px;
 }
 
-/* "More views" at the Standard level (ADR-0089; only parked views now, ADR-0185): after the tabs, set apart by a rule
+/* "More views" at the Standard level (ADR-0089; only parked views now, ADR-0186): after the tabs, set apart by a rule
    and quieter, one click away. The words are for the eye only (each tab's description says them). */
 .tabs-more-label {
   align-self: center;

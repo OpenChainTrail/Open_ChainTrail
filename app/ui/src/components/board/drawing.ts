@@ -71,7 +71,7 @@ export function useGraphSettings(initial: { hideBp: number; simplify: boolean; m
     choose(on);
   };
   // A trace followed on can bring hundreds of points to a small graph that opened with every route: it then
-  // goes over to its main route, as a trace of that size opens (ADR-0186).
+  // goes over to its main route, as a trace of that size opens (ADR-0188).
   const before = useRef(bt);
   useEffect(() => {
     const grew = bt.graph.nodes.length > before.current.graph.nodes.length;
@@ -112,7 +112,7 @@ export function useDrawing(
   // What is drawn: small flows hidden, small branches grouped. The main route to every lead
   // selected so far is revealed and stays revealed, so selecting leads does not reshuffle
   // the graph (it only changes when a route that was hidden has to be drawn).
-  // The answer's own route and where it was followed on: straight across, whatever lead is chosen (ADR-0116, ADR-0186).
+  // The answer's own route and where it was followed on: straight across, whatever lead is chosen (ADR-0116, ADR-0188).
   const main = useMemo(() => mainWay(first, board), [first, board]);
   const reportPath = useMemo(() => {
     if (selectedLead === null || selectedLead >= bt.leads.length) return null;

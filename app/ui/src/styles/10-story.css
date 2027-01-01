@@ -39,7 +39,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Every transfer of the route told, opened from it (ADR-0185): across the whole board. */
+/* Every transfer of the route told, opened from it (ADR-0186): across the whole board. */
 .story-transfers {
   grid-column: 1 / -1;
   min-width: 0;

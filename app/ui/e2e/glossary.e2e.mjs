@@ -153,9 +153,10 @@ try {
 
   // A looked-up page says where its data came from, and its output numbers, only in Advanced view; the
   // addresses on it are the same.
-  const content = () => page.$$eval(".page-inner .io a.mono", (els) => els.map((e) => e.textContent).join("\n"));
+  const content = () => page.$$eval(".page-inner .io a.mono", (els) => els.map((e) => e.textContent).filter((x) => !x.includes("…")).join("\n"));
   await page.goto(`${BASE}/?mock=1#/tx/${TXID}`);
   await page.waitForSelector(".source-line");
+  await page.waitForSelector(".page-inner .io a.mono");
   check(
     /^Data source: .+\. Received \d{4}-\d\d-\d\d \d\d:\d\d UTC/.test(await page.$eval(".source-line", (e) => e.textContent)),
     "Advanced view names a page's data source and when it was received",

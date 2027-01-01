@@ -154,7 +154,7 @@ describe("partial and labelled results are never lost in exports", () => {
   });
 });
 
-describe("a saved picture of the graph (ADR-0186)", () => {
+describe("a saved picture of the graph (ADR-0188)", () => {
   const t = toTrace(forward as unknown as TraceView);
   it("says one small line, and no more", () => {
     expect(pictureLine(t, false)).toBe("Names are leads, not proof");
