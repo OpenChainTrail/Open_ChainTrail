@@ -45686,12 +45686,117 @@ confidence = "low"
 role = "wallet that collects customers' deposits"
 caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
 ethereum = [
+    "0x031a8921f2092a2763b42c8201273e303d5d681b",
     "0x0dd6cde582dc7c73f27ec14f079ee5f49746f8f2",
+    "0x0f3a9de0be64c0c675ede5e2b3fa8e70aaaaae93",
     "0x1061153637ce0408106def817fdee101216f005d",
+    "0x179490105941aea768c91d030dfde4ece38791df",
     "0x29dc8909f16e826cd3cc66a007ad202905af2876",
     "0x3296bc8de11f7524741c97804f3ed1f6db4a08b9",
+    "0x68a0b94621ed8e1effd9ad0a818df7a6cfc37198",
     "0x72acf63b496bac60f93a858939d4959b1caa43c4",
+    "0x76d0fe897c626f03c14ebbc3ed3c45b604244d8e",
+    "0x7f47a2ca6a01b6a1e914e9dc4f8f73c847c81d3c",
     "0xa073f28090f032ffa1f466ed5ae58046a8c71013",
     "0xdc985c0aade4622f110ef7a1ad53e8dfa78833d4",
     "0xe60342777ac8970cf45e0f39ffa8f5f0ee04f87a",
+]
+
+[[group]]
+entity = "BitoPro"
+role = "wallet that collects customers' deposits and pays out, December 2022 to October 2023"
+ethereum = [
+    "0x065b50236507cb01248c0c99b3d609afc9f0412e",
+]
+
+[[group]]
+entity = "1xBet"
+category = "gambling"
+role = "wallet that collects customers' deposits, September 2025"
+ethereum = [
+    "0xd3ba995953efd72811f33e0d9b38db3c25a2d10c",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "wallet, since December 2022"
+ethereum = [
+    "0x4a6bd1641cdb4de4b19871e61664d9852b3db4f4",
+]
+
+[[group]]
+entity = "Nobitex"
+role = "wallet that collects customers' deposits, November and December 2023"
+ethereum = [
+    "0xa2ad0f3769a067c4277be863e654e89fe9ef37fd",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+confidence = "low"
+role = "payout wallet, December 2022 and January 2023"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x331438345811dd4fcb75f307074efbcc9e4f378a",
+]
+
+[[group]]
+entity = "Newton"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it."
+ethereum = [
+    "0xc572843f92f176307e31632203d78a0608e154f4",
+]
+
+[[group]]
+entity = "Netcoins"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it."
+ethereum = [
+    "0xd8ab52cc24db1e59b17ed3acd1530853f95488ca",
+]
+
+[[group]]
+entity = "BTSE"
+role = "wallet of the exchange"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it."
+ethereum = [
+    "0x1619d743d7dc612e99d5d94ebd6b9695d46f0bf3",
+]
+
+[[group]]
+entity = "CoinW"
+role = "hot wallet"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it."
+ethereum = [
+    "0x7c0cf10bec97e933bc61ab2be6a4c400c202782c",
+]
+
+[[group]]
+entity = "CoinTiger"
+role = "hot wallet"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it."
+ethereum = [
+    "0x1786d0ca2b790e80e8c78c4eaa496cae806ff668",
+]
+
+[[group]]
+entity = "Hotcoin"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xecad8919df2e8f09f24840320a6ba9bfdd31195b",
+]
+
+[[group]]
+entity = "ChainUp"
+category = "wallet_service"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x0e747eb2ff0f26fb77c3a1ea67ee07fac2dbb783",
+    "0x62167b1befcf8834066479118f90d3c0e861ef71",
 ]
