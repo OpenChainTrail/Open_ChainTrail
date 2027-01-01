@@ -308,9 +308,18 @@ Live in the app, 12 of them: 6 named there as "likely", none elsewhere, nothing 
 Of 150 right answers elsewhere none was lost. Of 60 wrong ones that had truly gone to one of six new chains 42 still stood: reading more chains finds more and cures few old mistakes.
 Unichain (51 right, 4 wrong) did not pass and Scroll (22 and 2) gave too few answers. Looked at one by one, all three sure wrong ones in ether on Unichain were the payer's own next transaction,
 which the app leaves out and that reading had not. Read again that way on 343 payments not seen before: **Unichain 97 right, 0 wrong** (at most 3.0%), "possibly" 24 and 3, so it was added. Scroll: 11 right,
-0 wrong on 74, still too few, left out.
+0 wrong on 74, too few to tell there.
 Live in the app, 48 of them, twelve a chain: 26 found, 22 as "likely", none on another chain, nothing said for 22. About 7 seconds each.
 
+**Ether that contracts pay, by the jump of the balance,** on 430 payments in ether not seen before (pass line fixed first; on these chains nothing was said of nearly all of them until then):
+
+| Chain | Payments | "likely", right | wrong | At most wrong (95%) | "possibly", right / wrong |
+|---|---|---|---|---|---|
+| Linea | 208 | 150 | 2 | 4.1% | 14 / 0 |
+| Unichain | 172 | 141 | 0 | 2.1% | 22 / 0 |
+| Scroll, one more day, all coins | 96 | 77 | 0 | 3.8% | 17 / 0 |
+
+On Scroll's first 50 of those days: 33 right, 0 wrong, fewer answers than asked for, so one more day was read, with the pass line fixed again.
 Reading the payer's other payments as well gave 8,776 right and 13 wrong and found 73%: not worth the longer reading.
 
 **The app itself**, live, on 30 payments of 30 July and 23 September with a known answer: 22 right, 20 of them as "likely", none wrong, nothing said for 8. 2 to 8 seconds each, and about 1,600

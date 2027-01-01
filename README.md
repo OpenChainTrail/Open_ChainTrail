@@ -89,9 +89,9 @@ asked, and *Settings → Who sees your lookups* lists them in the app.
   your key for it.
 - **Arbitrum One, OP Mainnet, Base:** arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com,
   base-mainnet.g.alchemy.com, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io.
-- **BNB Chain, Polygon, Avalanche, Linea, Unichain,** only where a forward trace ends at a bridge or contract the app cannot read:
+- **BNB Chain, Polygon, Avalanche, Linea, Unichain, Scroll,** only where a forward trace ends at a bridge or contract the app cannot read:
   bnb-mainnet.g.alchemy.com, polygon-mainnet.g.alchemy.com, avax-mainnet.g.alchemy.com, linea-mainnet.g.alchemy.com,
-  unichain-mainnet.g.alchemy.com.
+  unichain-mainnet.g.alchemy.com, scroll-mainnet.g.alchemy.com.
 - **Contract names there:** sourcify.dev, api.4byte.sourcify.dev.
 - **Tron:** api.trongrid.io, tron-mainnet.g.alchemy.com, api.zan.top, tron-rpc.publicnode.com.
 - **Only when a forward trace pays into THORChain** (a network that swaps coins across chains): gateway.liquify.com,

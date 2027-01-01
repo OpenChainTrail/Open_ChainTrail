@@ -374,7 +374,7 @@ async fn chains_the_key_does_not_read_are_named_in_one_line() {
     let Claim::Inference { evidence, .. } = claim.as_ref() else {
         panic!("{claim:?}")
     };
-    let said = "BNB Chain, Polygon, Avalanche, Linea and Unichain could not be read: it may have arrived there";
+    let said = "BNB Chain, Polygon, Avalanche, Linea, Unichain and Scroll could not be read: it may have arrived there";
     assert_eq!(evidence.last().unwrap(), said);
 }
 

@@ -1,5 +1,5 @@
 //! What one address got between two times on a chain this app reads for nothing else (BNB Chain, Polygon,
-//! Avalanche, Linea, Unichain): no histories, no pages, no traces there (ADR-0184, TRACING.md §4.15).
+//! Avalanche, Linea, Unichain, Scroll): no histories, no pages, no traces there (ADR-0184, TRACING.md §4.15).
 
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;

@@ -1,4 +1,4 @@
-//! Five chains read only for what the payer's own address got there (ADR-0184, tests 97 and 112): money that arrives is
+//! Six chains read only for what the payer's own address got there (ADR-0184, tests 97, 112, 114 and 117): money that arrives is
 //! found, and a trace neither starts nor goes on there.
 
 use std::sync::Arc;
@@ -193,7 +193,28 @@ const UNICHAIN: [Coin; 4] = [
     ),
 ];
 
-const CHAINS: [(Elsewhere, &[Coin]); 5] = [
+const SCROLL: [Coin; 3] = [
+    (
+        "0x06efdbff2a14a7c8e15944d1f4a48f9f95f663a4",
+        "USDC",
+        6,
+        Dollar,
+    ),
+    (
+        "0xf55bec9cafdbe8730f096aa55dad6d22d44099df",
+        "USDT",
+        6,
+        Dollar,
+    ),
+    (
+        "0x5300000000000000000000000000000000000004",
+        "WETH",
+        18,
+        Ether,
+    ),
+];
+
+const CHAINS: [(Elsewhere, &[Coin]); 6] = [
     (
         Elsewhere {
             name: "BNB Chain",
@@ -234,6 +255,14 @@ const CHAINS: [(Elsewhere, &[Coin]); 5] = [
         },
         &UNICHAIN,
     ),
+    (
+        Elsewhere {
+            name: "Scroll",
+            host: "scroll-mainnet.g.alchemy.com",
+            ether: true,
+        },
+        &SCROLL,
+    ),
 ];
 
 /// One of them with its reader.
@@ -244,7 +273,7 @@ pub(crate) struct Further {
 }
 
 impl Further {
-    /// All five, read with the key that reads Ethereum.
+    /// All six, read with the key that reads Ethereum.
     pub(crate) fn all(http: &HttpClient, key: &KeySource) -> Vec<Further> {
         Self::each(|of| Box::new(ElsewhereReader::new(of, Arc::clone(key), http.clone())))
     }
