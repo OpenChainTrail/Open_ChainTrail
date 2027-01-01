@@ -1,5 +1,6 @@
 // Standard or Advanced (ADR-0036 stage 4): how much technical detail the app shows. Advanced
-// adds rule ids, raw fields, the data source and times. It changes only what is shown: never
+// adds the timeline, the check by a second source, exact amounts and block numbers, and the record
+// of a trace; the words are the same at both (ADR-0200). It changes only what is shown: never
 // a trace, a verdict or what is saved. Kept in this window's local storage.
 
 import { useEffect, useState } from "react";

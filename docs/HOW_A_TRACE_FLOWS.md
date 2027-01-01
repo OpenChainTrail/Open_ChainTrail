@@ -33,7 +33,7 @@ same road through the files named in brackets. For the rules themselves read
   start paid into another ends in a lead with the stop reason `at_start`, which `lib/model.ts` keeps out of
   every share (`shareBase`) and `lib/starts.ts` words.
 - **Why a verdict was given.** `crates/ct-trace/src/rules.rs` lists every rule with its numbers; the
-  UI's "Why am I seeing this?" prints it.
+  UI's glossary prints it.
 - **Checking the facts afterwards.** "Check secondary source" (`crates/ct-service/src/verify.rs`) hands what the
   trace read to `crates/ct-verify`, which asks other hosts with its own code and never the cache
   (`btc/check.rs`, `verify_recording_stoppable`; `account/check/`, `verify_account_recording_stoppable`,

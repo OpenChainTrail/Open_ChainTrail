@@ -42,14 +42,14 @@ describe("a lead's row is named by its own words", () => {
       const index = Number(/data-lead="(\d+)"/.exec(open)?.[1]);
       const lead = t.leads[index]!;
       const said = text(row.slice(0, row.indexOf("</li>")));
-      expect(said).toContain(leadName(lead, false));
-      expect(said).toContain(kindWords(t, lead, false));
+      expect(said).toContain(leadName(lead));
+      expect(said).toContain(kindWords(t, lead));
       if (saysConfidence(lead)) {
         expect(said).toContain(`${CONFIDENCE_NAMES[lead.confidence]} confidence`);
         expect(said).toContain(basisWord(lead.claim));
       }
       if (lead.category) expect(said).toContain(leadCategory(lead));
-      if (isAllocated(t, lead)) expect(said).toContain(shareTag(t, false));
+      if (isAllocated(t, lead)) expect(said).toContain(shareTag(t));
       expect(said).toMatch(/%/);
       // The time of the payment into it, as the reports say, never of a later sweep.
       const { time } = leadPayment(t, index);
@@ -65,7 +65,7 @@ describe("the results panel's summary groups are the Story's bars", () => {
     const t = toTrace(v);
     const said = text(renderToStaticMarkup(<LeadsPanel trace={t} selectedLead={null} onSelectLead={() => {}} />));
     const a = storyAnswer(t);
-    for (const o of a.outcomes) expect(said).toContain(`${o.label} · ${barCount(t, o.leads, false)}`);
+    for (const o of a.outcomes) expect(said).toContain(`${o.label} · ${barCount(t, o.leads)}`);
     // Never "No end reached" beside a stop at a labelled address the Story names.
     if (a.outcomes.some((o) => o.named)) expect(said).not.toContain("No end reached");
   });

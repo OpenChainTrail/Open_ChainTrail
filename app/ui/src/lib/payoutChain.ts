@@ -21,7 +21,7 @@ export interface PayoutChainNote {
 /** The names of the ends reached through the run, each once, largest first; at most four. */
 function endNames(t: Trace, leads: number[]): string[] {
   const byEquiv = [...leads].sort((a, b) => (t.leads[b]!.equiv > t.leads[a]!.equiv ? 1 : t.leads[b]!.equiv < t.leads[a]!.equiv ? -1 : 0));
-  return [...new Set(byEquiv.filter((i) => t.leads[i]!.kind.kind === "endpoint").map((i) => leadName(t.leads[i]!, false)))].slice(0, 4);
+  return [...new Set(byEquiv.filter((i) => t.leads[i]!.kind.kind === "endpoint").map((i) => leadName(t.leads[i]!)))].slice(0, 4);
 }
 
 export function payoutChainNotes(t: Trace): PayoutChainNote[] {

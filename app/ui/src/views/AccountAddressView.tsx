@@ -14,14 +14,12 @@ import { KeyNameNote, SameKeyNote } from "../components/KeyName";
 import { LookalikeNotice } from "../components/Lookalike";
 import { Whose, WHOSE_CHAINS } from "../components/Whose";
 import { WatchButton } from "../components/Watch";
-import { Why } from "../components/Why";
 import { CHAIN_NAMES, tokenStatus } from "../lib/assets";
 import { formatCount, formatUtc, shortId } from "../lib/format";
 import { lookalikeMarks } from "../lib/lookalike";
 import { href } from "../lib/route";
 import { TickBar } from "../components/TickBar";
 import { accountKey, accountPlan } from "../lib/tickStarts";
-import { reasons, ruleById } from "../lib/rules";
 import { LabelList } from "./AddressView";
 
 /** Current token balances: official tokens first; look-alikes flagged; the rest folded (anyone
@@ -272,7 +270,6 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
             )}
             {byCode && <DepositCodeNote chain={chain} found={byCode} />}
             {byKey && <KeyNameNote found={byKey} />}
-            {labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
             <SameKeyNote chain={chain} found={facts?.same_key} />
           </section>
         )}

@@ -400,9 +400,9 @@ function withListed(nodes: MNode[], notes: LabelNotesView | null | undefined): M
 
 // ---- one name for one end (lib/leadNames.ts) ---------------------------------------------------
 
-/** A lead's name on screen: the plain words at the Standard level, the exact ones at Advanced. */
-export function leadName(l: Pick<MLead, "title" | "plain">, advanced: boolean): string {
-  return advanced ? l.title : (l.plain ?? l.title);
+/** A lead's name on screen, in plain words; files keep the exact ones (`title`). */
+export function leadName(l: Pick<MLead, "title" | "plain">): string {
+  return l.plain ?? l.title;
 }
 
 /** A point no label names, under the name its case's own document gives it, said as that document's. */

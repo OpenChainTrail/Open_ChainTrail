@@ -6,10 +6,8 @@ import type { AccountChain, LookalikeView } from "../api/types";
 import { shortId } from "../lib/format";
 import { LOOKALIKE_LIMITS_SHORT, alikeParts, lookalikeReading, lookalikeRows, sharedShort } from "../lib/lookalike";
 import { href } from "../lib/route";
-import { claimRule, reasons } from "../lib/rules";
 import { Basis, Meter } from "./bits";
 import { Term } from "./Term";
-import { Why } from "./Why";
 
 /** An address in full, the shared start and end strong and the differing middle plain. */
 export function AlikeAddress({ chain, address, start, end }: { chain: AccountChain; address: string; start: number; end: number }) {
@@ -71,7 +69,6 @@ export function LookalikeNotice({ chain, found }: { chain: AccountChain; found: 
           ))}
         </dl>
         <p className="small">{LOOKALIKE_LIMITS_SHORT}</p>
-        <Why reasons={reasons(claimRule(found.claim))} />
       </details>
     </section>
   );

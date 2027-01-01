@@ -1,7 +1,6 @@
 // One case: its notes, findings and bookmarks, the traces saved into it, the notes on
 // addresses and transactions, and what was done in it (ADR-0036).
 
-import { useAdvanced } from "../lib/level";
 import { IMPORTED_BADGE, IMPORTED_CHECKED_BADGE, isImported, isImportedChecked } from "../lib/imported";
 import { useEffect, useRef, useState } from "react";
 import { asServiceError, call, isDesktop } from "../api/client";
@@ -18,7 +17,7 @@ import { Announce } from "../components/Announce";
 import { CHAIN_NAMES } from "../lib/assets";
 import { caseEnds, currentCase, rerunRoute, setCurrentCase, shortDigest } from "../lib/cases";
 import { download } from "../lib/export";
-import { formatInt, formatUtc, shortSeed, plural } from "../lib/format";
+import { formatInt, formatUtc, shortSeed } from "../lib/format";
 import { noteSubject } from "../lib/memory";
 import { aboutEmpty } from "../lib/reportAbout";
 import { forgetRecentCase } from "../lib/recent";
@@ -438,7 +437,6 @@ function Earlier({
 }
 
 function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: CaseTraceEntry; onError: (e: unknown) => void }) {
-  const advanced = useAdvanced();
   const [removing, setRemoving] = useState(false);
   const rerun = rerunRoute(t, t.request);
   const pictures = (file.pictures ?? []).filter((p) => p.trace === t.id).length;
@@ -469,9 +467,7 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
       <p className="small">
         {CHAIN_NAMES[t.chain]}, {t.direction === "forward" ? "where the funds went" : "where the funds came from"}:{" "}
         <span className="mono">{shortSeed(t.seed)}</span>, <Amount units={t.seed_amount} asset={{ symbol: t.symbol, decimals: t.decimals }} />.{" "}
-        {advanced
-          ? `${plural(t.leads, "lead")}, ${plural(t.endpoints, "endpoint")}.`
-          : caseEnds(t)}
+        {caseEnds(t)}
         {t.partial && <strong> Not finished: it was stopped early, or some data could not be read.</strong>}
       </p>
       {isImported(t) && (

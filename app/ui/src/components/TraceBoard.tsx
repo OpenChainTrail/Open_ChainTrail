@@ -521,7 +521,7 @@ function Board({
     detailsShown && (selection || selectedLead !== null) ? "details of what is selected" : null,
     // In the level's own words, as the Story and the panel count them: "2 places it came from"
     // at Standard, never "47 leads" beside it.
-    leadsCountText(trace, advanced),
+    leadsCountText(trace),
     check.verifying ? "a second source is being asked" : checked ? "what the second source says" : null,
   ]
     .filter((x) => x !== null)

@@ -5,13 +5,12 @@
 // The rows are the lines the graph highlights for the lead (lib/routeTable.ts): choosing a
 // row selects its line, and a line chosen on the graph marks its row.
 
-import { afterLengthText, mainRouteHops, rowsLengthText } from "../lib/story";
+import { rowsLengthText } from "../lib/story";
 import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { CHAIN_NAMES } from "../lib/assets";
 import { CROSS_NAMES, crossLabel } from "../lib/cross";
 import { formatShare, formatUtc, shortId } from "../lib/format";
-import { stepOf, type Trace, RULE_NAMES, changeAlsoEnd, addressHref, assetKey, foundBySpend, leadName, txHref } from "../lib/model";
-import { useAdvanced } from "../lib/level";
+import { type Trace, RULE_NAMES, changeAlsoEnd, addressHref, assetKey, foundBySpend, leadName, txHref } from "../lib/model";
 import { hopsBeyond } from "../lib/meaning";
 import { shortLabel } from "../lib/names";
 import { type RouteEnd, type RouteRow, LONG_GAP, basisWords, days, routeTable, rowWhat, skippedText } from "../lib/routeTable";
@@ -125,8 +124,6 @@ export function RouteView({
   const heading = useId();
   const scroll = useRef<HTMLDivElement>(null);
   const moreRight = useMoreRight(scroll, leadIndex);
-  const advanced = useAdvanced();
-  const unit = advanced ? "hop" : "step";
   const dragProps = useFindingDrag();
   // Built once per trace and lead, not at every render (a selection or a hover).
   const table = useMemo(() => (leadIndex !== null ? routeTable(t, leadIndex) : null), [t, leadIndex]);
@@ -160,29 +157,29 @@ export function RouteView({
   // One chain unless a cross-chain link is on the route: then each row says its chain.
   const crossing = table.rows.some((r) => r.cross);
   const columns = crossing ? 8 : 7;
-  // At Standard the count is said so that it agrees with the numbers of the rows; at Advanced it is the trace's.
+  // Said so that it agrees with the numbers of the rows.
   const length = rowsLengthText(t, lead, table);
   return (
     <section className="route-view" aria-labelledby={heading}>
       {map}
       <div className="route-head">
-        <h3 id={heading}>{forward ? "Route to" : "Route from"}: {leadName(lead, advanced)}</h3>
+        <h3 id={heading}>{forward ? "Route to" : "Route from"}: {leadName(lead)}</h3>
         <p className="small">
           <Amount units={lead.amount} asset={lead.asset} /> <span className="muted">{formatShare(lead.equiv, t.shareBase)}</span>
           {/* Beside its own share, so the map's larger one for the point does not read as a contradiction. */}
           {together && (
             <span className="muted">
               {" "}
-              (one of {together.count} {account ? "leads" : "coins"} that end here, {formatShare(together.equiv, t.shareBase)} together)
+              (one of {together.count} {account ? "payments" : "coins"} that end here, {formatShare(together.equiv, t.shareBase)} together)
             </span>
           )}{" "}
           {forward ? "reached it" : "came from it"}
-          {lead.hops > 0 || (!advanced && length.shown > 0) ? (
+          {lead.hops > 0 || length.shown > 0 ? (
             <>
               {" "}
               after{" "}
-              <Term id="hop">{advanced ? afterLengthText(lead.hops, mainRouteHops(table.rows), unit) : length.text}</Term>
-              {hopsBeyond(advanced ? lead.hops : length.shown, t.config.maxHops)}
+              <Term id="hop">{length.text}</Term>
+              {hopsBeyond(length.shown, t.config.maxHops)}
               {spend && (
                 <>
                   {" "}
@@ -194,13 +191,13 @@ export function RouteView({
           ) : (
             " at the start of the trace"
           )}
-          {!advanced && length.apart && ` (${length.apart})`}
+          {length.apart && ` (${length.apart})`}
           . {transfers === 1 ? "1 transfer" : `${transfers} transfers`} on the way
           {table.span !== null && table.span > 0 ? `, over ${days(table.span)}` : ""}.
-          {(advanced || !forward) && table.skipped.length > 0 && (
+          {!forward && table.skipped.length > 0 && (
             <span className="muted">
               {" "}
-              {skippedText(table.skipped, advanced ? "Hop" : "Step")}
+              {skippedText(table.skipped, "Step")}
             </span>
           )}
           {start && (
@@ -218,7 +215,7 @@ export function RouteView({
               Each row is one transfer on the <Term id="route">route</Term>, in the order the funds moved
               {forward ? "" : " (traced back: the sources first, the payment traced last; the steps count back from it)"}, with the traced amount it carried. Funds
               split and join on the way, so a row can carry more than {forward ? "reached" : "came from"} this lead.
-              {table.branches && ` Rows with the same ${unit} number are side by side: the funds took more than one way.`}
+              {table.branches && ` Rows with the same step number are side by side: the funds took more than one way.`}
               {!crossing && ` Every row is on ${CHAIN_NAMES[t.chain]}.`}
             </p>
           </details>
@@ -237,8 +234,8 @@ export function RouteView({
           <table className={`ledger route-table${crossing ? " route-crossing" : ""}`}>
             <thead>
               <tr>
-                <th scope="col" title={advanced ? "Transfers from the start of the trace, as the trace counts them" : "The transfers of this route, in order from the start of the trace"}>
-                  {advanced ? "Hop" : "Step"}
+                <th scope="col" title="The transfers of this route, in order from the start of the trace">
+                  Step
                 </th>
                 {/* The amount second, so that a board narrower than the table still shows it
                     (ADR-0089: it was the sixth column, cut off beside the results panel). */}
@@ -317,11 +314,11 @@ export function RouteView({
                       <button
                         type="button"
                         className="linklike route-pick"
-                        aria-label={`${advanced ? "Hop" : "Step"} ${advanced ? stepOf(t, r.hop) : r.step}: ${what}. Show its details`}
+                        aria-label={`Step ${r.step}: ${what}. Show its details`}
                         aria-pressed={on}
                         onClick={() => onSelect(r.edge)}
                       >
-                        {advanced ? stepOf(t, r.hop) : r.step}
+                        {r.step}
                       </button>
                     </td>
                     <td className="num">

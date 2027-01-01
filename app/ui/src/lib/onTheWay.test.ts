@@ -33,7 +33,7 @@ describe("a labelled address most of the money went through (ADR-0141)", () => {
     expect(money.line).toMatch(/^That is 84\.92% of the payment\. Where the trace stopped: 74\.94 BTC \(99\.92%\) was not followed further\.$/);
     // One share under its name, the headline's: what came back to it is in "not followed".
     expect(a.outcomes.map((o) => o.key)).toEqual(["open"]);
-    expect(finishedSummary(t, false, false)).toContain("84.92%: Reached an address labelled FBI's ‘Subject Address’, then went on. Where the trace stopped: 99.92%: Not followed");
+    expect(finishedSummary(t, false)).toContain("84.92%: Reached an address labelled FBI's ‘Subject Address’, then went on. Where the trace stopped: 99.92%: Not followed");
     expect(statBlocks(t, { value: "", detail: "", accent: "#000000" })[0]).toMatchObject({ items: [{}, { label: "Reached an address labelled FBI's ‘Subject Address’, then went on", value: "84.92%" }, {}, {}] });
     expect(documentSays(t.seed, t.labelsSeen.map((l) => l.address))).not.toBeNull();
   });

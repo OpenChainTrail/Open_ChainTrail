@@ -42,7 +42,8 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 - The page opens with the answer in your own money and what to do now, with words to copy for the exchange or the token's issuer.
 - Whether USDT or USDC still lies at the address you paid, and whether its issuer froze it, is said first.
 - A graph with the main route straight across, a list of every place the money ended, and under the answer every
-  transfer of a route. Advanced adds a timeline.
+  transfer of a route. Advanced adds a timeline, a check by a second source, exact
+  amounts and the record of the trace, in the same plain words.
 - Following a trace on keeps the main route level, with the whole graph in view and every arrow at the point it leads to.
 - Every kind of wallet has its own picture on the graph and in the lists, and "Full screen" shows the graph alone, for a large screen.
 - A saved picture is the graph with a small logo. Pages say what was found and what to do, in a few plain words.
