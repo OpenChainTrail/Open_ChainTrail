@@ -3,7 +3,7 @@ id = "list-105"
 title = "Labels, list-105"
 source = "Ask with this list's number and the address"
 licence = "Addresses and names of services (facts); required credits are in the third-party notices"
-as_of = "2026-12-31"
+as_of = "2027-01-01"
 category = "exchange"
 confidence = "medium"
 basis = "derived"
@@ -45318,4 +45318,60 @@ entity = "EXMO"
 role = "wallet that collected customers' deposits, December 2017"
 bitcoin = [
     "1LApZ4cAv5VsJzHS44V4A8wsvW7meBHg6H",
+]
+
+[[group]]
+entity = "Garantex"
+role = "Garantex's account at Binance; it collected customers' deposits, to January 2021"
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+bitcoin = [
+    "1CoMGSUVCw2FKEuBG95PPXLehwr19v5z5P",
+]
+
+[[group]]
+entity = "Garantex"
+role = "Garantex's account at Binance; it collected customers' deposits, January and February 2021"
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+bitcoin = [
+    "bc1q73pm39uql22slwyfthukephjqq4ht5llrceaef",
+]
+
+[[group]]
+entity = "Garantex"
+role = "Garantex's account at Binance; it collected customers' deposits, February 2021 to April 2022"
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+bitcoin = [
+    "bc1qhnhh3j2fxn9fu5vcuqly4ntc39wzsq3yp8476f",
+]
+
+[[group]]
+entity = "Garantex"
+role = "Garantex's account at Binance; it collected customers' deposits, to June 2020"
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+bitcoin = [
+    "1KWJGmHxZRP8i7Z9Ac3HZbFr11JiXycibf",
+]
+
+[[group]]
+entity = "Garantex"
+role = "Garantex's account at Huobi (HTX); it collected customers' deposits, April 2019 to July 2020"
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+bitcoin = [
+    "1KxQ9VGfnd2THzgxPBgvayEgfPfP3aNyp",
+]
+
+[[group]]
+entity = "Garantex"
+role = "wallet that collected customers' deposits, November 2020 to January 2021"
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+bitcoin = [
+    "3HErageUccnrC4fJGiMegsMvTLA1Wn6aB8",
+]
+
+[[group]]
+entity = "Garantex"
+role = "hot wallet, September to November 2020"
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+bitcoin = [
+    "3HRxRvsnVKJZuiK8KXtifXSgTi4VphdR9d",
 ]
