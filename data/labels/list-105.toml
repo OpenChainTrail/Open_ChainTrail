@@ -25536,7 +25536,7 @@ ethereum = [
 [[group]]
 entity = "Aeroswap"
 category = "swap_service"
-role = "wallet that collects customers' deposits"
+role = "Aeroswap's account at Binance; it collects customers' deposits"
 ethereum = [
     "0x0e8d02ae96b229f112f37502c2a26d66bdbcff1f",
 ]
@@ -45429,4 +45429,76 @@ caution = "OpenChainTrail's own reading of the ledger, not a court's finding. Re
 ethereum = [
     "0xe3e665626c8826df31128d9a6db07350435c7e4d",
     "0xe8d5f06f3b48468ce40a28b352c62bf925c311a6",
+]
+
+[[group]]
+entity = "Beepo"
+category = "unknown_service"
+role = "Beepo's account at Binance"
+ethereum = [
+    "0xf5b9ccfa8fe3d7416c785271c3e862689bb9f756",
+]
+
+[[group]]
+entity = "Bitcointry"
+category = "exchange"
+role = "Bitcointry's account at Binance"
+ethereum = [
+    "0xeb4b2ecaa3e732da97d5fa922634138b9c2be6b9",
+]
+
+[[group]]
+entity = "Bitkan"
+category = "exchange"
+role = "Bitkan's account at Binance"
+ethereum = [
+    "0x8c00dda00f9e2aabde88a4d17f9ef9fce265592f",
+]
+
+[[group]]
+entity = "Electronic Frontier Foundation"
+category = "unknown_service"
+role = "Electronic Frontier Foundation's account at Coinbase"
+ethereum = [
+    "0x640c28441f9e73537c63576a0d6f44643a577e32",
+]
+
+[[group]]
+entity = "MultiBank Group"
+category = "exchange"
+role = "MultiBank Group's account at Binance"
+ethereum = [
+    "0xc21ae7af41c4dfeeb7eca07df573288523076b60",
+]
+
+[[group]]
+entity = "Orionx"
+category = "exchange"
+role = "Orionx's account at Binance"
+ethereum = [
+    "0xafda8eba0ac933661f45b41a438840dc07df1761",
+]
+
+[[group]]
+entity = "PrivX"
+category = "unknown_service"
+role = "PrivX's account at Binance"
+ethereum = [
+    "0x56bb0402b550bc1083e227982fcc1ff90354f628",
+]
+
+[[group]]
+entity = "SimpleSwap"
+category = "swap_service"
+role = "SimpleSwap's account at Binance"
+ethereum = [
+    "0xbb3fd383d1c5540e52ef0a7bcb9433375793aeaf",
+]
+
+[[group]]
+entity = "Wintermute"
+category = "unknown_service"
+role = "Wintermute's account at Binance"
+ethereum = [
+    "0xb3f923eabaf178fc1bd8e13902fc5c61d3ddef5b",
 ]
