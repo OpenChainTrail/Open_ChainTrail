@@ -188,3 +188,4 @@ Accepted unless the line says otherwise.
 | [0183](0183-copilot-takes-its-jobs-by-itself.md) | Copilot takes its waiting jobs by itself |
 | [0184](0184-behind-a-bridge-nobody-reads-the-payers-own-address.md) | Behind a bridge nobody reads: the payer's own address, as likely |
 | [0185](0185-a-bitcoin-source-that-does-not-answer-is-given-up-soon.md) | A Bitcoin source that does not answer is given up soon, and Tron asked meanwhile |
+| [0190](0190-an-address-without-a-name-is-worked-out-on-its-page.md) | An address without a name is worked out on its page, from its own payments |

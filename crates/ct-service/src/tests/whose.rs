@@ -1,0 +1,114 @@
+//! Whose customer's deposit address a typed address likely is (ADR-0190).
+
+use super::*;
+use ct_core::{AccountTx, Address, Confidence};
+use ct_trace::account::testing::{MemoryAccount, atx, eth, ether};
+
+/// Two wallets that the built-in names give to different exchanges.
+const KRAKEN: &str = "0x267be1c1d684f78cb4f6a176c4911b741e4ffdc0";
+const BINANCE: &str = "0x28c6c06298d514db089934071355e5743bf21d60";
+
+fn at(hex: &str) -> Address {
+    Address::parse(Chain::Ethereum, hex).unwrap()
+}
+
+/// One payment, in thousandths of an ether, that is its transaction's only movement, free of fees.
+fn pays(n: u32, from: Address, to: Address, thousandths: u128) -> AccountTx {
+    let amount = thousandths * 1_000_000_000_000_000;
+    atx(
+        n,
+        100 + u64::from(n),
+        0,
+        &from,
+        0,
+        &[(from.clone(), to, ether(), amount)],
+    )
+}
+
+async fn said(chain: MemoryAccount) -> Option<(String, Confidence)> {
+    service()
+        .with_account_provider(Box::new(chain))
+        .account_whose(AccountPlaceRequest {
+            chain: Chain::Ethereum,
+            address: eth(2).to_string(),
+        })
+        .await
+        .unwrap()
+        .map(|w| (w.entity, w.confidence))
+}
+
+#[tokio::test]
+async fn an_address_that_forwards_all_it_gets_to_one_exchange_is_its_deposit_address() {
+    let once = || {
+        vec![
+            pays(1, eth(1), eth(2), 5_000),
+            pays(2, eth(2), at(KRAKEN), 5_000),
+        ]
+    };
+    // Once is what a person who empties a wallet does too: a possibility.
+    let low = said(MemoryAccount::new(once())).await.unwrap();
+    assert_eq!(low, ("Kraken".to_string(), Confidence::Low));
+    let mut twice = once();
+    twice.push(pays(3, eth(3), eth(2), 7_000));
+    twice.push(pays(4, eth(2), at(KRAKEN), 7_000));
+    let sure = said(MemoryAccount::new(twice.clone())).await.unwrap();
+    assert_eq!(sure.0, "Kraken");
+    assert!(sure.1 >= Confidence::Medium);
+    // A contract speaks for itself, by its code: somebody else signed for what it paid.
+    let mut contract = twice.clone();
+    for t in contract.iter_mut().filter(|t| t.from == eth(2)) {
+        t.from = eth(8);
+    }
+    assert_eq!(said(MemoryAccount::new(contract)).await, None);
+    // A payment to another exchange, to somebody without a name, or of a part: unknown.
+    for (to, amount) in [(at(BINANCE), 900), (eth(9), 900), (at(KRAKEN), 400)] {
+        let mut other = twice.clone();
+        other.push(pays(5, eth(1), eth(2), 9_000));
+        other.push(pays(6, eth(2), to, amount));
+        assert_eq!(said(MemoryAccount::new(other)).await, None);
+    }
+}
+
+#[tokio::test]
+async fn an_address_that_paid_nobody_or_nobody_known_stays_unknown() {
+    let only_in = vec![pays(1, eth(1), eth(2), 5_000)];
+    assert_eq!(said(MemoryAccount::new(only_in)).await, None);
+    let nameless = vec![
+        pays(1, eth(1), eth(2), 5_000),
+        pays(2, eth(2), eth(9), 5_000),
+    ];
+    assert_eq!(said(MemoryAccount::new(nameless)).await, None);
+}
+
+/// What the page says of real addresses, one line each, to be read: it checks nothing. `CT_ADDRESSES`
+/// names a file with an address a line; without it nothing is read. Needs `CT_ALCHEMY_KEY`.
+/// `cargo test -p ct-service --lib tests::whose -- --ignored --nocapture`
+#[tokio::test]
+#[ignore = "reads live services; prints, checks nothing"]
+async fn print_what_is_said_of_real_addresses() {
+    let Ok(file) = std::env::var("CT_ADDRESSES") else {
+        return;
+    };
+    let _units = ct_providers::allowance::watch("whose addresses", &[]);
+    let http = ct_providers::default_http_client().unwrap();
+    let key: Arc<dyn Fn() -> Option<String> + Send + Sync> =
+        Arc::new(|| std::env::var("CT_ALCHEMY_KEY").ok());
+    let reader = ct_providers::evm_provider(Chain::Ethereum, http, key).unwrap();
+    let s = service().with_account_provider(Box::new(reader));
+    for address in std::fs::read_to_string(file).unwrap().lines() {
+        let start = std::time::Instant::now();
+        let req = AccountPlaceRequest {
+            chain: Chain::Ethereum,
+            address: address.to_string(),
+        };
+        let said = s.account_whose(req).await;
+        let failed = said
+            .as_ref()
+            .err()
+            .map(|e| ct_providers::redact_ids(&e.to_string()));
+        println!(
+            "{}",
+            serde_json::json!({"a": address, "r": said.ok().flatten(), "e": failed, "sec": start.elapsed().as_secs_f32()})
+        );
+    }
+}

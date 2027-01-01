@@ -92,6 +92,15 @@ try {
   check(/Anyone can make a contract with the same code, so this is a lead, not proof/.test(more), "and what the code does not show");
   await shot(page, "code-address.png");
 
+  // ---- An account without a name, worked out from its own payments (ADR-0190) ------------------------
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1#/ethereum/address/0x7be1c40d92a65f3e18d07b4c2f9a6e5d3081bc74`);
+  const whose = page.getByRole("group", { name: "Likely a customer's deposit address at Example Exchange" });
+  await whose.waitFor({ timeout: 15000 });
+  check((await whose.locator(".basis.inference").count()) === 1 && /Medium/.test(await whose.innerText()), "an account without a name: whose it likely is, as inferred, with its level");
+  check((await page.getByText("No labels for this address").count()) === 0, "and does not say beside it that it is unknown");
+  await shot(page, "whose-address.png");
+
   // ---- A Bitcoin address that holds an exchange's key (ADR-0132) ------------------------------------
   await page.goto("about:blank");
   await page.goto(`${BASE}/?mock=1&debug=1#/trace?chain=bitcoin&txid=${KEY_PAID}&vout=0&dir=forward&run=1`);

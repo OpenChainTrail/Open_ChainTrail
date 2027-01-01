@@ -84,6 +84,14 @@ async fn account_facts(
 }
 
 #[tauri::command]
+async fn account_whose(
+    service: State<'_, AppService>,
+    req: AccountPlaceRequest,
+) -> Res<Option<WhoseView>> {
+    caught(service.account_whose(req)).await
+}
+
+#[tauri::command]
 async fn account_holdings(
     service: State<'_, AppService>,
     req: AccountPlaceRequest,
@@ -794,6 +802,7 @@ fn main() {
             account_tx,
             account_address,
             account_facts,
+            account_whose,
             account_holdings,
             coin_worth,
             account_trace,
