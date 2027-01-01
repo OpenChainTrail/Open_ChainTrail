@@ -223,7 +223,7 @@ function Board({
   const [selection, setSelection] = useState<Selection>(null);
   // The view chosen, and the one shown: a level that has no such tab shows the story (`shownView`).
   const [chosenView, setView] = useState<BoardView>(initial.view);
-  // The list of the chosen route's transfers, under the Story (ADR-0184).
+  // The list of the chosen route's transfers, under the Story (ADR-0185).
   const [routeOpen, setRouteOpen] = useState(false);
   const tabs = useId();
   const underId = useId();

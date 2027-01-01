@@ -155,7 +155,7 @@ is one to three lines; the detail belongs in a decision record. CI refuses this 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
-- [ ] The parked views (ADR-0184: Route map, River, 3D) come back one at a time, each only when it shows something the
+- [ ] The parked views (ADR-0185: Route map, River, 3D) come back one at a time, each only when it shows something the
       Story and the Graph do not. For 3D also: every point of the largest traces (the view now draws
       the 600 largest and says so); a look at WebGL in WebKitGTK on a Linux test build.
 - [ ] Later (ADR-0042): recorded real Ethereum examples that run without a key, marked as recordings

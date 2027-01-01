@@ -4,7 +4,7 @@
 // a second trace opened on the tab left from the first). At the
 // Advanced level the last one chosen is kept in this window's local storage for the next trace,
 // else the graph. A trace's own kept screen state (`ViewState.view`) wins over both. The Standard level shows the story
-// and the graph. The route map, the money river and the 3D view are parked (ADR-0184): no level
+// and the graph. The route map, the money river and the 3D view are parked (ADR-0185): no level
 // shows them, their code and its tests stay; the list of a route's transfers opens in the story.
 // The timeline is
 // Advanced only: chosen at Advanced it is kept, and shown again when Advanced is switched back
@@ -49,7 +49,7 @@ export const STANDARD_VIEWS: readonly BoardView[] = ["story", "graph"];
 export const STANDARD_MORE_VIEWS: readonly BoardView[] = [];
 export const ADVANCED_VIEWS: readonly BoardView[] = ["story", "graph", "timeline"];
 
-/** The views taken out until they are worth their place (ADR-0184). Nothing in the app shows them or
+/** The views taken out until they are worth their place (ADR-0185). Nothing in the app shows them or
  * names the key that does: it is for whoever works on them, and for their browser checks. */
 export const PARKED_VIEWS: readonly BoardView[] = ["route", "river", "space"];
 const PARKED_KEY = "chaintrail-parked-views";

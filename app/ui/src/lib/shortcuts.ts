@@ -82,7 +82,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
   },
 ];
 
-/** The 3D view's, listed only while that view is shown (`parkedShown`, ADR-0184). */
+/** The 3D view's, listed only while that view is shown (`parkedShown`, ADR-0185). */
 const PARKED_SHORTCUTS: ShortcutGroup[] = [
   {
     where: "3D view",

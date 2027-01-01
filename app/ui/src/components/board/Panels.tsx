@@ -169,7 +169,7 @@ export function ViewPanels({
   );
 }
 
-/** The route's transfers under the Story (ADR-0184): brought into view and focused when it opens. */
+/** The route's transfers under the Story (ADR-0185): brought into view and focused when it opens. */
 function StoryTransfers({ lead, children }: { lead: number; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

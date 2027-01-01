@@ -304,7 +304,7 @@ try {
   // The parts only.
   check((await report.locator(".report-part").getByRole("checkbox").count()) === 11 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 9, "every part of the report is in to begin with but the person's own notes");
   check(!(await report.getByRole("checkbox", { name: /^Case notes/ }).isChecked()) && !(await report.getByRole("checkbox", { name: /^Notes on traces/ }).isChecked()), "notes written for oneself go into a report only when ticked");
-  check((await report.locator(".report-scene").count()) === 0, "no picture of the parked 3D view is offered (ADR-0184)");
+  check((await report.locator(".report-scene").count()) === 0, "no picture of the parked 3D view is offered (ADR-0185)");
   const casePdf = await pdfOf("Save as PDF");
   check(casePdf.name.startsWith("DEMO-OpenChainTrail-case-") && casePdf.doc.getPageCount() >= 3, "the case saves a PDF report with every trace");
   check(casePdf.doc.getTitle() === `${DEMO}Case report: Colonial Pipeline ransom`, "the case report is titled with the case");

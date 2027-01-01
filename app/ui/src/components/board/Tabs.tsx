@@ -1,7 +1,7 @@
 // The board's tabs, one for each way the trace is shown at the level in use (`levelViews` in
 // lib/boardView.ts): each tab's name and what it shows, and the arrow keys, Home and End moving
 // between them. What `moreViews` names sits after the tabs under "More views" (ADR-0089; River and 3D
-// while they were shown, now parked, ADR-0184): still tabs of the same list, set apart and quieter; the words "More views" are drawn for the eye, and each of those tabs says it in its
+// while they were shown, now parked, ADR-0185): still tabs of the same list, set apart and quieter; the words "More views" are drawn for the eye, and each of those tabs says it in its
 // description.
 
 import type { KeyboardEvent } from "react";
