@@ -34,7 +34,7 @@ export function useBoardPictures(trace: Trace, savedTrace: string | null, caseCt
  * nothing and has not drawn it. */
 export function snipUnavailable(view: BoardView, notDrawn = false): string | null {
   if (notDrawn) return "Nothing is drawn on this tab yet: choose “Draw it anyway” first, or take a picture of the Graph.";
-  return view === "story" ? "The Story is words: they are in the report word for word already. Take a picture of the Graph, Route map, River, 3D or Timeline." : null;
+  return view === "story" ? "The Story is words: they are in the report word for word already. Take a picture of the Graph or the Timeline." : null;
 }
 
 /** What a snip took: the picture and the points in view (by the board's ids). */

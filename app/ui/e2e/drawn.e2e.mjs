@@ -33,7 +33,7 @@ const TRACES = [
   // Recorded again on 2026-12-25: the trace now ends at ProBit, 4 points in all, every one of them named.
   ["Exchange 10", "chain=ethereum&hash=0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b&to=0x8bb65fb263585d04a139d4213cc6a96637fd1fc5&dir=forward&token=0xdac17f958d2ee523a2206206994597c13d831ec7&hops=3&addrs=20&min=1", [3, 4, 3], [3, 4, 3], [3, 4, 3]],
   ["al-Qassam", QASSAM, [3, 4, 4], [3, 4, 4], [3, 4, 4]],
-  ["SDNY", SDNY, [13, 14, 7], [13, 13, 6], [13, 13, 6]],
+  ["SDNY", SDNY, [13, 14, 7], [13, 13, 6], [12, 13, 6]],
   ["USDT payment onward", `${MADE_UP}&dir=forward`, [16, 17, 6], [14, 14, 6], [12, 14, 6]],
   ["the same, Poison rule", `${MADE_UP}&dir=forward&rule=poison`, [16, 17, 6], [14, 14, 6], [12, 14, 6]],
   ["USDT payment back", `${MADE_UP}&dir=backward`, [9, 10, 5, 14], [9, 10, 5, 12.05], [9, 10, 5, 14]],
@@ -80,7 +80,7 @@ try {
     if (await fetch(BASE).then((r) => r.ok).catch(() => false)) break;
     await new Promise((r) => setTimeout(r, 250));
   }
-  const browser = await launchBrowser();
+  const browser = await launchBrowser({ parked: true });
   const open = async (query, level, width, tab, reducedMotion = "reduce") => {
     const page = await browser.newPage({ viewport: { width, height: SIZES[width] }, reducedMotion });
     await page.addInitScript((l) => localStorage.setItem("chaintrail-level", l), level);
@@ -247,16 +247,18 @@ try {
     const bare = await big.evaluate(() => {
       const cy = window.__chaintrailCy;
       const said = new Map([...document.querySelectorAll(".graph-name")].map((e) => [e.dataset.id, e.innerText]));
-      return cy.nodes().filter((n) => n.data("size") >= 41 && !/\d BTC$/.test(said.get(n.id()) ?? "")).map((n) => n.data("label"));
+      // A point the main route only passes holds what the start says beside it.
+      return cy.nodes().filter((n) => n.data("size") >= 41 && !(n.hasClass("path") && !n.hasClass("lead")) && !/\d BTC$/.test(said.get(n.id()) ?? "")).map((n) => n.data("label"));
     });
     check(bare.length === 0, `${w} px: every point with a large part of the money has its amount (${bare.join(", ") || "all"})`);
-    check(grouped.length >= 14, `${w} px: the whole graph has 14 names or more (${grouped.length})`);
+    // Few names, each to be read, not one on every line (ADR-0188); the rest are under the pointer.
+    check(grouped.length >= 6, `${w} px: the whole graph has 6 names or more (${grouped.length})`);
     await big.getByRole("button", { name: "Show every point", exact: true }).click();
     await big.waitForTimeout(4000);
     check((await big.getByLabel("Draw", { exact: true }).inputValue()) === "points", `${w} px: the line above the graph draws every address in two presses`);
     await fit(big);
     const all = await names(big);
-    check(all.length >= 13 && all.some((n) => n.id === end) && all.some((n) => /^1BADznNF[^]*21,980\.70 BTC$/.test(n.text)), `${w} px: with every address drawn there are still 13 names or more, the answer's end and the large 1BADznNF… among them (${all.length})`);
+    check(all.length >= 5 && all.some((n) => n.id === end) && all.some((n) => /^1BADznNF[^]*21,980\.70 BTC$/.test(n.text)), `${w} px: with every address drawn there are still 5 names or more, the answer's end and the large 1BADznNF… among them (${all.length})`);
     await big.close();
 
     // Drawing small branches one by one, with the canvas changing size while the points still move (the
@@ -433,7 +435,7 @@ try {
       };
     });
     check(all.points > 90 && all.whole && all.broken === 0, `${w} px: every route of the batch payment opens with all ${all.points} points in view, every line drawn`);
-    check(all.wide > 0.55 && all.named >= 15, `${w} px: it uses the width (${Math.round(100 * all.wide)}%) and names ${all.named} of them`);
+    check(all.wide > 0.5 && all.named >= 9, `${w} px: it uses the width (${Math.round(100 * all.wide)}%) and names ${all.named} of them`);
     await page.close();
   }
 

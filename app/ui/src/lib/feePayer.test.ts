@@ -70,7 +70,7 @@ describe("possibly a deposit address, by who pays its fees (ADR-0150)", () => {
   it("stands in every report with the lender, the loan and the level", () => {
     const blocks = feePayerBlocks(fromAccount(view));
     const said = JSON.stringify(blocks);
-    for (const x of [found.lender, found.loan_tx, found.address, "Inferred, confidence medium"]) expect(said).toContain(x);
+    for (const x of [found.lender, found.loan_tx, found.address, "Inferred, medium confidence"]) expect(said).toContain(x);
     const full = traceBlocks(view);
     const at = full.findIndex((b) => b.kind === "heading" && b.text === "Possibly a deposit address of Example Exchange");
     expect(at).toBeGreaterThan(full.findIndex((b) => b.kind === "heading" && b.text === "The answer"));

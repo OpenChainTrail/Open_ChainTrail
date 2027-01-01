@@ -84,17 +84,14 @@ export function takenText(at: number, inReport: boolean): string {
 
 /** A picture's title in a report. */
 export function pictureTitle(p: CasePicture): string {
-  return p.kind === "supplied" ? "Supplied picture" : `Your picture: ${p.shows}`;
+  return p.kind === "supplied" ? "Supplied picture" : p.words.trim() || p.shows.replace(/ \(.*$/, "");
 }
 
 /** The lines printed under a picture in a report: what it shows and when, the investigator's
  * words as theirs, and its fingerprint. */
 export function pictureCaption(p: CasePicture): string[] {
   if (p.kind === "supplied") return [`What it shows, in the words of the person making this report: ${p.words}`, SUPPLIED_NOTE, ...suppliedFingerprint(p)];
-  const out = [`${capital(p.shows)}, ${takenText(p.taken_at, true)}${p.crop ? "; a part of the picture as taken" : ""}. Taken in OpenChainTrail; the caption is written from what was chosen on screen, not read from the picture.`];
-  if (p.words) out.push(`In the words of the person who took it: ${p.words}`);
-  out.push(`SHA-256 of the picture as taken: ${p.sha256}`);
-  return out;
+  return p.crop ? ["A part of the picture as taken."] : [];
 }
 
 /** A supplied picture's fingerprint lines: of the file as kept, and, where the details a camera
@@ -108,10 +105,6 @@ function suppliedFingerprint(p: CasePicture): string[] {
     `SHA-256 of the file as kept: ${p.sha256}. OpenChainTrail took out the details a camera or phone hides in a file (it may say where and with what a picture was taken); what the picture shows is as added.`,
     ...(h.added_sha256 ? [`SHA-256 of the file as added: ${h.added_sha256}`] : []),
   ];
-}
-
-function capital(s: string): string {
-  return s ? s[0]!.toUpperCase() + s.slice(1) : s;
 }
 
 /** The picture's id without the board's prefix of a followed trace (`t2~a:1x` is `a:1x` of trace 2). */

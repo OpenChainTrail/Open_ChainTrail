@@ -5,7 +5,6 @@
 
 import type { Claim, Confidence } from "../api/types";
 import { formatInt, formatShare, plural, shortId, whose } from "./format";
-import { isBatchPayer, isBusyOnly } from "./leadNames";
 import { CONFIDENCE_RANK, categoryName } from "./meaning";
 import { type MLead, type Trace, saysConfidence } from "./model";
 import { nameFromText, groupName, nameQualityNote } from "./namedBy";
@@ -136,7 +135,7 @@ export function placeRows(t: Trace, a: StoryAnswer): PlaceRow[] {
       const claim = rowClaim(leads.map((i) => t.leads[i]!));
       if (p) return row(o, `${o.key}:${key}`, leads, p.name, p.kind, at, claim);
       const said = leads.length === 1 && l.possiblySays ? `${l.possiblySays} (possibly)` : null;
-      if (key === "unnamed") return row(o, `${o.key}:${key}`, leads, n > 1 ? "Services no label names" : "A service no label names", "an exchange or similar", said ?? at, claim);
+      if (key === "unnamed") return row(o, `${o.key}:${key}`, leads, n > 1 ? "Unknown services" : "Unknown service", "an exchange or similar", said ?? at, claim);
       return row(o, `${o.key}:${key}`, leads, l.title, null, at, claim);
     });
     if (others.length > 0)
@@ -185,12 +184,14 @@ export function nameCaution(t: Trace, lead: number | undefined): Caution | null 
 export function sharesCaution(shares: string | null): Caution | null {
   if (!shares) return null;
   const certain = /^(>?[\d.]+%) of what the ends got is certain/.exec(shares)?.[1];
-  if (certain) return { line: `${certain.replace(/^>/, "More than ")} of the amounts is certain, the small rest is an estimate.`, text: shares };
+  if (certain) return { line: Number(certain.replace(/[>%]/g, "")) >= 99 ? "The amounts are almost exact." : `${certain.replace(/^>/, "More than ")} of the amounts is certain, the rest is an estimate.`, text: shares };
   const bound = shares.includes("(an upper bound)");
   return { line: bound ? "The money was mixed, so each amount is the most it can be." : "The money was mixed, so amounts are estimates.", text: shares };
 }
 
-const REPORT = "If the money was stolen, report the theft and add the report.";
+/** What to do about a theft, in one plain line: with the company the payment was sent from, where no exchange is named. */
+export const REPORT = "If the money was stolen, report it and attach this report.";
+export const REPORT_AND_TELL = "If the money was stolen, report it in your country and attach this report. If you sent it from an exchange or an app, tell them too.";
 
 /** What to do at an end in at most three short lines. The whole of it, with what each rests on, is `nextSteps`,
  * shown behind them. Past a service, and at any end this has no shorter words for, its own sentences stand. */
@@ -206,7 +207,7 @@ export function shortSteps(t: Trace, l: MLead, n: NextSteps, past: PastService):
   const official = `${REPORT}${name ? ` ${name} usually names the account holder only on an official request.` : ""}`;
   const places = recordsFrom(l, past) ? endsAtSame(t, l, past).length : 1;
   const these = places > 1 ? (places === 2 ? "both deposits" : `these ${formatInt(places)} deposits`) : "this deposit";
-  const tell = whoToTell(t, past) !== null ? "If the money was stolen, report the theft in your country and add the report. Tell the company you sent the payment from too." : REPORT;
+  const tell = whoToTell(t, past) !== null ? REPORT_AND_TELL : REPORT;
   switch (n.kind) {
     case "exchange_named":
     case "exchange_likely":
@@ -218,7 +219,7 @@ export function shortSteps(t: Trace, l: MLead, n: NextSteps, past: PastService):
       return forward ? [`Ask ${who.length === 1 ? `${whose(who[0]!)} support` : `the support of both ${who.join(" and ")}`} to look at this payment.`, tell] : [`Ask ${name}: its records may show who sent the money.`, REPORT];
     case "service_likely":
       return [
-        isBusyOnly(l) || isBatchPayer(l) ? "Nobody is named here, so there is no company to write to yet." : "No label names this service, so there is no company to write to yet.",
+        "No company was identified. If one is, you can contact them to confirm the wallet and ask about next steps.",
         forward ? tell : REPORT,
       ];
     case "at_rest":

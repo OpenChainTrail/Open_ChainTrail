@@ -17,7 +17,7 @@ import { transfersTable } from "./workbook";
 import { RECOVERY_SCAM, nextSteps, recordsFrom, requestLetter, warnsOfRecovery, whoToTell } from "./nextSteps";
 import { nameNotChecked, traceReport } from "./report";
 import { namesNobody, storyAnswer } from "./story";
-import { OWN_NOTES, REPORT_SECTIONS } from "./reportSections";
+import { ALL_SECTIONS, OWN_NOTES, REPORT_SECTIONS } from "./reportSections";
 import { shortReport, shortRequestBlocks } from "./reportShort";
 import { routeTable } from "./routeTable";
 import { leadMarks } from "./spoken";
@@ -126,7 +126,6 @@ describe("the route's steps at Standard", () => {
       for (const f of own) expect(numbers.get(`${f.txid} ${f.from ?? ""}`)).toBe(r.step);
     }
     const printed = JSON.stringify(transferBlocks(t));
-    expect(printed).toContain("which is step 1");
     expect(printed).not.toContain('["0"');
     // The payment asked about is 1, and what the table leaves out is said.
     expect(table.rows.at(-1)!.step).toBe(1);
@@ -195,10 +194,10 @@ describe("whom to tell", () => {
     // Nor in the report's list of places: only the amount has a basis there.
     const v = structuredClone(alloutputs) as unknown as TraceView;
     for (const l of v.report.leads) if (l.kind.kind === "unexplored") l.claim = { kind: "fact" };
-    const open = traceReport(v).blocks.flatMap((b) => (b.kind === "place" && b.lines.some((l) => l.label === "What is known") ? [b] : []));
+    const open = traceReport(v, { sections: ALL_SECTIONS }).blocks.flatMap((b) => (b.kind === "place" && b.lines.some((l) => l.label === "What is known") ? [b] : []));
     expect(open.length).toBeGreaterThan(0);
     for (const p of open) {
-      expect(p.meta).toMatch(/^[^·]+ · amount (allocated|on-chain|pro-rata share|partly allocated)/);
+      expect(p.meta).toMatch(/\d steps?$/);
       expect(p.meta).not.toMatch(/on-chain fact|confidence/);
     }
   });

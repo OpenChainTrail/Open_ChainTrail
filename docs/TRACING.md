@@ -212,6 +212,11 @@ writes this table from the code and fails when a constant has no row here.
 | The same: payments worth at least | $50 | `OWN_ADDRESS_MIN_DOLLARS` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
 | The same: "likely" from a chance of | 95% | `OWN_ADDRESS_LIKELY` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
 | The same: "possibly" from a chance of | 80% | `OWN_ADDRESS_POSSIBLY` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| An account without a name: pages of its movements read, at most | 3 | `WHOSE_PAGES` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: of a coin paid out, to the one service, at least | 99% | `WHOSE_TO_SERVICE_PERCENT` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: of what came in, paid on, at least | 90% | `WHOSE_PASSED_ON_PERCENT` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: a dollar token never paid on, at most | $100 | `WHOSE_LEFT_DOLLARS` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: "likely" from payments on of | 2 | `WHOSE_LIKELY_PAYMENTS` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -282,7 +287,7 @@ than what it read, often by minutes: it is never the height a history is complet
   the block its query ended at; TronGrid: the solidified block, its lists holding solidified
   blocks only), and a cache that serves the page later keeps it; or up to the last movement
   the history holds, if that is later. A movement a second source lists after that height
-  arrived after the trace read the address: "Verify facts" says so in a note, never as a wrong
+  arrived after the trace read the address: "Check secondary source" says so in a note, never as a wrong
   fact. One at or below it that the history lacks is wrong (when a source confirms it in its
   transaction). A recording made before pages said how far they were read is complete only up
   to the last movement each history holds; a movement after it and before the tip it recorded
@@ -538,6 +543,11 @@ Most people bridge to themselves. Where a trace ends at a bridge, swap service o
 same worth on another chain at about the same time, the note names it as "likely" or "possibly", never as a fact (ADR-0184).
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step).
 
+### 4.16 Whose customer's deposit address an account likely is (on its page)
+The page of an Ethereum account no label names asks where its money goes on. Where all of it goes to one service's own wallets, it says
+"Likely a customer's deposit address at X", or "Possibly" after a single payment on; otherwise the owner is unknown (ADR-0190).
+[Exactly](tracing/NOTES_BESIDE_A_RESULT.md#416-whose-customers-deposit-address-an-account-likely-is-on-its-page).
+
 ## 5. Allocation in mixed wallets
 
 When traced money lands in a wallet that also holds other money, a rule decides which payments carry it: **pro rata**
@@ -631,7 +641,7 @@ Each case file quotes the document and states exactly what is and is not verifie
   authorization is not a transaction it sent (a sponsor's transaction can carry it), so the
   count cannot close. The reader then refuses the history ("… its history would be short"),
   and the branch ends there with that error: nothing wrong is reported, but such a wallet's
-  ether cannot be traced through. "Verify facts" counts the nonce the same way and reports a
+  ether cannot be traced through. "Check secondary source" counts the nonce the same way and reports a
   gap. A rule that counts the authorizations is planned (ROADMAP); until then this is a gap,
   as the rollups' unlisted ether is (above). Token histories are unaffected.
 - **Two internal ether transfers between the same two addresses in one Ethereum

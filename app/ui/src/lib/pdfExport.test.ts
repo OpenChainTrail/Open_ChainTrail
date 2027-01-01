@@ -21,9 +21,9 @@ describe("the short report's file name says which check it prints", () => {
     expect(checkInName({ verification: v({}) })).toBe("facts-checked");
     expect(checkInName({ verification: v({ scope: "answer" }) })).toBe("answer-checked");
     expect(checkInName({ verification: v({ gaps: ["stopped by the user after 1 of 9"] }) })).toBe("partly-checked");
-    expect(checkInName({})).toBe("not-checked");
-    expect(checkInName({ recorded: "unknown" })).toBe("not-checked");
+    expect(checkInName({})).toBe("");
+    expect(checkInName({ recorded: "unknown" })).toBe("");
     expect(checkInName({ recorded: { at: 1, outcome: "answer", wrong: 0, unverified: 0, gaps: 0 } })).toBe("answer-checked");
-    expect(checkInName({ recorded: { at: 1, outcome: "wrong", wrong: 1, unverified: 0, gaps: 0 } })).toBe("wrong-facts-found");
+    expect(checkInName({ recorded: { at: 1, outcome: "wrong", wrong: 1, unverified: 0, gaps: 0 } })).toBe("sources-differ");
   });
 });

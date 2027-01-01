@@ -82,7 +82,7 @@ export function bridgersNote(t: Trace, found: SwapView): SwapNote[] {
           `This trace followed ${formatUnits(found.traced, found.asset.decimals)} of the ${formatUnits(found.amount, found.asset.decimals)} ${found.asset.symbol} paid ${back ? "out" : "in"}; “${first.next.label}” follows the same part of the payment there.`,
         ]
       : []),
-    `The payment on the other chain is not among the facts "Verify facts" checks here. No amount and no end in this result was changed by this note.`,
+    `The payment on the other chain is not among the facts "Check secondary source" checks here. No amount and no end in this result was changed by this note.`,
   ];
   return [
     {

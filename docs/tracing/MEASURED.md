@@ -230,7 +230,7 @@ also paid by the service at that same address, so that the right one is known:
 What the table does not show: people who swap back to their own address are not all customers, and the rates may
 change. Where they do, payments stop fitting and fewer are named; the rule does not follow by itself. The rows
 are not among the measured error rates below. The note is not in the trace's record and is not checked by
-"Verify facts"; a trace started at the payment out is checked like any other.
+"Check secondary source"; a trace started at the payment out is checked like any other.
 
 ## §4.12 Bridgers
 
@@ -286,3 +286,18 @@ Reading the payer's other payments as well gave 8,776 right and 13 wrong and fou
 
 **The app itself**, live, on 30 payments of 30 July and 23 September with a known answer: 22 right, 20 of them as "likely", none wrong, nothing said for 8. 2 to 8 seconds each, and about 1,600
 of the free month's 30 million units.
+
+## §4.16 Whose customer's deposit address
+
+**Measured** with the app's own command (rule and pass line fixed before any of these 890 addresses of 24 to 27 December 2026 was read; no label of the address itself is looked at).
+
+| Addresses | "likely" | "possibly" | Unknown | Not read |
+|---|---|---|---|---|
+| 370 known deposit addresses of 40 services | 256, all right | 24, all right | 87 | 3 |
+| 33 services' own wallets | 3, all right | 0 | 30 | 0 |
+| 187 private wallets, where any name is wrong | 0 | 1, wrong | 186 | 0 |
+| 300 random receivers, answer not known | 88 | 26 | 185 | 1 |
+
+"Likely": 259 right, none wrong, at most 1.2% wrong at 95% certainty; without the largest service 208 and none. Half the answers came within 1.5 seconds, 95% within 4. The one
+wrong "possibly" had paid an exchange's bridge, which people pay from their own wallets; labels that say "bridge" were left out after the test. An outside list may have worked out
+some of its deposit addresses the same way; the private wallets and the services' own do not have that weakness.

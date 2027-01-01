@@ -33,7 +33,7 @@ describe("What to do now (ADR-0167)", () => {
     const html = story(v);
     expect(html).toContain("The trace found no end for these funds.");
     const seen = inSight(html.slice(html.indexOf("What to do now")));
-    expect(seen).toMatch(/If the money was stolen, report the theft/);
+    expect(seen).toMatch(/If the money was stolen, report it/);
     expect(seen).toContain("Report to hand over (PDF)");
     expect(seen).toContain(RECOVERY_SCAM.replace(/'/g, "&#x27;"));
   });

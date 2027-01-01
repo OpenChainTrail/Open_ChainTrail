@@ -75,7 +75,7 @@ rule and its thresholds.
 
 ## How we know it works
 
-- Every fact a trace used can be re-read from a second, independent source with **Verify facts**.
+- Every fact a trace used can be re-read from a second, independent source with **Check secondary source**.
 - Before a release, every fact in the recorded public cases and in a set of sampled short traces is
   re-read live; one wrong fact blocks the release.
 - A second implementation must agree with the engine. Its first version was written from TRACING.md alone. The rules

@@ -55,7 +55,7 @@ Bitcoin and Tron need no key ([ADR-0023](decisions/0023-alchemy-reads-infura-ver
 - **Alchemy**, to trace Ethereum, Arbitrum One, OP Mainnet and Base: a free key from dashboard.alchemy.com, no card
   needed. For the three rollups, and to check more of a Tron trace, enable those networks in your Alchemy app. Add it under *Settings*, or set
   `CT_ALCHEMY_KEY` for the command line.
-- **Infura**, for *Verify facts* on those chains: a free key from app.infura.io (`CT_INFURA_KEY`), with the Arbitrum,
+- **Infura**, for *Check secondary source* on those chains: a free key from app.infura.io (`CT_INFURA_KEY`), with the Arbitrum,
   Optimism and Base networks allowed. Without it, Ethereum facts older than about a week, and any fact on the
   rollups, are not checked.
 - **TronGrid**, optional: it makes Tron faster
@@ -71,8 +71,8 @@ To trace your own transaction, paste its id into the search box. On Bitcoin, use
 whole transaction. On Ethereum and Tron, use *Where it went* or *Where it came from* on the transfer you care about.
 Click a lead to see its path and why OpenChainTrail believes it.
 
-*Verify facts* checks the on-chain facts the trace read against independent sources, live, and lists what it could
-not check as not verified. Labels and inferences are not facts, and the check does not raise their confidence.
+*Check secondary source* (Advanced level) asks independent sources for the on-chain facts the trace read, and lists what
+they could not confirm. Labels and inferences are not facts, and the check does not raise their confidence.
 
 Fetched data is cached in your user data folder (`chaintrail/cache.sqlite`), so repeat traces are fast. Bridge
 arrivals and withdrawal finalizations are always read live. *Settings → Forget my data* deletes the cache, the log,

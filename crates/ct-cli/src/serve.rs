@@ -665,6 +665,10 @@ async fn run_command(
             Ok(r) => s.account_facts(r).await.and_then(json),
             Err(e) => Err(e),
         },
+        "account_whose" => match parse(body) {
+            Ok(r) => s.account_whose(r).await.and_then(json),
+            Err(e) => Err(e),
+        },
         "account_holdings" => match parse(body) {
             Ok(r) => s.account_holdings(r).await.and_then(json),
             Err(e) => Err(e),

@@ -44,7 +44,7 @@ function actionOf(el: Element): Action | null {
   return null;
 }
 
-/** Gives the focus back to "Report to hand over" or "Verify facts" where the control that had it
+/** Gives the focus back to "Report to hand over" or "Check secondary source" where the control that had it
  * went away with the action's own progress. Returns the board's `onFocus`. */
 export function useActionFocus(): (e: { target: EventTarget }) => void {
   const last = useRef<{ el: Element; action: Action } | null>(null);

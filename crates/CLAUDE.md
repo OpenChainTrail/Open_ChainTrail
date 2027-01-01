@@ -62,13 +62,14 @@ contract with the UI. A note beside a trace changes no lead and no amount.
 | A busy start; look-alikes; what labels say | `busy_start.rs`, `lookalike.rs`, `label_notes.rs` | 0066, 0059, 0083 |
 | "Possibly an address at"; who pays the fees; payout chains; round shares | `pays_into.rs`, `fee_payer.rs`, `payout_chain.rs`, `splits.rs` | 0100, 0150, 0098, 0144 |
 | Swaps through THORChain, NEAR Intents, Bridgers, Relay; vaults; who got the other coin | `swaps.rs`, `swaps/intents.rs`, `swaps/bridgers.rs`, `swaps/bridgers/orders.rs`, `swaps/relay.rs`, `swaps/own_address.rs`, `swap_vault.rs`, `swap_payees.rs` | 0104, 0125, 0147, 0148, 0161, 0177, 0180, 0184 |
+| Whose deposit address an account without a name likely is | `whose.rs`; the rule in `ct-heuristics/src/whose.rs` | 0190 |
 | FixedFloat and SideShift | `payout_match.rs`, `payout_match/listed.rs` | 0134, 0143 |
 | "Are these wallets connected?" | `connect.rs`, `connect/accounts.rs`, `connect/outward.rs`; the rules in `ct-heuristics/src/btc/connect.rs`, `connect/web.rs`, `account/connect.rs` | 0115, 0120, 0121, 0142 |
 | Freeze lists; worth in dollars; the payment a report opens with | `freezes.rs`, `worth.rs`, `start_payment.rs` | 0051, 0164 |
 | Case files, findings, activity, search, pictures | `cases.rs`, `cases/memory.rs`, `cases/activity.rs`, `cases/search.rs`, `cases/pictures.rs` | 0013, 0036, 0075 |
 | Imported text checked; does a saved result hang together; its kept check | `cases/imported_text.rs`, `cases/integrity.rs`, `cases/kept_check.rs` | 0090, 0088 |
 | What a trace read, recent traces, the answers as received, the timestamp | `evidence.rs`, `recent.rs`, `answers.rs`, `timestamp.rs` | 0016, 0072 |
-| "Verify facts": scopes, time, a result made again from its facts | `verify.rs`, `check_time.rs`, `remake.rs` | 0016, 0093, 0160 |
+| "Check secondary source" ("Verify facts" in comments and older records): scopes, time, a result made again from its facts | `verify.rs`, `check_time.rs`, `remake.rs` | 0016, 0093, 0160 |
 | Keys, settings, proxy, "Forget my data", the log | `settings.rs`, `keychain.rs`, `privacy.rs`, `work.rs`, `logfile.rs` | 0172 |
 | A label from one's own withdrawal; new labels; a newer version | `withdrawal.rs`, `label_update.rs`, `update.rs` | 0050, 0130, 0065 |
 | No sources in what is handed out | `quiet.rs` | 0170 |

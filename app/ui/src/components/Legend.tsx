@@ -4,7 +4,7 @@
 
 import { traceMark } from "../lib/join";
 import { CROSS_ORDER, type CrossStatus } from "../lib/cross";
-import { GLYPHS, LABELLED_GLYPH } from "../lib/glyphs";
+import { GLYPHS, LABELLED_GLYPH, SIGNS, type Sign, signName } from "../lib/glyphs";
 import { type Display, NODE_SHAPES } from "../lib/graph";
 import { legendMarks } from "../lib/legend";
 import { drawnName, NODE_STYLES, type NodeStyleKey } from "../lib/meaning";
@@ -41,11 +41,12 @@ function points(n: number, r: number, rot = -Math.PI / 2): string {
   }).join(" ");
 }
 
-export function ShapeIcon({ k }: { k: NodeStyleKey }) {
+export function ShapeIcon({ k, sign = null }: { k: NodeStyleKey; sign?: Sign | null }) {
+  const glyph = sign ? SIGNS[sign] : GLYPHS[k];
   const fill = `var(--n-${k})`;
   const shape = NODE_SHAPES[k];
   const common = { fill, stroke: "var(--surface)", strokeWidth: 1 };
-  const dashed = k === "unidentified" || k === "busy" ? { stroke: "var(--ink)", strokeDasharray: "2 1.5" } : {};
+  const dashed = !sign && (k === "unidentified" || k === "busy") ? { stroke: "var(--ink)", strokeDasharray: "2 1.5" } : {};
   const rest =
     k === "at_rest" ? { fillOpacity: 0.35, stroke: fill, strokeWidth: 2.5 } : k === "unexplored" ? { fillOpacity: 0.35, stroke: "var(--muted)", strokeDasharray: "1 1.5" } : {};
   let el;
@@ -83,8 +84,8 @@ export function ShapeIcon({ k }: { k: NodeStyleKey }) {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
       {el}
-      {GLYPHS[k] && (
-        <path d={GLYPHS[k]} transform="translate(3.5 3.5) scale(0.375)" fill="none" stroke="var(--surface)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+      {glyph && (
+        <path d={glyph} transform="translate(3.5 3.5) scale(0.375)" fill="none" stroke="var(--surface)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
       )}
     </svg>
   );
@@ -126,10 +127,10 @@ export function Legend({ display, chain, lit, chosen }: {
     >
       <summary>Legend</summary>
       <ul>
-        {on.kinds.map((k) => (
-          <li key={k} title={NODE_STYLES[k].description}>
-            <ShapeIcon k={k} />
-            {NODE_TERMS[k] ? <Term id={NODE_TERMS[k]}>{NODE_STYLES[k].name}</Term> : NODE_STYLES[k].name}
+        {on.pictures.map(({ key: k, sign }) => (
+          <li key={`${k} ${sign}`} title={sign ? undefined : NODE_STYLES[k].description}>
+            <ShapeIcon k={k} sign={sign} />
+            {sign ? signName(sign) : NODE_TERMS[k] ? <Term id={NODE_TERMS[k]}>{NODE_STYLES[k].name}</Term> : NODE_STYLES[k].name}
           </li>
         ))}
         {on.labelledStop && (
@@ -199,7 +200,7 @@ export function Legend({ display, chain, lit, chosen }: {
               <line x1="1" y1="8" x2="15" y2="8" stroke="var(--trail)" strokeWidth="2.5" strokeDasharray="1 3" strokeLinecap="round" />
             </svg>
             <span>
-              Dotted, a number by the name ({on.followed.map(traceMark).join(" ")}): a trace you followed on from a point, its own result
+              Dotted, a number where it begins ({on.followed.map(traceMark).join(" ")}): a trace you followed on from a point, its own result
             </span>
           </li>
         )}

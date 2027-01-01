@@ -1,13 +1,12 @@
 // Which view of a trace the board opens on (ADR-0041): the story, the money river, the 3D view
-// ("space", ADR-0043), the graph, the route table or the timeline.
+// ("space", ADR-0043), the graph, the route map and table or the timeline.
 // A new trace opens on the story at the Standard level, whatever tab was chosen last (ADR-0068:
-// a second trace opened on the Route tab left from the first). At the
+// a second trace opened on the tab left from the first). At the
 // Advanced level the last one chosen is kept in this window's local storage for the next trace,
-// else the graph. A trace's own kept screen state (`ViewState.view`) wins over both. The Standard level shows the story,
-// the graph and the route table as its tabs, and the money river and the 3D view beside them
-// under "More views" (the owner's choices, ADR-0041 point 10, ADR-0043 and ADR-0048; ADR-0089:
-// five tabs, two of them pictures, were too much to learn first, and the
-// owner keeps both pictures one click away); the timeline is
+// else the graph. A trace's own kept screen state (`ViewState.view`) wins over both. The Standard level shows the story
+// and the graph. The route map, the money river and the 3D view are parked (ADR-0186): no level
+// shows them, their code and its tests stay; the list of a route's transfers opens in the story.
+// The timeline is
 // Advanced only: chosen at Advanced it is kept, and shown again when Advanced is switched back
 // on; meanwhile the story is shown.
 
@@ -40,27 +39,39 @@ export function storeBoardView(v: BoardView): void {
 /** The view a trace opens on when it has no kept screen state of its own: the story at the
  * Standard level; at Advanced the view chosen last, else the graph. */
 export function openingView(level: Level, chosen: BoardView | null): BoardView {
-  return level === "advanced" ? (chosen ?? "graph") : "story";
+  return level === "advanced" ? (chosen && levelViews(level).includes(chosen) ? chosen : "graph") : "story";
 }
 
 /** The views a level shows as its tabs, in their order: the answer, then the views to work in,
- * then the pictures (before: River and 3D sat ahead of the graph and told less on a large
- * trace). The Standard level's pictures are its "More views" (`STANDARD_MORE_VIEWS`, ADR-0089):
- * on the same row, one click away, set apart and quieter. */
-export const STANDARD_VIEWS: readonly BoardView[] = ["story", "graph", "route"];
-export const STANDARD_MORE_VIEWS: readonly BoardView[] = ["river", "space"];
-export const ADVANCED_VIEWS: readonly BoardView[] = ["story", "graph", "route", "river", "space", "timeline"];
+ * then the pictures. What the Standard level sets apart after its tabs is its "More views"
+ * (`STANDARD_MORE_VIEWS`, ADR-0089); there is none while the pictures are parked. */
+export const STANDARD_VIEWS: readonly BoardView[] = ["story", "graph"];
+export const STANDARD_MORE_VIEWS: readonly BoardView[] = [];
+export const ADVANCED_VIEWS: readonly BoardView[] = ["story", "graph", "timeline"];
+
+/** The views taken out until they are worth their place (ADR-0186). Nothing in the app shows them or
+ * names the key that does: it is for whoever works on them, and for their browser checks. */
+export const PARKED_VIEWS: readonly BoardView[] = ["route", "river", "space"];
+const PARKED_KEY = "chaintrail-parked-views";
+export function parkedShown(): boolean {
+  try {
+    return localStorage.getItem(PARKED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 /** Every view a level shows, the tabs first and then its "More views", in the order the arrow keys
  * move through them. */
-const STANDARD_ALL: readonly BoardView[] = [...STANDARD_VIEWS, ...STANDARD_MORE_VIEWS];
 export function levelViews(level: Level): readonly BoardView[] {
-  return level === "advanced" ? ADVANCED_VIEWS : STANDARD_ALL;
+  if (level !== "advanced") return [...STANDARD_VIEWS, ...moreViews(level)];
+  return parkedShown() ? [...ADVANCED_VIEWS.slice(0, -1), ...PARKED_VIEWS, ...ADVANCED_VIEWS.slice(-1)] : ADVANCED_VIEWS;
 }
 
 /** The views a level shows under "More views" (none at Advanced, where every view is a tab). */
 export function moreViews(level: Level): readonly BoardView[] {
-  return level === "advanced" ? [] : STANDARD_MORE_VIEWS;
+  if (level === "advanced") return [];
+  return parkedShown() ? [...STANDARD_MORE_VIEWS, ...PARKED_VIEWS] : STANDARD_MORE_VIEWS;
 }
 
 /** The view shown for a chosen one: the choice where the level has it, else the story. */
