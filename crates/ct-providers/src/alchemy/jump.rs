@@ -1,18 +1,17 @@
 //! Ether a contract paid an address, found by the jump of its balance: on these chains no free list shows it
 //! (ADR-0184, TRACING.md §4.15; the balance as in ADR-0026).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::ops::RangeInclusive;
 
 use ct_core::Address;
-use futures_util::future::try_join_all;
 use serde_json::json;
 
 use super::Alchemy;
 use super::between::Clock;
 use super::elsewhere::Arrived;
 use crate::error::Result;
-use crate::evm::hex_u64;
+use crate::evm::{hex_u64, hex_u128};
 
 /// When the balance is read, in seconds from the payment: closer together where most arrive.
 const MOMENTS: [i64; 15] = [
@@ -20,8 +19,10 @@ const MOMENTS: [i64; 15] = [
 ];
 /// The blocks of three of them are looked up, those between are where an even pace puts them.
 const LOOKED_UP: [i64; 3] = [-16, 300, 1_800];
-/// How exact the looked-up ones are, in seconds.
-const EXACT: u64 = 2;
+/// How far before the moment a looked-up one may be, in seconds.
+const EXACT: u64 = 10;
+/// Parts a stretch is cut into to find the block of a rise.
+const PARTS: u64 = 8;
 
 impl Alchemy {
     /// The first payment of ether of `wanted` wei that raised the balance of `address` from shortly before `at` to half
@@ -33,15 +34,27 @@ impl Alchemy {
         at: u64,
         wanted: &RangeInclusive<u128>,
     ) -> Result<Option<Arrived>> {
-        let mut clock = Clock {
-            chain: self,
-            known: BTreeMap::new(),
-            within: EXACT,
-        };
-        clock.ask(self.tip().await?).await?;
+        let mut clock = Clock::of(self, EXACT);
+        let end = at.saturating_add_signed(LOOKED_UP[2]);
+        if clock.known.values().next_back().is_none_or(|t| *t <= end) {
+            clock.ask(self.tip().await?).await?;
+        }
         let mut known = Vec::new();
         for s in LOOKED_UP {
             known.push((s, clock.before(at.saturating_add_signed(s)).await?));
+        }
+        // An address that sent nothing in the time holds all it got: most chains are done with this.
+        let (first, last) = (known[0].1, known[2].1);
+        let count = |b: u64| {
+            (
+                "eth_getTransactionCount",
+                json!([address.as_str(), format!("0x{b:x}")]),
+            )
+        };
+        let sent = self.batch(&[count(first), count(last)]).await?;
+        let held = self.balances(address, &[first, last]).await?;
+        if sent[0] == sent[1] && held[1].saturating_sub(held[0]) < *wanted.start() {
+            return Ok(None);
         }
         let block = |s: i64| {
             let i = usize::from(s > LOOKED_UP[1]);
@@ -50,20 +63,26 @@ impl Alchemy {
         };
         let mut blocks: Vec<u64> = MOMENTS.iter().map(|s| block(*s)).collect();
         blocks.dedup();
-        let held =
-            try_join_all(blocks.iter().map(|b| self.balance_after(address, Some(*b)))).await?;
+        let held = self.balances(address, &blocks).await?;
         for (b, h) in blocks.windows(2).zip(held.windows(2)) {
             let Some(rise) = h[1].checked_sub(h[0]).filter(|r| wanted.contains(r)) else {
                 continue;
             };
             let (mut lo, mut hi) = (b[0], b[1]);
             while hi - lo > 1 {
-                let mid = lo + (hi - lo) / 2;
-                let now = self.balance_after(address, Some(mid)).await?;
-                if now.saturating_sub(h[0]) > rise / 2 {
-                    hi = mid;
-                } else {
-                    lo = mid;
+                let step = (hi - lo).div_ceil(PARTS);
+                let between: Vec<u64> = (1..PARTS)
+                    .map(|k| lo + k * step)
+                    .take_while(|b| *b < hi)
+                    .collect();
+                let now = self.balances(address, &between).await?;
+                let risen = |x: &u128| x.saturating_sub(h[0]) > rise / 2;
+                let at = now.iter().position(risen);
+                if let Some(k) = at {
+                    hi = between[k];
+                }
+                if let Some(k) = at.unwrap_or(between.len()).checked_sub(1) {
+                    lo = between[k];
                 }
             }
             if let Some(tx) = self.names(address, hi).await? {
@@ -76,6 +95,24 @@ impl Alchemy {
             }
         }
         Ok(None)
+    }
+
+    /// What the address held after each of these blocks.
+    async fn balances(&self, address: &Address, blocks: &[u64]) -> Result<Vec<u128>> {
+        let asked: Vec<_> = blocks
+            .iter()
+            .map(|b| {
+                (
+                    "eth_getBalance",
+                    json!([address.as_str(), format!("0x{b:x}")]),
+                )
+            })
+            .collect();
+        let answers = self.batch(&asked).await?;
+        let read = answers.iter().map(|v| {
+            hex_u128(v).ok_or_else(|| self.bad(format!("eth_getBalance of {address}: {v}")))
+        });
+        read.collect()
     }
 
     /// The one transaction of `block` whose events name `address`.

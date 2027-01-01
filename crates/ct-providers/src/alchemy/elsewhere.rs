@@ -1,7 +1,6 @@
 //! What one address got between two times on a chain this app reads for nothing else (BNB Chain, Polygon,
 //! Avalanche, Linea, Unichain, Scroll): no histories, no pages, no traces there (ADR-0184, TRACING.md §4.15).
 
-use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 use std::sync::Arc;
 
@@ -131,11 +130,7 @@ impl ArrivedReader for ElsewhereReader {
     ) -> Result<Vec<Arrived>> {
         self.node.need_key()?;
         let address = address.to_ascii_lowercase();
-        let mut clock = Clock {
-            chain: &self.node,
-            known: BTreeMap::new(),
-            within: WITHIN,
-        };
+        let mut clock = Clock::of(&self.node, WITHIN);
         clock.ask(self.node.tip().await?).await?;
         let start = clock.before(from.saturating_sub(1)).await?;
         let end = clock.before(to.saturating_add(WITHIN + 1)).await?;
@@ -242,7 +237,16 @@ mod tests {
                 (url, key),
                 ("https://linea-mainnet.g.alchemy.com/v2", "KEY")
             );
-            let q: Value = serde_json::from_str(body).unwrap();
+            let asked: Value = serde_json::from_str(body).unwrap();
+            let Some(batch) = asked.as_array() else {
+                return Ok(self.answer(&asked).to_string());
+            };
+            Ok(Value::from_iter(batch.iter().map(|q| self.answer(q))).to_string())
+        }
+    }
+
+    impl Node {
+        fn answer(&self, q: &Value) -> Value {
             let p = &q["params"][0];
             let result = match q["method"].as_str().unwrap() {
                 "eth_blockNumber" => json!("0x2710"),
@@ -278,6 +282,7 @@ mod tests {
                     let after = hex_u64(&q["params"][1]).unwrap() >= 5_040;
                     json!(if after { "0x3e8" } else { "0x64" })
                 }
+                "eth_getTransactionCount" => json!("0x1"),
                 "eth_getLogs" => {
                     assert_eq!(
                         (&p["fromBlock"], &p["toBlock"]),
@@ -298,7 +303,7 @@ mod tests {
                 }
                 other => panic!("asked {other}"),
             };
-            Ok(json!({"jsonrpc": "2.0", "id": 1, "result": result}).to_string())
+            json!({"jsonrpc": "2.0", "id": q["id"], "result": result})
         }
     }
 

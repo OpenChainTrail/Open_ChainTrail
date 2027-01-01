@@ -157,6 +157,8 @@ pub struct Alchemy {
     /// When the next request may start, and compute units a second (0: unpaced).
     next: Mutex<Instant>,
     cu_rate: f64,
+    /// Times of blocks already asked for, to find others by ([`between`]).
+    times: Mutex<BTreeMap<u64, u64>>,
     /// Contract names from verified source (ADR-0024); `None`: contracts stay unnamed.
     names: Option<Arc<crate::Sourcify>>,
     /// Rows asked for per history request ([`PAGE_ROWS`] unless made smaller).
@@ -217,6 +219,7 @@ impl Alchemy {
             key,
             transport,
             tokens: Mutex::new(HashMap::new()),
+            times: Mutex::new(BTreeMap::new()),
             next: Mutex::new(Instant::now()),
             cu_rate: CU_PER_SECOND,
             names: None,

@@ -378,7 +378,7 @@ starts or goes on there.
 3. **The receipts** are what the sender's own address got in those coins on the other chains, `OWN_ADDRESS_AROUND` (3,660 seconds) either side, where the
    worth is `OWN_ADDRESS_LEAST` to `OWN_ADDRESS_MOST` (80% to 110%) of the payment's: in coins where both are the same kind, else at the prices of that time. One brought by the
    address's own transaction is left out. With more than 12 on a chain, nothing is said.
-   Ether paid by a contract is in no list on Arbitrum One, OP Mainnet, Linea, Unichain and Scroll: for a payment in ether whose arrival no list shows, the address's balance there is read at 15 moments from
+   Ether paid by a contract is in no list on Arbitrum One, OP Mainnet, Linea, Unichain and Scroll: for a payment in ether that the lists of all chains leave unanswered, the address's balance there is read at 15 moments from
    16 seconds before to 30 minutes after it. Where it rises by that much, the one transaction of the block whose events name the address is the receipt.
 4. **The chance.** Each receipt from `OWN_ADDRESS_BEFORE` (30 seconds) before to `OWN_ADDRESS_AFTER` (one hour) after the payment has odds from a built-in table, by whether it is the same kind
    of coin, the part that arrived, the time, the sum, and how many other such receipts there are. The chance of the best is its odds over one plus the odds of all.

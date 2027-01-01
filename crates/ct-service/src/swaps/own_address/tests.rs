@@ -318,7 +318,7 @@ async fn money_that_arrived_on_a_chain_read_only_for_this_is_found_there() {
 /// Ether that no list shows is found by the balance, for a payment in ether alone.
 #[tokio::test]
 async fn ether_a_contract_paid_is_found_by_the_balance() {
-    let got = async |asset: Asset, here: bool, sender: u8| {
+    let got = async |asset: Asset, sender: u8| {
         let (tx, whole) = (format!("0x{}", "ab".repeat(32)), 10u128.pow(18));
         let arrived = |raw| Arrived {
             tx: tx.clone(),
@@ -328,8 +328,8 @@ async fn ether_a_contract_paid_is_found_by_the_balance() {
         };
         let there = Further::each(|_| {
             Box::new(OneChain {
-                here,
-                paid: arrived(whole / 100 * 98),
+                here: false,
+                paid: arrived(0),
                 sender,
                 jump: Some(arrived(whole / 100 * 99)),
             })
@@ -352,15 +352,14 @@ async fn ether_a_contract_paid_is_found_by_the_balance() {
                 bitcoin: None,
             },
         };
-        let found = payment.got_further(there.last().unwrap()).await.unwrap();
-        Vec::from_iter(found.unwrap().iter().map(|g| g.raw / 10u128.pow(16)))
+        let found = payment.jump_further(there.last().unwrap()).await.unwrap();
+        Vec::from_iter(found.iter().map(|g| g.raw / 10u128.pow(16)))
     };
     let ether = Asset::native(Chain::Ethereum);
-    assert_eq!(got(ether.clone(), false, 9).await, [99]);
-    // A list that shows it is taken at its word; the payer's own transaction is none.
-    assert_eq!(got(ether.clone(), true, 9).await, [98]);
-    assert!(got(ether, false, 2).await.is_empty());
-    assert!(got(usdc(Chain::Ethereum), false, 9).await.is_empty());
+    assert_eq!(got(ether.clone(), 9).await, [99]);
+    // The payer's own transaction is none.
+    assert!(got(ether, 2).await.is_empty());
+    assert!(got(usdc(Chain::Ethereum), 9).await.is_empty());
 }
 
 #[tokio::test]
