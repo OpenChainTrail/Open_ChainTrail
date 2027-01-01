@@ -1287,9 +1287,8 @@ fn at_the_payers_own_address() -> Rule {
                   At about the same time the address that sent the payment got nearly the same worth on another chain."
             .into(),
         thresholds: vec![
-            "Ethereum, Arbitrum One and Base, where one key holds the same address. OP Mainnet is read too, and where \
-             the money may have gone there nothing is said: the rule is not measured on it yet. Compared are ether, \
-             bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange."
+            "Payments out of Ethereum, Arbitrum One and Base, and what the same address got on the other ones and on OP \
+             Mainnet, where one key holds it too. Compared are ether, bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange."
                 .into(),
             format!(
                 "What arrived is worth {:.0}% to {:.0}% of what was paid, at the day's prices, and came at most {} \
