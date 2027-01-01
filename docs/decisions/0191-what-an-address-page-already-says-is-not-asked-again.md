@@ -19,7 +19,14 @@ is and what spent the coin. Hardly any request was repeated or unused (9 of them
    needed too and cannot be read, the counts are still asked for, so the order of asking changes no answer.
 
 ## Measured
-The thirteen traces played back from the recording at mempool.space's pace: MEASURED
+Results are the same to the last field in every trace.
+
+| 12 steps | Requests before | Now |
+|---|---|---|
+| Thirteen traces played back from the recording | 1,393 | 1,249 (10% fewer) |
+| Eight of them live, before and after in turn, 2027-01-01 | 1,062 in 277 s | 941 in 245 s (12% less time) |
+
+The slowest went from 60 to 53 seconds. A short trace gains a second or less.
 
 ## Left
 - Five transactions are read to tell whether a gathered payment's coins were old, and three can be enough. Stopping there saves another twentieth, but the
