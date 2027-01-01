@@ -17,7 +17,7 @@ listed under each.
 - Bridges: arrivals on more chains, and more bridges read ([Phase 5](#phase-5-cross-chain-and-reports)).
 - Tests of the tests, and small items in the app
   ([Phase 6](#phase-6-investigation-workspace-adr-0036-after-the-release-gate)).
-- Not started: [Later](#later), such as watchlists, more chains and a mobile app.
+- Not started: [Later](#later), such as more chains and a mobile app.
 
 Dates are not committed; quality is.
 
@@ -208,7 +208,6 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 
 - Several starts (ADR-0095), not done: starts chosen by a typed date range on an address page; several Bitcoin
   starts traced backward; a sampled short-trace set of traces from several starts
-- Watchlists and alerts when traced funds move
 - Self-hosted node presets for privacy
 - More chains (e.g. BNB Smart Chain via own node, Litecoin via Esplora)
 - CoinJoin demixing, ML-based entity classification

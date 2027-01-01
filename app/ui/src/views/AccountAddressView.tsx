@@ -13,6 +13,7 @@ import { FreezeRouteNote } from "../components/FreezeRoute";
 import { KeyNameNote, SameKeyNote } from "../components/KeyName";
 import { LookalikeNotice } from "../components/Lookalike";
 import { Whose, WHOSE_CHAINS } from "../components/Whose";
+import { WatchButton } from "../components/Watch";
 import { Why } from "../components/Why";
 import { CHAIN_NAMES, tokenStatus } from "../lib/assets";
 import { formatCount, formatUtc, shortId } from "../lib/format";
@@ -251,6 +252,7 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
             <CopyButton text={shown} />
           </div>
           <OtherEvmChains chain={chain} address={shown} />
+          <WatchButton chain={chain} address={shown} />
         </header>
         {/* From the label data in the program: there at once, before anything is asked of the chain. */}
         {labels && (

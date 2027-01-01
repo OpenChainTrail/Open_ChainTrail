@@ -199,3 +199,4 @@ Accepted unless the line says otherwise.
 | [0195](0195-more-bitcoin-deposits-get-their-name.md) | More Bitcoin deposits get their name: a company with two gathering wallets, and a longer way home for the change |
 | [0196](0196-a-companys-account-at-another-company-is-shown-as-one.md) | A company's account at another company is shown as one: "Nexo's account at Kraken" |
 | [0197](0197-a-companys-own-wallet-is-worked-out-on-its-page.md) | A company's own wallet is worked out on its page too |
+| [0199](0199-wallets-can-be-watched.md) | Wallets can be watched for money leaving, while the app is open |

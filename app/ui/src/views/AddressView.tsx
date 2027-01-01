@@ -4,6 +4,7 @@ import type { LabelView, TxBrief } from "../api/types";
 import { SourceLine } from "../components/Advanced";
 import { Btc, CategoryTag, CopyButton, ErrorBox, LinkedCompanies, Loading, Meter, labelKind, useLoad } from "../components/bits";
 import { KeyNameNote, SameKeyNote, VaultNote } from "../components/KeyName";
+import { WatchButton } from "../components/Watch";
 import { Why } from "../components/Why";
 import { findOlderPayments, listNote, mergeRows, shownRows } from "../lib/addressPage";
 import { TickBar } from "../components/TickBar";
@@ -170,6 +171,7 @@ export function AddressView({ address, own = false }: { address: string; own?: b
           <p className="small">
             <a href={href({ page: "connect", addresses: [address] })}>Compare with other wallets</a>
           </p>
+          <WatchButton chain="bitcoin" address={address} />
         </header>
         {loading && <Loading what="Loading address…" />}
         <ErrorBox error={error} onRetry={again} />
