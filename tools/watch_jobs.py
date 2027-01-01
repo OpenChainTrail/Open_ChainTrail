@@ -27,6 +27,7 @@ ITSELF = "job-watch.yml"
 # once more when it has not run for too long, and why that is cheap and safe. A job without it is never started, and
 # never may be: release.yml and accuracy-gate.yml, which only a person starts.
 JOBS = {
+    "copilot-jobs.yml": {"start": "one waiting job, within its own cap of credits; it opens a draft and merges nothing"},
     "coverage.yml": {"start": "a report on the tests; it changes nothing"},
     "damaged-answers.yml": {"start": "tests without a request; it changes nothing"},
     "live-check.yml": {"start": "one payment a chain, and it stands back while the accuracy gate runs"},

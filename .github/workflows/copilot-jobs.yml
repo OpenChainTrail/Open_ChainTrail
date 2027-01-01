@@ -1,0 +1,190 @@
+name: Copilot jobs
+
+# One waiting "For Copilot" issue at a time, done by GitHub Copilot's command line and handed in as a draft pull request
+# (ADR-0183). tools/copilot_queue.py says which issue is a job; only the project's own account can write one.
+#
+# The job that runs Copilot can write nothing here: its token reads the repository, which is public, and spends the
+# owner's Copilot credits, up to the job's cap. What it leaves is a patch. Another job, where nothing of Copilot's runs,
+# looks that the patch keeps to the files the issue names, and opens the pull request. Nothing merges it.
+on:
+  schedule:
+    - cron: "23 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copilot-jobs
+  cancel-in-progress: false
+
+jobs:
+  next:
+    name: the next job
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      kind: ${{ steps.next.outputs.kind }}
+      model: ${{ steps.next.outputs.model }}
+      credits: ${{ steps.next.outputs.credits }}
+      number: ${{ steps.next.outputs.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: next
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 -B tools/copilot_queue.py next "$RUNNER_TEMP/job"
+      - if: steps.next.outputs.kind != 'none'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: job
+          path: ${{ runner.temp }}/job
+          retention-days: 7
+
+  work:
+    name: Copilot at work
+    needs: next
+    if: needs.next.outputs.kind != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      copilot-requests: write
+    env:
+      MODEL: ${{ needs.next.outputs.model }}
+      CREDITS: ${{ needs.next.outputs.credits }}
+      # One version, so that a new one is tried in a pull request first.
+      COPILOT_VERSION: 1.0.129
+      COPILOT_AUTO_UPDATE: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: job
+          path: ${{ runner.temp }}/job
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Copilot's command line
+        run: npm install --global --ignore-scripts "@github/copilot@$COPILOT_VERSION" && copilot --version
+      - if: needs.next.outputs.kind == 'code'
+        uses: ./.github/actions/rust
+      - name: What the checks need, while the token is not there yet
+        if: needs.next.outputs.kind == 'code'
+        run: cargo fetch --locked && cd app/ui && npm ci && npm run licences && git diff --exit-code
+      - name: The job
+        if: needs.next.outputs.kind == 'code'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          copilot --prompt "$(cat "$RUNNER_TEMP/job/prompt.md")" --silent --no-color --no-ask-user --no-auto-update \
+            --model "$MODEL" --reasoning-effort medium --max-ai-credits "$CREDITS" --usage-output-file "$RUNNER_TEMP/usage.json" \
+            --allow-all-tools --trust-folder --disable-builtin-mcps --secret-env-vars=GITHUB_TOKEN \
+            --deny-tool 'shell(git push)' 'shell(git commit)' 'shell(gh:*)' > "$RUNNER_TEMP/report.md"
+      - name: The question, in an empty folder
+        if: needs.next.outputs.kind == 'answer'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/empty" && cd "$RUNNER_TEMP/empty"
+          copilot --prompt "$(cat "$RUNNER_TEMP/job/prompt.md")" --silent --no-color --no-ask-user --no-auto-update \
+            --model "$MODEL" --reasoning-effort medium --max-ai-credits "$CREDITS" --usage-output-file "$RUNNER_TEMP/usage.json" \
+            --no-custom-instructions --disable-builtin-mcps --secret-env-vars=GITHUB_TOKEN --deny-tool shell write url > "$RUNNER_TEMP/report.md"
+      - name: What it used
+        if: always()
+        run: if [ -f "$RUNNER_TEMP/usage.json" ]; then cat "$RUNNER_TEMP/usage.json" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: What it leaves
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/made" && cp "$RUNNER_TEMP/report.md" "$RUNNER_TEMP/made/"
+          git add --all
+          git diff --cached --binary --no-renames "$GITHUB_SHA" > "$RUNNER_TEMP/made/changes.patch"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: made
+          path: ${{ runner.temp }}/made
+          retention-days: 7
+
+  send:
+    name: look at it and hand it in
+    needs: [next, work]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: keys
+      deployment: false
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: job
+          path: ${{ runner.temp }}/job
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: made
+          path: ${{ runner.temp }}/made
+      - name: Only the files the issue names
+        if: needs.next.outputs.kind == 'code'
+        env:
+          NUMBER: ${{ needs.next.outputs.number }}
+        run: |
+          set -euo pipefail
+          [ -s "$RUNNER_TEMP/made/changes.patch" ] || { echo "::error::Copilot changed nothing"; exit 1; }
+          git apply --cached "$RUNNER_TEMP/made/changes.patch"
+          python3 -B tools/copilot_queue.py check "$RUNNER_TEMP/job"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet --message "Copilot's work on issue $NUMBER"
+          git push --quiet origin "HEAD:refs/heads/copilot/issue-$NUMBER"
+      # GitHub holds the checks of a pull request that a job's own token opened. This key opens pull requests only.
+      - name: The draft pull request
+        id: pull
+        if: needs.next.outputs.kind == 'code'
+        env:
+          GH_TOKEN: ${{ secrets.LABELS_PR_TOKEN }}
+        run: cp "$RUNNER_TEMP/made/report.md" "$RUNNER_TEMP/job/" && python3 -B tools/copilot_queue.py send "$RUNNER_TEMP/job"
+      # Its branch would say that the job is done. What Copilot made stays with the run for a week.
+      - name: No pull request, no branch
+        if: failure() && steps.pull.outcome == 'failure'
+        env:
+          NUMBER: ${{ needs.next.outputs.number }}
+        run: git push --quiet origin --delete "copilot/issue-$NUMBER"
+      - name: The answer
+        if: needs.next.outputs.kind == 'answer'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: cp "$RUNNER_TEMP/made/report.md" "$RUNNER_TEMP/job/" && python3 -B tools/copilot_queue.py send "$RUNNER_TEMP/job"
+
+  stop:
+    name: a failed job stops the queue
+    needs: [next, work, send]
+    if: always() && needs.next.outputs.kind != '' && needs.next.outputs.kind != 'none' && (needs.work.result != 'success' || needs.send.result != 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: job
+          path: ${{ runner.temp }}/job
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 -B tools/copilot_queue.py stop "$RUNNER_TEMP/job"

@@ -41,6 +41,7 @@
  "workflows": {
   "accuracy-gate.yml": {"secrets": ["CT_ALCHEMY_KEY", "CT_BLOCKSTREAM_CLIENT_ID", "CT_BLOCKSTREAM_CLIENT_SECRET", "CT_INFURA_KEY", "CT_TRONGRID_KEY"], "starts": ["workflow_dispatch"], "write": []},
   "ci.yml": {"secrets": [], "starts": ["pull_request", "push", "workflow_dispatch"], "write": []},
+  "copilot-jobs.yml": {"secrets": ["LABELS_PR_TOKEN"], "starts": ["schedule", "workflow_dispatch"], "write": ["contents", "copilot-requests", "issues"]},
   "coverage.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch"], "write": []},
   "damaged-answers.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch"], "write": []},
   "job-watch.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch"], "write": ["actions", "issues"]},
