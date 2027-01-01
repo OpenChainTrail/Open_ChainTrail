@@ -4,7 +4,6 @@
 
 import { type ReactNode, useId } from "react";
 import { formatUnits, formatUnitsShort, formatUtcDate, plural, shortId } from "../../lib/format";
-import { useAdvanced } from "../../lib/level";
 import { type MLead, type Trace, saysConfidence, txHref } from "../../lib/model";
 import { shortAddressPieces } from "../../lib/names";
 import { payerField } from "../../lib/reportPayment";
@@ -162,7 +161,6 @@ function PaymentLine({ trace }: { trace: Trace }) {
 
 /** What the end is, behind its line: its whole words, amount, what it is worth and what it means. */
 function EndMore({ trace: t, story, lead }: { trace: Trace; story: Route; lead: MLead }) {
-  const advanced = useAdvanced();
   const worth = useWorth(t);
   const end = story.end;
   const value = worth ? endWorth(t, end.place?.amount ?? end.amount, end.asset) : null;
@@ -172,7 +170,7 @@ function EndMore({ trace: t, story, lead }: { trace: Trace; story: Route; lead: 
       <p className="story-text">
         <strong>
           <StoryText
-            text={endHeading({ kind: advanced ? end.kind : plainKind(end.kind, t.direction), title: advanced ? end.title : end.plain.replace(/\(this trace's limit; (the money [^)]+\))$/, "(this trace's limit was reached here; $1") })}
+            text={endHeading({ kind: plainKind(end.kind, t.direction), title: end.plain.replace(/\(this trace's limit; (the money [^)]+\))$/, "(this trace's limit was reached here; $1") })}
           />
         </strong>
       </p>

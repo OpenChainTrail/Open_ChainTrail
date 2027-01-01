@@ -252,7 +252,7 @@ try {
   await page.getByRole("button", { name: "Hide the results panel" }).click();
   check(!(await page.locator("aside.side").isVisible()) && (await width(".canvas-wrap")) > canvasShown + 300, "the panel can be hidden: the graph takes the width");
   check((await toggle.getAttribute("aria-expanded")) === "false", "its button says it is hidden");
-  check(/Show results \(details of what is selected; 4 leads\)/.test(await toggle.textContent()), "and names what is waiting in it");
+  check(/Show results \(details of what is selected; \d+ places? it went[^)]*(\([^)]*\))?\)/.test(await toggle.textContent()), "and names what is waiting in it");
   await settled();
   // The graph takes its new width when the browser reports the canvas's new size, a moment later.
   for (let i = 0; i < 30 && !near((await graph()).width, await width(".canvas")); i++) await page.waitForTimeout(100);
@@ -261,7 +261,7 @@ try {
   await page.waitForSelector(".board .canvas", { timeout: 15000 });
   await page.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
   check(!(await page.locator("aside.side").isVisible()), "hidden is remembered after the page is opened again");
-  check((await page.locator(".partial-banner, .summary-amount").count()) >= 0 && (await toggle.textContent()).includes("4 leads"), "the bar still says how many leads there are");
+  check((await page.locator(".partial-banner, .summary-amount").count()) >= 0 && (await toggle.textContent()).includes("it went"), "the bar still says how many places there are");
   await page.setViewportSize({ width: 800, height: 900 });
   check((await page.locator("aside.side").isVisible()) && !(await page.locator(".board-rail").isVisible()), "in a narrow window, where graph and results are stacked, the results are always shown");
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -347,7 +347,7 @@ try {
   check((await page.locator('.task[data-state="running"]').count()) === 1, "leaving its page does not stop it: it is listed on the next page too");
   check(/running · (starting|\d+ read, \d+ leads? so far) · /.test(await page.locator(".task-state").textContent()), "with its progress and how long it has run");
   await page.waitForSelector('.task[data-state="finished"]', { timeout: 15000 });
-  check((await page.locator(".task-state").textContent()) === "finished: 4 leads", "when it ends unseen, the strip says how it ended");
+  check(/^finished: \d+ places? it went/.test((await page.locator(".task-state").textContent()) ?? ""), "when it ends unseen, the strip says how it ended");
   check((await count.textContent()) === "1 ended", "the top bar counts it as ended");
   check(/^Trace finished: .+ It is listed at the bottom of the window\.$/.test(await page.locator('.sr-only[role="status"]').last().textContent()), "and it is announced once");
   const opened = Date.now();

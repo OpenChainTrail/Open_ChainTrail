@@ -8,7 +8,6 @@ import { routeTable } from "../lib/routeTable";
 import { mainRouteHops, routeLengthText } from "../lib/story";
 import { useEffect, useRef } from "react";
 import type { AccountChain, Claim, CompanyLinkView, LabelView, LeadKind } from "../api/types";
-import { rawEdge, rawLead, rawNode } from "../lib/advanced";
 import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId, plural } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
 import { CRIME_CATEGORIES, categoryName, describeClaim, historyLimit, hopsBeyond, roleText } from "../lib/meaning";
@@ -38,14 +37,12 @@ import {
   changeAlsoEnd,
   saysConfidence,
 } from "../lib/model";
-import { useAdvanced } from "../lib/level";
 import { kindWords, sameplaceWords, shareTag } from "../lib/panelWords";
 import { DEFAULT_MAX_HISTORY, MAX_STARTS, type Route, continuationTrail, href, markTrail } from "../lib/route";
 import { LONG_GAP, days } from "../lib/routeTable";
-import { claimRule, combinedReasons, edgeMixed, edgeReasons, leadReasons, leadRecords, reasons, ruleById } from "../lib/rules";
+import { edgeMixed } from "../lib/rules";
 import { AccountFreezeBlock, AccountRequestBlock } from "./AccountBlocks";
 import { ListingNotice } from "./LabelNotes";
-import { RawFields } from "./Advanced";
 import { Amount, Basis, CategoryTag, CautionTag, Id, LinkedCompanies, Meter } from "./bits";
 import { basisTag, labelStatement } from "../lib/labelBasis";
 import { MemoryActions } from "./CaseMemory";
@@ -62,7 +59,6 @@ import type { Selection } from "./GraphCanvas";
 import { Glossed, Term } from "./Term";
 import { nameFromText } from "../lib/namedBy";
 import { linksAt } from "../lib/links";
-import { Why } from "./Why";
 import { MARK_WORDS, type MarkColour } from "../lib/workspace";
 import { ownPageLabel } from "../lib/pointMenu";
 
@@ -818,7 +814,6 @@ function DetailsBody({
           ))}
           {members.length > 30 && <li>and {members.length - 30} more</li>}
         </ul>
-        <Why trace={t} reasons={combinedReasons(t, members)} />
       </section>
     );
   }
@@ -912,13 +907,11 @@ function EdgeDetails({ trace, edgeId, onClose }: { trace: Trace; edgeId: string;
           </>
         )}
       </p>
-      <Why trace={t} reasons={edgeReasons(t, e, mixed)} />
       <p className="small">
         Transaction <Id value={e.txid} short href={txHref(t, e.txid)} />
       </p>
       <ItemNote chain={t.chain} target="transaction" item={e.txid} />
       <MemoryActions chain={t.chain} target="transaction" item={e.txid} />
-      <RawFields what="this flow" where="graph.edges" value={rawEdge(t, e.id)} />
     </section>
   );
 }
@@ -1017,14 +1010,12 @@ function AccountEdgeDetails({ trace, edge: e, onClose }: { trace: Trace; edge: M
           )}
         </p>
       )}
-      <Why trace={t} reasons={edgeReasons(t, e)} />
       <p className="small">{formatUtc(e.time, "time not recorded")}</p>
       <p className="small">
         Transaction <Id value={e.txid} short href={txHref(t, e.txid)} />
       </p>
       <ItemNote chain={t.chain} target="transaction" item={e.txid} />
       <MemoryActions chain={t.chain} target="transaction" item={e.txid} />
-      <RawFields what="this flow" where="graph.edges" value={rawEdge(t, e.id)} />
     </section>
   );
 }
@@ -1087,7 +1078,6 @@ function SwapDetails({ trace, node, onClose }: { trace: Trace; node: MNode; onCl
         <Term id="swap">swap</Term> are <Term id="allocation">allocations</Term> (medium confidence), not on-chain facts; the trace continues {trace.direction === "forward" ? "in the asset received" : "back through the asset given"}.
         The DEX is named from a label or the contract's verified name.
       </p>
-      <Why trace={trace} reasons={reasons(ruleById("swap"))} />
     </section>
   );
 }
@@ -1183,7 +1173,6 @@ function NodeDetails({
   follow?: FollowHooks;
 }) {
   const t = trace;
-  const advanced = useAdvanced();
   const node =
     selection?.type === "node" ? nodeById(t, selection.id) : selectedLead !== null ? nodeForLead(t, selectedLead) : undefined;
   if (!node) return null;
@@ -1244,9 +1233,9 @@ function NodeDetails({
   // The start opens as the start, what is still there after it (before: "Funds at rest", 1.83%, for a press on the
   // point the whole amount was paid to).
   const startWithRest = node.seed && lead !== undefined && lead.kind.kind === "at_rest" && lead.hops === 0;
-  const title = startWithRest && !advanced // Advanced keeps the lead's own name, the one its record below carries.
+  const title = startWithRest
     ? "Start of the trace"
-    : (lead ? leadName(lead, advanced) : null) ?? node.entity ?? (node.seed ? "Start of the trace" : node.kind === "transaction" ? "Transaction" : "Address");
+    : (lead ? leadName(lead) : null) ?? node.entity ?? (node.seed ? "Start of the trace" : node.kind === "transaction" ? "Transaction" : "Address");
   const btcView = t.source.kind === "bitcoin" ? t.source.view : null;
   const btcNode = btcView?.graph.nodes.find((n) => n.id === node.id);
   const nodeAsset = node.asset ?? t.seedAsset;
@@ -1281,7 +1270,7 @@ function NodeDetails({
           <RecordTags record={record} />
           {isAllocated(t, lead) && (
             <span className="small muted">
-              <Term id="allocation">{shareTag(t, advanced)}</Term>
+              <Term id="allocation">{shareTag(t)}</Term>
             </span>
           )}
         </div>
@@ -1389,7 +1378,7 @@ function NodeDetails({
       {lead && (
         <p className="details-amount">
           <strong>
-            <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{kindWords(t, lead, advanced)}</Term>:
+            <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{kindWords(t, lead)}</Term>:
           </strong>{" "}
           <Amount units={lead.amount} asset={lead.asset} />{" "}
           {leadShare(t, lead) !== null && <span className="muted small">{leadShare(t, lead)}</span>}
@@ -1455,7 +1444,7 @@ function NodeDetails({
           )}
           {account && isAllocated(t, lead) && lead.claim.kind !== "inference" && (
             <p className="small muted">
-              The amount is {t.rule === "poison" ? "an upper bound under the Poison rule" : `${!advanced && t.rule === "pro_rata" ? "a share, split in proportion to value" : `an allocation under the ${RULE_NAMES[t.rule]} rule`}`}
+              The amount is {t.rule === "poison" ? "an upper bound under the Poison rule" : `${t.rule === "pro_rata" ? "a share, split in proportion to value" : `an allocation under the ${RULE_NAMES[t.rule]} rule`}`}
               {lead.mixed_in ? `: the traced funds were mixed with other funds (or swapped); mixing point: transaction ${shortId(lead.mixed_in)}` : ""}
               . The identification above has its own confidence.
             </p>
@@ -1466,7 +1455,7 @@ function NodeDetails({
             ) : (
               <>
                 {spend ? "Found after" : "Reached after"}{" "}
-                <Term id="hop">{routeLengthText(lead.hops, leadIndex !== undefined ? mainRouteHops(routeTable(t, leadIndex)?.rows ?? []) : 0, advanced ? "hop" : "step")}</Term>
+                <Term id="hop">{routeLengthText(lead.hops, leadIndex !== undefined ? mainRouteHops(routeTable(t, leadIndex)?.rows ?? []) : 0, "step")}</Term>
                 {hopsBeyond(lead.hops, t.config.maxHops)}
               </>
             )}
@@ -1490,7 +1479,7 @@ function NodeDetails({
             <div className="small">
               Funds also reached this address by {otherLeads.length === 1 ? "another route" : `${otherLeads.length} other routes`} (in
               all, <Amount units={here.reduce((sum, i) => sum + (t.leads[i]?.amount ?? 0n), 0n)} asset={lead.asset} /> in{" "}
-              {sameplaceWords(t, here.length, advanced)} here):
+              {sameplaceWords(t, here.length)} here):
               <ul className="evidence">
                 {[
                   ...otherLeads
@@ -1505,7 +1494,7 @@ function NodeDetails({
                 ].map((g) => (
                   <li key={g.title}>
                     {g.title}: <Amount units={g.amount} asset={g.asset} />
-                    {g.n > 1 && <span className="muted"> ({sameplaceWords(t, g.n, advanced)})</span>}
+                    {g.n > 1 && <span className="muted"> ({sameplaceWords(t, g.n)})</span>}
                   </li>
                 ))}
               </ul>
@@ -1514,12 +1503,9 @@ function NodeDetails({
           </div>
         </details>
       )}
-      {/* "Why am I seeing this?" is its own fold, one line until opened. */}
-      {lead && <Why trace={t} reasons={leadReasons(t, lead)} records={leadRecords(lead)} route={lead.path.length} />}
       {!lead && seen && (
         <>
           <ClaimExplained claim={seen.claim} record={record} />
-          <Why trace={t} reasons={reasons(claimRule(seen.claim))} />
         </>
       )}
       {twins.length > 0 && (
@@ -1553,10 +1539,6 @@ function NodeDetails({
         )}
       </dl>
       </details>
-      {lead && leadIndex !== undefined && (
-        <RawFields what="this lead" where={`report.leads[${leadIndex}]`} value={rawLead(t, leadIndex)} />
-      )}
-      <RawFields what="this point of the graph" where="graph.nodes" value={rawNode(t, node.id)} />
     </section>
   );
 }

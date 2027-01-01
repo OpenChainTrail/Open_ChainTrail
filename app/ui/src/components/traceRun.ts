@@ -12,7 +12,6 @@ import { asksInDemo, isMock } from "../api/client";
 import type { AccountTraceView, TraceProgress, TraceView } from "../api/types";
 import { partialNotes } from "../lib/export";
 import { asksBeforeRetrace } from "../lib/formFold";
-import { loadLevel } from "../lib/level";
 import { askedHere, noteIntent } from "../lib/linkIntent";
 import { toTrace } from "../lib/model";
 import { openedTraces } from "../lib/openedTraces";
@@ -217,7 +216,7 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
             href: url,
             run: ask.start,
             stopped: wasStopped,
-            summary: (r) => leadsCountText(toTrace(r), loadLevel() === "advanced"),
+            summary: (r) => leadsCountText(toTrace(r)),
           });
           setStarted(t.started);
           setProgress(t.progress() as TraceProgress | null);
@@ -244,7 +243,7 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
         setRestore(kept);
         setShown({ view: v, req, form, again: again ? (v.generated_at ?? null) : null });
         const trace = toTrace(v);
-        setAnnounce(finishedSummary(trace, wasStopped(v), loadLevel() === "advanced"));
+        setAnnounce(finishedSummary(trace, wasStopped(v)));
         // ADR-0077 addendum: where the answer is a swept deposit address, the look one step past it
         // starts by itself, as its own task; shown again from memory, only a look already held.
         startAutoLook(trace, !again && whole);

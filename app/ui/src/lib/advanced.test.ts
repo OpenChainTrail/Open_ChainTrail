@@ -2,36 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { AccountTraceView, StatusView, TraceView } from "../api/types";
 import btcForward from "../../fixtures/btc_trace_forward.json";
 import ethBridge from "../../fixtures/eth_trace_bridge.json";
-import ethWeth from "../../fixtures/eth_trace_weth.json";
-import { dataRecordRows, rawEdge, rawLead, rawNode, sourceName } from "./advanced";
-import { fromAccount, fromBtc } from "./model";
+import { dataRecordRows, sourceName } from "./advanced";
 
 const btc = btcForward as unknown as TraceView;
 const eth = ethBridge as unknown as AccountTraceView;
-
-describe("raw fields in Advanced view", () => {
-  it("are the report's own objects, not copies that could differ", () => {
-    const t = fromBtc(btc);
-    t.leads.forEach((_, i) => expect(rawLead(t, i)).toBe(btc.report.leads[i]));
-    for (const e of t.graph.edges) expect(rawEdge(t, e.id)).toBe(btc.graph.edges.find((x) => x.id === e.id));
-    for (const n of t.graph.nodes) expect(rawNode(t, n.id)).toBe(btc.graph.nodes.find((x) => x.id === n.id));
-    expect(rawLead(t, t.leads.length)).toBeUndefined();
-    expect(rawEdge(t, "no such edge")).toBeUndefined();
-  });
-
-  it("cover an account trace's leads, and give nothing for a line the graph redrew around a swap", () => {
-    const t = fromAccount(eth);
-    t.leads.forEach((_, i) => expect(rawLead(t, i)).toBe(eth.report.leads[i]));
-    const weth = ethWeth as unknown as AccountTraceView;
-    const w = fromAccount(weth);
-    const reported = new Set(weth.graph.edges.map((e) => e.id));
-    for (const e of w.graph.edges) {
-      const raw = rawEdge(w, e.id) as { id: string } | undefined;
-      if (reported.has(e.id)) expect(raw?.id).toBe(e.id);
-      else expect(raw).toBeUndefined();
-    }
-  });
-});
 
 describe("the data record in Advanced view", () => {
   const row = (rows: ReturnType<typeof dataRecordRows>, label: string) => rows.find((r) => r.label === label)?.value;

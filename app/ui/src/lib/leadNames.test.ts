@@ -71,7 +71,7 @@ describe("the Colonial trace: one name in every place", () => {
     expect(a.short).toContain("stopped at an address labelled FBI's ‘Subject Address’");
     expect(a.outcomes[0]!.label).toContain("Stopped at an address labelled FBI's ‘Subject Address’");
     expect(stop.title).toMatch(/^Stopped at a labelled address: FBI's ‘Subject Address’ \(this trace's limit; the money may have moved on\)$/);
-    expect(leadName(stop, false)).toContain("this trace's limit");
+    expect(leadName(stop)).toContain("this trace's limit");
     expect(leadKind(t, stop)).toBe("Stopped at a labelled address");
     // The graph's point carries the same name.
     expect(t.graph.nodes.find((n) => n.lead?.index === t.leads.indexOf(stop))?.lead?.title).toBe(stop.title);
@@ -89,16 +89,15 @@ describe("the Colonial trace: one name in every place", () => {
   });
 
   it("says it aloud when the trace ends, with no \"0 endpoints\"", () => {
-    const said = finishedSummary(t, false, false);
+    const said = finishedSummary(t, false);
     expect(said).toBe("Trace finished: 2 places it went. 84.92%: Stopped at an address labelled FBI's ‘Subject Address’, not followed further. Results are in the panel after the graph.");
-    expect(finishedSummary(t, true, true)).toMatch(/^Trace stopped: 2 leads\. /);
+    expect(finishedSummary(t, true)).toMatch(/^Trace stopped: 2 places it went\. /);
   });
 
-  it("names the other stop in plain words at Standard, the exact term at Advanced", () => {
+  it("names the other stop in plain words, and files keep the exact term", () => {
     const other = t.leads.find((l) => !l.stopLabel)!;
     expect(other.title).toBe("Not followed: step limit reached");
-    expect(leadName(other, false)).toBe("We stopped here after 3 steps; the money may have moved on");
-    expect(leadName(other, true)).toBe("Not followed: step limit reached");
+    expect(leadName(other)).toBe("We stopped here after 3 steps; the money may have moved on");
   });
 });
 
@@ -125,9 +124,8 @@ describe("places: several leads at one address are one line", () => {
   });
 
   it("counts places in the Standard level's words and leads at Advanced", () => {
-    expect(leadsCountText(t, false)).toBe("2 places it came from (47 coins)");
-    expect(leadsCountText(t, true)).toBe("47 leads");
-    expect(leadsCountText(fromAccount(tronSdny as unknown as AccountTraceView), false)).toBe("6 places it came from");
+    expect(leadsCountText(t)).toBe("2 places it came from (47 coins)");
+    expect(leadsCountText(fromAccount(tronSdny as unknown as AccountTraceView))).toBe("6 places it came from");
   });
 });
 
