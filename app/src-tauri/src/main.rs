@@ -275,6 +275,14 @@ async fn settings_set_fastnear_key(
     caught(service.settings_set_fastnear_key(req)).await
 }
 
+#[tauri::command]
+async fn settings_set_blockscout_key(
+    service: State<'_, AppService>,
+    req: ct_service::views::SetBlockscoutKeyRequest,
+) -> Res<ct_service::views::SettingsView> {
+    caught(service.settings_set_blockscout_key(req)).await
+}
+
 /// Save or remove the proxy (applies when the app starts again).
 #[tauri::command]
 fn settings_set_proxy(
@@ -814,6 +822,7 @@ fn main() {
             settings_set_alchemy_key,
             settings_set_trongrid_key,
             settings_set_fastnear_key,
+            settings_set_blockscout_key,
             settings_set_proxy,
             settings_set_aside,
             settings_open_keychain,

@@ -241,9 +241,17 @@ impl AppService {
             Chain::Optimism,
             Chain::Base,
         ] {
-            let p =
-                ct_providers::evm_provider(chain, http.clone(), key.clone()).expect("an EVM chain");
-            service = service.with_account_provider(cached(Box::new(p)));
+            let p: Box<dyn AccountProvider> = match chain {
+                Chain::Ethereum => Box::new(ct_providers::ethereum_with_stand_in(
+                    http.clone(),
+                    key.clone(),
+                )),
+                _ => Box::new(
+                    ct_providers::evm_provider(chain, http.clone(), key.clone())
+                        .expect("an EVM chain"),
+                ),
+            };
+            service = service.with_account_provider(cached(p));
         }
         service.method_names = Some(Arc::new(ct_providers::Sourcify::new(http.clone())));
         service.swap_records = Some(Arc::new(swaps::Records {
@@ -305,6 +313,7 @@ impl AppService {
         ct_providers::set_tron_keys(&host_keys, saved.trongrid_key, saved.alchemy_key.clone());
         let alchemy_key = Arc::new(RwLock::new(saved.alchemy_key));
         ct_providers::set_near_key(&host_keys, saved.fastnear_key);
+        ct_providers::set_blockscout_key(&host_keys, saved.blockscout_key);
         let evidence = evidence::EvidenceStore::default();
         // Finished traces are lookups like the cache's: on disk only where a cache is kept.
         let recent = config
