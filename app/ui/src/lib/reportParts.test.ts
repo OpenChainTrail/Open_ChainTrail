@@ -31,8 +31,8 @@ describe("a report opens with the answer (ADR-0047)", () => {
     for (const t of [btc, back, eth, cross]) {
       const blocks = traceBlocks(t);
       const k = kinds(blocks);
-      expect(k.indexOf("h:The answer")).toBeLessThan(k.indexOf("h:What was traced"));
-      expect(k.indexOf("h:The answer")).toBeLessThan(k.indexOf("h:Accounting"));
+      expect(k.indexOf("h:The answer")).toBeLessThan(k.findIndex((x) => x.startsWith("h:Every place")));
+      expect(k.at(-2)).toBe("h:Details");
       const a = storyAnswer(t);
       const money = moneyAnswer(t, a, { past: null, own: false });
       expect(blocks).toContainEqual({ kind: "callout", tone: "info", text: money ? [money.headline, a.outcomes[0]!.group === "open" ? limitSaid(t) : null].filter((x) => x !== null).join(" ") : a.headline });
@@ -57,14 +57,14 @@ describe("a report opens with the answer (ADR-0047)", () => {
     // A busy wallet whose owner is unknown has a bar of its own, beside the services (ADR-0138).
     expect(bars.rows.map((r) => [r.label, r.share])).toEqual([
       ["Reached busy wallets, owner unknown", "99.95%"],
-      ["Reached services no label names (an exchange or similar)", "0.05%"],
+      ["Unknown services (an exchange or similar)", "0.05%"],
     ]);
   });
 
   it("puts the reading guide of a one-trace report after the answer and the route", () => {
     const k = kinds(traceReport(eth).blocks);
     expect(k.indexOf("h:The main route")).toBeGreaterThan(k.indexOf("h:The answer"));
-    expect(k.indexOf("h:For a records request")).toBeGreaterThan(k.indexOf("h:The main route"));
+    expect(k.indexOf("h:Who to ask")).toBeGreaterThan(k.indexOf("h:The main route"));
   });
 });
 
@@ -88,7 +88,7 @@ describe("the route picture", () => {
     const solid = routeSteps(eth, routeLeads(eth)[0]!)!;
     expect(solid.steps.every((s) => !s.link || !s.link.inferred)).toBe(true);
     const allocated = routeSteps(btc, routeLeads(btc)[0]!)!;
-    expect(allocated.steps.some((s) => s.link?.inferred && s.link.basis === "amount allocated")).toBe(true);
+    expect(allocated.steps.some((s) => s.link?.inferred && s.link.basis === "allocated")).toBe(true);
     const bridged = routeLeads(cross).flatMap((i) => routeSteps(cross, i)?.steps ?? []);
     expect(bridged.some((s) => s.link?.what === "Cross-chain link" && s.link.inferred)).toBe(true);
   });
@@ -165,7 +165,7 @@ describe("the route picture", () => {
 
   it("says a backward route comes from its end", () => {
     const route = traceBlocks(back).find((b) => b.kind === "route");
-    expect(route?.kind === "route" && route.title).toMatch(/^Route from the lead “/);
+    expect(route?.kind === "route" && route.title).toMatch(/^From /);
   });
 });
 
@@ -178,7 +178,7 @@ describe("for a records request", () => {
     expect(before).toBeGreaterThan(0);
     expect(table.rows[before]![1]).not.toBe(table.rows[0]![1]);
     expect(String(table.rows[before]![4])).toMatch(/\((on-chain|allocated)\)$/);
-    expect(table.rows[0]![0]).toContain("Inferred; owner not named: identify it first");
+    expect(table.rows[0]![0]).toContain("Inferred: find out who runs it first");
     expect(table.rows[0]![1]).toBe("0xf71afe21cd32959113fc47ae2ef886b43a9413d5");
     expect(table.rows[0]![4]).toBe("194,491.33 USDT (on-chain)\nin 2 transfers; this one 104,481.33 USDT (on-chain)");
     expect(table.rows[0]![2]).toMatch(/^0x[0-9a-f]{64}\n\(the largest of 2 transfers\)$/);

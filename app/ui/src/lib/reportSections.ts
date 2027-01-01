@@ -30,14 +30,14 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
   { id: "findings", name: "Findings", what: "Your findings, each with the records it rests on" },
   {
     id: "request",
-    name: "For a records request",
+    name: "Who to ask",
     what: "For each exchange or service a trace reached: its address and each transfer into it (transaction, time, amount), and how the service is known",
   },
   { id: "leads", name: "Every place the money went", what: "Each place a trace found, largest first: its address, amount, share, confidence and basis" },
   {
     id: "lead_details",
-    name: "How each place is known, and the way there",
-    what: "Printed under each place: how it is known, its evidence and caution, and the numbered transactions of the way to it",
+    name: "Why each place is taken for what it is",
+    what: "Printed under each place: why it is taken for what it is, and its cautions",
   },
   { id: "transfers", name: "Transfers", what: "Every transfer each trace followed, by step, each transaction with its number (the first 150 rows of a long trace)" },
   { id: "labels", name: "Labelled addresses the trace met", what: "The labelled addresses each trace met, how sure each label is and its caution" },
@@ -59,9 +59,12 @@ export const ALL_SECTIONS: ReadonlySet<ReportSection> = new Set(REPORT_SECTIONS.
 /** Left out until the person ticks them: notes written for themselves went into a report unasked. */
 export const OWN_NOTES: ReadonlySet<ReportSection> = new Set<ReportSection>(["notes", "item_notes"]);
 
+/** Left out the first time: a reader wants the answers, and who wants to check the method ticks it (ADR-0186). */
+export const LEFT_OUT: ReadonlySet<ReportSection> = new Set<ReportSection>([...OWN_NOTES, "method", "accuracy"]);
+
 /** What no choice leaves out. */
 export const ALWAYS_IN_REPORT =
-  "Always in the report: each trace's answer and main route, the case's details, how to read the report, which parts were left out, the list of saved traces, and for each trace its warnings, what was traced, the record of what it was made with, the verification of its facts and the accounting.";
+  "Always in the report: each trace's answer, main route, warnings and details, the check of its facts, and which parts were left out.";
 
 /** Routes pictured: the answer's own end's, and the largest service's when that is another. */
 export const ROUTES = 2;

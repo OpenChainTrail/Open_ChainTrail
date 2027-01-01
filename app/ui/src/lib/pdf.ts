@@ -311,11 +311,6 @@ const lineHeight = (s: Style) => s.size * 1.36;
 /** What a page number is until the first pass has counted the pages: as wide as a real one. */
 const NO_PAGE = "00";
 
-/** Said at the end of a report. The file carries tags (`pdfTags.ts`); a graph is one picture
- * with its words, which the HTML report gives as a table too. */
-export const PDF_READER_NOTE =
-  "For a screen reader: this PDF is tagged in reading order; the same report saved as HTML (Export menu) is one web page.";
-
 const graphScaleOf = (p: GraphPicture): number => Math.min(0.9, (PORTRAIT[0] - MARGIN.left - MARGIN.right - 20) / p.width, 470 / p.height);
 
 /** A graph without room on a page filled less than this waits for the next one. */
@@ -881,7 +876,7 @@ class Layout {
         h += Math.max(18, this.textHeight(step.gap ?? GAP_TEXT, this.look.small, width) + 6);
         return;
       }
-      const th = this.textHeight(`${link.amount} · ${link.what} (${link.basis})`, this.look.cellStrong, width) + this.textHeight(`${link.when} · ${link.tx}`, this.look.cellMono, width);
+      const th = this.textHeight(`${link.amount} · ${link.what}${link.basis ? ` (${link.basis})` : ""}`, this.look.cellStrong, width) + this.textHeight(`${link.when} · ${link.tx}`, this.look.cellMono, width);
       h += Math.max(30, th + 10);
     });
     for (const n of notes) h += 3 + this.textHeight(n, this.look.small);
@@ -937,7 +932,7 @@ class Layout {
         return;
       }
       const width = this.width - (textX - MARGIN.left);
-      const first = this.type.wrap(`${link.amount} · ${link.what} (${link.basis})`, this.look.cellStrong.face, this.look.cellStrong.size, width);
+      const first = this.type.wrap(`${link.amount} · ${link.what}${link.basis ? ` (${link.basis})` : ""}`, this.look.cellStrong.face, this.look.cellStrong.size, width);
       const second = this.type.wrap(`${link.when} · ${link.tx}`, this.look.cellMono.face, this.look.cellMono.size, width);
       const th = first.length * lineHeight(this.look.cellStrong) + second.length * lineHeight(this.look.cellMono);
       const ah = Math.max(30, th + 10);
@@ -1545,14 +1540,6 @@ class Layout {
     });
   }
 
-  /** The report's last words, small: on the page it ends on, whichever way that page lies. */
-  closing(text: string) {
-    // A word on the file, not on the trace: small, so that it opens no page of its own.
-    this.held = this.y - this.textHeight(text, TIGHT.small) >= MARGIN.bottom;
-    this.paragraph(text, TIGHT.small);
-    this.held = false;
-  }
-
   /** On every page: the running head (after the cover page), the footer line and the page number. */
   furniture(title: string, footer: string) {
     const style = this.look.footer;
@@ -1617,8 +1604,6 @@ async function pass(doc: ReportDoc, files: FontFiles, known: number[] | null) {
       style: "small",
       text: `${escaped} character${escaped === 1 ? "" : "s"} in this report could not be shown with its fonts and ${escaped === 1 ? "is" : "are"} written as U+ followed by the character's Unicode code point (for example U+4E2D). The app and the case file keep the text exactly as written.`,
     });
-  // Last, not under the cover: few readers need it there.
-  layout.closing(PDF_READER_NOTE);
   layout.furniture(doc.title, doc.footer);
   layout.tags.finish(pdf);
   return { pdf, escaped, headingPages: layout.headingPages, tags: layout.tags.root };

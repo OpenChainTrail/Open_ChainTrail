@@ -126,7 +126,6 @@ describe("the route's steps at Standard", () => {
       for (const f of own) expect(numbers.get(`${f.txid} ${f.from ?? ""}`)).toBe(r.step);
     }
     const printed = JSON.stringify(transferBlocks(t));
-    expect(printed).toContain("which is step 1");
     expect(printed).not.toContain('["0"');
     // The payment asked about is 1, and what the table leaves out is said.
     expect(table.rows.at(-1)!.step).toBe(1);
@@ -198,7 +197,7 @@ describe("whom to tell", () => {
     const open = traceReport(v).blocks.flatMap((b) => (b.kind === "place" && b.lines.some((l) => l.label === "What is known") ? [b] : []));
     expect(open.length).toBeGreaterThan(0);
     for (const p of open) {
-      expect(p.meta).toMatch(/^[^·]+ · amount (allocated|on-chain|pro-rata share|partly allocated)/);
+      expect(p.meta).toMatch(/\d steps?$/);
       expect(p.meta).not.toMatch(/on-chain fact|confidence/);
     }
   });

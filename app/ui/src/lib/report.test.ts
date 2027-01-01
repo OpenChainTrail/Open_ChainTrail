@@ -8,15 +8,14 @@ import hamas from "../../fixtures/tron_trace_hamas.json";
 import large from "../../fixtures/btc_trace_large.json";
 import silkroad from "../../fixtures/btc_trace_silkroad.json";
 import { PLAIN } from "./accuracy";
-import { amountBasis } from "./export";
+import { exactAmount } from "./export";
 import { SIMPLE_REPORT_TITLE } from "./findingForm";
 import { describeClaim } from "./meaning";
-import { stepOf, toTrace } from "./model";
+import { isAllocated, saysConfidence, stepOf, toTrace } from "./model";
 import { transferBlocks } from "./reportParts";
 import { fontFiles } from "./fonts";
 import { renderPdf } from "./pdf";
 import { CHECKED, type CaseVerifications, type VerificationRecord, caseChecks } from "./caseChecks";
-import { txNames, withNumbers } from "./reportPlaces";
 import { type Block, FINDINGS_GUIDE, INVESTIGATOR_NOTE, caseReport, findingBlocks, limitBlocks, methodBlocks, rulesUsed, traceBlocks, traceReport } from "./report";
 import { notesFor } from "./reportNotes";
 import { ALL_SECTIONS, ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection } from "./reportSections";
@@ -76,13 +75,12 @@ describe("a trace report", () => {
       const t = toTrace(view);
       const blocks = traceBlocks(view);
       const s = text(blocks);
-      const name = txNames(t, true);
       for (const l of t.leads) {
         const place = blocks.find((b) => b.kind === "place" && b.title === l.title && b.address === l.address);
         if (place?.kind !== "place") throw new Error(l.title);
-        // The basis of the identification and of the amount, as the screen and CSV say it.
-        expect(s).toContain(describeClaim(l.claim).headline);
-        expect(place.meta).toContain(withNumbers(amountBasis(t, l, true), name));
+        // How sure the identification is, and a mark where the amount is an allocation.
+        if (saysConfidence(l)) expect(place.meta.toLowerCase()).toContain(describeClaim(l.claim).kind.toLowerCase());
+        if (isAllocated(t, l)) expect(place.meta).toContain("allocated");
         // Every transaction of the way stands in full in the report, here or in the Transfers table.
         for (const tx of l.path) expect(s).toContain(tx);
       }
@@ -98,31 +96,35 @@ describe("a trace report", () => {
       for (const l of t.leads) {
         if (l.claim.kind === "fact") continue;
         const p = places.find((x) => x.title === l.title && x.address === l.address)!;
-        if (l.claim.kind === "inference") expect(p.meta).toMatch(/ · inferred, (high|medium|low) confidence · /);
-        if (l.claim.kind === "attribution") expect(p.meta).toMatch(/ · label, (high|medium|low) confidence · /);
-        expect(p.meta).not.toContain("on-chain fact");
+        if (l.claim.kind === "inference") expect(p.meta).toMatch(/(^| · )Inferred, (high|medium|low) confidence · /);
+        if (l.claim.kind === "attribution") expect(p.meta).toMatch(/(^| · )Label, (high|medium|low) confidence · /);
+        expect(p.meta).not.toMatch(/on-chain fact/i);
       }
     }
   });
 
-  it("adds up to the traced amount, or says why not (Poison)", () => {
-    const s = text(traceBlocks(btc));
-    expect(s).toMatch(/Total: .*, the traced amount/);
-    const p = text(traceBlocks(poison as unknown as AccountTraceView));
-    expect(p).toMatch(/Total: .*(the traced amount|Poison rule counts every payment)/);
+  it("says what is in no place: the fees, what was too small to follow, and what the Poison rule counts twice", () => {
+    const details = (v: TraceView | AccountTraceView) => {
+      const b = traceBlocks(v).at(-1)!;
+      return b.kind === "fields" ? new Map(b.rows.map((r) => [r.label, r.value])) : new Map<string, string>();
+    };
+    for (const v of [btc, eth, tron, poison as unknown as AccountTraceView]) {
+      const t = toTrace(v);
+      const d = details(v);
+      expect(d.get("Fees")).toBe(exactAmount(t, t.fees));
+      expect(d.get("Too small to follow")).toBe(t.belowThreshold > 0n ? exactAmount(t, t.belowThreshold) : undefined);
+      expect(d.get("Counted twice")).toBe(t.overAllocated > 0n ? `-${exactAmount(t, t.overAllocated)}` : undefined);
+    }
   });
 
-  it("gives the record: time, source, chain tip, as-of block, label digests", () => {
+  it("gives the record: the as-of block, the version and the digest of the labels", () => {
     const s = text(traceBlocks({ ...btc, data: record }));
-    expect(s).toContain("mempool.space (through the local cache)");
-    expect(s).toContain("block 926,101 when the trace finished");
-    expect(s).toContain("block 926,000: transactions in later blocks were ignored");
-    expect(s).toContain("a".repeat(64));
+    expect(s).toContain("up to block 926,000");
+    expect(s).toContain("a".repeat(16));
     // The record keeps the combined digest of the label data, and names none of its lists (ADR-0170).
     expect(s).not.toMatch(/ofac-sdn|label pack/i);
-    expect(s.indexOf("a".repeat(64))).toBeLessThan(s.indexOf("Accounting"));
     // A trace from before the record says it has none, instead of inventing one.
-    expect(text(traceBlocks(btc))).toContain("did not yet record");
+    expect(text(traceBlocks(btc))).toContain("a version of OpenChainTrail that did not record it");
   });
 
   it("adds no data credit: no source in use asks for one", () => {
@@ -132,7 +134,7 @@ describe("a trace report", () => {
 
   it("says whether the facts were verified, and how", () => {
     // Not run: the report says so, never implying a check.
-    expect(text(traceBlocks(btc))).toContain("Not verified: the facts this trace read were not checked");
+    expect(text(traceBlocks(btc))).toContain("Facts: Not checked against a second source");
     const zero = { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 };
     const s = text(
       traceBlocks(btc, {
@@ -429,7 +431,7 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
     limits: /^Limits of this report$/,
     notes: /^Case notes$/,
     findings: /^Findings$|^Finding f1/,
-    request: /^For a records request$|^Who to ask/,
+    request: /^Who to ask/,
     leads: /^Every place it (went|came from) \(/,
     transfers: /^Transfers \(/,
     // No heading of its own: it fills the places.
@@ -447,9 +449,9 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
   it("has every part when none is left out, and says nothing was", () => {
     const h = headings(full.blocks);
     for (const part of REPORT_SECTIONS) if (part.id !== "lead_details") expect(h.some((x) => OWN[part.id].test(x)), part.id).toBe(true);
-    const paths = (blocks: Block[]) => blocks.filter((b) => b.kind === "place" && b.lines.some((l) => l.label === "Path")).length;
-    expect(paths(full.blocks)).toBeGreaterThan(0);
-    expect(paths(without("lead_details").blocks)).toBe(0);
+    const why = (blocks: Block[]) => blocks.filter((b) => b.kind === "place" && b.lines.some((l) => l.label === "Why")).length;
+    expect(why(full.blocks)).toBeGreaterThan(0);
+    expect(why(without("lead_details").blocks)).toBe(0);
     expect(text(full.blocks)).not.toContain("Left out of this report");
     // The same as asking for all of them.
     expect(caseReport(file, traces, when, { checks, verifications, sections: ALL_SECTIONS }).blocks).toEqual(full.blocks);
@@ -481,8 +483,9 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
     const s = text(bare.blocks);
     expect(s).toContain("PARTIAL RESULTS: the trace was stopped early");
     const h = headings(bare.blocks);
-    for (const always of ["What was traced", "Record: what this trace was made with", "Verification of the facts", "Accounting"])
-      expect(h.filter((x) => x === always)).toHaveLength(2);
+    expect(h.filter((x) => x === "Details")).toHaveLength(2);
+    expect(h.filter((x) => x === "Verification of the facts")).toHaveLength(1);
+    expect(s).toContain("Facts: Not checked against a second source");
     expect(h).toContain("Saved traces");
     expect(s).toContain(`Left out of this report: ${REPORT_SECTIONS.map((p) => p.name).join("; ")}.`);
     // None of the investigator's words, and no lead, when all of that is left out.
@@ -517,12 +520,12 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
   it("says the same in a report on one saved trace, and never calls an unread log \"not verified\"", () => {
     const of = (ctx: Parameters<typeof traceReport>[1]) => text(traceReport(withRecord, ctx, when).blocks);
     // A trace that is not saved has no log: nothing was checked before the report.
-    expect(of({})).toContain("Not verified: the facts this trace read were not checked against independent sources before this report was made");
+    expect(of({})).toContain("Facts: Not checked against a second source");
     expect(of({ recorded: passed })).toContain("every fact it read was checked against independent sources, and none was wrong.");
-    expect(of({ recorded: passed })).not.toContain("Not verified:");
-    expect(of({ recorded: null })).toContain("No check of its facts is recorded in this case's activity log");
+    expect(of({ recorded: passed })).not.toContain("Not checked against");
+    expect(of({ recorded: null })).toContain("Facts: Not checked against a second source");
     expect(of({ recorded: "unknown" })).toContain("Not known: the case's activity log");
-    expect(of({ recorded: "unknown" })).not.toContain("Not verified:");
+    expect(of({ recorded: "unknown" })).not.toContain("Not checked against");
     const incomplete = of({ recorded: { ...passed, outcome: "incomplete", unverified: 3, gaps: 1 } });
     expect(incomplete).toContain("none was wrong, but not everything could be checked (3 could not be verified; 1 kind of fact cannot be checked yet). This is not a full verification.");
   });
@@ -758,9 +761,9 @@ describe("a long trace's report stays short", () => {
       const t = { ...base, leads: carried.map((c) => ({ ...one, carried: c })) };
       const places = traceBlocks(t).flatMap((x) => (x.kind === "place" ? [x] : []));
       expect(places).toHaveLength(1);
-      return / · amount ([a-z -]+) · /.exec(places[0]!.meta)?.[1];
+      return / · ((?:partly )?allocated) · /.exec(places[0]!.meta)?.[1];
     };
-    expect(basis([false, false])).toBe("on-chain");
+    expect(basis([false, false])).toBeUndefined();
     expect(basis([true, false])).toBe("partly allocated");
     expect(basis([true, true])).toBe("allocated");
   });

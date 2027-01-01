@@ -16,7 +16,7 @@ import { busyFirst, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart
 import { feePayerAt, feePayerNotes } from "./feePayer";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { byEquivDesc, routeLeads } from "./reportSections";
-import { wholeAmount, wholeLine, wholeWords } from "./reportPayment";
+import { wholeLine } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { type Outcome, answerDocumentNote, beyondBar, leadCanBeAsked, limitSaid, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
 import { moneyAnswer } from "./storyMoney";
@@ -341,7 +341,6 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
     const times = rows.flatMap((x) => (x.time !== null ? [x.time] : []));
     const whats = [...new Set(rows.map(rowWhat))];
     const txids = [...new Set(rows.map((x) => x.txid))];
-    const whole = wholeAmount(t, r.amount, r.whole, r.asset);
     last.link = {
       n: k < head ? k + 1 : all.length - shown.length + k + 1,
       amount: `${stepAmount(t, rows)}${rows.length > 1 ? ` in ${formatInt(rows.length)} transfers` : ""}`,
@@ -354,7 +353,7 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
             : `${formatUtc(Math.min(...times))} to ${formatUtc(Math.max(...times))}`,
       tx: txids.length === 1 ? `transaction ${txids[0]}` : `transactions ${txids[0]} and ${formatInt(txids.length - 1)} more (${where})`,
       inferred: rows.some(stepInferred),
-      basis: `${rows.some((x) => x.basis === "allocation") ? "amount allocated" : "amount on-chain"}${rows.length === 1 && whole ? `; ${wholeWords(t)} ${whole}` : ""}`,
+      basis: rows.some((x) => x.basis === "allocation") ? "allocated" : "",
     };
     steps.push({ point: point(r.to), link: null });
     at = r.to.node;
@@ -520,7 +519,7 @@ export function askedService(t: Trace, leadIndex: number): { title: string; know
   if (swap) return { title: swap.found.service, known: `Swap service, known from ${swap.basis}` };
   if (l.restLabel) return { title: l.restLabel.entity, known: `${describeClaim(l.restLabel.claim).kind}; the money is still held there` };
   const unknown = l.category === "unknown_service" || l.category === null;
-  return { title: reportName(l.title), known: `${describeClaim(l.claim).kind}${unknown ? "; owner not named: identify it first" : ""}` };
+  return { title: reportName(l.title), known: unknown ? `${describeClaim(l.claim).kind}: find out who runs it first` : describeClaim(l.claim).kind };
 }
 
 /** How long after the traced payment a service was reached, as a line of its cell. */
@@ -569,7 +568,7 @@ export function requestBlocks(t: Trace, past: PastService = null, part: RequestP
     out.push({ kind: "text", text: "No company was identified. If one is, you can contact them to confirm the wallet and ask about next steps." });
     return out;
   }
-  out.push({ kind: "text", text: "Ask whose account the address is and to look at the payment listed. Where the owner is not known, find out who runs the address first." });
+  out.push({ kind: "text", text: "Ask whose account the address is and to look at the payment listed." });
   out.push(...requestTable(t, leads, past, paid, chains));
   if (later.length > 0)
     out.push({ kind: "text", style: "small", text: `${formatInt(later.length)} more ${later.length === 1 ? "service lies" : "services lie"} past a possible payout chain: under “${PAST_CHAIN_HEADING}” at the end of this trace's part.` });
@@ -615,7 +614,7 @@ function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastServ
     while (waiting.length > 0 && (l.pastChain || waiting[0]!.share > l.equiv)) rows.push(waiting.shift()!.row);
     const asked = askedService(t, i);
     const possibly = feePayerAt(feePayer, i) ?? paysIntoAt(paysInto, i);
-    const who = `${asked.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${l.pastChain || past === "chain" ? "\nPast a possible payout chain: may be another person's payment" : ""}${lateLine(t, i)}${possibly ? `\n${possibly.cell}` : ""}`;
+    const who = `${asked.title}${l.category && l.category !== "unknown_service" ? `\n${leadCategory(l)}` : ""}\n${asked.known}${namedByCell(t, l)}${l.pastChain || past === "chain" ? "\nPast a possible payout chain: may be another person's payment" : ""}${lateLine(t, i)}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const basis = isAllocated(t, l) ? "allocated" : "on-chain";
     const same = `${who}|${l.address ?? ""}|${into.map((r) => r.edge).join()}`;
@@ -674,7 +673,7 @@ export function transferNumbers(t: Trace): Map<string, string> {
 function transferWhat(t: Trace, f: MFlow): string {
   // The table says over itself what likely change is.
   const change = f.role.role === "change" && !(f.role as { split?: unknown }).split;
-  const role = f.role.role === "payment" || f.role.role === "source" ? "" : change && f.role.role === "change" ? `Likely change (inferred, ${CONFIDENCE_NAMES[f.role.confidence].toLowerCase()})` : flowRoleText(f.role);
+  const role = f.role.role === "payment" || f.role.role === "source" ? "" : f.role.role === "change" ? `${change ? "Likely change" : "Likely change or a split"} (inferred, ${CONFIDENCE_NAMES[f.role.confidence].toLowerCase()})` : flowRoleText(f.role);
   return [`${role}${changeAlsoEnd(t, f.role, f.to)}`, f.peel ? "Peel step" : ""].filter(Boolean).join("\n");
 }
 

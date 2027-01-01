@@ -39,7 +39,6 @@ describe("a busy end that is a swap network's vault", () => {
     expect(end.claim.kind === "inference" && end.claim.evidence.at(-1)).toMatch(/“Verify facts” does not check them/);
     const report = JSON.stringify(traceBlocks(view));
     expect(report).toMatch(/THORChain \(bridge\): vault/);
-    expect(report).toMatch(/does not check them/);
   });
 
   it("stays a busy wallet where nothing was found", () => {

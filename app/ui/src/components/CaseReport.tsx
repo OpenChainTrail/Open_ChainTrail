@@ -9,7 +9,7 @@ import { type CaseCheck, CHECKED, LEVEL_NAMES, byLevel } from "../lib/caseChecks
 import { loadCaseReportData } from "../lib/caseReportData";
 import { formatInt } from "../lib/format";
 import { caseFreezes } from "../lib/freezeRead";
-import { ALL_SECTIONS, ALWAYS_IN_REPORT, OWN_NOTES, REPORT_SECTIONS, type ReportSection } from "../lib/reportSections";
+import { ALL_SECTIONS, ALWAYS_IN_REPORT, LEFT_OUT, OWN_NOTES, REPORT_SECTIONS, type ReportSection } from "../lib/reportSections";
 import { EMPTY_ABOUT, sameAbout } from "../lib/reportAbout";
 import { parkedShown } from "../lib/boardView";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
@@ -22,7 +22,7 @@ import { AboutFields, aboutKeptText } from "./ReportAbout";
 const SECTIONS_KEY = "chaintrail-report-parts";
 
 /** Every part but those left out last time (a preference of this window; a part added since is in);
- * the first time, every part but the person's own notes. */
+ * the first time, every part but those of `LEFT_OUT`. */
 function rememberedSections(): Set<ReportSection> {
   const all = new Set(ALL_SECTIONS);
   let out: unknown = null;
@@ -31,7 +31,7 @@ function rememberedSections(): Set<ReportSection> {
   } catch {
     // Storage blocked or damaged: as the first time.
   }
-  for (const id of Array.isArray(out) ? out : OWN_NOTES) all.delete(id as ReportSection);
+  for (const id of Array.isArray(out) ? out : LEFT_OUT) all.delete(id as ReportSection);
   return all;
 }
 

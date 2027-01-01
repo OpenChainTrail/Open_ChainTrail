@@ -69,7 +69,7 @@ describe("the short report (ADR-0061)", () => {
       const next = blocks.findIndex((b, i) => i > at && b.kind === "heading");
       return blocks.slice(at, next).flatMap(words).join("\n");
     };
-    const said = [...SHORT_FITS.map((fit) => under(shortReport(near, {}, when, fit).blocks, "Who to ask")), under(traceReport(near, {}, when).blocks, "For a records request")];
+    const said = [...SHORT_FITS.map((fit) => under(shortReport(near, {}, when, fit).blocks, "Who to ask")), under(traceReport(near, {}, when).blocks, "Who to ask")];
     for (const s of said) {
       expect(s).toMatch(/NEAR Intents\n[^]*Swap service, known from NEAR's public ledger/);
       expect(s).not.toContain("No company was identified");
@@ -87,7 +87,7 @@ describe("the short report (ADR-0061)", () => {
       const next = blocks.findIndex((b, i) => i > at && b.kind === "heading");
       return blocks.slice(at, next).flatMap(words).join("\n");
     };
-    for (const s of [...SHORT_FITS.map((fit) => under(shortReport(listed, {}, when, fit).blocks, "Who to ask")), under(traceReport(listed, {}, when).blocks, "For a records request")]) {
+    for (const s of [...SHORT_FITS.map((fit) => under(shortReport(listed, {}, when, fit).blocks, "Who to ask")), under(traceReport(listed, {}, when).blocks, "Who to ask")]) {
       expect(s).toContain("SideShift");
       expect(s).not.toContain("No company was identified");
     }

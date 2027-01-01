@@ -17,7 +17,7 @@ import { payoutChainNotes } from "./payoutChain";
 import { feePayerNotes } from "./feePayer";
 import { SWAP_PAYEES_HEADING, SWAP_PAYEES_MEANS, swapPayeeNotes, swapPayeesLine } from "./swapPayees";
 import { paysIntoNotes } from "./paysInto";
-import { restoreWorth } from "./worth";
+import { restoreWorth, worthSource } from "./worth";
 import { type CasePayment, caseGlance, casePaymentBlocks } from "./reportCase";
 import { answerBlock, factsWarning } from "./reportShort";
 import { type Place, pastChainPlaces, placeBlocks } from "./reportPlaces";
@@ -184,7 +184,7 @@ export function labelBasisText(t: Trace, s: { address: string; claim: MLead["cla
   const words = record ? labelCaution(record) : null;
   // The same caution stands on many labels: once in a table.
   const key = words ?? "";
-  const caution = words && said?.has(key) ? "the same as at the first such label, above" : words;
+  const caution = words && said?.has(key) ? null : words;
   if (words) said?.add(key);
   return (
     `Label, ${CONFIDENCE_NAMES[s.claim.confidence].toLowerCase()} confidence` +
@@ -768,6 +768,7 @@ function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean): Block[] {
         ...(twice > 0n ? [{ label: AT_START_NAME, value: `${amount(twice)}, followed from that start and counted once` }] : []),
         ...readInPartLines(t).map((value) => ({ label: "Read in part", value })),
         ...(t.overAllocated > 0n ? [{ label: "Counted twice", value: `-${amount(t.overAllocated)}` }] : []),
+        ...(worthSource(t) ? [{ label: "Price used", value: worthSource(t)! }] : []),
         ...(checked ? [] : [{ label: "Facts", value: "Not checked against a second source" }]),
         {
           label: "Made with",
@@ -989,7 +990,7 @@ export function methodBlocks(traces: { id: string; view: AnyTrace }[], appVersio
  * these traces used, how it did where it was tested, or that it was not measured. Every count
  * comes from the generated measurement files (lib/accuracy.ts); nothing is said about this
  * report's own leads beyond what each lead states. */
-function accuracyBlocks(traces: { id: string; view: AnyTrace }[]): Block[] {
+export function accuracyBlocks(traces: { id: string; view: AnyTrace }[]): Block[] {
   const used = rulesUsed(traces).map((u) => u.rule);
   if (used.length === 0) return [];
   const items = itemsForRules(used.map((r) => r.id));
@@ -1264,4 +1265,4 @@ export function withContents(blocks: Block[]): Block[] {
 }
 
 /** The parts of a trace the contents list names under it. */
-const CONTENTS_PARTS = ["The main route", "For a records request", "Every place it", "Transfers ("];
+const CONTENTS_PARTS = ["The main route", "Who to ask", "Every place it", "Transfers ("];

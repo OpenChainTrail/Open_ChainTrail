@@ -929,7 +929,7 @@ export function beyondBar(group: OutcomeGroup, name: string): string | null {
   if (group === "swapped") return null;
   if (group === "held" && name.startsWith(REST_LABELLED)) return `an address labelled ${name.slice(REST_LABELLED.length + 1)}`;
   if (group === "contract" && name.startsWith("Sent to a contract")) return /^Sent to a (contract that calls itself .+)$/.exec(name)?.[1] ?? null;
-  if (group === "service") return name.replace(/^Likely service: /, "");
+  if (group === "service") return name.replace(/^Likely service: /, "").replace(/^wallet paid out in a batch payout to (\S+) addresses$/, "paid $1 addresses at once");
   return name;
 }
 

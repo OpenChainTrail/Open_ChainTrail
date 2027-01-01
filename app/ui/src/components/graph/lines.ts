@@ -431,6 +431,8 @@ function routeAroundNodesNow(cy: Core) {
       // The first clear curve, else the one that collides least (gentler curves win ties).
       let bend = 0;
       for (const c of [50, -50, 90, -90, 140, -140, 200, -200, 270, -270]) {
+        // Never rounder than it is long: a short line swung over its neighbours and back.
+        if (gaps && Math.abs(c) > len) continue;
         const p = { x: mid.x + nx * c, y: mid.y + ny * c };
         // A curve never makes the drawing larger than its points and captions: a line bowed out
         // past them made a small graph too large to be read whole (its furthest point is half

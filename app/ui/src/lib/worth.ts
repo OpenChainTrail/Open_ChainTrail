@@ -158,28 +158,14 @@ export function worthSource(t: Trace): string | null {
   const price = `${h.kind === "between" ? "roughly" : "about"} ${coinPrice(BigInt(w.usd_micros), digitsOf(w) + 1)}`;
   if (h.kind === "hour") return `${one} was ${price} by the price ${w.source} keeps for ${formatUtc(h.time)}, the hour of the payment.`;
   if (h.kind === "pool") return `${one} was ${price} at the time of the payment (${formatUtc(h.time)}), by what a ${w.source} trading pool on the blockchain stood at.`;
-  const tried = daily(h)
-    ? "it keeps one a day. Tried on every hour since 2023, half the results were within 0.5% of the real price and 99 of 100 within 4%"
-    : "it keeps one a week. Tried on 51 such times, half the results were within 2% of the real price and the worst was about 10% off";
-  return `${one} was ${price}, worked out between the prices ${w.source} keeps for ${formatUtcDate(h.from)} and ${formatUtcDate(h.to)}: for that time ${tried}.`;
+  return `${one} was ${price}, worked out between the prices ${w.source} keeps for ${formatUtcDate(h.from)} and ${formatUtcDate(h.to)}: ${roughly(w)}.`;
 }
 
-/** What the estimate is not, said wherever its source is. */
-export const WORTH_IS =
-  "The one price is used for every amount of the traced coin here, so an end's worth is not what it was on the day the money arrived there. An estimate to read amounts by: no share, end or fact of this trace rests on it.";
-export const NO_WORTH = "No worth in dollars is shown: no price close enough to the time of the payment was found.";
 
 /** For the payment's own rows in a report and in the words to copy. None for a dollar coin, whose amount says it already. */
 export function worthField(t: Trace, amount: bigint): { label: string; value: string } | null {
   const w = worthOf(t);
   const said = aboutDollars(t, amount);
   if (!w || !said || w.how.kind === "assumed") return null;
-  const h = w.how;
-  const from =
-    h.kind === "hour"
-      ? `${w.source}'s price of ${formatUtc(h.time)}`
-      : h.kind === "pool"
-        ? `a ${w.source} pool's price at that time`
-        : `${w.source}'s ${daily(h) ? "daily" : "weekly"} prices of ${formatUtcDate(h.from)} and ${formatUtcDate(h.to)}; ${roughly(w)}`;
-  return { label: "Worth when paid", value: `${said} (estimate by ${from})` };
+  return { label: "Worth when paid", value: `${said} (estimate)` };
 }

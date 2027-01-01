@@ -23,7 +23,7 @@ describe("how a trace report opens (ADR-0058)", () => {
     const k = kinds(blocks);
     expect(k.slice(0, 2)).toEqual(["cover", t.direction === "forward" ? "h:The payment traced" : "h:The payment traced back to its sources"]);
     expect(blocks[2]!.kind).toBe("fields");
-    const order = ["stats", "h:The answer", "callout", "bars", "h:The main route", "route", "graph", "h:What was traced"].map((x) => k.indexOf(x));
+    const order = ["stats", "h:The answer", "callout", "bars", "h:The main route", "route", "graph", "h:Details"].map((x) => k.indexOf(x));
     expect(order.every((x) => x >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     const cover = blocks[0]!;
@@ -38,11 +38,12 @@ describe("how a trace report opens (ADR-0058)", () => {
     const top = [...a.outcomes].sort((x, y) => (y.equiv > x.equiv ? 1 : -1))[0]!;
     // The traced amount is the payment's own, said right above: no figure repeats it.
     expect(JSON.stringify(blocks[2])).toContain(exactAmount(t, t.seedAmount));
-    expect(stats.items.map((x) => x.label)).toEqual([a.way ? wayLabel(a.way) : top.label, "Followed", "Facts"]);
+    expect(stats.items.map((x) => x.label)).toEqual([a.way ? wayLabel(a.way) : top.label, "Followed"]);
     expect(stats.items[0]!.value).toBe(formatShare((a.way ?? top).equiv, a.total));
     if (!a.way) expect(stats.items[0]!.accent).toBe(BAR_COLOURS[outcomeTone(top)]);
     expect(stats.items[1]!.value).toBe(`${t.flows.length} transfers`);
-    expect(stats.items[2]!.value).toBe("Not checked");
+    // That the facts were not checked is a line of "Details".
+    expect(JSON.stringify(blocks.at(-1))).toContain("Not checked against a second source");
     // A bar's colour is its outcome's; what was not followed has its own.
     const bars = blocks.find((b) => b.kind === "bars");
     if (!bars || bars.kind !== "bars") throw new Error("no bars");

@@ -227,7 +227,7 @@ export function reportSheet(doc: ReportDoc): Sheet {
             { v: at(s.point), style: "cell" },
             { v: at(next.point), style: "cell" },
             { v: s.link.amount, style: "cell" },
-            { v: `${s.link.what} (${s.link.basis})${s.link.inferred ? "; not wholly an on-chain fact" : ""}`, style: "cell" },
+            { v: `${s.link.what}${s.link.basis ? ` (${s.link.basis})` : ""}${s.link.inferred ? "; not wholly an on-chain fact" : ""}`, style: "cell" },
             { v: `${s.link.when}\n${s.link.tx}`, style: "cellMono" },
           ]);
         });

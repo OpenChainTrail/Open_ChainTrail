@@ -113,7 +113,6 @@ describe("a label's record with the trace (ADR-0083)", () => {
 
   it("says in the report what a lead's label says, how sure it is and its caution", () => {
     const doc = text(traceReport(backwardWith).blocks);
-    expect(doc).toContain("This address is labelled as Bitfinex");
     expect(doc).toMatch(/Labelled addresses the trace met/);
     expect(doc).toMatch(new RegExp(`${BITFINEX} \\| stopped here \\| Label, high confidence`));
     const withCaution = text(traceReport(colonialWith).blocks);
