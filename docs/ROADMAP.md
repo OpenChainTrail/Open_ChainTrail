@@ -51,6 +51,8 @@ is one to three lines; the detail belongs in a decision record. CI refuses this 
       (canonical L2 bridges, Wormhole, BTTC, Hop, Synapse, Ronin; Phase 4); Celer, Across, Stargate and
       Allbridge are still missing
 - [ ] The whole-ledger grouping as a repeatable tool
+- [ ] Search all address lists of a chain at once. Each list is searched in turn: a look-up of an address in none takes 22 µs on Ethereum
+      (1.3 µs before 164 lists more on 2027-01-01), 60 µs on Bitcoin, 6 µs on Tron (`cargo run --release -p ct-labels --example set_lookup`)
 - [ ] "Possibly an address at a named exchange" (ADR-0100) on the rollups, and for ether on Ethereum once a busy
       wallet's first payments can be read without a request per transaction
 - [ ] Labels, next stages: an entity register; time-aware endpoint decisions for ended listings
