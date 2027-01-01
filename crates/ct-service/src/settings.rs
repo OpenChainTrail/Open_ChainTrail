@@ -678,9 +678,18 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.json");
         std::fs::write(&path, r#"{"trongrid_key":"GRID","tronscan_key":"SCAN"}"#).unwrap();
-        let s = SettingsStore::new(Some(path.clone())).load();
-        assert_eq!(s.trongrid_key.as_deref(), Some("GRID"));
-        assert!(!std::fs::read_to_string(&path).unwrap().contains("SCAN"));
+        let store = SettingsStore::new(Some(path.clone()));
+        // While another test changes its settings, the writing is left to the next reading.
+        let mut text = String::new();
+        for _ in 0..500 {
+            assert_eq!(store.load().trongrid_key.as_deref(), Some("GRID"));
+            text = std::fs::read_to_string(&path).unwrap();
+            if !text.contains("SCAN") {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(!text.contains("SCAN"), "{text}");
     }
 
     #[test]

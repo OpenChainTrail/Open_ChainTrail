@@ -103,6 +103,28 @@ pub struct Label {
     pub note: Option<String>,
 }
 
+/// How a label's role says that the wallet is the company's account at another company:
+/// "Nexo's account at Kraken; it collects customers' deposits" (ADR-0196).
+pub fn account_elsewhere<'a>(entity: &str, said: &'a str) -> Option<&'a str> {
+    if entity.is_empty() {
+        return None;
+    }
+    let at = said.find(&format!("{entity}'s account at "))?;
+    let name = said[at..].split(';').next().unwrap_or_default();
+    Some(name.trim_end().trim_end_matches('.'))
+}
+
+impl Label {
+    /// The name to show: the company's, or "Nexo's account at Kraken" where its role says so.
+    /// Rules compare [`Label::entity`], the company, and never this.
+    pub fn shown(&self) -> &str {
+        self.note
+            .as_deref()
+            .and_then(|n| account_elsewhere(&self.entity, n))
+            .unwrap_or(&self.entity)
+    }
+}
+
 /// Contracts that all hold one code and pay one wallet (ADR-0127), as the ledger showed them.
 /// A service that gives each customer a small contract as their deposit address makes them all
 /// alike, so one more contract with the code is one more of its deposit addresses. It names
@@ -168,7 +190,7 @@ pub trait LabelLookup: Send + Sync {
 
     /// The name to show for `address`: its label's, a person's listing said before it.
     fn shown_name(&self, address: &Address) -> Option<String> {
-        let entity = self.lookup(address)?.entity;
+        let entity = self.lookup(address)?.shown().to_string();
         Some(match self.listed(address) {
             Some(person) => format!("On a sanctions list ({}): {entity}", person.entity),
             None => entity,
@@ -210,5 +232,21 @@ mod tests {
         assert_eq!(c, EntityCategory::TokenIssuer);
         assert!(c.is_endpoint() && !c.is_pass_through());
         assert_eq!(c.as_str(), "token issuer");
+    }
+
+    /// ADR-0196: the company's name stays the entity; the name shown says where the account is.
+    #[test]
+    fn an_account_at_another_company_is_shown_as_one() {
+        let of = |entity, said| account_elsewhere(entity, said);
+        let role = "Nexo's account at Kraken; it collects customers' deposits";
+        assert_eq!(of("Nexo", role), Some("Nexo's account at Kraken"));
+        let cautioned = "Low: one sign only.; SimpleSwap's account at Crypto.com.";
+        assert_eq!(
+            of("SimpleSwap", cautioned),
+            Some("SimpleSwap's account at Crypto.com")
+        );
+        assert_eq!(of("Kraken", role), None);
+        assert_eq!(of("", role), None);
+        assert_eq!(of("Nexo", "hot wallet"), None);
     }
 }
