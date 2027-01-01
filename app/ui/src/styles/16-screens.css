@@ -491,3 +491,225 @@
   background: none;
   color: var(--trail);
 }
+
+/* ---- an address ----------------------------------------------------------------------------- */
+
+.address-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 24px;
+}
+.big-kind .swatch {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+.big-kind svg {
+  width: 28px;
+  height: 28px;
+}
+.address-who {
+  flex: 1 1 24rem;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  min-width: 0;
+  max-width: 800px;
+}
+.address-who > h1 {
+  font-size: var(--head);
+  line-height: 1.25;
+}
+.address-who > .lead-meta {
+  font-size: var(--text-m);
+  color: var(--ink);
+}
+.address-who .page-id > .mono {
+  font-size: var(--text-l);
+  overflow-wrap: anywhere;
+}
+.address-who .page-id > h1.mono {
+  font-size: var(--text-xl);
+}
+.address-head .label-caution {
+  padding: 8px 12px;
+  border-left: 0;
+  border-radius: var(--radius-m);
+  background: var(--amber-wash);
+}
+.address-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 12px;
+}
+.address-acts .watch-this {
+  max-width: 220px;
+}
+
+/* Figures on a line of their own, between two rules. */
+.facts-strip {
+  padding: 20px 0;
+  border-block: 1px solid var(--rule);
+}
+.facts-strip .fact dd {
+  font-size: var(--text-l);
+}
+
+.payments .panel-head {
+  margin-bottom: 8px;
+}
+.payments > p {
+  margin-top: 8px;
+}
+.payments-list {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-l);
+  border-spacing: 0;
+  background: var(--surface);
+}
+table.ledger.payments-list {
+  border-collapse: separate;
+}
+table.ledger.payments-list td {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--rule);
+}
+table.ledger.payments-list tr:last-child td {
+  border-bottom: 0;
+}
+table.ledger.payments-list td:first-child,
+table.ledger.payments-list th:first-child {
+  padding-left: 20px;
+}
+table.ledger.payments-list td:last-child,
+table.ledger.payments-list th:last-child {
+  padding-right: 20px;
+}
+.payments-list .row-actions {
+  justify-content: flex-end;
+}
+.came,
+.went {
+  font-weight: 600;
+}
+.came {
+  color: var(--ok);
+}
+.went {
+  color: var(--danger);
+}
+
+/* ---- a transaction -------------------------------------------------------------------------- */
+
+.tx-head {
+  display: grid;
+  gap: 10px;
+}
+.tx-head > h1 {
+  font-size: var(--head);
+}
+.tx-lede {
+  font-size: var(--text-l);
+}
+.tx-head .page-id > .mono {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.payment-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 390px) minmax(60px, 1fr) minmax(0, 560px);
+  align-items: center;
+}
+.flow-lines {
+  position: relative;
+  align-self: stretch;
+}
+/* Out of the flow: its height follows the cards, never the other way round. */
+.flow-lines > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.flow-lines path {
+  fill: none;
+  stroke: var(--n-unexplored);
+  vector-effect: non-scaling-stroke;
+}
+.flow-lines path.main {
+  stroke: var(--route);
+}
+.flow-to {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.flow-to > li {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.flow-to > li.main {
+  border: 2px solid var(--route);
+}
+.flow-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.flow-main-word {
+  color: var(--route-text);
+}
+.flow-sum {
+  font-size: var(--text-xl);
+}
+h2.flow-word {
+  color: var(--muted);
+  font-size: var(--text-m);
+  font-weight: 400;
+}
+.flow-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.flow-acts:empty {
+  display: none;
+}
+.payment-flow a.mono,
+.io-rows a.mono {
+  overflow-wrap: anywhere;
+}
+/* The one address that paid: the amount above is its own. */
+.flow-from .io-rows tbody tr:only-child > .num {
+  display: none;
+}
+.flow-from .io-rows tr:last-child td {
+  border: 0;
+}
+@media (max-width: 1000px) {
+  .payment-flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .flow-lines {
+    display: none;
+  }
+}
+.plain-parts .panel-head {
+  margin-bottom: 6px;
+}
+.tx-ways > .btn.subtle:first-child {
+  margin-left: -9px;
+}
+.address-acts {
+  margin-left: auto;
+}

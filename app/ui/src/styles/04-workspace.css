@@ -594,10 +594,6 @@ form.trace-form > details[open] > summary {
   padding-top: 12px;
   border-top: 1px solid var(--rule);
 }
-.looks-like {
-  display: grid;
-  gap: 10px;
-}
 .which-paid > h2,
 .which-paid > p {
   margin: 0;
