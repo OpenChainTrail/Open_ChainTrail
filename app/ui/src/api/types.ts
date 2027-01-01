@@ -2743,8 +2743,8 @@ export interface AccountSummaryView {
 /** Whose an account without a name likely is, by its own payments (ADR-0190, ADR-0197). */
 export interface WhoseView {
   entity: string;
-  /** The company's own wallet; otherwise a customer's deposit address there. */
-  own: boolean;
+  /** A customer's deposit address, the company's own wallet, or one of the two and not known which. */
+  kind: "deposit" | "wallet" | "address";
   category: EntityCategory;
   /** Low is said as "possibly". */
   confidence: Confidence;

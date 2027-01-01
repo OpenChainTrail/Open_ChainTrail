@@ -1367,8 +1367,8 @@ fn whose_own_wallet() -> Rule {
         name: "Whose own wallet it likely is",
         chains: &["account"],
         section: "4.17",
-        detects: "The page of an Ethereum account no label names, paid by many. Deposit addresses that pay it also paid \
-                  one company's own wallets, or it moves money to and from one exchange's own wallets itself."
+        detects: "The page of an Ethereum account no label names. Deposit addresses that pay it also paid one company's \
+                  own wallets, or it moves money to and from one exchange's own wallets itself."
             .into(),
         thresholds: vec![
             format!(
@@ -1382,12 +1382,13 @@ fn whose_own_wallet() -> Rule {
                  that company's own wallets, and they are {OWN_ONE_COMPANY_PERCENT}% of those that paid any company's."
             ),
             format!(
-                "By its own payments: to {OWN_RECIPIENTS_LEAST} addresses or more, with {OWN_TO_EXCHANGE_PERCENT}% of the worth and \
-                 {OWN_TO_EXCHANGE_DOLLARS} dollars or more to one exchange's own wallets, {OWN_ONE_COMPANY_PERCENT}% of all it paid to \
-                 companies; and the exchange pays it too, or two of its wallets are paid. Ether is weighed at \
-                 {OWN_ETHER_DOLLARS} dollars."
+                "By its own payments: {OWN_TO_EXCHANGE_PERCENT}% of the worth and {OWN_TO_EXCHANGE_DOLLARS} dollars or more go to one \
+                 exchange's own wallets, {OWN_ONE_COMPANY_PERCENT}% of all it paid to companies; and the exchange pays it too, or two of \
+                 its wallets are among {OWN_RECIPIENTS_LEAST} addresses paid. Ether is weighed at {OWN_ETHER_DOLLARS} dollars."
             ),
-            "\"Likely\" (Medium). Where the two disagree nothing is said.".into(),
+            "\"Likely\" (Medium). Where the two disagree nothing is said. \"An address of\" where it may be a customer's deposit address \
+             as well."
+                .into(),
         ],
         limits: "Whose wallet it is; only the company can say. A partner of the company whose money goes the same ways \
                  looks the same. Contracts and swap services are left out. Where nothing is said, the owner is unknown."

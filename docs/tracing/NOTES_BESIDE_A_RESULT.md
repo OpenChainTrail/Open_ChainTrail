@@ -395,7 +395,7 @@ never looked at. Nothing is asked on Optimism and Tron: it was not measured ther
    USDC (on Arbitrum One Tether's USDT, which traces there do not follow); a payment to itself is left out.
 2. **A service's own wallet** is an address whose labels of Medium or more are all of an exchange, swap service, payment processor, wallet service or gambling
    site, all name that one, and none of which calls it a deposit address or a bridge ("wallet that empties ..." and "treasury ..." are the service's). Names are compared without
-   what lists add: a wallet number, a part in brackets, a part after a colon. A wallet with only Low labels counts beside a sure one of the same name.
+   what lists add: a wallet number, a part in brackets, a part after a colon, ".com", ".io", ".net" or ".org" at the end. A wallet with only Low labels counts beside a sure one of the same name.
 3. **The service** is that of the first payment out to such a wallet. Something must have come in from somebody else.
 4. **Of each coin paid out,** at least `WHOSE_TO_SERVICE_PERCENT` (99%) went to the service's wallets. What was paid out is at least `WHOSE_PASSED_ON_PERCENT` (90%)
    of what came in before the coin's last payment out; of ether `SWEEP_RESERVE_MOST` (0.05) may stay instead, and ether the service itself sent is left out: it is for fees.
@@ -410,18 +410,18 @@ It is not the deposit check of a trace (§4.1): that replays whole histories to 
 
 ### 4.17 Whose own wallet an account likely is (on its page)
 Asked where §4.16 gives no answer, on the same page, on Ethereum only. A label of the address itself is never looked at. "A company's own wallet" is §4.16's point 2, by
-a label of Medium or more, and never a swap service's: those trade at exchanges and hold deposit addresses there.
+a label of Medium or more. Left out are swap services' wallets, which trade at exchanges and which people pay from their own wallets, and wallets labelled as one of two companies' ("X or Y").
 
 1. **Read:** the newest `OWN_PAYMENTS_READ` (1,000) payments to it and as many from it, of ether and the official USDT and USDC. Ether paid by a contract is not listed.
-2. **Payers:** the addresses that paid it `OWN_LEAST_DOLLARS` ($10) or `OWN_LEAST_WEI` (0.003 ETH) or more. Fewer than `OWN_PAYERS_LEAST` (10): nothing is said.
-   An address that never signed a transaction itself is a contract: nothing is said.
-3. **Asked what else they paid:** `OWN_PAYERS_ASKED` (16) of them, spread over the list from the newest on, `OWN_PAYER_PAYMENTS` (100) newest payments each. A payer that is a company's own
-   wallet is left out.
-4. **By its payers:** of those that paid `OWN_PAYER_PAYS_MOST` (3) addresses at most, as a deposit address does, `OWN_PAYERS_AGREE` (2) or more also paid own wallets of one
+   An address that paid nobody, or never signed a transaction itself (a contract), gets no answer.
+2. **Payers:** the addresses that paid it `OWN_LEAST_DOLLARS` ($10) or `OWN_LEAST_WEI` (0.003 ETH) or more. From `OWN_PAYERS_LEAST` (10) on, `OWN_PAYERS_ASKED` (16) of them, spread over the
+   list from the newest on, are asked what else they paid: `OWN_PAYER_PAYMENTS` (100) newest payments each. A payer that is a company's own wallet is left out.
+3. **By its payers:** of those that paid `OWN_PAYER_PAYS_MOST` (3) addresses at most, as a deposit address does, `OWN_PAYERS_AGREE` (2) or more also paid own wallets of one
    company, and that company has `OWN_ONE_COMPANY_PERCENT` (90%) of all such payers, each counted once for every company it paid.
-5. **By its own payments:** it paid `OWN_RECIPIENTS_LEAST` (20) addresses or more. To one company's own wallets went `OWN_TO_EXCHANGE_DOLLARS` ($1,000) or more, `OWN_TO_EXCHANGE_PERCENT` (5%)
-   or more of all it paid by worth, and 90% or more of what it paid to any company's. That company is an exchange. And either it also is the one company that pays
-   the address, with the same $1,000 and 90%, or two of its wallets were paid. Ether is weighed at `OWN_ETHER_DOLLARS` ($3,000), whatever the day.
-6. **Said:** "Likely a wallet of X" (Medium), by either sign. Where they name two companies nothing is said.
+4. **By its own payments:** to one exchange's own wallets went `OWN_TO_EXCHANGE_DOLLARS` ($1,000) or more, `OWN_TO_EXCHANGE_PERCENT` (5%) or more of all it paid by worth, and 90% or more
+   of what it paid to any company's. And either the same exchange pays it, with the same $1,000 and 90%, or two of the exchange's wallets are among `OWN_RECIPIENTS_LEAST` (20) addresses or
+   more that it paid. Ether is weighed at `OWN_ETHER_DOLLARS` ($3,000), whatever the day.
+5. **Said:** "Likely a wallet of X" (Medium), by either sign. Where only its own payments say it and they all go to one address, "Likely an address of X": a customer's deposit address
+   that only X itself paid into looks the same. Where the signs name two companies nothing is said.
 
 What was measured is in [MEASURED.md](MEASURED.md).

@@ -410,7 +410,7 @@ export async function mockCall<K extends keyof Commands>(
     }
     case "account_whose": {
       const address = (req as { address: string }).address.toLowerCase();
-      return address === WHOSE_ADDRESS || address === OWN_WALLET ? { entity: "Example Exchange", own: address === OWN_WALLET, category: "exchange", confidence: "medium" } : null;
+      return address === WHOSE_ADDRESS || address === OWN_WALLET ? { entity: "Example Exchange", kind: address === OWN_WALLET ? "wallet" : "deposit", category: "exchange", confidence: "medium" } : null;
     }
     case "coin_worth":
       return (await import("./mockWorth")).coinWorth(req as WorthRequest);

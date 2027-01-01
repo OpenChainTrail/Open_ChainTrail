@@ -342,4 +342,17 @@ None wrong of 137: at most 2.2% at 95% certainty.
 
 155 right, of 74 companies, and 1 wrong: at most 3.0% wrong at 95% certainty. By its payers alone 134 right and 1 wrong, by its own payments alone 55 and none; the two never
 named different companies. The one wrong has only a label that leaves the company open.
-@@LIVE@@
+
+**Money both ways with one exchange, whatever the number of payers,** on 1,634 other addresses:
+
+| Addresses | Right | Wrong | Unknown |
+|---|---|---|---|
+| 976 own wallets of exchanges | 190 | 0 | 786 |
+| 194 own wallets of other firms | 0 | 0 | 194 |
+| 154 known deposit addresses (the company counts) | 5 | 0 | 149 |
+| 200 private wallets, and 106 that had paid a company's own wallet directly | 0 | 0 | 306 |
+
+190 right, of 69 companies, none wrong: at most 1.6%. Of them 122 have fewer than 10 payers, and 42 pay one address only.
+
+**In the app's own code,** the wallets either test had named, those of its first run, 186 private ones and some other firms', 467 in all, read again: 189 named (36 of them as a customer's deposit address
+by §4.16, though 32 are the company's own: the company is right, the role is not), none with another company's name, none of the private ones. Half the answers came within 3 seconds, 95% within 11.

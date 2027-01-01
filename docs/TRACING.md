@@ -220,7 +220,7 @@ writes this table from the code and fails when a constant has no row here.
 | The same: a deposit address pays, at most | 3 addresses | `OWN_PAYER_PAYS_MOST` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
 | The same: such payers that also paid the company, at least | 2 | `OWN_PAYERS_AGREE` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
 | The same: of all that point to a company, the one, at least | 90% | `OWN_ONE_COMPANY_PERCENT` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
-| The same: by its own payments, recipients, at least | 20 | `OWN_RECIPIENTS_LEAST` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: money one way only, recipients, at least | 20 | `OWN_RECIPIENTS_LEAST` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
 | The same: of the worth it paid, to the one exchange, at least | 5% | `OWN_TO_EXCHANGE_PERCENT` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
 | The same: and in dollars, at least | $1000 | `OWN_TO_EXCHANGE_DOLLARS` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
 | The same: ether weighed beside dollars at | $3000 | `OWN_ETHER_DOLLARS` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
@@ -554,8 +554,8 @@ The page of an account on Ethereum, Arbitrum One or Base no label names asks whe
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#416-whose-customers-deposit-address-an-account-likely-is-on-its-page).
 
 ### 4.17 Whose own wallet an account likely is (on its page)
-An Ethereum account without a name that is no customer's deposit address (§4.16), but is paid by many, is asked two things: which companies' wallets its payers also
-paid, and which exchange's wallets it pays and is paid by. Where that is one company, the page says "Likely a wallet of X"; otherwise the owner is unknown (ADR-0197).
+An Ethereum account without a name that is no customer's deposit address (§4.16) is asked two things: which companies' wallets its payers also paid, where it has many, and which
+exchange's wallets it pays and is paid by. Where that is one company, the page says "Likely a wallet of X"; otherwise the owner is unknown (ADR-0197).
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#417-whose-own-wallet-an-account-likely-is-on-its-page).
 
 ## 5. Allocation in mixed wallets

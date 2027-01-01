@@ -1137,7 +1137,7 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "4.17"
                 ),
                 row!(
-                    "The same: by its own payments, recipients, at least",
+                    "The same: money one way only, recipients, at least",
                     OWN_RECIPIENTS_LEAST,
                     |v| v.to_string(),
                     "4.17"

@@ -16,7 +16,7 @@ use ct_providers::{AccountProvider, Paid};
 use futures_util::future::try_join_all;
 
 use crate::error::Result;
-use crate::views::WhoseView;
+use crate::views::{WhoseKind, WhoseView};
 
 /// The chains the deposit addresses were measured on: on any other nothing is read or said. Companies'
 /// own wallets were on Ethereum only.
@@ -51,10 +51,14 @@ struct Service {
 }
 
 /// A name without what lists add to it: "Huobi (HTX)", "Huobi 12" and "Huobi" are one service, and
-/// so are "Coinbase: Miscellaneous" and "Coinbase".
+/// so are "Coinbase: Miscellaneous" and "Coinbase", "Kuna.io" and "Kuna".
 fn plain_name(entity: &str) -> &str {
     let cut = entity.find(" (").or_else(|| entity.find(": "));
-    without_wallet_number(cut.map_or(entity, |i| &entity[..i]))
+    let name = without_wallet_number(cut.map_or(entity, |i| &entity[..i]));
+    [".com", ".io", ".net", ".org"]
+        .iter()
+        .find_map(|end| name.strip_suffix(end))
+        .unwrap_or(name)
 }
 
 /// A role that says people or their deposit addresses are on the other side of it, not the service.
@@ -101,9 +105,11 @@ fn own_wallet(labels: &LabelIndex, address: &Address) -> Option<Service> {
 }
 
 /// The company whose own wallet an address surely is, by its labels. Swap services are left out: they
-/// trade at exchanges and hold deposit addresses there.
+/// trade at exchanges and hold deposit addresses there, and people pay them from their own wallets. So is
+/// a wallet that is one of two companies', as "HitBTC or Changelly" says.
 fn company(labels: &LabelIndex, address: &Address) -> Option<Service> {
-    own_wallet(labels, address).filter(|s| s.sure && s.category != EntityCategory::SwapService)
+    own_wallet(labels, address)
+        .filter(|s| s.sure && s.category != EntityCategory::SwapService && !s.name.contains(" or "))
 }
 
 /// The coin a movement is of, where its worth is known: anyone can make a token that seems to
@@ -193,11 +199,11 @@ async fn company_wallet(
         }
     }
     let asked = payers_to_ask(&payers);
+    let out = read(address, true, OWN_PAYMENTS_READ).await?;
     // A contract's payments are its code's doing, not its company's.
-    if asked.is_empty() || p.own_signature(address).await?.is_none() {
+    if out.is_empty() || p.own_signature(address).await?.is_none() {
         return Ok(None);
     }
-    let out = read(address, true, OWN_PAYMENTS_READ).await?;
     // A payer with a name of its own is no customer's deposit address.
     let nameless = asked.iter().filter(|a| company(labels, a).is_none());
     let paid = try_join_all(nameless.map(|a| read(a, true, OWN_PAYER_PAYMENTS))).await?;
@@ -236,11 +242,18 @@ async fn company_wallet(
     let found = whose_own(&by, &out, &come, |n| {
         service(n).is_some_and(|s| s.category == EntityCategory::Exchange)
     });
-    Ok(found.and_then(service).map(|s| WhoseView {
-        entity: s.name.clone(),
-        own: true,
-        category: s.category,
-        confidence: Confidence::Medium,
+    Ok(found.and_then(|own| {
+        let s = service(own.company)?;
+        Some(WhoseView {
+            entity: s.name.clone(),
+            kind: if own.or_deposit {
+                WhoseKind::Address
+            } else {
+                WhoseKind::Wallet
+            },
+            category: s.category,
+            confidence: Confidence::Medium,
+        })
     }))
 }
 
@@ -285,7 +298,7 @@ fn judge(
         .find(|s| s.sure && plain_name(&s.name) == found.service)?;
     Some(WhoseView {
         entity: service.name.clone(),
-        own: false,
+        kind: WhoseKind::Deposit,
         category: service.category,
         confidence: found.confidence,
     })

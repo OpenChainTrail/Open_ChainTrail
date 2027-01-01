@@ -133,13 +133,24 @@ async fn a_wallet_deposit_addresses_of_one_company_are_emptied_into_is_the_compa
             })
             .await
             .unwrap()
-            .map(|w| (w.entity, w.own, w.confidence))
+            .map(|w| (w.entity, w.kind, w.confidence))
     };
-    let kraken = Some(("Kraken".to_string(), true, Confidence::Medium));
+    let kraken = Some(("Kraken".to_string(), WhoseKind::Wallet, Confidence::Medium));
     assert_eq!(own(MemoryAccount::new(emptied(2))).await, kraken);
     // One may be chance.
     assert_eq!(own(MemoryAccount::new(emptied(1))).await, None);
-    // Too few payers to say anything.
+    // Money both ways with one exchange says so without many payers; an address that pays only one other may
+    // be a deposit address as well.
+    let both = vec![
+        pays(1, at(KRAKEN), eth(2), 2_000),
+        pays(2, eth(2), at(KRAKEN), 2_000),
+    ];
+    let mut also = both.clone();
+    also.push(pays(3, eth(2), eth(9), 100));
+    let address = Some(("Kraken".to_string(), WhoseKind::Address, Confidence::Medium));
+    assert_eq!(own(MemoryAccount::new(both)).await, address);
+    assert_eq!(own(MemoryAccount::new(also)).await, kraken);
+    // Too few payers to say anything by them.
     let few = emptied(9).into_iter().take(18);
     assert_eq!(own(MemoryAccount::new(few)).await, None);
     // Nobody signed for it: a contract, whose payments are its code's doing.

@@ -9,12 +9,14 @@ import { CategoryTag, Loading, Meter, useLoad } from "./bits";
 /** The chains it was measured on: on the others nothing is asked. */
 export const WHOSE_CHAINS: readonly AccountChain[] = ["ethereum", "arbitrum", "base"];
 
+const IS = { deposit: "a customer's deposit address at", wallet: "a wallet of", address: "an address of" } as const;
+
 export function Whose({ chain, address }: { chain: AccountChain; address: string }) {
   const { data, loading } = useLoad(() => call("account_whose", { chain, address }), [chain, address]);
   if (loading) return <Loading what="Working out who it likely belongs to…" />;
   // A read that failed is unknown too: the page's own reads say what went wrong.
   if (!data) return <LabelList labels={[]} address={address} />;
-  const title = `${data.confidence === "low" ? "Possibly" : "Likely"} ${data.own ? "a wallet of" : "a customer's deposit address at"} ${data.entity}`;
+  const title = `${data.confidence === "low" ? "Possibly" : "Likely"} ${IS[data.kind]} ${data.entity}`;
   return (
     <div className="lead-meta" role="group" aria-label={title} style={{ color: "var(--ink)", fontSize: "var(--text-m)", padding: "8px 0" }}>
       <strong>{title}</strong>
