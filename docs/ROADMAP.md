@@ -187,6 +187,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       still to come
 - [ ] A mutation run on a pull request that changes a rule, limited to the files it changes
 - [ ] "Possibly an address at" on Ethereum and the rollups: measure first (ADR-0100)
+- [ ] A followed wallet with more than 2,000 movements of ETH ends the trace (2 of 21 Ethereum traces, ADR-0178); reading such a history in
+      part, as rule 4c does for tokens, is to be measured first
 - [ ] Bitcoin "swept into it" as a name for a busy address: needs a sample whose truth does not come from the
       exchanges' own lists (ADR-0100's measurement)
 - [ ] Run the deposit check before the busy-wallet check: an engine change, needs busy deposit addresses stated
