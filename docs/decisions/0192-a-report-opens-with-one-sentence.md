@@ -10,7 +10,8 @@ they do not go in. A page was drawn anew on paper first, and the owner found it 
 ## Decision
 `paperReport` (`lib/reportPaper.ts`) makes the PDF and the HTML report on one trace. `lib/reportAnswer.ts` works out what it says.
 1. **Page one is the answer:** a plain title, then two or three facts side by side (`leadFacts`: the payment, a label of a crime on it, where the most
-   went; an opening sentence was tried first, and the owner found it awkward in a report), a picture of where the money went in at most five rows (`SPLIT_ROWS`), who to ask, and the biggest route as a strip from the payment to the end. What changes how far a reader may rely on it
+   went; an opening sentence was tried first, and the owner found it awkward in a report), a picture of where the money went in at most five rows
+   (`SPLIT_ROWS`), who to ask, and the biggest route as a strip from the payment to the end. What changes how far a reader may rely on it
    stands there too, in one short box each: a swap, a possible payout chain, a labelled address on the way, a freeze.
 2. **After it, only data:** the payment, each company's payments to ask about (largest first, times in UTC, whole addresses and transactions),
    the other places, the labelled addresses, and a few details.

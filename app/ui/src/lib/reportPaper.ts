@@ -95,7 +95,8 @@ function paymentPart(t: Trace, chip: boolean, way: Way | null): Block[] {
     if (to && b.kind === "fields") return [{ ...b, rows: b.rows.map((r) => (r.label === "To" ? { ...r, value: `${to}\nand the other addresses the transaction paid`, mono: true } : r)) }];
     if (b.kind !== "text" || b.style !== "small") return [b];
     // How many addresses paid stands beside them.
-    const text = b.text.replace(chip ? /Sent from an address .*?A lead, not proof of who holds it\. ?/ : /$^/, "").replace(/This transaction spent from .*? Bitcoin does not record which of them paid which output\. ?/, "").replace(/, and every share is a share of that/, "").trim();
+    const own = chip ? b.text.replace(/Sent from an address .*?A lead, not proof of who holds it\. ?/, "") : b.text;
+    const text = own.replace(/This transaction spent from .*? Bitcoin does not record which of them paid which output\. ?/, "").replace(/, and every share is a share of that/, "").trim();
     return text ? [{ ...b, text }] : [];
   });
 }
