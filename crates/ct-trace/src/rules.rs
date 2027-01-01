@@ -83,6 +83,7 @@ use ct_heuristics::payout_match::{
     PAYOUT_MATCH_HEURISTIC, PAYOUT_MATCH_MIN_DOLLARS,
 };
 use ct_heuristics::pays_into::{PAYS_INTO_ELSEWHERE_DIVISOR, PAYS_INTO_MIN_PAYMENTS};
+use ct_heuristics::whose::*;
 use serde::Serialize;
 
 use crate::account::SWAP_DUST_PER_WHOLE;
@@ -1230,6 +1231,7 @@ fn possible_patterns() -> Vec<Rule> {
         },
         in_the_services_list(),
         at_the_payers_own_address(),
+        whose_deposit_address(),
     ]
 }
 
@@ -1319,6 +1321,37 @@ fn at_the_payers_own_address() -> Rule {
                  taken for the payment's. Ether paid by a contract on Arbitrum One and OP Mainnet is in no list and is \
                  missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \
                  \"Check secondary source\" checks."
+            .into(),
+    }
+}
+
+/// An account without a name, worked out from its own payments on its page (ADR-0190).
+fn whose_deposit_address() -> Rule {
+    Rule {
+        id: WHOSE_HEURISTIC,
+        name: "Whose customer's deposit address it likely is",
+        chains: &["account"],
+        section: "4.16",
+        detects: "The page of an Ethereum account no label names. All that came in went on to one service's own \
+                  wallets, as at a deposit address the service gives a customer."
+            .into(),
+        thresholds: vec![
+            format!(
+                "Read are its newest movements in ether, USDT and USDC, {WHOSE_PAGES} pages at most. Of each coin paid \
+                 out, at least {WHOSE_TO_SERVICE_PERCENT}% went to wallets labelled as that one service's own, and at least \
+                 {WHOSE_PASSED_ON_PERCENT}% of what had come in was paid on."
+            ),
+            format!(
+                "A coin never paid on may be {WHOSE_LEFT_DOLLARS} dollars at most, or {} ether, which pays fees.",
+                SWEEP_RESERVE_MOST as f64 / 1e18
+            ),
+            format!(
+                "\"Likely\" (Medium) from {WHOSE_LIKELY_PAYMENTS} payments on, \"possibly\" (Low) with fewer. Never \
+                 surer: it reads less than the deposit check of a trace."
+            ),
+        ],
+        limits: "Whose account it is; only the service can say. A company that sends all it earns to its own account at \
+                 an exchange looks the same. Contracts are left out. Where nothing is said, the owner is unknown."
             .into(),
     }
 }

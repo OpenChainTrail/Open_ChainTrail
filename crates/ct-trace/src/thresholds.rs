@@ -33,6 +33,7 @@ use ct_heuristics::own_address::*;
 use ct_heuristics::payout_match::*;
 use ct_heuristics::pays_into::*;
 use ct_heuristics::relay::*;
+use ct_heuristics::whose::*;
 
 use crate::account::engine::{
     ACCOUNT_CHECKS_PER_ADDRESS, IN_PART_LIMITS, REPLAYS_PER_ADDRESS, SELF_TRANSFER_ROOM,
@@ -41,7 +42,10 @@ use crate::account::report::{ADDRESSES_PER_FURTHER_START, AccountTraceConfig};
 use crate::account::{MAX_BALANCE_READS, SWAP_DUST_PER_WHOLE};
 use crate::btc::change::CHANGE_PAGE;
 use crate::btc::*;
-use crate::report::{SMALL_BRANCHES_LISTED, TXS_PER_FURTHER_START, TraceConfig};
+use crate::report::{
+    MAX_HOPS_BACKWARD, MAX_HOPS_FORWARD, MAX_TXS_BACKWARD, MAX_TXS_FORWARD, SMALL_BRANCHES_LISTED,
+    TXS_PER_FURTHER_START,
+};
 use crate::rules::*;
 
 const BEGIN: &str = "<!-- thresholds: written by a test (CT_UPDATE_THRESHOLDS=1 cargo test -p ct-trace thresholds); do not edit by hand -->\n";
@@ -77,7 +81,6 @@ macro_rules! row {
 
 #[allow(clippy::too_many_lines, reason = "one table, a row per constant")]
 fn groups() -> Vec<(&'static str, Vec<Row>)> {
-    let btc_default = TraceConfig::default();
     let account_default = AccountTraceConfig::default();
     let setting = |name, value, constant, section| Row {
         name,
@@ -107,17 +110,25 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
         (
             "Bitcoin: limits of a trace",
             vec![
-                setting(
+                row!(
                     "Steps from the start, unless set",
-                    n(btc_default.max_hops.into()),
-                    "TraceConfig::max_hops",
-                    BITCOIN_STEPS,
+                    MAX_HOPS_FORWARD,
+                    BITCOIN_STEPS
                 ),
-                setting(
+                row!(
+                    "Steps from the start of a trace back, unless set",
+                    MAX_HOPS_BACKWARD,
+                    BITCOIN_STEPS
+                ),
+                row!(
                     "Transactions read, unless set",
-                    n(btc_default.max_txs.into()),
-                    "TraceConfig::max_txs",
-                    BITCOIN_STEPS,
+                    MAX_TXS_FORWARD,
+                    BITCOIN_STEPS
+                ),
+                row!(
+                    "Transactions read by a trace back, unless set",
+                    MAX_TXS_BACKWARD,
+                    BITCOIN_STEPS
                 ),
                 row!(
                     "Transactions more for each payment after the first, traced together",
@@ -1039,6 +1050,36 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     OWN_ADDRESS_POSSIBLY,
                     |v| format!("{:.0}%", v * 100.0),
                     "4.15"
+                ),
+                row!(
+                    "An account without a name: pages of its movements read, at most",
+                    WHOSE_PAGES,
+                    |v| v.to_string(),
+                    "4.16"
+                ),
+                row!(
+                    "The same: of a coin paid out, to the one service, at least",
+                    WHOSE_TO_SERVICE_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.16"
+                ),
+                row!(
+                    "The same: of what came in, paid on, at least",
+                    WHOSE_PASSED_ON_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.16"
+                ),
+                row!(
+                    "The same: a dollar token never paid on, at most",
+                    WHOSE_LEFT_DOLLARS,
+                    |v| format!("${v}"),
+                    "4.16"
+                ),
+                row!(
+                    "The same: \"likely\" from payments on of",
+                    WHOSE_LIKELY_PAYMENTS,
+                    |v| v.to_string(),
+                    "4.16"
                 ),
             ],
         ),

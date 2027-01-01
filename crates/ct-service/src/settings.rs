@@ -31,6 +31,10 @@ pub struct Settings {
     /// FastNEAR's key (optional): sent to its hosts in a header (ADR-0125).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fastnear_key: Option<String>,
+    /// Blockscout's key (optional): what Ethereum is read from while Alchemy does not answer,
+    /// sent in a header (ADR-0193).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blockscout_key: Option<String>,
     /// The proxy every request goes through (http, https or socks5h, the last for
     /// Tor); applies when the app starts. It may hold a password, so it is shown without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -45,21 +49,23 @@ pub struct Settings {
 }
 
 impl Settings {
-    fn keys_mut(&mut self) -> [&mut Option<String>; 4] {
+    fn keys_mut(&mut self) -> [&mut Option<String>; 5] {
         [
             &mut self.alchemy_key,
             &mut self.infura_key,
             &mut self.trongrid_key,
             &mut self.fastnear_key,
+            &mut self.blockscout_key,
         ]
     }
 
-    fn keys(&self) -> [&Option<String>; 4] {
+    fn keys(&self) -> [&Option<String>; 5] {
         [
             &self.alchemy_key,
             &self.infura_key,
             &self.trongrid_key,
             &self.fastnear_key,
+            &self.blockscout_key,
         ]
     }
 
@@ -114,6 +120,7 @@ impl std::fmt::Debug for Settings {
             .field("infura_key", &set(&self.infura_key))
             .field("trongrid_key", &set(&self.trongrid_key))
             .field("fastnear_key", &set(&self.fastnear_key))
+            .field("blockscout_key", &set(&self.blockscout_key))
             .field("proxy", &set(&self.proxy))
             .field("label_updates", &self.label_updates)
             .field("keys_in_keychain", &self.keys_in_keychain.is_some())
@@ -129,11 +136,12 @@ pub struct SettingsStore {
 
 /// Top-level names of `settings.json` this version keeps. Any other name is a key of a
 /// source the app no longer uses (ADR-0023, ADR-0179) and is dropped from the file.
-const KNOWN: [&str; 7] = [
+const KNOWN: [&str; 8] = [
     "alchemy_key",
     "infura_key",
     "trongrid_key",
     "fastnear_key",
+    "blockscout_key",
     "proxy",
     "label_updates",
     "keys_in_keychain",
@@ -634,7 +642,7 @@ mod tests {
     fn changes_made_at_once_keep_each_other() {
         let dir = tempfile::tempdir().unwrap();
         let store = std::sync::Arc::new(SettingsStore::new(Some(dir.path().join("settings.json"))));
-        let threads: Vec<_> = (0..4)
+        let threads: Vec<_> = (0..5)
             .map(|i| {
                 let store = store.clone();
                 std::thread::spawn(move || {
@@ -645,7 +653,8 @@ mod tests {
                                 0 => s.alchemy_key = v,
                                 1 => s.infura_key = v,
                                 2 => s.trongrid_key = v,
-                                _ => s.fastnear_key = v,
+                                3 => s.fastnear_key = v,
+                                _ => s.blockscout_key = v,
                             })
                             .unwrap();
                     }
@@ -660,6 +669,7 @@ mod tests {
         assert_eq!(s.infura_key.as_deref(), Some("1-9"));
         assert_eq!(s.trongrid_key.as_deref(), Some("2-9"));
         assert_eq!(s.fastnear_key.as_deref(), Some("3-9"));
+        assert_eq!(s.blockscout_key.as_deref(), Some("4-9"));
     }
 
     /// Tronscan's key, which an earlier version kept (ADR-0179), leaves the file.
@@ -668,9 +678,18 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.json");
         std::fs::write(&path, r#"{"trongrid_key":"GRID","tronscan_key":"SCAN"}"#).unwrap();
-        let s = SettingsStore::new(Some(path.clone())).load();
-        assert_eq!(s.trongrid_key.as_deref(), Some("GRID"));
-        assert!(!std::fs::read_to_string(&path).unwrap().contains("SCAN"));
+        let store = SettingsStore::new(Some(path.clone()));
+        // While another test changes its settings, the writing is left to the next reading.
+        let mut text = String::new();
+        for _ in 0..500 {
+            assert_eq!(store.load().trongrid_key.as_deref(), Some("GRID"));
+            text = std::fs::read_to_string(&path).unwrap();
+            if !text.contains("SCAN") {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(!text.contains("SCAN"), "{text}");
     }
 
     #[test]

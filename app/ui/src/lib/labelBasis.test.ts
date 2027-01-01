@@ -8,6 +8,11 @@ import { leadKindExplanation } from "./meaning";
 const base = { entity: "OKX", pack: "some-list", basis: "entity_published" as const, role: "reserve wallet", listed_from: "2026-10-31", listed_to: null };
 
 describe("label basis wording", () => {
+  it("says a company's account at another company once", () => {
+    const said = labelStatement({ ...base, entity: "Nexo's account at Kraken", role: "Nexo's account at Kraken; it collects customers' deposits" });
+    expect(said).toContain("labelled as Nexo's account at Kraken (it collects customers' deposits)");
+  });
+
   it("says what the address is thought to be and since when, never who says so", () => {
     const said = "This address is labelled as OKX (reserve wallet): a lead, not proof.";
     // Whoever the name is from, it reads the same.

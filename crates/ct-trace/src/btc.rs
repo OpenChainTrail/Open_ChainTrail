@@ -890,10 +890,20 @@ fn left_over(tx: &UtxoTx, sats: u64) -> bool {
 }
 
 pub(crate) fn label_title(label: &Label) -> String {
-    if label.entity.is_empty() {
-        label.category.as_str().to_string()
+    titled(label.shown(), label.category)
+}
+
+/// The company alone, for a deposit address emptied into its wallet: one emptied into Nexo's
+/// account at Kraken is a deposit address of Nexo's (ADR-0196).
+pub(crate) fn company_title(label: &Label) -> String {
+    titled(&label.entity, label.category)
+}
+
+fn titled(name: &str, category: EntityCategory) -> String {
+    if name.is_empty() {
+        category.as_str().to_string()
     } else {
-        format!("{} ({})", label.entity, label.category.as_str())
+        format!("{name} ({})", category.as_str())
     }
 }
 
@@ -926,7 +936,7 @@ pub(crate) fn label_evidence(label: &Label) -> String {
     let who = if label.entity.is_empty() {
         String::new()
     } else {
-        format!(" {}", label.entity)
+        format!(" {}", label.shown())
     };
     match &label.claim {
         Claim::Attribution {
@@ -2051,8 +2061,8 @@ impl<'a> Tracer<'a> {
     fn saw_label(&mut self, label: Label) {
         if !self.labels_seen.iter().any(|l| l.address == label.address) {
             self.labels_seen.push(LabelSeen {
+                entity: label.shown().to_string(),
                 address: label.address,
-                entity: label.entity,
                 category: label.category,
                 claim: label.claim,
             });
@@ -2556,6 +2566,10 @@ mod tests {
             label_evidence(&l),
             "labelled X by pack (as of 2026-01-01): https://example.org"
         );
+        l.note = Some("X's account at Y; it collects customers' deposits".into());
+        assert_eq!(label_title(&l), "X's account at Y (exchange)");
+        assert_eq!(company_title(&l), "X (exchange)");
+        assert!(label_evidence(&l).starts_with("labelled X's account at Y by pack"));
     }
 
     #[test]

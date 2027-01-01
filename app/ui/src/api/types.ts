@@ -941,6 +941,10 @@ export interface SettingsView {
   fastnear_key_set: boolean;
   fastnear_key_end: string | null;
   fastnear_check?: string;
+  /** Optional Blockscout key (ADR-0193): Ethereum while Alchemy does not answer. */
+  blockscout_key_set: boolean;
+  blockscout_key_end: string | null;
+  blockscout_check?: string;
   /** The proxy saved in Settings, its password hidden (applies when ChainTrail starts). */
   proxy?: string | null;
   /** The proxy this run uses, its password hidden (null: direct connections, unless proxy_unusable). */
@@ -1151,6 +1155,7 @@ export interface Commands {
   account_trace_recall: [AccountTraceRequest, AccountTraceView | null];
   account_address: [AccountAddressRequest, AccountAddressView];
   account_facts: [AccountPlaceRequest, AccountSummaryView];
+  account_whose: [AccountPlaceRequest, WhoseView | null];
   account_holdings: [AccountPlaceRequest, AccountHoldingsView];
   coin_worth: [WorthRequest, WorthView | null];
   case_list: [Record<string, never>, CaseListView];
@@ -1192,6 +1197,7 @@ export interface Commands {
   settings_set_infura_key: [{ key: string }, SettingsView];
   settings_set_trongrid_key: [{ key: string }, SettingsView];
   settings_set_fastnear_key: [{ key: string }, SettingsView];
+  settings_set_blockscout_key: [{ key: string }, SettingsView];
   settings_set_proxy: [{ proxy: string }, SettingsView];
   settings_set_aside: [Record<string, never>, SettingsView];
   settings_open_keychain: [Record<string, never>, SettingsView];
@@ -2732,6 +2738,14 @@ export interface AccountSummaryView {
   by_key?: KeyNameView | null;
   /** The address the same key has on Tron or Ethereum; empty for a contract. */
   same_key?: SameKeyView[];
+}
+
+/** Whose customer's deposit address an account likely is, by its own payments (ADR-0190). */
+export interface WhoseView {
+  entity: string;
+  category: EntityCategory;
+  /** Low is said as "possibly". */
+  confidence: Confidence;
 }
 
 /** Whose deposit address a contract likely is, by its code (ADR-0127): an inference from what

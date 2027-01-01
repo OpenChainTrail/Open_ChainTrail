@@ -63,7 +63,7 @@ into the search box and follow the transfer you made. Then press *Report to hand
 | Tron | TRX, USDT and any other TRC-20 | nothing (free keys make it faster) |
 | Arbitrum One, OP Mainnet, Base | ETH, USDC and other ERC-20 | the same Alchemy key |
 
-About 52.7 million labelled addresses ship with the app, about 38.3 million of them in one list of Bitcoin wallets of
+About 70.3 million labelled addresses ship with the app, about 38.3 million of them in one list of Bitcoin wallets of
 services. Each says what the wallet is thought to be and how sure that is; none is proof. What the app cannot do is in
 [TRACING.md, Known limits](docs/TRACING.md#8-known-limits).
 
@@ -85,7 +85,8 @@ asked, and *Settings → Who sees your lookups* lists them in the app.
 
 - **Bitcoin:** mempool.space, blockstream.info, btcscan.org, mempool.emzy.de; enterprise.blockstream.info and login.blockstream.com only when the
   program is started with a Blockstream key.
-- **Ethereum:** eth-mainnet.g.alchemy.com, mainnet.infura.io, ethereum-rpc.publicnode.com.
+- **Ethereum:** eth-mainnet.g.alchemy.com, mainnet.infura.io, ethereum-rpc.publicnode.com; api.blockscout.com only with
+  your key for it.
 - **Arbitrum One, OP Mainnet, Base:** arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com,
   base-mainnet.g.alchemy.com, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io.
 - **Contract names there:** sourcify.dev, api.4byte.sourcify.dev.

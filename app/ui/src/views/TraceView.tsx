@@ -140,7 +140,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       const limit = k === "maxHops" || k === "maxTxs" || k === "minBtc" || k === "checkAddresses";
       const reset = k === "txid" && f.linkLimits && extractId(String(v)) !== extractId(f.txid);
       return {
-        ...(k === "more" ? withPayments(f, (v as FormState["more"]) ?? []) : reset ? withDefaults(f) : f),
+        ...(k === "more" || k === "direction" ? withPayments(f, { [k]: v }) : reset ? withDefaults(f) : f),
         [k]: v,
         ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, pastStart: undefined, chained: undefined, matched: undefined } : {}),
         ...(limit ? { linkLimits: false } : {}),

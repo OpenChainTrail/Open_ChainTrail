@@ -35,8 +35,10 @@ writes this table from the code and fails when a constant has no row here.
 | Lowest score that is High | 0.85 | `HIGH_SCORE` | [ct-core/claim.rs](../crates/ct-core/src/claim.rs) | [§3.2](#32-change-detection) |
 | Lowest score that is Medium | 0.60 | `MEDIUM_SCORE` | [ct-core/claim.rs](../crates/ct-core/src/claim.rs) | [§3.2](#32-change-detection) |
 | **Bitcoin: limits of a trace** | | | | |
-| Steps from the start, unless set | 8 | `TraceConfig::max_hops` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
-| Transactions read, unless set | 100 | `TraceConfig::max_txs` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Steps from the start, unless set | 12 | `MAX_HOPS_FORWARD` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Steps from the start of a trace back, unless set | 8 | `MAX_HOPS_BACKWARD` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Transactions read, unless set | 150 | `MAX_TXS_FORWARD` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Transactions read by a trace back, unless set | 100 | `MAX_TXS_BACKWARD` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Transactions more for each payment after the first, traced together | 50 | `TXS_PER_FURTHER_START` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Smallest branch followed, unless set | 0.1% of the traced amount, at least 1,000 sats (under 100,000 sats: 1%) | `btc::default_min_amount` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Peel-chain steps followed outside the budget | 250 | `MAX_CHAIN_TXS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
@@ -204,6 +206,11 @@ writes this table from the code and fails when a constant has no row here.
 | The same: payments worth at least | $50 | `OWN_ADDRESS_MIN_DOLLARS` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
 | The same: "likely" from a chance of | 95% | `OWN_ADDRESS_LIKELY` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
 | The same: "possibly" from a chance of | 80% | `OWN_ADDRESS_POSSIBLY` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| An account without a name: pages of its movements read, at most | 3 | `WHOSE_PAGES` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: of a coin paid out, to the one service, at least | 99% | `WHOSE_TO_SERVICE_PERCENT` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: of what came in, paid on, at least | 90% | `WHOSE_PASSED_ON_PERCENT` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: a dollar token never paid on, at most | $100 | `WHOSE_LEFT_DOLLARS` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: "likely" from payments on of | 2 | `WHOSE_LIKELY_PAYMENTS` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -527,6 +534,11 @@ fact, whomever it went to (ADR-0180).
 Most people bridge to themselves. Where a trace ends at a bridge, swap service or contract the app cannot read, and the payer's own address got nearly the
 same worth on another chain at about the same time, the note names it as "likely" or "possibly", never as a fact (ADR-0184).
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step).
+
+### 4.16 Whose customer's deposit address an account likely is (on its page)
+The page of an Ethereum account no label names asks where its money goes on. Where all of it goes to one service's own wallets, it says
+"Likely a customer's deposit address at X", or "Possibly" after a single payment on; otherwise the owner is unknown (ADR-0190).
+[Exactly](tracing/NOTES_BESIDE_A_RESULT.md#416-whose-customers-deposit-address-an-account-likely-is-on-its-page).
 
 ## 5. Allocation in mixed wallets
 

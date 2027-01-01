@@ -276,13 +276,15 @@ impl AppService {
         stop: &std::sync::atomic::AtomicBool,
     ) -> Result<TraceView> {
         let seed = remake::bitcoin_seed(&req)?;
-        let defaults = TraceConfig::default();
         let config = TraceConfig {
             direction: req.direction,
-            max_hops: req.max_hops.unwrap_or(defaults.max_hops).clamp(1, 100),
+            max_hops: req
+                .max_hops
+                .unwrap_or_else(|| TraceConfig::usual_hops(req.direction))
+                .clamp(1, 100),
             max_txs: req
                 .max_txs
-                .unwrap_or_else(|| TraceConfig::usual_txs(1 + req.more.len()))
+                .unwrap_or_else(|| TraceConfig::usual_txs(req.direction, 1 + req.more.len()))
                 .clamp(1, 5_000),
             min_amount: req.min_sats,
             check_addresses: req.check_addresses.unwrap_or(true),
@@ -299,7 +301,7 @@ impl AppService {
             batch_runs: true,
             change_home: true,
             past_start: req.past_start,
-            ..defaults
+            ..TraceConfig::default()
         };
         // The tip before the first request (ADR-0088): every answer the trace reads is given
         // after it, so "Verify facts" judges a spend or a confirmation against it, not against
