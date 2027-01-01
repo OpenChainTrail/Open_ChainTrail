@@ -1346,12 +1346,14 @@ fn whose_deposit_address() -> Rule {
                 SWEEP_RESERVE_MOST as f64 / 1e18
             ),
             format!(
-                "\"Likely\" (Medium) from {WHOSE_LIKELY_PAYMENTS} payments on, \"possibly\" (Low) with fewer. Never \
-                 surer: it reads less than the deposit check of a trace."
+                "\"Likely\" (Medium) from {WHOSE_LIKELY_PAYMENTS} payments on, or with one into a wallet only deposit addresses \
+                 pay (counted over a week); \"possibly\" (Low) with fewer. Never surer: it reads less than the deposit \
+                 check of a trace."
             ),
         ],
         limits: "Whose account it is; only the service can say. A company that sends all it earns to its own account at \
-                 an exchange looks the same. Contracts are left out. Where nothing is said, the owner is unknown."
+                 an exchange looks the same. Contracts are left out, but for a few kinds that can only hand on what they \
+                 get. Where nothing is said, the owner is unknown."
             .into(),
     }
 }

@@ -12,7 +12,7 @@ pub const WHOSE_HEURISTIC: &str = "service.whose_deposit_address";
 /// Pages of the address's newest movements read at most.
 pub const WHOSE_PAGES: usize = 3;
 /// Payments on, over all coins, for "likely" (Medium). Fewer give a possibility (Low): a person can
-/// empty a wallet into an exchange once.
+/// empty a wallet into an exchange once. One is enough into a wallet people do not pay themselves.
 pub const WHOSE_LIKELY_PAYMENTS: usize = 2;
 /// Of each coin paid out, at least this share went to the one service's wallets.
 pub const WHOSE_TO_SERVICE_PERCENT: u128 = 99;
@@ -22,6 +22,16 @@ pub const WHOSE_PASSED_ON_PERCENT: u128 = 90;
 /// much at most, in whole dollars: a deposit too small to be gathered. Of ether,
 /// [`SWEEP_RESERVE_MOST`]: what was sent for fees.
 pub const WHOSE_LEFT_DOLLARS: u128 = 100;
+
+/// Keccak-256 of the codes of contracts that can only hand on what they get to the one wallet they
+/// were made for: an address of this kind is a deposit address whoever made it, so one payment on
+/// is enough. A custody firm makes them for many services; the wallet they pay names the service.
+pub const WHOSE_FORWARDERS: [&str; 4] = [
+    "0xd37d7cb1b00b1a35c54303484441c301235a1b48e7da36cf2df888ee40df1d1f",
+    "0xc3155d0082ab3efe91a75f7d99b0163c09ca274501ebb62b48bddd7af0e844bd",
+    "0x962a66675f646eb0d90823adae4583f0d49f7a8227c06de9be73007cc381b588",
+    "0x071704d8bc423923c9051cd9d9e2c085ba695e3af0c343f9efb02360b67fbe69",
+];
 
 /// A coin whose worth is known.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +59,8 @@ pub struct Movement<'a> {
     pub amount: u128,
     /// The service whose own wallet the other side is, where labels say one.
     pub service: Option<&'a str>,
+    /// The other side is a wallet only customers' deposit addresses pay (counted, ADR-0190).
+    pub only_deposits_pay_it: bool,
 }
 
 /// What [`whose`] found.
@@ -85,6 +97,8 @@ pub fn whose<'a>(moves: &[Movement<'a>]) -> Option<Whose<'a>> {
                 continue;
             }
             let sum = match (m.out, m.service == Some(service)) {
+                // Ether the service itself sends is for fees, no deposit.
+                (false, true) if coin == Coin::Native => continue,
                 (false, _) => &mut came,
                 (true, true) => &mut to_service,
                 (true, false) => &mut elsewhere,
@@ -107,8 +121,9 @@ pub fn whose<'a>(moves: &[Movement<'a>]) -> Option<Whose<'a>> {
             return None;
         }
     }
-    let payments = outs().filter(|m| m.service == Some(service)).count();
-    let confidence = if payments >= WHOSE_LIKELY_PAYMENTS {
+    let on = || outs().filter(|m| m.service == Some(service));
+    let payments = on().count();
+    let confidence = if payments >= WHOSE_LIKELY_PAYMENTS || on().any(|m| m.only_deposits_pay_it) {
         Confidence::Medium
     } else {
         Confidence::Low
@@ -133,6 +148,7 @@ mod tests {
             out: false,
             amount,
             service: None,
+            only_deposits_pay_it: false,
         }
     }
     fn went(coin: Coin, amount: u128, service: Option<&'static str>) -> Movement<'static> {
@@ -141,6 +157,7 @@ mod tests {
             out: true,
             amount,
             service,
+            only_deposits_pay_it: false,
         }
     }
     const K: Option<&str> = Some("Kraken");
@@ -162,6 +179,10 @@ mod tests {
             ("Kraken", WHOSE_LIKELY_PAYMENTS, Confidence::Medium)
         );
         assert_eq!(whose(&twice()[..2]).unwrap().confidence, Confidence::Low);
+        // Into a wallet only deposit addresses pay, once is enough.
+        let mut once = twice()[..2].to_vec();
+        once[1].only_deposits_pay_it = true;
+        assert_eq!(whose(&once).unwrap().confidence, Confidence::Medium);
         // A deposit not gathered yet changes nothing.
         let mut waiting = twice();
         waiting.push(came(USDT, 9_000 * DOLLAR));

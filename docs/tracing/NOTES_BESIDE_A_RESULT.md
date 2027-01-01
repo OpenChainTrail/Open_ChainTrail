@@ -394,13 +394,16 @@ never looked at. Nothing is asked on the other chains: it was not measured there
 1. **Read:** its newest movements, `WHOSE_PAGES` (3) pages at most, stopping early at a page that rules it out. Kept are ether and the official USDT and
    USDC; a payment to itself is left out.
 2. **A service's own wallet** is an address whose labels of Medium or more are all of an exchange, swap service, payment processor, wallet service or gambling
-   site, all name that one (wallet numbers left out), and none of which calls it a deposit address or a bridge.
+   site, all name that one, and none of which calls it a deposit address or a bridge ("wallet that empties ..." and "treasury ..." are the service's). Names are compared without
+   what lists add: a wallet number, a part in brackets, a part after a colon. A wallet with only Low labels counts beside a sure one of the same name.
 3. **The service** is that of the first payment out to such a wallet. Something must have come in from somebody else.
 4. **Of each coin paid out,** at least `WHOSE_TO_SERVICE_PERCENT` (99%) went to the service's wallets. What was paid out is at least `WHOSE_PASSED_ON_PERCENT` (90%)
-   of what came in before the coin's last payment out; of ether `SWEEP_RESERVE_MOST` (0.05) may stay instead.
+   of what came in before the coin's last payment out; of ether `SWEEP_RESERVE_MOST` (0.05) may stay instead, and ether the service itself sent is left out: it is for fees.
 5. **A coin that came in before the last payment of any coin and was never paid out** is at most `WHOSE_LEFT_DOLLARS` ($100), or `SWEEP_RESERVE_MOST` of ether.
-6. **Said:** "Likely" (Medium) from `WHOSE_LIKELY_PAYMENTS` (2) payments to the service, "Possibly" (Low) with one. An address that never signed a transaction itself is a contract, or was
-   never used, and gets no name. Else the owner is unknown.
+6. **Said:** "Likely" (Medium) from `WHOSE_LIKELY_PAYMENTS` (2) payments to the service, or with one into a wallet only deposit addresses pay
+   (`data/paid-by-deposit-addresses.toml`: in one week 100 payers or more, 99% or more of which paid nobody else); "Possibly" (Low) with any other one.
+7. **A contract** gets a name only where its code is one of `WHOSE_FORWARDERS`: it can only hand on to the wallet it was made for, and one payment is enough. Any other
+   address that never signed a transaction itself gets none.
 
 It is not the deposit check of a trace (§4.1): that replays whole histories to the last unit, which takes minutes at a busy address. What was measured is in
 [MEASURED.md](MEASURED.md).

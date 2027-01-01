@@ -396,6 +396,11 @@ impl AccountProvider for MemoryAccount {
         Ok(sent.map(|t| t.hash.clone()))
     }
 
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>, ProviderError> {
+        self.fail(address)?;
+        Ok(self.codes.get(address).cloned())
+    }
+
     async fn history(
         &self,
         address: &Address,

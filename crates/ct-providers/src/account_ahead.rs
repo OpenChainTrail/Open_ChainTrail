@@ -315,6 +315,10 @@ impl AccountProvider for AccountReadAhead<'_> {
         self.meanwhile(self.inner.own_signature(address)).await
     }
 
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        self.meanwhile(self.inner.contract_code(address)).await
+    }
+
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         self.meanwhile(self.inner.balance_at(address, block)).await
     }

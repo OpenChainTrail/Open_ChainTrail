@@ -3,8 +3,8 @@
 
 use ct_core::{Address, Asset, Chain, Confidence, EntityCategory, Transfer};
 use ct_heuristics::pays_into::{DEPOSIT_ROLE_WORDS, without_wallet_number};
-use ct_heuristics::whose::{Coin, Movement, WHOSE_PAGES, whose};
-use ct_labels::LabelIndex;
+use ct_heuristics::whose::{Coin, Movement, WHOSE_FORWARDERS, WHOSE_PAGES, whose};
+use ct_labels::{LabelIndex, only_deposit_addresses_pay};
 use ct_providers::AccountProvider;
 
 use crate::error::Result;
@@ -27,35 +27,65 @@ fn has_customers(c: EntityCategory) -> bool {
     )
 }
 
-/// A service by name, and what kind it is.
-type Service = (String, EntityCategory);
+/// What the labels say of a wallet of a service.
+#[derive(Clone)]
+struct Service {
+    /// The name as shown.
+    name: String,
+    category: EntityCategory,
+    /// A label of Medium or more says it. Else it counts only beside a wallet of the same name
+    /// that one does.
+    sure: bool,
+}
 
-/// The service whose own wallet `address` is, by every label of Medium or more it has: all must
-/// name that one, and none may call it a customer's deposit address, which is what the customers
-/// themselves pay into.
+/// A name without what lists add to it: "Huobi (HTX)", "Huobi 12" and "Huobi" are one service, and
+/// so are "Coinbase: Miscellaneous" and "Coinbase".
+fn plain_name(entity: &str) -> &str {
+    let cut = entity.find(" (").or_else(|| entity.find(": "));
+    without_wallet_number(cut.map_or(entity, |i| &entity[..i]))
+}
+
+/// A role that says people or their deposit addresses are on the other side of it, not the service.
+fn of_a_customer(role: &str) -> bool {
+    role.contains("bridge")
+        || role.contains(DEPOSIT_ROLE_WORDS)
+            // "wallet that empties customers' deposit addresses" is the service's.
+            && !(role.starts_with("wallet") || role.starts_with("treasury"))
+}
+
+/// The service whose own wallet `address` is, by its labels: all of Medium or more must name that
+/// one, and none may call it a customer's deposit address, which is what the customers themselves
+/// pay into, or a bridge, which people pay from their own wallets. Without one of Medium, the Low
+/// ones are asked the same way.
 fn own_wallet(labels: &LabelIndex, address: &Address) -> Option<Service> {
-    let mut found: Option<Service> = None;
-    for l in labels.all(address) {
-        if l.confidence < Confidence::Medium {
+    let all = labels.all(address);
+    let sure = all.iter().any(|l| l.confidence >= Confidence::Medium);
+    let mut found: Option<(Service, Confidence)> = None;
+    for l in all {
+        if sure && l.confidence < Confidence::Medium {
             continue;
         }
         let role = l.role.as_deref().unwrap_or_default().to_ascii_lowercase();
-        // "wallet that empties customers' deposit addresses" is the service's. A bridge is paid
-        // from people's own wallets, so paying it says nothing of whose the payer is.
-        if !has_customers(l.category)
-            || role.contains("bridge")
-            || role.contains(DEPOSIT_ROLE_WORDS) && !role.starts_with("wallet")
+        let name = plain_name(&l.entity);
+        if !has_customers(l.category) || of_a_customer(&role) || name.is_empty() {
+            return None;
+        }
+        if found
+            .as_ref()
+            .is_some_and(|(f, _)| plain_name(&f.name) != name)
         {
             return None;
         }
-        let name = without_wallet_number(&l.entity);
-        match &found {
-            None if !name.is_empty() => found = Some((name.to_string(), l.category)),
-            Some((n, _)) if n == name => {}
-            _ => return None,
+        if found.as_ref().is_none_or(|(_, c)| *c < l.confidence) {
+            let service = Service {
+                name: without_wallet_number(&l.entity).to_string(),
+                category: l.category,
+                sure,
+            };
+            found = Some((service, l.confidence));
         }
     }
-    found
+    found.map(|f| f.0)
 }
 
 /// The coin a movement is of, where its worth is known: anyone can make a token that seems to
@@ -96,11 +126,19 @@ pub(crate) async fn read(
     }
     let found = judge(labels, address, &newest, &dollars);
     // A contract speaks for itself, by its code (ADR-0127): only an account signs for itself. It is
-    // one request, where the facts that say the same take several seconds.
-    if found.is_none() || p.own_signature(address).await?.is_none() {
+    // one request, where the facts that say the same take several seconds. The one kind of contract
+    // that is named here can do nothing but hand on.
+    let Some(mut found) = found else {
         return Ok(None);
+    };
+    if p.own_signature(address).await?.is_none() {
+        let code = p.contract_code(address).await?;
+        if !code.is_some_and(|c| WHOSE_FORWARDERS.contains(&c.as_str())) {
+            return Ok(None);
+        }
+        found.confidence = Confidence::Medium;
     }
-    Ok(found)
+    Ok(Some(found))
 }
 
 fn judge(
@@ -109,32 +147,42 @@ fn judge(
     newest: &[Transfer],
     dollars: &[Asset],
 ) -> Option<WhoseView> {
-    let mut seen: Vec<(Coin, bool, u128, Option<Service>)> = Vec::new();
+    let mut seen: Vec<(Coin, bool, u128, Option<Service>, bool)> = Vec::new();
     for t in newest.iter().rev().filter(|t| t.from != t.to) {
         let out = &t.from == address;
         if let Some(coin) = coin(&t.asset, dollars) {
             let other = if out { &t.to } else { &t.from };
-            seen.push((coin, out, t.amount.raw, own_wallet(labels, other)));
+            let alone = out && only_deposit_addresses_pay(other);
+            seen.push((coin, out, t.amount.raw, own_wallet(labels, other), alone));
         }
     }
+    // Labels spell one service in several ways; the payments are compared by its plain name.
+    let sure: Vec<String> = seen
+        .iter()
+        .filter_map(|m| m.3.as_ref().filter(|s| s.sure))
+        .map(|s| plain_name(&s.name).to_string())
+        .collect();
     let moves: Vec<Movement<'_>> = seen
         .iter()
-        .map(|(coin, out, amount, service)| Movement {
+        .map(|(coin, out, amount, service, alone)| Movement {
             coin: *coin,
             out: *out,
             amount: *amount,
-            service: service.as_ref().map(|s| s.0.as_str()),
+            service: service
+                .as_ref()
+                .map(|s| plain_name(&s.name))
+                .filter(|n| sure.iter().any(|s| s == n)),
+            only_deposits_pay_it: *alone,
         })
         .collect();
     let found = whose(&moves)?;
-    let category = seen
+    let service = seen
         .iter()
         .filter_map(|m| m.3.as_ref())
-        .find(|s| s.0 == found.service)?
-        .1;
+        .find(|s| s.sure && plain_name(&s.name) == found.service)?;
     Some(WhoseView {
-        entity: found.service.to_string(),
-        category,
+        entity: service.name.clone(),
+        category: service.category,
         confidence: found.confidence,
     })
 }

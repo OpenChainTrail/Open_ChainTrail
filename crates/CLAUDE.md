@@ -62,7 +62,7 @@ contract with the UI. A note beside a trace changes no lead and no amount.
 | A busy start; look-alikes; what labels say | `busy_start.rs`, `lookalike.rs`, `label_notes.rs` | 0066, 0059, 0083 |
 | "Possibly an address at"; who pays the fees; payout chains; round shares | `pays_into.rs`, `fee_payer.rs`, `payout_chain.rs`, `splits.rs` | 0100, 0150, 0098, 0144 |
 | Swaps through THORChain, NEAR Intents, Bridgers, Relay; vaults; who got the other coin | `swaps.rs`, `swaps/intents.rs`, `swaps/bridgers.rs`, `swaps/bridgers/orders.rs`, `swaps/relay.rs`, `swaps/own_address.rs`, `swap_vault.rs`, `swap_payees.rs` | 0104, 0125, 0147, 0148, 0161, 0177, 0180, 0184 |
-| Whose deposit address an account without a name likely is | `whose.rs`; the rule in `ct-heuristics/src/whose.rs` | 0190 |
+| Whose deposit address an account without a name likely is | `whose.rs`; the rule in `ct-heuristics/src/whose.rs`, the wallets only deposit addresses pay in `ct-labels/src/paid_by.rs` | 0190 |
 | FixedFloat and SideShift | `payout_match.rs`, `payout_match/listed.rs` | 0134, 0143 |
 | "Are these wallets connected?" | `connect.rs`, `connect/accounts.rs`, `connect/outward.rs`; the rules in `ct-heuristics/src/btc/connect.rs`, `connect/web.rs`, `account/connect.rs` | 0115, 0120, 0121, 0142 |
 | Freeze lists; worth in dollars; the payment a report opens with | `freezes.rs`, `worth.rs`, `start_payment.rs` | 0051, 0164 |

@@ -475,6 +475,10 @@ impl<P: AccountProvider + 'static> AccountProvider for CachedAccount<P> {
         self.inner.own_signature(address).await
     }
 
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        self.inner.contract_code(address).await
+    }
+
     /// Kept forever once the block is at least the safe depth deep; never cached otherwise.
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         let (chain, key) = (self.source_key(), address.as_str().to_owned());

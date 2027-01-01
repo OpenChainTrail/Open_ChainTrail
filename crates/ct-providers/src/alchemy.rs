@@ -1365,6 +1365,10 @@ impl AccountProvider for Alchemy {
         self.read_token_balances(address).await
     }
 
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        self.code_hash(address).await
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         require_chain(self.net.chain, address)?;
         self.read_last_sent(address).await

@@ -280,3 +280,15 @@ of the free month's 30 million units.
 "Likely": 259 right, none wrong, at most 1.2% wrong at 95% certainty; without the largest service 208 and none. Half the answers came within 1.5 seconds, 95% within 4. The one
 wrong "possibly" had paid an exchange's bridge, which people pay from their own wallets; labels that say "bridge" were left out after the test. An outside list may have worked out
 some of its deposit addresses the same way; the private wallets and the services' own do not have that weakness.
+
+**Second version,** the same way, on 1,061 other addresses of 28 to 30 December 2026:
+
+| Addresses | "likely" | "possibly" | Unknown | Not read |
+|---|---|---|---|---|
+| 361 known deposit addresses of 18 services | 307, all right | 5, all right | 46 | 3 |
+| 100 exchanges' own wallets | 7, all right | 0 | 93 | 0 |
+| 300 private wallets, where any name is wrong | 0 | 0 | 300 | 0 |
+| 300 random receivers, answer not known | 100 | 0 | 199 | 1 |
+
+"Likely": 314 right, none wrong, at most 1.0% wrong at 95% certainty. 24 of the 46 unknown are one closed swap service's, whose wallet has only a Low label.
+The wallets only deposit addresses pay were counted on 14 to 20 December 2026: of 195 own wallets with 100 payers or more, 146 had 99% or more that paid nobody else; 145 are listed.

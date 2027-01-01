@@ -19,6 +19,16 @@ address page showed the same payments and drew no conclusion.
 Rule and pass line were fixed before 890 addresses of 24 to 27 December 2026 were read: as "likely" 259 right and none wrong (at most 1.2% wrong at 95% certainty), 27 services;
 none of 187 private wallets got a "likely" name. Of 300 random receivers 114 got an answer, where the built-in names know 2 in 300. More in `docs/tracing/MEASURED.md`.
 
+## Second version (2027-01-01)
+The owner asked for more of the 890 to be named. Three causes explained most of the 87 known deposit addresses left unknown:
+1. **Contracts that can only hand on** were passed over with all other contracts. Four codes of that kind now count, by their hash.
+2. **One service under several spellings or roles** in the labels looked like two. Names are compared without numbers, brackets and what follows a colon.
+3. **One payment** was only "possibly". 145 wallets are paid by deposit addresses and practically nobody else: of 2,851 private wallets none paid one. Into those, one is enough. The list,
+   `data/paid-by-deposit-addresses.toml`, was counted from public payments and holds no names; it gets old only towards silence.
+
+A new test, fixed before 1,061 addresses of 28 to 30 December were read: 314 right as "likely", none wrong (at most 1.0%), 85% of the known deposit addresses instead of 69%, none of 300
+private wallets.
+
 ## Not decided here
 - The busy wallets of services themselves, and wallets that pass everything to a wallet without a name.
 - Tron, Bitcoin and the rollups.

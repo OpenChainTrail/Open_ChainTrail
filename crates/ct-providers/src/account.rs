@@ -178,6 +178,15 @@ pub trait AccountProvider: Send + Sync {
         Ok(newest.filter(|s| s.key == *address).map(|s| s.tx_hash))
     }
 
+    /// Keccak-256 of the contract code the address holds now; `None` for an account without any.
+    /// One request. Sources that cannot tell answer `Unsupported`.
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        Err(ProviderError::Unsupported(format!(
+            "{} does not read the code of {address}",
+            self.name()
+        )))
+    }
+
     /// The address's native balance (base units) after block `block`: how unlisted ether
     /// (ADR-0026) is placed in narrower windows. Sources without it answer `Unsupported`.
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
@@ -348,6 +357,9 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         (**self).own_signature(address).await
+    }
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        (**self).contract_code(address).await
     }
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         (**self).balance_at(address, block).await
