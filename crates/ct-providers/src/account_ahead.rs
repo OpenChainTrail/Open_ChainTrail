@@ -62,7 +62,7 @@ enum Question {
 enum Answer {
     Address(Box<(AccountSummary, String)>),
     Tx(Box<(AccountTx, String)>),
-    History(HistoryPage),
+    History(HistoryPage, String),
 }
 
 type Asked<'a> = Pin<Box<dyn Future<Output = (Question, Result<Answer>)> + Send + 'a>>;
@@ -112,9 +112,9 @@ impl<'a> AccountReadAhead<'a> {
                     t.map(|t| Answer::Tx(Box::new(t)))
                 }
                 Question::History(a, token, cursor) => inner
-                    .history(a, token.as_ref(), cursor.as_deref())
+                    .history_sourced(a, token.as_ref(), cursor.as_deref())
                     .await
-                    .map(Answer::History),
+                    .map(|(p, by)| Answer::History(p, by)),
             };
             (q, answer)
         }));
@@ -278,13 +278,22 @@ impl AccountProvider for AccountReadAhead<'_> {
         token: Option<&Address>,
         cursor: Option<&str>,
     ) -> Result<HistoryPage> {
+        Ok(self.history_sourced(address, token, cursor).await?.0)
+    }
+
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
         let q = Question::History(
             address.clone(),
             token.cloned(),
             cursor.map(ToString::to_string),
         );
         match self.ask(q).await? {
-            Answer::History(p) => Ok(p),
+            Answer::History(p, by) => Ok((p, by)),
             _ => unreachable!("a question has one kind of answer"),
         }
     }

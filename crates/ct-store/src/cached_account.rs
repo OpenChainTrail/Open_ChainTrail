@@ -329,6 +329,15 @@ impl<P: AccountProvider + 'static> AccountProvider for CachedAccount<P> {
         token: Option<&Address>,
         cursor: Option<&str>,
     ) -> Result<HistoryPage> {
+        Ok(self.history_sourced(address, token, cursor).await?.0)
+    }
+
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
         let chain = self.chain_key();
         // Continuation cursors name their source; a first page is kept under the source that
         // starts histories now, so saving or removing a key never serves the other's pages.
@@ -352,16 +361,20 @@ impl<P: AccountProvider + 'static> AccountProvider for CachedAccount<P> {
             })
             .await
         {
-            return Ok(page);
+            return Ok((page, self.inner.history_source()));
         }
-        let page = self.inner.history(address, token, cursor).await?;
+        let (page, source) = self.inner.history_sourced(address, token, cursor).await?;
+        // Another source's page (one that stood in) is served once and asked for again.
+        if source != self.inner.history_source() {
+            return Ok((page, source));
+        }
         let is_final = self.page_final(&page).await;
         let p = page.clone();
         self.save("history", move |store| {
             store.put_acct_history([chain, &key.0, &key.1, &key.2], &p, is_final)
         })
         .await;
-        Ok(page)
+        Ok((page, source))
     }
 
     async fn tx(&self, hash: &str) -> Result<AccountTx> {

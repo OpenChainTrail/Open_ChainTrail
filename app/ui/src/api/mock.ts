@@ -153,6 +153,7 @@ let mockAlchemyKey: string | null = null;
 let mockInfuraKey: string | null = null;
 let mockTronGridKey: string | null = null;
 let mockFastNearKey: string | null = null;
+let mockBlockscoutKey: string | null = null;
 let mockProxy: string | null = null;
 let mockDamaged = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).has("damaged");
 const RELEASES_PAGE = "https://github.com/OpenChainTrail/Open_ChainTrail/releases";
@@ -216,6 +217,8 @@ function mockSettings() {
     trongrid_key_end: mockTronGridKey?.slice(-2) ?? null,
     fastnear_key_set: mockFastNearKey !== null,
     fastnear_key_end: mockFastNearKey?.slice(-2) ?? null,
+    blockscout_key_set: mockBlockscoutKey !== null,
+    blockscout_key_end: mockBlockscoutKey?.slice(-2) ?? null,
     proxy: mockProxy,
     // The proxy applies when the app starts: this page's run uses none.
     proxy_in_use: null,
@@ -633,6 +636,19 @@ export async function mockCall<K extends keyof Commands>(
       return {
         ...mockSettings(),
         ...(key ? { fastnear_check: "Demo mode: the key was kept in this page only and not tried." } : {}),
+      };
+    }
+    case "settings_set_blockscout_key": {
+      const key = String((req as { key: string }).key).trim();
+      if (key && !/^[0-9A-Za-z._-]{12,200}$/.test(key))
+        throw {
+          kind: "invalid_input",
+          message: "That does not look like a Blockscout API key. Copy it from dev.blockscout.com.",
+        };
+      mockBlockscoutKey = key || null;
+      return {
+        ...mockSettings(),
+        ...(key ? { blockscout_check: "Demo mode: the key was kept in this page only and not tried." } : {}),
       };
     }
     case "settings_set_proxy": {

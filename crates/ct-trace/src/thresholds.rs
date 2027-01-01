@@ -42,7 +42,10 @@ use crate::account::report::{ADDRESSES_PER_FURTHER_START, AccountTraceConfig};
 use crate::account::{MAX_BALANCE_READS, SWAP_DUST_PER_WHOLE};
 use crate::btc::change::CHANGE_PAGE;
 use crate::btc::*;
-use crate::report::{SMALL_BRANCHES_LISTED, TXS_PER_FURTHER_START, TraceConfig};
+use crate::report::{
+    MAX_HOPS_BACKWARD, MAX_HOPS_FORWARD, MAX_TXS_BACKWARD, MAX_TXS_FORWARD, SMALL_BRANCHES_LISTED,
+    TXS_PER_FURTHER_START,
+};
 use crate::rules::*;
 
 const BEGIN: &str = "<!-- thresholds: written by a test (CT_UPDATE_THRESHOLDS=1 cargo test -p ct-trace thresholds); do not edit by hand -->\n";
@@ -78,7 +81,6 @@ macro_rules! row {
 
 #[allow(clippy::too_many_lines, reason = "one table, a row per constant")]
 fn groups() -> Vec<(&'static str, Vec<Row>)> {
-    let btc_default = TraceConfig::default();
     let account_default = AccountTraceConfig::default();
     let setting = |name, value, constant, section| Row {
         name,
@@ -108,17 +110,25 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
         (
             "Bitcoin: limits of a trace",
             vec![
-                setting(
+                row!(
                     "Steps from the start, unless set",
-                    n(btc_default.max_hops.into()),
-                    "TraceConfig::max_hops",
-                    BITCOIN_STEPS,
+                    MAX_HOPS_FORWARD,
+                    BITCOIN_STEPS
                 ),
-                setting(
+                row!(
+                    "Steps from the start of a trace back, unless set",
+                    MAX_HOPS_BACKWARD,
+                    BITCOIN_STEPS
+                ),
+                row!(
                     "Transactions read, unless set",
-                    n(btc_default.max_txs.into()),
-                    "TraceConfig::max_txs",
-                    BITCOIN_STEPS,
+                    MAX_TXS_FORWARD,
+                    BITCOIN_STEPS
+                ),
+                row!(
+                    "Transactions read by a trace back, unless set",
+                    MAX_TXS_BACKWARD,
+                    BITCOIN_STEPS
                 ),
                 row!(
                     "Transactions more for each payment after the first, traced together",

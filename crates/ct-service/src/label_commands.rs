@@ -235,7 +235,7 @@ impl AppService {
 
 pub(crate) fn label_view(r: &LabelRecord) -> LabelView {
     LabelView {
-        entity: r.entity.clone(),
+        entity: r.shown().to_string(),
         category: r.category,
         category_name: r.category.as_str().to_string(),
         confidence: r.confidence,

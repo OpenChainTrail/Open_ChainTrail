@@ -30,8 +30,8 @@ entity = "Binance"
 file = "list-134-003.bin"
 chain = "bitcoin"
 form = "p2wpkh"
-count = 12308
-sha3_256 = "66b24d70cde2c149607f286e1455f4bb134ea237d1a805e608aeade7b165981b"
+count = 12307
+sha3_256 = "b5e7f2269a9150f427f3e0c05e3eaa09045d0fe3a2f3cb6e414e024da5175227"
 
 [[set]]
 entity = "Bitkub"
