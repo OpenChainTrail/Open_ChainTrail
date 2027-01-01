@@ -2,6 +2,7 @@
 // Graph and the 3D view, ADR-0073), the bar of the investigator's changes to the picture with
 // Undo and Redo (`WorkspaceBar`), and the Graph's toolbar under it (`CanvasTools`).
 
+import type { FullScreen } from "./fullScreen";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import type { BoardView } from "../../lib/boardView";
 import { formatInt, plural } from "../../lib/format";
@@ -169,6 +170,7 @@ export function CanvasTools({
   choosing,
   onChoose,
   covered,
+  full,
 }: {
   hidden: boolean;
   settings: GraphSettings;
@@ -185,6 +187,7 @@ export function CanvasTools({
   onChoose: ((on: boolean) => void) | null;
   /** The bar of the points chosen lies over the tools. */
   covered: boolean;
+  full: FullScreen;
 }) {
   const { sliderBp, setSliderBp, simplifyBox, setSimplifyBox, heavy, setSimplify } = settings;
   return (
@@ -238,10 +241,10 @@ export function CanvasTools({
       <button type="button" className="btn subtle" onClick={onStart} title="Show where the trace starts">
         Start
       </button>
-      <button type="button" className="btn subtle" onClick={() => controls.current?.fit()}>
+      <button type="button" className="btn subtle in-full" onClick={() => controls.current?.fit()}>
         Fit
       </button>
-      <span className="zoom-pair" role="group" aria-label="Zoom">
+      <span className="zoom-pair in-full" role="group" aria-label="Zoom">
         <button type="button" className="btn subtle" aria-label="− Zoom out" title="Further away (−)" onClick={() => controls.current?.zoom(1 / ZOOM_STEP)}>
           −
         </button>
@@ -266,6 +269,11 @@ export function CanvasTools({
             <option value="timeline">Timeline</option>
           </select>
         </label>
+      )}
+      {full.on && (
+        <button type="button" className="btn in-full" onClick={full.toggle} title="Back to the page (Esc)">
+          Exit full screen
+        </button>
       )}
     </div>
   );

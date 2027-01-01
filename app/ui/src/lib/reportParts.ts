@@ -11,12 +11,12 @@ import { CRIME_CATEGORIES, categoryName, categoryStyle, CONFIDENCE_NAMES, descri
 import { leadCategory } from "./leadNames";
 import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUnitsShort, formatUtc, formatUtcDate } from "./format";
-import { COUNTS_BACK, stepOf, type MAsset, type MFlow, type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
+import { stepOf, type MAsset, type MFlow, type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
 import { busyFirst, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "./busyStart";
 import { feePayerAt, feePayerNotes } from "./feePayer";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { byEquivDesc, routeLeads } from "./reportSections";
-import { printsWhole, wholeAmount, wholeGuide, wholeLine, wholeWords } from "./reportPayment";
+import { wholeAmount, wholeLine, wholeWords } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { type Outcome, answerDocumentNote, beyondBar, leadCanBeAsked, limitSaid, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
 import { moneyAnswer } from "./storyMoney";
@@ -167,14 +167,17 @@ export function nothingFollowed(t: Trace): { short: string; long: string } {
  * the outcome's own words. */
 function outcomeNames(o: Outcome): string {
   // Not the bar's own words a second time: a line of each was "Busy wallet, owner unknown" twice.
-  return o.names.flatMap((n) => (o.group === "exchange" ? n.replace(/ \(exchange\)(: deposit address)?$/, "") : (beyondBar(o.group, n) ?? []))).join(", ");
+  return o.names.flatMap((n) => (o.group === "exchange" ? n.replace(/ \(exchange\)(: deposit address)?$/, "") : [beyondBar(o.group, n) ?? []].flat().map(reportName))).join(", ");
 }
+
+/** An end's title as a report prints it: what it is, without the pattern it was told by (its place says that). */
+export const reportName = (title: string): string => title.replace(/^(Likely|Possibly|Possible) service: .*$/, (_, how: string) => `${how} service, name unknown`);
 
 /** The key figures at the top of a trace (ADR-0058): the traced amount, the largest outcome,
  * how much the trace followed, and whether its facts were checked (`facts`, from the report).
  * Each repeats what a part below says in full; none is a new statement. `amount`: false where the
  * payment stands right above with the same amount, which makes room for the answer on page one. */
-export function statBlocks(t: Trace, facts: { value: string; detail: string; accent: string }, amount = true): Block[] {
+export function statBlocks(t: Trace, facts: { value: string; detail: string; accent: string } | null, amount = true): Block[] {
   const a = storyAnswer(t);
   const top = [...a.outcomes].sort((x, y) => (y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0))[0];
   const times = t.flows.flatMap((f) => (f.time !== null ? [f.time] : []));
@@ -212,7 +215,7 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
           detail: t.flows.length === 0 ? nothingFollowed(t).long : `${formatInt(ends)} lead${ends === 1 ? "" : "s"}, up to ${formatInt(hops)} step${hops === 1 ? "" : "s"} from the start${past}${span}`,
           accent: TRAIL,
         },
-        { label: "Facts", ...facts },
+        ...(facts ? [{ label: "Facts", ...facts }] : []),
       ],
     },
   ];
@@ -220,11 +223,11 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
 
 /** The pictures of the whole trace (ADR-0058): its graph, drawn as on the Graph tab, and the
  * 3D scene where this computer could draw one. `table`: the report has its transfers part. */
-export function graphBlocks(t: Trace, scene: ScenePicture | null, narrow = false, table = true): Block[] {
+export function graphBlocks(t: Trace, scene: ScenePicture | null, narrow = false): Block[] {
   const picture = graphPicture(t, narrow);
   const out: Block[] = [];
   if (picture) {
-    out.push({ kind: "graph", title: "The flow of funds", picture, caption: graphCaption(picture, t.direction === "forward", table && t.flows.length <= TRANSFER_ROWS) });
+    out.push({ kind: "graph", title: "The flow of funds", picture, caption: graphCaption(picture) });
   }
   if (scene)
     out.push({
@@ -385,7 +388,7 @@ export function routeTitle(t: Trace, i: number): string {
   const all = there.reduce((s, x) => s + x.equiv, 0n);
   const share = `${formatShare(l.equiv, t.shareBase)} of the traced amount`;
   const back = t.direction === "backward";
-  return `Route ${back ? "from" : "to"} the lead “${l.title}” (${there.length > 1 ? `${share} by this way; ${formatShare(all, t.shareBase)} ${back ? "came from" : "reached"} this address in all` : share})`;
+  return `${back ? "From" : "To"} ${reportName(l.title)} (${there.length > 1 ? `${share} by this way; ${formatShare(all, t.shareBase)} ${back ? "came from" : "reached"} this address in all` : share})`;
 }
 
 function betweenText(n: number, where: string, changed: string[], inferred: string): string {
@@ -453,12 +456,6 @@ export function routeBlocks(t: Trace, after: (lead: number) => Block[] = () => [
     });
     out.push(...after(i));
   }
-  if (out.length > 0)
-    out.push({
-      kind: "text",
-      style: "small",
-      text: "Solid arrow: the transfer and its amount are on-chain facts. Dashed arrow: something in it is not: an inferred step (change), a swap or cross-chain link, or an amount allocated under the trace's rule. The amount is the traced amount the transfer carried.",
-    });
   return out;
 }
 
@@ -523,7 +520,7 @@ export function askedService(t: Trace, leadIndex: number): { title: string; know
   if (swap) return { title: swap.found.service, known: `Swap service, known from ${swap.basis}` };
   if (l.restLabel) return { title: l.restLabel.entity, known: `${describeClaim(l.restLabel.claim).kind}; the money is still held there` };
   const unknown = l.category === "unknown_service" || l.category === null;
-  return { title: l.title, known: `${describeClaim(l.claim).kind}${unknown ? "; owner not named: identify it first" : ""}` };
+  return { title: reportName(l.title), known: `${describeClaim(l.claim).kind}${unknown ? "; owner not named: identify it first" : ""}` };
 }
 
 /** How long after the traced payment a service was reached, as a line of its cell. */
@@ -554,7 +551,7 @@ export function requestBlocks(t: Trace, past: PastService = null, part: RequestP
   const later = beyond.length > 0 && beyond.length < all.length ? beyond : [];
   if (part === "past_chain" && later.length === 0) return [];
   const leads = part === "past_chain" ? later : all.filter((x) => !later.includes(x));
-  const out: Block[] = [{ kind: "heading", level: 2, text: part === "past_chain" ? PAST_CHAIN_HEADING : "For a records request" }];
+  const out: Block[] = [{ kind: "heading", level: 2, text: part === "past_chain" ? PAST_CHAIN_HEADING : "Who to ask" }];
   if (part === "past_chain") {
     out.push({ kind: "text", style: "small", text: "The trace went on past what is possibly a service's payout chain. What it reached there may be other people's payments: ask the services named for a records request first, and these only once that is ruled out." });
     // Their addresses, amounts and payments in stand under these numbers already.
@@ -572,11 +569,7 @@ export function requestBlocks(t: Trace, past: PastService = null, part: RequestP
     out.push({ kind: "text", text: "No company was identified. If one is, you can contact them to confirm the wallet and ask about next steps." });
     return out;
   }
-  out.push({
-    kind: "text",
-    style: "small",
-    text: `What to ask each service for: the account behind the address, and the deposit listed (transaction, time, amount). An address that got several is on one line with the largest; the Excel file lists every transfer. How the service is known is stated for each: a label is a lead and an inferred service is a guess from behaviour, so confirm who runs it before sending a request.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
-  });
+  out.push({ kind: "text", text: "Ask whose account the address is and to look at the payment listed. Where the owner is not known, find out who runs the address first." });
   out.push(...requestTable(t, leads, past, paid, chains));
   if (later.length > 0)
     out.push({ kind: "text", style: "small", text: `${formatInt(later.length)} more ${later.length === 1 ? "service lies" : "services lie"} past a possible payout chain: under “${PAST_CHAIN_HEADING}” at the end of this trace's part.` });
@@ -639,7 +632,6 @@ function requestTable(t: Trace, leads: { l: MLead; i: number }[], past: PastServ
     if (before && before.into.length > 0) rows.push(requestRow(t, PAID_FROM_NOTE, before.address, before.into));
   }
   rows.push(...waiting.map((c) => c.row));
-  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   out.push({
     kind: "table",
     columns: REQUEST_COLUMNS,
@@ -717,12 +709,6 @@ export function transferBlocks(t: Trace): Block[] {
       [`${exactAmount(t, g.reduce((s, x) => s + x.amount, 0n), f.asset)}${isAllocated(t, f) ? " (allocated)" : ""}${whole}`, ...several, again ? "" : `${when} · step ${stepOf(t, f.hop)}`, transferWhat(t, f)].filter(Boolean).join("\n"),
     ];
   });
-  out.push({
-    kind: "text",
-    style: "small",
-    text: `By step. Each is a payment from the first address to the second unless it says otherwise; a row without a number is another payment of the transaction above it.${shown.some((g) => g[0]!.role.role === "change") ? " “Likely change”: probably returned to the sender." : ""}${rows.some((r) => r[2]!.includes("(allocated)")) ? " “Allocated”: the money was mixed with other funds, so the amount is a share, not an on-chain fact; every other amount is on-chain." : " Every amount is on-chain."}${t.direction === "backward" ? ` ${COUNTS_BACK}` : ""}`,
-  });
-  if (printsWhole(rows)) out.push({ kind: "text", style: "small", text: wholeGuide(t) });
   out.push({
     kind: "table",
     columns: [

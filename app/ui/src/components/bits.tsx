@@ -14,6 +14,7 @@ import {
   categoryStyle,
   describeClaim,
 } from "../lib/meaning";
+import { categoryGlyph } from "../lib/glyphs";
 import { basisTag, labelCaution, labelTooltip } from "../lib/labelBasis";
 import { Term } from "./Term";
 import { KeySetup } from "./KeySetup";
@@ -118,17 +119,37 @@ export function categoryColor(c: EntityCategory | null | undefined): string {
   return key ? `var(--n-${key})` : "var(--n-address)";
 }
 
+/** A label's colour: one that names no kind of service (a forfeiture case, a person) takes the label's own,
+ * a plain address's grey beside "not followed" read as one bar. */
+export function labelColour(category: EntityCategory | null): string {
+  return category !== null && categoryStyle(category) === null ? "var(--n-labelled)" : categoryColor(category);
+}
+
 /** The kind of a label whose source names a company and not what it does: "Unidentified service" beside
  * a name reads as if nobody knew it. */
 export function labelKind(category: EntityCategory): string | undefined {
   return category === "unknown_service" ? "Kind of service not stated" : undefined;
 }
 
+/** The colour of a row or a tag, with the picture of its kind as on the graph. `named`: a label names it. */
+export function KindIcon({ category, named = true, colour }: { category: EntityCategory | null | undefined; named?: boolean; colour: string }) {
+  const glyph = category ? categoryGlyph(category, named) : undefined;
+  return (
+    <span className={`swatch${glyph ? " kind-icon" : ""}`} style={{ background: colour }} aria-hidden="true">
+      {glyph && (
+        <svg viewBox="0 0 24 24">
+          <path d={glyph} />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 /** `busy`: a wallet only its activity tells of, in the colour it has on the graph and in the bars. `words`: what an end is called where its category alone says too much (`leadCategory`). */
 export function CategoryTag({ category, words, busy }: { category: EntityCategory; words?: string; busy?: boolean }) {
   return (
     <span className="tag">
-      <span className="swatch" style={{ background: busy ? "var(--n-busy)" : categoryColor(category) }} />
+      <KindIcon category={category} named={words !== undefined && !busy} colour={busy ? "var(--n-busy)" : labelColour(category)} />
       {words ?? categoryName(category)}
     </span>
   );

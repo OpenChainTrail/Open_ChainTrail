@@ -3,7 +3,7 @@
 import type cytoscape from "cytoscape";
 import type { Core } from "cytoscape";
 import { type Lean, type Palette, captionsShown, graphStyle, leanEdge } from "../../lib/graph";
-import { type Positions, overviewStep } from "../../lib/graphFit";
+import { type Positions, REFERENCE_CANVAS, overviewStep } from "../../lib/graphFit";
 import { type NodeStyleKey, NODE_STYLES } from "../../lib/meaning";
 import { MARK_COLOURS, type MarkColour } from "../../lib/workspace";
 
@@ -42,6 +42,14 @@ export function readPalette(): Palette {
     nodes,
     marks: Object.fromEntries(MARK_COLOURS.map((c) => [c, v(`--mark-${c}`)])) as Record<MarkColour, string>,
   };
+}
+
+/** How much larger the graph alone on the whole screen may be drawn, names included: a screen across the
+ * room is read from further away. 1 on the page. */
+export function bigScreen(cy: Core): number {
+  const host = cy.container();
+  if (!host?.closest(".board.full")) return 1;
+  return Math.min(2.5, Math.max(1, Math.min(cy.width() / REFERENCE_CANVAS.width, cy.height() / REFERENCE_CANVAS.height)));
 }
 
 /** The zoom a graph's points and lines are drawn for now (`overviewStep`), 1 at their own size. */

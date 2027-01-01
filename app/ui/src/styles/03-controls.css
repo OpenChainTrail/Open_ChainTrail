@@ -339,6 +339,24 @@ details.caution-fold > .label-caution {
   border-radius: 2px;
   flex: none;
 }
+/* With the picture of its kind, as on the graph (lib/glyphs.ts). */
+.swatch.kind-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  vertical-align: -4px;
+}
+.kind-icon svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 .callout {
   padding: 10px 14px;

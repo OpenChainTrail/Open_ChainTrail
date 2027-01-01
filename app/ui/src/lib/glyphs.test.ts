@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { GLYPHS, glyphUri } from "./glyphs";
+import { GLYPHS, SIGNS, type Sign, categoryGlyph, glyphSvg, glyphUri, signOf } from "./glyphs";
 import { graphStyle } from "./graph";
-import { NODE_STYLES, type NodeStyleKey } from "./meaning";
+import { CATEGORY_ORDER, NODE_STYLES, type NodeStyleKey, categoryStyle } from "./meaning";
 
 describe("graph pictures and contrast", () => {
   it("every picture is a well-formed SVG for a kind of point the graph has", () => {
@@ -13,6 +13,22 @@ describe("graph pictures and contrast", () => {
       expect(svg).toMatch(/^<svg [^>]*><path d="[MmLlHhVvCcAaZz0-9 .,-]+" [^>]*\/><\/svg>$/);
     }
     expect(glyphUri("seed", "#fff")).toBeNull();
+  });
+
+  it("every kind of label has a picture of its own", () => {
+    for (const s of Object.keys(SIGNS) as Sign[]) expect(decodeURIComponent(glyphSvg(SIGNS[s], "#ffffff"))).toMatch(/<path d="[MmLlHhVvCcAaZz0-9 .,-]+" /);
+    const pictures = CATEGORY_ORDER.map((c) => categoryGlyph(c, true));
+    expect(pictures).not.toContain(undefined);
+    expect(new Set(pictures).size).toBe(CATEGORY_ORDER.length);
+    for (const c of CATEGORY_ORDER) {
+      const own = categoryStyle(c);
+      // The graph's point carries the same one.
+      const sign = signOf(own ?? "address", c, true);
+      expect(sign ? SIGNS[sign] : GLYPHS[own!]).toBe(categoryGlyph(c, true));
+    }
+    // A service nobody names keeps its question mark, and a trace's start its own look.
+    expect(signOf("unidentified", "unknown_service", false)).toBeNull();
+    expect(signOf("seed", "scam", true)).toBeNull();
   });
 
   it("an exchange, an unidentified service and a mixer carry their picture on the graph", () => {

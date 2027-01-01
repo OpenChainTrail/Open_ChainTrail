@@ -672,8 +672,8 @@ export function storyAnswer(t: Trace): StoryAnswer {
               : ((group === "exchange" || group === "service") && mostlyOneText(t, group, leads, share, forward)) || groupText(group, share, forward, group === "exchange" ? oneExchange(t, leads) : group === "service" ? oneService(t, leads) : group === "mixer" || group === "flagged" ? namedEnds(t, leads) : null, group === "contract" ? allAcross(t, leads) : null);
     const label = unnamed
       ? forward
-        ? "Reached services no label names (an exchange or similar)"
-        : "Came from services no label names (an exchange or similar)"
+        ? "Unknown services (an exchange or similar)"
+        : "From unknown services (an exchange or similar)"
       : possibly
         ? forward
           ? "Reached services found by behaviour (an exchange or similar; a label only a possibility)"

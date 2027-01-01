@@ -48,7 +48,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: [["F"]], does: "Brings what is selected into view (an address, a transfer, or where the selected lead ends); the whole graph when nothing is selected." },
       { keys: [["R"]], does: "Lays the graph out again (addresses you moved go back), as “Reset layout” does." },
       { keys: [["+"], ["-"]], does: "Closer, or further away." },
-      { keys: [["Esc"]], does: "Clears the selection and closes its details." },
+      { keys: [["Esc"]], does: "Clears the selection and closes its details; with nothing selected, leaves the full screen." },
     ],
   },
   {

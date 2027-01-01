@@ -3,6 +3,7 @@
 
 import type cytoscape from "cytoscape";
 import type { Core, EdgeSingular } from "cytoscape";
+import { bigScreen } from "./draw";
 import { PAD, type Box, type PlacedCaption, placeCaptions } from "../../lib/graphFit";
 
 /** A caption shown over the graph while captions are not drawn (ADR-0089): a point's under
@@ -45,7 +46,9 @@ let measuring: CanvasRenderingContext2D | null = null;
 export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
   measuring ??= document.createElement("canvas").getContext("2d");
   if (!measuring) return [];
-  measuring.font = `${NAMED_PX}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
+  const big = bigScreen(cy);
+  (cy.container()?.parentElement ?? null)?.style.setProperty("--big", String(big));
+  measuring.font = `${NAMED_PX * big}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
   const ctx = measuring;
   // Where the rest is gathered in counts, the largest ends off the chosen route are named before
   // the points it only passes.
@@ -97,12 +100,12 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
       const id = wrap && !n.hasClass("seed") ? / (\S+…\S+)$/.exec(text[0]!) : null;
       if (id) text.splice(0, 1, text[0]!.slice(0, id.index), id[1]!);
       // A long name of several words on two lines: whole where one line cut it, and half as wide.
-      const two = wrap && !id && !n.hasClass("seed") && ctx.measureText(text[0]!).width > NAMED_LONG ? halves(text[0]!) : null;
+      const two = wrap && !id && !n.hasClass("seed") && ctx.measureText(text[0]!).width > NAMED_LONG * big ? halves(text[0]!) : null;
       if (two) text.splice(0, 1, ...two);
       const whole = id || two ? 2 : 1;
       lines.set(n.id(), text);
       const p = n.renderedPosition();
-      const size = (ls: string[]) => ({ w: Math.min(NAMED_WIDEST, Math.ceil(Math.max(...ls.map((l) => ctx.measureText(l).width)))) + 8, h: ls.length * NAMED_LINE + 2 });
+      const size = (ls: string[]) => ({ w: Math.min(NAMED_WIDEST * big, Math.ceil(Math.max(...ls.map((l) => ctx.measureText(l).width)))) + 8, h: ls.length * NAMED_LINE * big + 2 });
       return { id: n.id(), x: p.x, y: p.y, r: halfOf(n).y, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...(rank(n) < 5 ? { key: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
     });
     return placeCaptions(items, points, { width: w, height: h }, [legendBox(h), ...marks]).map((p) => {

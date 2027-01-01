@@ -21,7 +21,7 @@ import type { EdgeSingular, ElementDefinition, NodeSingular, StylesheetJsonBlock
 import type { AccountTraceView, TraceView } from "../api/types";
 import { CROSS_SHORT, type CrossStatus } from "./cross";
 import { distinctShortIds, formatShare, formatUnitsShort, formatUtcDate, parseUnits, shareBasisPoints, shortId } from "./format";
-import { LABELLED_GLYPH, glyphSvg, glyphUri } from "./glyphs";
+import { LABELLED_GLYPH, SIGNS, type Sign, glyphSvg, glyphUri, signOf } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, drawnStyle, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, type WeakNames, assetKey, groupByAsset, isAtStart, namedByWeak, nodeAmountText, seedAmountAt, toTrace, weakLabelled } from "./model";
 import { clipName, drawnName, shortLabel, traceNames } from "./names";
@@ -183,6 +183,15 @@ function basis(t: Trace, n: MNode): "fact" | "inference" | "attribution" | "none
   const lead = t.leads[n.lead.index];
   return lead ? lead.claim.kind : "none";
 }
+
+/** The picture a label gives a point (lib/glyphs.ts). */
+const signAt = (t: Trace, n: MNode): Sign | null => signOf(drawnStyle(t, n), n.category, basis(t, n) === "attribution");
+/** Of several drawn as one: the one they share. */
+function signOfAll(t: Trace, members: readonly MNode[]): Sign | null {
+  const first = members[0] ? signAt(t, members[0]) : null;
+  return members.every((m) => signAt(t, m) === first) ? first : null;
+}
+const signClass = (s: Sign | null) => (s ? `sign-${s}` : "");
 
 /** A name without the short address at its end that stands for `id`, however long that is written. */
 export function withoutId(name: string, id: string): string {
@@ -775,6 +784,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         // Not followed, at an address a label names: in the colour of its bar, so the end the
         // answer leads with is not the palest point of its graph.
         drawnStyle(t, n) === "labelled" ? "stop-labelled" : "",
+        signClass(signAt(t, n)),
         b,
         n.cross ? `cross-${n.cross.status}` : "",
         cut.has(id) ? "cut" : "",
@@ -811,7 +821,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         isLead: 0,
         ...(o.main && g.members.some((m) => o.main!.nodes.has(m)) ? { main: fwd ? 1 : -1 } : {}),
       },
-      classes: [g.styleKey, g.kind === "bundle" ? "group bundle" : g.kind].join(" "),
+      classes: [g.styleKey, g.kind === "bundle" ? "group bundle" : g.kind, g.kind === "group" ? signClass(signOfAll(t, g.members.map((m) => byId.get(m)!))) : ""].filter(Boolean).join(" "),
     });
   }
 
@@ -1325,6 +1335,11 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
         "background-fit": "none",
       } as never,
     },
+    // What the label says it is, in place of its kind's picture.
+    ...(Object.keys(SIGNS) as Sign[]).map((s) => ({
+      selector: `node.sign-${s}`,
+      style: { "background-image": glyphSvg(SIGNS[s], p.surface), "background-width": "62%", "background-height": "62%", "background-fit": "none", "background-clip": "none" } as never,
+    })),
     { selector: "node.seed", style: { "border-width": 3, "border-color": p.ink } },
     // Who receives on another chain: its own shape; filled only where that chain shows the
     // funds delivered, hollow where the bridge's record is all there is.

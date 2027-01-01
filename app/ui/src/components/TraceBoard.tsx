@@ -62,6 +62,7 @@ import { BoardRail, DetailsSplitter, SideToggle, UnderPane, boardStyle } from ".
 import { usePointMenu } from "./board/menu";
 import { ViewPanels, useNodeDrag } from "./board/Panels";
 import { KeepActions, ResultsList, SelectionDetails, focusView } from "./board/Side";
+import { useFullScreen } from "./board/fullScreen";
 import { SnipButton, useSnip } from "./board/snip";
 import { useSteps } from "./board/steps";
 import { SeveralBar, SideTabs } from "./board/severalBar";
@@ -525,7 +526,8 @@ function Board({
   ]
     .filter((x) => x !== null)
     .join("; ");
-  const keys = boardKeys({ undo: undoStep, redo: redoStep, snip: snip.now, escape: view === "graph" && (several.choosing || several.chosen.length > 0) ? several.done : shownHere && (selection || selectedLead !== null) ? closeDetails : null });
+  const full = useFullScreen(view === "graph");
+  const keys = boardKeys({ undo: undoStep, redo: redoStep, snip: snip.now, escape: view === "graph" && (several.choosing || several.chosen.length > 0) ? several.done : shownHere && (selection || selectedLead !== null) ? closeDetails : full.on ? full.leave : null });
   useKeysWithoutFocus(keys);
   const actionFocus = useActionFocus();
   // Read before anything else, said over the details while they stand in place of the list.
@@ -545,7 +547,7 @@ function Board({
   const opener = ex.ref.current?.querySelector("summary") ?? null;
   return (
     <div
-      className={`board${sideHidden ? " side-hidden" : ""}${actionsOnly ? " story-wide" : ""}${actionsOnly && listOpen ? " list-beside" : ""}`}
+      className={`board${sideHidden ? " side-hidden" : ""}${actionsOnly ? " story-wide" : ""}${actionsOnly && listOpen ? " list-beside" : ""}${full.on ? " full" : ""}`}
       style={boardStyle(layout)}
       ref={boardRef}
       onKeyDown={keys}
@@ -561,6 +563,11 @@ function Board({
             <PointMenu menu={menu.menu} at={menu.at} on={menu.on} name={menu.name} onPick={(item) => pointMenu.pick(menu, item)} onClose={pointMenu.close} />
           )}
           <ExportMenu ex={ex} handover={handover} pictures={pictures.list.length} />
+          {view === "graph" && (
+            <button type="button" className="btn snip-btn" onClick={full.toggle} title="The graph alone on the whole screen">
+              Full screen
+            </button>
+          )}
           {sideHidden && (
             <KeepActions
               className="bar-actions"
@@ -702,6 +709,7 @@ function Board({
             advanced={advanced}
             onStart={goToStart}
             controls={controls}
+            full={full}
           />
           {view === "graph" && <SeveralBar several={several} />}
         </div>

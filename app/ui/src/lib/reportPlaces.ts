@@ -11,15 +11,14 @@ import { type LeadGroup, groupLeads } from "./leadGroups";
 import { leadCategory } from "./leadNames";
 import { linksAt, linksText } from "./links";
 import { labelCaution, labelStatement } from "./labelBasis";
-import { CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, describeClaim, knownAtStop } from "./meaning";
+import { CONFIDENCE_NAMES, atStartText, describeClaim, knownAtStop } from "./meaning";
 import { type MLead, type Trace, assetKey, certainPart, foundBySpend, isAllocated, isAtStart, labelRecord, leadKind, leadShare, saysConfidence } from "./model";
 import { nameFromText } from "./namedBy";
 import type { Block } from "./report";
-import { placesHeading, transferNumbers } from "./reportParts";
+import { placesHeading, reportName, transferNumbers } from "./reportParts";
 import { leadPayment, paidFrom } from "./routeTable";
 import { leadCanBeAsked } from "./story";
 import { heldMeaning } from "./swaps";
-import type { Confidence } from "../api/types";
 
 /** Places given with all that is known of them; the smaller ones keep their first lines and the way there. */
 export const DETAIL_LEADS = 40;
@@ -179,16 +178,6 @@ export function placeBlocks(t: Trace, o: PlaceOptions): Block[] {
   const out: Block[] = [{ kind: "heading", level: 2, text: `${placesHeading(t)} (${formatInt(places.length)})` }];
   if (places.length === 0) return [...out, { kind: "text", text: "None." }];
   const inFull = (p: Place, i: number) => o.details && (i < DETAIL_LEADS || p.first.category === "exchange" || o.inFull(p));
-  const left = o.details ? places.filter((p, i) => !inFull(p, i)).length : 0;
-  const used = (["high", "medium", "low"] as Confidence[]).filter((x) => places.some((p) => saysConfidence(p.first) && p.first.claim.kind !== "fact" && p.first.confidence === x));
-  const guide = [
-    "Largest first.",
-    ...(o.details && o.transfers && t.flows.length > 0 ? ["T1, T2 … are the transactions of the Transfers table, each printed there in full."] : []),
-    ...(used.length > 0 ? [`${used.map((x) => `${CONFIDENCE_NAMES[x]} confidence: ${CONFIDENCE_MEANING[x].charAt(0).toLowerCase()}${CONFIDENCE_MEANING[x].slice(1)}`).join(". ")}.`] : []),
-    ...(places.length < t.leads.length ? [`${cap(each)} at one address with the same outcome are one place, their amounts added up; each one is in the Excel workbook and the JSON export of this trace.`] : []),
-    ...(left > 0 ? [`How it is known is told for the ${formatInt(DETAIL_LEADS)} largest and any that reached an exchange or carry a note; for the other ${formatInt(left)} it is in the Excel workbook and the JSON export.`] : []),
-  ];
-  out.push({ kind: "text", style: "small", text: guide.join(" ") });
   places.forEach((p, i) => {
     const l = p.first;
     const share = leadShare(t, { ...l, equiv: p.equiv }) ?? "not a share";
@@ -197,7 +186,7 @@ export function placeBlocks(t: Trace, o: PlaceOptions): Block[] {
     out.push({
       kind: "place",
       n: String(i + 1),
-      title: l.title,
+      title: reportName(l.title),
       figure: `${amountText(t, { ...l, amount: p.amount, equiv: p.equiv })} · ${share}`,
       address: l.address,
       meta: placeMeta(t, p, name),
