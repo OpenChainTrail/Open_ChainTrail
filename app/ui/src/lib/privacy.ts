@@ -85,7 +85,7 @@ const PAYOUT_ROLLUPS: HostUse[] = ["arb-mainnet.g.alchemy.com", "opt-mainnet.g.a
 }));
 
 /** Chains read for one question only (`swaps/own_address/further.rs`, ADR-0184). */
-const FURTHER: HostUse[] = ["bnb", "polygon", "avax", "linea"].map((net) => ({
+const FURTHER: HostUse[] = ["bnb", "polygon", "avax", "linea", "unichain", "scroll"].map((net) => ({
   host: `${net}-mainnet.g.alchemy.com`,
   what: "only when a forward trace ends at a bridge or contract the app cannot read: what the address that sent the payment got on that chain at about the same time",
   key: "required",

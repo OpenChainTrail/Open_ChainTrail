@@ -231,6 +231,7 @@ writes this table from the code and fails when a constant has no row here.
 | The same: and of all payments of other tokens then, at least | 40% | `WHOSE_TOKEN_MANY_PERCENT` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
 | The same: contracts it called, asked as tokens, at most | 50 | `WHOSE_TOKENS_ASKED` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
 | The same: wallets a customer's deposit address pays, at most | 7 | `WHOSE_WALLETS_PAID_MOST` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: what came in from the service itself, at most | 10% | `WHOSE_FROM_SERVICE_PERCENT` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
 | The same, a company's own wallet: newest payments read, each way | 1000 | `OWN_PAYMENTS_READ` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
 | The same: addresses that paid it, at least | 10 | `OWN_PAYERS_LEAST` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
 | The same: of them asked what else they paid, at most | 16 | `OWN_PAYERS_ASKED` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
@@ -579,7 +580,7 @@ The page of an account on Ethereum, Arbitrum One, Base or Tron no label names as
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#416-whose-customers-deposit-address-an-account-likely-is-on-its-page).
 
 ### 4.17 Whose own wallet an account likely is (on its page)
-An account without a name on Ethereum or Arbitrum One that is no customer's deposit address (§4.16) is asked two things: which companies' wallets its payers also paid, where it has many, and which
+An account without a name on Ethereum, Arbitrum One or Base that is no customer's deposit address (§4.16) is asked two things: which companies' wallets its payers also paid, where it has many, and which
 exchange's wallets it pays and is paid by. Where that is one company, the page says "Likely a wallet of X"; otherwise the owner is unknown (ADR-0197).
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#417-whose-own-wallet-an-account-likely-is-on-its-page).
 

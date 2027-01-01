@@ -1,5 +1,7 @@
 //! [`CachedAccount`]: a caching wrapper around any [`AccountProvider`] (Ethereum, Tron).
 
+use ct_providers::alchemy::elsewhere::Arrived;
+use std::ops::RangeInclusive;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -496,6 +498,15 @@ impl<P: AccountProvider + 'static> AccountProvider for CachedAccount<P> {
         self.inner
             .newest_paid(address, out, tokens, rows, inside)
             .await
+    }
+
+    async fn ether_jump(
+        &self,
+        address: &Address,
+        at: u64,
+        wanted: &RangeInclusive<u128>,
+    ) -> Result<Option<Arrived>> {
+        self.inner.ether_jump(address, at, wanted).await
     }
 
     /// Never cached, as above.

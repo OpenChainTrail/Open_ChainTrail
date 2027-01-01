@@ -35,7 +35,9 @@
 //!
 //! Transactions, address facts, token balances and recent activity: see [`reads`].
 
+use crate::alchemy::elsewhere::Arrived;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::ops::RangeInclusive;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -62,6 +64,7 @@ mod cctp;
 pub mod elsewhere;
 mod finalizations;
 pub(crate) mod freezes;
+mod jump;
 mod prices;
 mod reads;
 mod relay;
@@ -154,6 +157,8 @@ pub struct Alchemy {
     /// When the next request may start, and compute units a second (0: unpaced).
     next: Mutex<Instant>,
     cu_rate: f64,
+    /// Times of blocks already asked for, to find others by ([`between`]).
+    times: Mutex<BTreeMap<u64, u64>>,
     /// Contract names from verified source (ADR-0024); `None`: contracts stay unnamed.
     names: Option<Arc<crate::Sourcify>>,
     /// Rows asked for per history request ([`PAGE_ROWS`] unless made smaller).
@@ -214,6 +219,7 @@ impl Alchemy {
             key,
             transport,
             tokens: Mutex::new(HashMap::new()),
+            times: Mutex::new(BTreeMap::new()),
             next: Mutex::new(Instant::now()),
             cu_rate: CU_PER_SECOND,
             names: None,
@@ -1419,6 +1425,19 @@ impl AccountProvider for Alchemy {
         require_chain(self.net.chain, address)?;
         self.read_newest_paid(address, out, tokens, rows, inside)
             .await
+    }
+
+    async fn ether_jump(
+        &self,
+        address: &Address,
+        at: u64,
+        wanted: &RangeInclusive<u128>,
+    ) -> Result<Option<Arrived>> {
+        require_chain(self.net.chain, address)?;
+        if self.net.lists_internal {
+            return Ok(None);
+        }
+        self.read_ether_jump(address, at, wanted).await
     }
 
     async fn contracts_called(&self, address: &Address, rows: usize) -> Result<Vec<Address>> {
