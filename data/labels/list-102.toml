@@ -81,8 +81,8 @@ category = "exchange"
 file = "list-102-005.bin"
 chain = "bitcoin"
 form = "p2pkh"
-count = 94460
-sha3_256 = "055346a0c5a0b6b912c0dc00df39dac6f05e765ec7d2d6e490695dcfc7f2694a"
+count = 94457
+sha3_256 = "355ed83cc41d36fb3419f614a41d4909b9adf453fb27224a398fe9820ecdf580"
 key_bytes = 8
 sample = [
     "111ZWK7r2GvQ1x1dnCVSRoVzU2tRmHxNY",
@@ -96,8 +96,8 @@ category = "exchange"
 file = "list-102-006.bin"
 chain = "bitcoin"
 form = "p2wpkh"
-count = 3477
-sha3_256 = "fd6e2c968fdb629423144ac7ba9c27b0401c3d5708fd3e81c353a749020c42b9"
+count = 3476
+sha3_256 = "f2b9a0d8408a1e3734b78a1b33dae0db4a0b486fe35c018229a47ce1e8775774"
 key_bytes = 8
 sample = [
     "bc1qqqfancqvfz8szkerw4fqkae0pvtpla5xjgh7xs",

@@ -3,7 +3,7 @@ id = "list-104"
 title = "Labels, list-104"
 source = "Ask with this list's number and the address"
 licence = "Addresses and names of services (facts); required credits are in the third-party notices"
-as_of = "2026-12-31"
+as_of = "2027-01-01"
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -1327,4 +1327,76 @@ entity = "Coinbase Prime"
 role = "customer deposit address"
 bitcoin = [
     "3DRoYsjP7LrSuaVshCYnUafc3d84xUWYEs",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "Nexo's account at Binance; it collected customers' deposits, to September 2021"
+bitcoin = [
+    "1HDWAto9mD4vwZkxE7RZ4nxvgYcA5vJQpG",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "Nexo's account at Kraken; it collected customers' deposits, to December 2022"
+bitcoin = [
+    "36XWTfSYJJz3WSNPZVZ3q3aa5eFuJHR9nu",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "Nexo's account at Kraken; it collected customers' deposits since November 2022"
+bitcoin = [
+    "3CghwfLcweQf8ua8igC8iRDvVMYWXxknEc",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "Nexo's account at Kraken; it collected customers' deposits, 2018 to 2020"
+bitcoin = [
+    "31wrujVVhf92puvwe4uE1cDgKNc4gXuQRz",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "wallet that collected customers' deposits, November 2018 to February 2020"
+bitcoin = [
+    "3KBfn165qiWF2At28q5U8LgWKgKByVZeEV",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "wallet that collected customers' deposits, from May 2018"
+bitcoin = [
+    "3F3i6WHQr9LHeJEYYcHRNJjVPZ7LMJqy8g",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "wallet that collected customers' deposits, September 2021"
+bitcoin = [
+    "15GEFPiQA4EeqMGExmDCb19EBLALgchnBQ",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "payout wallet since January 2023"
+bitcoin = [
+    "bc1p2ws3jd3krrplhs2r8z7pfv8dyydy2mh0y0ejqj4eesqv4cx4c6xq6x5yjg",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "payout wallet since February 2023"
+bitcoin = [
+    "bc1p0jj3rnmwzw9tpm48zdptesx5dhxzqkm7qs3yu9t4hpu84hdfjz9sudzv3s",
 ]
