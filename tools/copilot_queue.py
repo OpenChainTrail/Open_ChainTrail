@@ -87,6 +87,11 @@ def closes(pull, number):
     return re.search(rf"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?) #{number}\b", pull["body"] or "", re.I) is not None
 
 
+def ours(pulls, repo):
+    """Without those from other copies of the repository: anybody can open one, under any branch name and text."""
+    return [pull for pull in pulls if (pull["head"]["repo"] or {}).get("full_name", "").lower() == repo.lower()]
+
+
 def choose(issues, pulls, branches):
     """The oldest job nobody has begun, or None. A branch of a job whose pull request was closed also counts as begun."""
     jobs = [(job, one) for one in sorted(issues, key=lambda i: i["number"]) if (job := job_of(one))]
@@ -112,7 +117,7 @@ def prompt_of(job, issue):
 
 def next_job(repo, folder):
     found = choose(every(f"repos/{repo}/issues?state=open&labels={LABEL}&creator={AI}"),
-                   every(f"repos/{repo}/pulls?state=open"),
+                   ours(every(f"repos/{repo}/pulls?state=open"), repo),
                    {one["ref"].removeprefix("refs/heads/") for one in every(f"repos/{repo}/git/matching-refs/heads/copilot")})
     out = {"kind": "none"}
     if found:

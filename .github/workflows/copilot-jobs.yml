@@ -151,10 +151,17 @@ jobs:
           git push --quiet origin "HEAD:refs/heads/copilot/issue-$NUMBER"
       # GitHub holds the checks of a pull request that a job's own token opened. This key opens pull requests only.
       - name: The draft pull request
+        id: pull
         if: needs.next.outputs.kind == 'code'
         env:
           GH_TOKEN: ${{ secrets.LABELS_PR_TOKEN }}
         run: cp "$RUNNER_TEMP/made/report.md" "$RUNNER_TEMP/job/" && python3 -B tools/copilot_queue.py send "$RUNNER_TEMP/job"
+      # Its branch would say that the job is done. What Copilot made stays with the run for a week.
+      - name: No pull request, no branch
+        if: failure() && steps.pull.outcome == 'failure'
+        env:
+          NUMBER: ${{ needs.next.outputs.number }}
+        run: git push --quiet origin --delete "copilot/issue-$NUMBER"
       - name: The answer
         if: needs.next.outputs.kind == 'answer'
         env:
