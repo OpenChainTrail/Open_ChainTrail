@@ -490,4 +490,229 @@ mod tests {
         }
         assert!(all.len() == 150 && answers > 20 && answers < 130);
     }
+
+    fn habits(
+        height: Option<u64>,
+        locktime: u32,
+        inputs: &[(u32, Option<SignatureKind>)],
+    ) -> TxHabits {
+        TxHabits {
+            block: height.map(|height| ct_core::BlockRef {
+                height,
+                hash: String::new(),
+                time: 0,
+            }),
+            version: 2,
+            locktime,
+            inputs: inputs.to_vec(),
+        }
+    }
+
+    fn signed_inputs(count: usize, kind: SignatureKind) -> Vec<(u32, Option<SignatureKind>)> {
+        vec![(0xffff_ffff, Some(kind)); count]
+    }
+
+    fn payment(inputs: &[(u64, Option<ScriptType>)], outputs: &[(u64, ScriptType)]) -> UtxoTx {
+        UtxoTx {
+            chain: ct_core::Chain::Bitcoin,
+            txid: String::new(),
+            block: Some(ct_core::BlockRef {
+                height: 1_000,
+                hash: String::new(),
+                time: 0,
+            }),
+            version: 2,
+            locktime: 0,
+            inputs: inputs
+                .iter()
+                .map(|(value, script_type)| ct_core::TxInput {
+                    prev_txid: Some(String::new()),
+                    prev_vout: 0,
+                    address: None,
+                    value: *value,
+                    script_type: script_type.clone(),
+                    is_coinbase: false,
+                    sequence: 0xffff_ffff,
+                    witness_script: None,
+                    signed_alone: None,
+                    signature: None,
+                    keys: None,
+                })
+                .collect(),
+            outputs: outputs
+                .iter()
+                .enumerate()
+                .map(|(index, (value, script_type))| ct_core::TxOutput {
+                    index: index as u32,
+                    address: None,
+                    value: *value,
+                    script_type: script_type.clone(),
+                    script_pubkey: String::new(),
+                })
+                .collect(),
+            fee: 0,
+            vsize: 0,
+        }
+    }
+
+    #[test]
+    fn zeros_counts_only_trailing_decimal_zeroes() {
+        assert_eq!(zeros(0), 0);
+        assert_eq!(zeros(123), 0);
+        assert_eq!(zeros(ct_core::MAX_SATS), 14);
+        assert_eq!(zeros(u64::MAX), 0);
+        assert_eq!(zeros(10), 1);
+        assert_eq!(zeros(120_000), 4);
+    }
+
+    #[test]
+    fn lock_time_uses_the_block_height_window() {
+        let at_height = |locktime| habits(Some(1_000), locktime, &[]);
+        assert!(matches!(lock_time(&at_height(0)), LockTime::None));
+        assert!(matches!(lock_time(&at_height(899)), LockTime::Height));
+        assert!(matches!(lock_time(&at_height(898)), LockTime::Other));
+        assert!(matches!(lock_time(&at_height(1_000)), LockTime::Height));
+        assert!(matches!(lock_time(&at_height(1_001)), LockTime::Other));
+        assert!(matches!(lock_time(&habits(None, 1, &[])), LockTime::Other));
+    }
+
+    #[test]
+    fn sequence_classifies_uniform_and_mixed_inputs() {
+        for (value, want) in [
+            (0xffff_ffff, 0),
+            (0xffff_fffe, 1),
+            (0xffff_fffd, 2),
+            (0, 3),
+            (1, 4),
+        ] {
+            assert_eq!(sequence(&habits(None, 0, &[(value, None)])), Some(want));
+        }
+        assert_eq!(
+            sequence(&habits(None, 0, &[(0xffff_ffff, None), (0, None)])),
+            None
+        );
+        assert_eq!(sequence(&habits(None, 0, &[])), None);
+    }
+
+    #[test]
+    fn signatures_counts_der_kinds_and_ignores_other_kinds() {
+        assert_eq!(signatures(&habits(None, 0, &[])), (0, 0));
+        assert_eq!(signatures(&habits(None, 0, &[(0xffff_ffff, None)])), (0, 0));
+        assert_eq!(
+            signatures(&habits(None, 0, &[(0, Some(SignatureKind::Other))])),
+            (0, 0)
+        );
+        assert_eq!(
+            signatures(&habits(
+                None,
+                0,
+                &[(0, Some(SignatureKind::Der)), (0, Some(SignatureKind::Der)),],
+            )),
+            (2, 0)
+        );
+        assert_eq!(
+            signatures(&habits(None, 0, &[(0, Some(SignatureKind::DerLong)); 2])),
+            (2, 2)
+        );
+        assert_eq!(
+            signatures(&habits(
+                None,
+                0,
+                &[
+                    (0, Some(SignatureKind::Der)),
+                    (0, Some(SignatureKind::DerLong)),
+                    (0, Some(SignatureKind::Other)),
+                ],
+            )),
+            (2, 1)
+        );
+    }
+
+    #[test]
+    fn differs_reports_each_habit_alone_and_signature_thresholds_both_ways() {
+        let original = habits(Some(1_000), 1_000, &[(0xffff_ffff, None)]);
+        let mut spender = original.clone();
+        spender.version += 1;
+        assert_eq!(
+            differs(&original, &spender),
+            Differs {
+                version: true,
+                ..Differs::default()
+            }
+        );
+
+        let mut spender = original.clone();
+        spender.locktime = 0;
+        assert_eq!(
+            differs(&original, &spender),
+            Differs {
+                lock_time: true,
+                ..Differs::default()
+            }
+        );
+
+        let mut spender = original.clone();
+        spender.inputs[0].0 = 0xffff_fffe;
+        assert_eq!(
+            differs(&original, &spender),
+            Differs {
+                sequence: true,
+                ..Differs::default()
+            }
+        );
+
+        let long_payment = habits(Some(1_000), 0, &signed_inputs(1, SignatureKind::DerLong));
+        for count in [SIGNATURES_FOR_HABIT - 1, SIGNATURES_FOR_HABIT] {
+            let der_spender = habits(Some(1_000), 0, &signed_inputs(count, SignatureKind::Der));
+            assert_eq!(
+                differs(&long_payment, &der_spender).signatures,
+                count == SIGNATURES_FOR_HABIT
+            );
+        }
+
+        for count in [SIGNATURES_FOR_HABIT - 1, SIGNATURES_FOR_HABIT] {
+            let der_payment = habits(Some(1_000), 0, &signed_inputs(count, SignatureKind::Der));
+            let long_spender = habits(Some(1_000), 0, &signed_inputs(1, SignatureKind::DerLong));
+            assert_eq!(
+                differs(&der_payment, &long_spender).signatures,
+                count == SIGNATURES_FOR_HABIT
+            );
+        }
+    }
+
+    #[test]
+    fn facts_require_all_input_types_and_multiple_inputs_for_below_smallest() {
+        let p2wpkh = ScriptType::P2wpkh;
+        let p2pkh = ScriptType::P2pkh;
+        let mixed = payment(
+            &[(10, Some(p2wpkh.clone())), (20, Some(p2pkh))],
+            &[(5, p2wpkh.clone())],
+        );
+        assert!(!facts(&mixed, 0, false, None).same_type);
+
+        let one_input = payment(&[(10, Some(p2wpkh.clone()))], &[(5, p2wpkh.clone())]);
+        assert!(!facts(&one_input, 0, false, None).below_smallest);
+
+        let two_inputs = payment(
+            &[(10, Some(p2wpkh.clone())), (20, Some(p2wpkh.clone()))],
+            &[(5, p2wpkh.clone())],
+        );
+        assert!(facts(&two_inputs, 0, false, None).below_smallest);
+
+        let at_smallest = payment(
+            &[(10, Some(p2wpkh.clone())), (10, Some(p2wpkh.clone()))],
+            &[(10, p2wpkh)],
+        );
+        assert!(!facts(&at_smallest, 0, false, None).below_smallest);
+    }
+
+    #[test]
+    fn facts_do_not_compare_an_unconfirmed_spender() {
+        let tx = payment(
+            &[(10, Some(ScriptType::P2wpkh))],
+            &[(5, ScriptType::P2wpkh)],
+        );
+        let unconfirmed = habits(None, 0, &[(0xffff_fffe, None)]);
+        assert_eq!(facts(&tx, 0, false, Some(&unconfirmed)).spent, None);
+    }
 }
