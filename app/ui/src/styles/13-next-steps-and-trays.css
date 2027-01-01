@@ -535,27 +535,6 @@ table.ledger td.tick-cell input {
 }
 
 /* Settings' Appearance: light, dark, or as the system. */
-.theme-choice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.theme-choice label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 4px 12px;
-  border: 1px solid var(--field-border);
-  border-radius: var(--radius-m);
-  cursor: pointer;
-}
-.theme-choice label.chosen {
-  border-color: var(--trail);
-  background: var(--surface-2);
-  font-weight: 600;
-}
-
 /* The main thing to do, and its place in the bar while it is off the screen (MainAction). */
 .main-action {
   display: inline-block;

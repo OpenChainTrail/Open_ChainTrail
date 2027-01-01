@@ -61,6 +61,12 @@ export function afterAnswer(v: LabelUpdateView): string {
 
 // ---- Settings and the Labels page --------------------------------------------------------
 
+/** The same in three words, for the Labels page. */
+export function labelsOf(v: LabelUpdateView): string {
+  const at = v.in_use?.labels_of ?? v.labels_of;
+  return at === null ? "" : `Labels of ${formatUtcDate(at)}.`;
+}
+
 /** Which labels are in use, and when they are of. */
 export function inUseText(v: LabelUpdateView): string {
   if (v.in_use) return `The labels in use are of ${formatUtcDate(v.in_use.labels_of)}, fetched after this version was built.`;

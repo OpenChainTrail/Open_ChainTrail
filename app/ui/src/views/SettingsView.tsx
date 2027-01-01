@@ -1,4 +1,4 @@
-import { Fragment, type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { call } from "../api/client";
 import type { SettingsView as Settings } from "../api/types";
 import { ErrorBox, Loading, useLoad } from "../components/bits";
@@ -20,11 +20,27 @@ type KeyCommand =
   | "settings_set_fastnear_key"
   | "settings_set_blockscout_key";
 
-/** Settings kept on this computer: how the app looks and who sees your lookups first, then the keys,
- * each folded to its title and whether one is saved (a link to a key opens it): the Alchemy key every Ethereum trace and lookup reads with,
+/** The four parts, in the menu's order. */
+const GROUPS = [
+  ["keys", "Keys"],
+  ["appearance", "Appearance"],
+  ["privacy", "Privacy"],
+  ["updates", "Updates"],
+] as const;
+
+/** The part a link's `section` stands in; Keys when there is none. */
+function groupOf(section: string | undefined): (typeof GROUPS)[number][0] {
+  if (section === "appearance") return "appearance";
+  if (section === "updates" || section === "version" || section === ADDRESS_LABELS) return "updates";
+  if (section === "privacy" || section === "who-sees" || section === "proxy" || section === "forget" || section?.startsWith("privacy-")) return "privacy";
+  return "keys";
+}
+
+/** Settings kept on this computer, in four parts with a menu beside them (ADR-0201). First the keys,
+ * each folded to its name and whether one is saved (a link to a key opens it): the Alchemy key every Ethereum trace and lookup reads with,
  * the Infura key "Check secondary source" checks Ethereum and rollup facts with (ADR-0023, ADR-0026), and the optional TronGrid
  * key that makes Tron faster (ADR-0020) and FastNEAR's for swaps through NEAR Intents (ADR-0125) and Blockscout's, Ethereum's backup (ADR-0193). A key is never shown again once saved.
- * Then the proxy, Forget my data, the weekly look for new address labels (ADR-0130) and the version;
+ * Then how the app looks, who sees your lookups, the proxy, Forget my data, the weekly look for new address labels (ADR-0130) and the version;
  * `section` scrolls to one part (`#/settings/privacy-bitcoin`). */
 export function SettingsView({ section, version = null }: { section?: string; version?: string | null } = {}) {
   const loaded = useLoad(() => call("settings_get", {}), []);
@@ -33,44 +49,46 @@ export function SettingsView({ section, version = null }: { section?: string; ve
   const labels = useLabelUpdates();
   // Once more when both are read: their lines above the part move it down.
   const ready = !loaded.loading && labels.view !== null;
-  useEffect(() => {
-    const part = section ? document.getElementById(section) : null;
-    if (part instanceof HTMLDetailsElement) part.open = true;
+  const show = (id: string | undefined) => {
+    const part = id ? document.getElementById(id) : null;
+    // What a link leads to is opened, and so is the row it stands in.
+    for (let e: HTMLElement | null = part; e; e = e.parentElement) if (e instanceof HTMLDetailsElement) e.open = true;
+    const row = part?.closest<HTMLElement>("section")?.querySelector<HTMLDetailsElement>(":scope > details.set-row");
+    if (row && (part?.tagName === "SECTION" || part?.tagName === "H3")) row.open = true;
     part?.scrollIntoView({ block: "start" });
-  }, [section, ready]);
+  };
+  useEffect(() => show(section), [section, ready]);
+  const group = groupOf(section);
 
   return (
     <div className="page">
-      <div className="page-inner">
-        <header style={{ display: "grid", gap: 8 }}>
+      <div className="page-inner settings">
+        <div className="settings-menu">
           <h1>Settings</h1>
-          <p className="muted" style={{ maxWidth: "70ch" }}>
-            Kept on this computer only.
-          </p>
-          <p className="small">
-            API keys:{" "}
-            {[["alchemy-key", "Alchemy"], ["infura-key", "Infura"], ["trongrid-key", "TronGrid"], ["fastnear-key", "FastNEAR"], ["blockscout-key", "Blockscout"]].map(([id, name], i) => (
-              <Fragment key={id}>
-                {i > 0 && " · "}
-                <a href={href({ page: "settings", section: id })}>{name}</a>
-              </Fragment>
+          <nav aria-label="Parts of Settings">
+            {GROUPS.map(([id, name]) => (
+              <a key={id} href={href({ page: "settings", section: id })} aria-current={group === id ? "true" : undefined} onClick={() => show(id)}>
+                {name}
+              </a>
             ))}
-            . Also: <a href={href({ page: "settings", section: "who-sees" })}>Who sees your lookups</a> ·{" "}
-            <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Address labels</a> ·{" "}
-            <a href={href({ page: "settings", section: "version" })}>Version</a>
-          </p>
-        </header>
+          </nav>
+        </div>
+        <div className="settings-parts">
         {loaded.loading && !current && <Loading what="Reading settings…" />}
         <ErrorBox error={loaded.error} />
         {current && <DamagedSettings settings={current} onSaved={setSettings} />}
         {current && <KeychainLocked settings={current} onSaved={setSettings} />}
 
-        <ThemeSection />
-
+        <section id="keys" className="set-part" aria-labelledby="keys-head">
+          <h2 id="keys-head">Keys</h2>
+          <p className="muted">Bitcoin and Tron work without one. All keys are free and stay on this computer.</p>
+          <div className="set-rows">
         <KeySection
           open={section === "alchemy-key"}
           id="alchemy-key"
-          title="Alchemy key (needed for Ethereum, Arbitrum, OP Mainnet and Base)"
+          name="Alchemy"
+          what="Needed for Ethereum, Arbitrum, OP Mainnet and Base"
+          needed
           command="settings_set_alchemy_key"
           set={current?.alchemy_key_set}
           end={current?.alchemy_key_end}
@@ -108,7 +126,8 @@ export function SettingsView({ section, version = null }: { section?: string; ve
         <KeySection
           open={section === "infura-key"}
           id="infura-key"
-          title="Infura key (second source for Ethereum, Arbitrum, OP Mainnet and Base)"
+          name="Infura"
+          what="Second source for the same chains"
           command="settings_set_infura_key"
           set={current?.infura_key_set}
           end={current?.infura_key_end}
@@ -145,7 +164,8 @@ export function SettingsView({ section, version = null }: { section?: string; ve
         <KeySection
           open={section === "trongrid-key"}
           id="trongrid-key"
-          title="TronGrid key (optional: faster Tron)"
+          name="TronGrid"
+          what="Makes Tron faster"
           command="settings_set_trongrid_key"
           set={current?.trongrid_key_set}
           end={current?.trongrid_key_end}
@@ -195,7 +215,8 @@ export function SettingsView({ section, version = null }: { section?: string; ve
         <KeySection
           open={section === "fastnear-key"}
           id="fastnear-key"
-          title="FastNEAR key (optional: more swaps through NEAR Intents)"
+          name="FastNEAR"
+          what="Follows more swaps through NEAR Intents"
           command="settings_set_fastnear_key"
           set={current?.fastnear_key_set}
           end={current?.fastnear_key_end}
@@ -239,7 +260,8 @@ export function SettingsView({ section, version = null }: { section?: string; ve
         <KeySection
           open={section === "blockscout-key"}
           id="blockscout-key"
-          title="Blockscout key (optional: backup for Ethereum)"
+          name="Blockscout"
+          what="Backup for Ethereum"
           command="settings_set_blockscout_key"
           set={current?.blockscout_key_set}
           end={current?.blockscout_key_end}
@@ -261,12 +283,28 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
           privacy={<>{keyKept(current)}. It is sent only to api.blockscout.com, and never goes into reports, exports or logs.</>}
         />
+          </div>
+        </section>
 
-        <WhoSees weekly={looksByItself(labels.view)} />
-        <ProxySection settings={current ?? null} onSaved={setSettings} />
-        <ForgetSection />
-        <LabelSection labels={labels} />
-        <UpdateSection version={version} labels={labels.view} />
+        <ThemeSection />
+
+        <section id="privacy" className="set-part" aria-labelledby="privacy-head">
+          <h2 id="privacy-head">Privacy</h2>
+          <div className="set-rows">
+            <WhoSees weekly={looksByItself(labels.view)} />
+            <ProxySection settings={current ?? null} onSaved={setSettings} />
+            <ForgetSection />
+          </div>
+        </section>
+
+        <section id="updates" className="set-part" aria-labelledby="updates-head">
+          <h2 id="updates-head">Updates</h2>
+          <div className="set-rows">
+            <LabelSection labels={labels} />
+            <UpdateSection version={version} labels={labels.view} />
+          </div>
+        </section>
+        </div>
       </div>
     </div>
   );
@@ -276,7 +314,11 @@ function KeySection(props: {
   /** Opened by a link to this key (`#/settings/alchemy-key`). */
   open: boolean;
   id: string;
-  title: string;
+  name: string;
+  /** What it is for, in a few words. */
+  what: string;
+  /** Some chains do not work without it. */
+  needed?: boolean;
   command: KeyCommand;
   set: boolean | undefined;
   end: string | null | undefined;
@@ -317,13 +359,21 @@ function KeySection(props: {
     void send(key.trim());
   };
   const known = props.set !== undefined;
+  const missing = known && !props.set && !props.unread;
 
   return (
-    <details className="panel key-fold" aria-labelledby={props.id} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="set-row key-fold" aria-labelledby={props.id} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
-        <h2 id={props.id}>{props.title}</h2>
-        {known && <span className="small muted">{props.set ? `Saved, ending in …${props.end}` : props.unread ? "Could not be read" : "No key saved"}</span>}
+        <h3 id={props.id}>{props.name}</h3>
+        <span className={missing && props.needed ? "caution-text" : "muted"}>{props.what}</span>
+        {known && (
+          <span className="set-act">
+            {(props.set || props.unread) && <span className="small muted">{props.set ? `Saved, ending in …${props.end}` : "Could not be read"}</span>}{" "}
+            <span className={missing && props.needed ? "btn primary" : "set-link"}>{missing ? "Add key" : "Change"}</span>
+          </span>
+        )}
       </summary>
+      <div className="set-body">
       {props.intro}
       {known && (props.set || !props.unread) && (
         <p className="small" role="status">
@@ -368,6 +418,7 @@ function KeySection(props: {
           {props.privacy}
         </p>
       </details>
+      </div>
     </details>
   );
 }

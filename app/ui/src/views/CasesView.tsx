@@ -1,11 +1,13 @@
 // The cases on this computer: open one, start one, or import one from a case file.
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { call } from "../api/client";
 import { ErrorBox, Loading, useLoad } from "../components/bits";
 import { Announce } from "../components/Announce";
 import { setCurrentCase, useCurrentCase } from "../lib/cases";
-import { formatInt, formatUtc } from "../lib/format";
+import { formatUtc, plural } from "../lib/format";
+import { useAdvanced } from "../lib/level";
 import { go, href } from "../lib/route";
 
 /** Largest case file read for an import (bytes). */
@@ -17,6 +19,14 @@ export function CasesView() {
   const current = useCurrentCase();
   const [title, setTitle] = useState("");
   const [createError, setCreateError] = useState<unknown>(null);
+  const [starting, setStarting] = useState(false);
+  const name = useRef<HTMLInputElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const advanced = useAdvanced();
+  const start = () => {
+    flushSync(() => setStarting(true));
+    name.current?.focus();
+  };
   const [importNote, setImportNote] = useState("");
   const [importError, setImportError] = useState<unknown>(null);
 
@@ -54,106 +64,90 @@ export function CasesView() {
     }
   };
 
+  const sure = list.data;
   return (
     <div className="page">
-      <div className="page-inner">
-        <header style={{ display: "grid", gap: 8 }}>
-          <h1>Cases</h1>
-          <p className="muted" style={{ maxWidth: "70ch" }}>
-            A case keeps an investigation together: traces as they were found (with the chain height and label data
-            each one used), your notes on the case, and your notes on addresses and transactions. Cases are kept on
-            this computer; export one to keep it with other records or open it on another computer.
-          </p>
-        </header>
-
-        <section className="panel" style={{ display: "grid", gap: 12 }}>
-          <div className="panel-head" style={{ marginBottom: 0 }}>
-            <h2>Your cases</h2>
-            <button type="button" className="btn subtle" onClick={() => setReloads((n) => n + 1)}>
-              Refresh
+      <div className="page-inner cases">
+        <header className="page-start with-acts">
+          <h1>Your cases</h1>
+          <div className="actions">
+            <button type="button" className="btn" onClick={() => picker.current?.click()}>
+              Import a case file
+            </button>
+            <button type="button" className="btn primary" aria-expanded={starting} onClick={start}>
+              Start a case
             </button>
           </div>
-          {list.loading && <Loading what="Loading cases…" />}
-          <ErrorBox error={list.error} />
-          {list.data && list.data.cases.length === 0 && (
-            <p className="muted">No cases yet. Start one below, or save a trace into a new case from its results.</p>
-          )}
-          {list.data && list.data.cases.length > 0 && (
-            <div className="table-scroll">
-              <table className="ledger">
-                <thead>
-                  <tr>
-                    <th>Case</th>
-                    <th className="num">Traces</th>
-                    <th className="num">Notes on addresses and transactions</th>
-                    <th>Last changed (UTC)</th>
-                    <th>Started (UTC)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.data.cases.map((c) => (
-                    <tr key={c.id}>
-                      <td>
-                        <a href={href({ page: "case", id: c.id })}>{c.title}</a>
-                        {current?.id === c.id && <span className="small muted"> (current)</span>}
-                      </td>
-                      <td className="num">{formatInt(c.traces)}</td>
-                      <td className="num">{formatInt(c.annotations)}</td>
-                      <td>{formatUtc(c.updated_at)}</td>
-                      <td>{formatUtc(c.created_at)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {list.data && list.data.problems.length > 0 && (
-            <div className="error" role="alert">
-              {list.data.problems.map((p) => (
-                <p key={p} style={{ margin: 0 }}>
-                  {p}
-                </p>
-              ))}
-            </div>
-          )}
-          {list.data && <p className="small muted">Kept in {list.data.folder}</p>}
-        </section>
+          <input
+            ref={picker}
+            type="file"
+            hidden
+            aria-label="Case file (.json)"
+            accept=".json,application/json"
+            onChange={(e) => {
+              void importFile(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+        </header>
 
-        <section className="panel" style={{ display: "grid", gap: 12 }}>
-          <h2>Start a case</h2>
-          <form onSubmit={create} className="actions" style={{ alignItems: "flex-end" }}>
-            <label className="field" style={{ flex: "1 1 320px" }}>
-              <span>Name</span>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Exchange hack, March 2026" maxLength={200} required />
+        {starting && (
+          <form onSubmit={create} className="panel case-start" aria-label="Start a case">
+            <label className="field">
+              <span>Name of the case</span>
+              <input ref={name} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Exchange hack, March 2026" maxLength={200} required />
             </label>
             <button className="btn primary" type="submit">
               Start case
             </button>
+            <ErrorBox error={createError} />
           </form>
-          <ErrorBox error={createError} />
-        </section>
+        )}
+        {importNote && <p className="small">{importNote}</p>}
+        <Announce text={importNote} />
+        <ErrorBox error={importError} />
 
-        <section className="panel" style={{ display: "grid", gap: 12 }}>
-          <h2>Import a case file</h2>
-          <p className="muted small">
-            A case exported from OpenChainTrail (“Export case file” on a case). It is added as a new case; nothing here is
-            replaced.
+        {list.loading && <Loading what="Loading cases…" />}
+        <ErrorBox error={list.error} />
+        {sure && sure.cases.length === 0 && (
+          <p className="muted">No cases yet. Start one here, or save a trace into a new case from its results.</p>
+        )}
+        {sure && sure.cases.length > 0 && (
+          <ul className="case-list">
+            {sure.cases.map((c) => (
+              <li key={c.id}>
+                <div>
+                  <h2>
+                    <a href={href({ page: "case", id: c.id })}>{c.title}</a>
+                  </h2>
+                  {current?.id === c.id && <p className="muted">You are working in this case</p>}
+                </div>
+                <span>{c.traces === 0 ? "No traces" : plural(c.traces, "trace")}</span>
+                <span title="Notes on addresses and transactions">{c.annotations === 0 ? "No notes" : plural(c.annotations, "note")}</span>
+                <span className="muted" title={`Changed ${formatUtc(c.updated_at)}, started ${formatUtc(c.created_at)}`}>
+                  Changed {formatUtc(c.updated_at).slice(0, 10)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {sure && sure.problems.length > 0 && (
+          <div className="error" role="alert">
+            {sure.problems.map((p) => (
+              <p key={p} style={{ margin: 0 }}>
+                {p}
+              </p>
+            ))}
+          </div>
+        )}
+        {sure && (
+          <p className="muted">
+            Cases are kept on this computer only{advanced && <>, in {sure.folder}</>}.{" "}
+            <button type="button" className="linklike" onClick={() => setReloads((n) => n + 1)}>
+              Refresh
+            </button>
           </p>
-          <label className="field">
-            <span>Case file (.json)</span>
-            <input
-              type="file"
-              accept=".json,application/json"
-              onChange={(e) => {
-                void importFile(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          {importNote && <p className="small">{importNote}</p>}
-          <Announce text={importNote} />
-          <ErrorBox error={importError} />
-        </section>
+        )}
       </div>
     </div>
   );

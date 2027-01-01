@@ -8,14 +8,15 @@ import type { ConnectView } from "../api/types";
 import { ROW_H, SIGN_NAMES, arcName, connectMap, headline } from "../lib/connect";
 import { formatInt, shortId } from "../lib/format";
 
-const W = 720;
+const W = 760;
 const LEFT = 116;
-const BOX = 236;
-const HUB = 470;
+const BOX = 290;
+const HUB = 500;
 
 export function ConnectMap({ view }: { view: ConnectView }) {
   const map = useMemo(() => connectMap(view), [view]);
   const at = new Map(map.rows.map((r) => [r.address, r.y]));
+  const joined = view.groups.length > 0;
   const bands = view.groups.map((_, i) => map.rows.filter((r) => r.group === i)).filter((g) => g.length > 0);
   if (map.arcs.length + map.hubs.length === 0) return null;
   return (
@@ -62,6 +63,11 @@ export function ConnectMap({ view }: { view: ConnectView }) {
             <text x={LEFT + 38} y={r.y + 5} className="cm-id">
               {shortId(r.address, 9, 7)}
             </text>
+            {(!r.asked || (joined && r.group === null)) && (
+              <text x={LEFT + BOX - 12} y={r.y + 4} textAnchor="end" className="cm-note">
+                {r.asked ? "Not joined" : "We found it"}
+              </text>
+            )}
           </g>
         ))}
         {map.hubs.map((h) => (

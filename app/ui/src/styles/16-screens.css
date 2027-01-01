@@ -713,3 +713,461 @@ h2.flow-word {
 .address-acts {
   margin-left: auto;
 }
+
+/* Compare wallets: the answer is the page; the box waits behind "Edit the list". */
+.page-start {
+  display: grid;
+  gap: 8px;
+}
+.page-start > h1,
+.connect-answer > h2 {
+  font-size: var(--head);
+  line-height: 1.2;
+}
+.connect-form[hidden] {
+  display: none;
+}
+.compared > p > .linklike {
+  margin-left: 8px;
+}
+.compared {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+}
+.connect-answer {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.caution-more > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.caution-more > summary::-webkit-details-marker {
+  display: none;
+}
+.caution-more > p {
+  margin-top: 8px;
+}
+.connect-answer > .connect-map-scroll {
+  justify-self: stretch;
+  margin-top: 8px;
+  padding: 28px 20px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-l);
+}
+.connect-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 19fr) minmax(0, 10fr);
+  gap: 32px 40px;
+  align-items: start;
+}
+.connect-columns.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.connect-main,
+.connect-main > section,
+.connect-weak,
+.connect-further {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.connect-main {
+  gap: 32px;
+}
+.connect-signs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.connect-signs > li {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) auto;
+  gap: 6px 20px;
+  padding-block: 12px;
+  border-top: 1px solid var(--rule);
+}
+.connect-signs > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.connect-signs > li > :only-child,
+.connect-signs > li > h3:first-child:nth-last-child(2),
+.connect-signs > li > p {
+  grid-column: 1 / -1;
+}
+.connect-signs h3 {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  align-content: start;
+  font-size: inherit;
+}
+
+/* Your cases: one row each. */
+.with-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.case-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.case-start > .field {
+  flex: 1 1 320px;
+}
+.case-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-l);
+}
+.case-list > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 116px 116px 170px;
+  gap: 6px 20px;
+  align-items: center;
+  padding: 20px 24px;
+}
+.case-list > li + li {
+  border-top: 1px solid var(--rule);
+}
+.case-list > li > :last-child {
+  text-align: right;
+}
+.case-list h2 {
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.case-list h2 > a {
+  color: inherit;
+  text-decoration: none;
+}
+/* The whole row opens the case. */
+.case-list h2 > a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.case-list > li:hover h2 > a {
+  text-decoration: underline;
+}
+@media (max-width: 860px) {
+  .connect-columns,
+  .connect-signs > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .case-list > li {
+    grid-template-columns: auto auto 1fr;
+  }
+  .case-list > li > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The Labels page: one question, then the person's own labels. */
+.whose {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--rule);
+}
+.whose > h1 {
+  font-size: var(--head);
+  line-height: 1.2;
+}
+.whose-box {
+  display: flex;
+  gap: 8px;
+  width: min(800px, 100%);
+  padding: 8px;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-l);
+}
+.whose-box > input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  font-size: var(--text-l);
+  background: none;
+  border: 0;
+}
+.whose-box > .btn {
+  padding-inline: 22px;
+}
+.whose-answer {
+  width: 100%;
+}
+.labels-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 13fr) minmax(0, 6fr);
+  gap: 40px 64px;
+  align-items: start;
+}
+.labels-columns section,
+.label-form,
+.seed-form {
+  display: grid;
+  gap: 16px;
+}
+.labels-columns section > *,
+.seed-form > * {
+  min-width: 0;
+}
+.labels-aside section {
+  gap: 8px;
+}
+.labels-aside > section + section {
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
+}
+.seed-form {
+  margin-top: 10px;
+}
+.seed-form .form-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.how-sure {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.how-sure > legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: var(--text-s);
+}
+.how-sure > label {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 12px 15px;
+  background: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+.how-sure > label.chosen {
+  background: var(--surface-2);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+/* The whole card is the button; the browser's own "choose one" message still points at it. */
+.how-sure input,
+.theme-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.how-sure > label:focus-within,
+.theme-choice label:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Settings: a menu, and one row for each thing. */
+.settings {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  gap: 24px 48px;
+  align-items: start;
+}
+.settings-menu {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 16px;
+}
+.settings-menu > h1 {
+  font-size: var(--head);
+  line-height: 1.2;
+}
+.settings-menu > nav {
+  display: grid;
+  gap: 4px;
+}
+.settings-menu a {
+  padding: 8px 12px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-m);
+}
+.settings-menu a:hover,
+.settings-menu a[aria-current] {
+  background: var(--surface-2);
+}
+.settings-menu a[aria-current] {
+  font-weight: 700;
+}
+.settings-parts {
+  display: grid;
+  gap: 40px;
+  min-width: 0;
+}
+.set-part {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.set-part.appearance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.set-rows {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-l);
+}
+.set-rows > * + * {
+  border-top: 1px solid var(--rule);
+}
+.set-row > summary,
+.set-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 20px;
+  align-items: center;
+  padding: 16px 20px;
+}
+.set-row > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.set-row > summary::-webkit-details-marker {
+  display: none;
+}
+.set-row h3 {
+  font-size: var(--text-m);
+}
+.set-head > :not(.set-act),
+.set-row > summary > :not(.set-act) {
+  grid-column: 1;
+}
+.set-act {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  justify-self: end;
+}
+.set-link {
+  color: var(--trail);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.linklike.danger {
+  color: var(--danger);
+}
+.caution-text {
+  color: var(--amber-text);
+}
+.key-fold > summary {
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+}
+.key-fold > summary > :not(.set-act, h3) {
+  grid-column: 2;
+}
+.key-fold > summary > .set-act {
+  grid-row: 1;
+  grid-column: 3;
+}
+.set-body {
+  display: grid;
+  gap: 12px;
+  padding: 0 20px 16px;
+}
+.set-body > * {
+  min-width: 0;
+}
+.set-body:empty {
+  display: none;
+}
+.set-words {
+  display: grid;
+  gap: 4px;
+}
+.theme-choice {
+  display: inline-flex;
+  background: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+}
+.theme-choice label {
+  position: relative;
+  padding: 8px 16px;
+  border-radius: 7px;
+}
+.theme-choice label.chosen {
+  color: var(--surface);
+  font-weight: 600;
+  background: var(--ink);
+}
+@media (max-width: 860px) {
+  .settings,
+  .labels-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-menu {
+    position: static;
+  }
+  .settings-menu > nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 560px) {
+  .how-sure,
+  .key-fold > summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .key-fold > summary > *,
+  .key-fold > summary > .set-act,
+  .key-fold > summary > :not(.set-act, h3) {
+    grid-row: auto;
+    grid-column: 1;
+    justify-self: start;
+  }
+}
+.whose > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.label-form .form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+@media (max-width: 560px) {
+  .set-row > summary,
+  .set-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .set-act {
+    grid-row: auto;
+    grid-column: 1;
+    justify-self: start;
+  }
+}

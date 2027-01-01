@@ -345,21 +345,6 @@ details.sheet-part > summary {
   font-weight: 700;
 }
 /* A key's part of Settings: its title and whether one is saved, the rest a click away. */
-.key-fold > summary {
-  cursor: pointer;
-}
-.key-fold > summary > h2 {
-  display: inline;
-  font-size: var(--text-l);
-}
-.key-fold > summary > span {
-  display: block;
-  margin: 2px 0 0 18px;
-}
-.key-fold[open] {
-  display: grid;
-  gap: 12px;
-}
 .help-links {
   margin: 8px 0 0;
 }

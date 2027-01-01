@@ -4,6 +4,7 @@
 // lookups tell the data source about the addresses.
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { isMock, startTrace } from "../api/client";
 import type { AccountChain, Chain, ConnectLinkView, ConnectOthersView, ConnectView as Compared, TraceProgress } from "../api/types";
 import { Basis, ErrorBox, Id, LabelInline, Meter } from "../components/bits";
@@ -88,6 +89,8 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
   /** Compare was pressed here: the answer takes the focus when it comes. */
   const asked = useRef(false);
   const answer = useRef<HTMLDivElement>(null);
+  /** "Edit the list" was pressed: the box stands above the answer again. */
+  const [editing, setEditing] = useState(false);
   const pressed = useRef(0);
 
   useEffect(() => setText(pasted.split(",").join("\n")), [pasted]);
@@ -113,6 +116,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
     setError(null);
     setProgress(null);
     setRunning(false);
+    setEditing(false);
     const list = pasted ? pasted.split(",") : [];
     if (!run || list.length === 0) return;
     const force = again !== pressed.current;
@@ -204,6 +208,7 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
   };
   /** Asked from the answer, whose button goes away with it: the focus goes to Compare first, then to the new answer. */
   const compareFromAnswer = (list: string[], r?: Reach) => {
+    flushSync(() => setEditing(true));
     form.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus();
     asked.current = true;
     compare(list, r);
@@ -216,18 +221,35 @@ export function ConnectView({ addresses, run, wallets = USUAL_REACH.wallets, ste
     if (document.activeElement === document.body || form.current?.contains(document.activeElement)) answer.current?.focus();
   }, [shown, running]);
   const stale = shown !== null && !running && (found.join(",") !== pasted || (on ?? "bitcoin") !== (chain ?? "bitcoin"));
+  /** The answer is what the page is about: the box waits behind "Edit the list". */
+  const folded = shown !== null && !editing && !running && !stale && !error;
+  const edit = () => {
+    flushSync(() => setEditing(true));
+    form.current?.querySelector("textarea")?.focus();
+  };
   const waiting = pasted !== "" && !shown && !running && !error;
 
   return (
     <div className="page">
       <div className="page-inner connect">
-        <header style={{ display: "grid", gap: 6 }}>
+        {folded && (
+          <div className="compared">
+            <p>
+              <span className="muted">{plural(addresses.length, `${CHAIN_NAMES[chain ?? "bitcoin"]} wallet`)} compared</span>{" "}
+              <button type="button" className="linklike" onClick={edit}>
+                Edit the list
+              </button>
+            </p>
+            <a href={href({ page: "settings", section: privacyAnchor(area) })}>Who sees these lookups</a>
+          </div>
+        )}
+        <header className={folded ? "sr-only" : "page-start"}>
           <h1>Are these wallets connected?</h1>
           <p className="lede muted">
-            Paste addresses of one chain. OpenChainTrail reads what each of them did and looks for signs that one person holds them.
+            Paste addresses of one chain.
           </p>
         </header>
-        <form className="panel connect-form" ref={form} onSubmit={submit}>
+        <form className="panel connect-form" hidden={folded} ref={form} onSubmit={submit}>
           <label className="field">
             <span>Addresses of one chain, 2 to {MAX_COMPARED}</span>
             <textarea
@@ -369,91 +391,8 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
   const service = view.groups.some((g) => g.maybe_service);
   const among = Math.max(0, ...view.groups.map((g) => g.emptied_among ?? 0));
   const left = limits(view, m);
-  return (
-    <>
-      <section className="panel connect-answer" aria-labelledby="connect-head">
-        <h2 id="connect-head">{headline(view)}</h2>
-        {view.groups.length > 0 && (
-          <p className="connect-level">
-            {view.groups.map((g, i) => (
-              <span key={g.members[0]}>
-                {view.groups.length > 1 && `Group ${i + 1}: `}
-                <Basis claim={g.claim} term /> {g.claim.kind !== "fact" && <Meter confidence={g.claim.confidence} term />}
-              </span>
-            ))}
-          </p>
-        )}
-        <p>{underHeadline(view)}</p>
-        {wrong.length > 0 && (
-          <p className="callout">
-            <strong>How this can be wrong.</strong> {wrong.join(" ")}
-          </p>
-        )}
-        {(service || swept.length > 0 || among > 0) && (
-          <p className="callout">
-            {service && "At least one of them looks like a service's wallet, such as an exchange's. "}
-            {swept.map((s) => (
-              <span key={s.address}>
-                Their coins were swept together into one busy address (<Id value={s.address} short href={addressHref(view.chain, s.address)} copy={false} />,{" "}
-                {plural(s.tx_count, "transaction")}), as a service gathers what its customers deposited.{" "}
-              </span>
-            ))}
-            {among > 0 && `${formatInt(among)} wallets were emptied in one go, more than most people keep. `}
-            Then the one holder can be a service, and the people behind the wallets can be different customers.
-          </p>
-        )}
-        <ConnectMap view={view} />
-      </section>
-
-      {view.search && (
-        <section className="panel connect-further">
-          <h2>Further out</h2>
-          <p>{searchText(view.search)}</p>
-          {further && (
-            <div className="actions">
-              <button type="button" className="btn" onClick={() => onFurther(further)}>
-                Look further: up to {plural(further.wallets, "extra wallet")}, {plural(further.steps, "step")} out
-              </button>
-              <span className="small muted">Can take {reachTime(further.wallets)}</span>
-            </div>
-          )}
-          {furtherOthers(view).map((o) => (
-            <Others key={o.of[0]} view={view} others={o} marks={m} onCompare={onCompare} />
-          ))}
-        </section>
-      )}
-
-      {view.controls.length > 0 && (
-        <section className="panel">
-          <h2>Full control</h2>
-          <ul className="connect-signs">
-            {view.controls.map((c) => (
-              <li key={`${c.holder}-${c.over}`}>
-                <h3>
-                  {controlText([c], m)} <Basis claim={{ kind: "fact" }} term />
-                </h3>
-                <p>{controlMeaning(c, m)}</p>
-              </li>
-            ))}
-          </ul>
-          {view.groups.length > 0 && <p>{CONTROL_LIMIT}</p>}
-        </section>
-      )}
-
-      {strong.length > 0 && (
-        <section className="panel">
-          <h2>What joins them</h2>
-          <SignList view={view} signs={strong} marks={m} />
-        </section>
-      )}
-
-      <section className="panel">
-        <h2>The wallets</h2>
-        <Wallets view={view} marks={m} />
-      </section>
-
-      {(weak.length > 0 || view.set_aside.length > 0) && (
-        <section className="panel">
+  const notProof = (weak.length > 0 || view.set_aside.length > 0) && (
+        <section className="connect-weak">
           <h2>What does not count as proof</h2>
           {weak.length > 0 && (
             <details className="fold" open={strong.length === 0}>
@@ -481,7 +420,98 @@ function Result({ view, onCompare, onFurther }: { view: Compared; onCompare: (ad
             </details>
           )}
         </section>
+      );
+  return (
+    <>
+      <section className="connect-answer" aria-labelledby="connect-head">
+        <h2 id="connect-head">{headline(view)}</h2>
+        {view.groups.length > 0 && (
+          <p className="connect-level">
+            {view.groups.map((g, i) => (
+              <span key={g.members[0]}>
+                {view.groups.length > 1 && `Group ${i + 1}: `}
+                <Basis claim={g.claim} term /> {g.claim.kind !== "fact" && <Meter confidence={g.claim.confidence} term />}
+              </span>
+            ))}
+          </p>
+        )}
+        <p>{underHeadline(view)}</p>
+        {wrong.length > 0 && (
+          <details className="callout caution-more">
+            <summary>
+              Customers of one service can look the same as one owner. <span className="linklike">How this can be wrong</span>
+            </summary>
+            <p>{wrong.join(" ")}</p>
+          </details>
+        )}
+        {(service || swept.length > 0 || among > 0) && (
+          <p className="callout">
+            {service && "At least one of them looks like a service's wallet, such as an exchange's. "}
+            {swept.map((s) => (
+              <span key={s.address}>
+                Their coins were swept together into one busy address (<Id value={s.address} short href={addressHref(view.chain, s.address)} copy={false} />,{" "}
+                {plural(s.tx_count, "transaction")}), as a service gathers what its customers deposited.{" "}
+              </span>
+            ))}
+            {among > 0 && `${formatInt(among)} wallets were emptied in one go, more than most people keep. `}
+            Then the one holder can be a service, and the people behind the wallets can be different customers.
+          </p>
+        )}
+        <ConnectMap view={view} />
+      </section>
+
+      <div className={view.search ? "connect-columns" : "connect-columns one"}>
+        <div className="connect-main">
+      {view.controls.length > 0 && (
+        <section>
+          <h2>Full control</h2>
+          <ul className="connect-signs">
+            {view.controls.map((c) => (
+              <li key={`${c.holder}-${c.over}`}>
+                <h3>
+                  {controlText([c], m)} <Basis claim={{ kind: "fact" }} term />
+                </h3>
+                <p>{controlMeaning(c, m)}</p>
+              </li>
+            ))}
+          </ul>
+          {view.groups.length > 0 && <p>{CONTROL_LIMIT}</p>}
+        </section>
       )}
+
+      {strong.length > 0 && (
+        <section>
+          <h2>What joins them</h2>
+          <SignList view={view} signs={strong} marks={m} />
+        </section>
+      )}
+
+          {strong.length === 0 && notProof}
+        </div>
+      {view.search && (
+        <section className="connect-further">
+          <h2>Also</h2>
+          <p>{searchText(view.search)}</p>
+          {further && (
+            <div className="actions">
+              <button type="button" className="btn" onClick={() => onFurther(further)}>
+                Look further: up to {plural(further.wallets, "extra wallet")}, {plural(further.steps, "step")} out
+              </button>
+              <span className="small muted">Can take {reachTime(further.wallets)}</span>
+            </div>
+          )}
+          {furtherOthers(view).map((o) => (
+            <Others key={o.of[0]} view={view} others={o} marks={m} onCompare={onCompare} />
+          ))}
+        </section>
+      )}
+      </div>
+
+      <details className="fold connect-wallets" open={strong.length === 0}>
+        <summary>The wallets in full</summary>
+        <Wallets view={view} marks={m} />
+      </details>
+      {strong.length > 0 && notProof}
 
       <section className="connect-limits small muted" aria-label="What this does not say">
         {left.map((l) => (
@@ -553,18 +583,24 @@ function SignList({ view, signs: list, marks: m }: { view: Compared; signs: Conn
           <h3>
             {SIGN_NAMES[s.kind]} {s.claim.kind !== "fact" && <Meter confidence={s.claim.confidence} term />}
           </h3>
-          <p>
-            {signText(s, m)}
-            {wave(s) && ` In all, ${waveText(wave(s)!)}`}
-          </p>
-          <p className="small muted">
-            {s.via && (
-              <>
-                The address: <Id value={s.via} short href={addressHref(view.chain, s.via)} />{" "}
-              </>
-            )}
-            First on {formatUtc(s.time)}, {plural(s.tx_count, "transaction")}: <TxList chain={view.chain} txids={s.txids} count={s.tx_count} />
-          </p>
+          <div>
+            <p>
+              {signText(s, m)}
+              {wave(s) && ` In all, ${waveText(wave(s)!)}`}
+            </p>
+            <details className="fold">
+              <summary>{plural(s.tx_count, "transaction")}</summary>
+              <p className="small muted">
+                {s.via && (
+                  <>
+                    The address: <Id value={s.via} short href={addressHref(view.chain, s.via)} />{" "}
+                  </>
+                )}
+                First on {formatUtc(s.time)}: <TxList chain={view.chain} txids={s.txids} count={s.tx_count} />
+              </p>
+            </details>
+          </div>
+          <span className="muted sign-date">{formatUtc(s.time).slice(0, 10)}</span>
         </li>
       ))}
     </ul>

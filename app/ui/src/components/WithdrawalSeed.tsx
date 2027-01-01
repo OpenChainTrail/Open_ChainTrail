@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { call } from "../api/client";
 import type { Chain, WithdrawalSeedRequest, WithdrawalSeedView } from "../api/types";
 import { seedSummary, seedWalletLine, WITHDRAWAL_CHAINS } from "../lib/withdrawalSeed";
@@ -11,9 +12,11 @@ import { ErrorBox } from "./bits";
 export function WithdrawalSeed({ chain }: { chain?: Chain } = {}) {
   const asked = chain && WITHDRAWAL_CHAINS.some(([id]) => id === chain) ? chain : undefined;
   const [form, setForm] = useState<WithdrawalSeedRequest>({ chain: asked ?? "ethereum", hash: "", to: "", exchange: "" });
+  const [open, setOpen] = useState(asked !== undefined);
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!asked) return;
+    flushSync(() => setOpen(true));
     panel.current?.scrollIntoView({ block: "start" });
     panel.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
   }, [asked]);
@@ -48,14 +51,16 @@ export function WithdrawalSeed({ chain }: { chain?: Chain } = {}) {
   const fresh = found?.wallets.filter((w) => w.status === "new").length ?? 0;
 
   return (
-    <section ref={panel} id="withdrawal" className="panel" style={{ display: "grid", gap: 12 }}>
-      <h2>Label an exchange from your own withdrawal</h2>
-      <p className="muted small" style={{ maxWidth: "80ch" }}>
-        If you once withdrew from an exchange to your own wallet, that transaction shows which wallet the exchange
-        paid you from. Give the transaction and your receiving address: the app reads who paid, and you can save
-        that wallet under the exchange's name. The label is yours, kept on this computer only, and says that the
-        exchange is your statement, not the exchange's confirmation. Use only a withdrawal you made yourself.
-      </p>
+    <section ref={panel} id="withdrawal">
+      <h2>Took money out of an exchange?</h2>
+      <p>Your own withdrawal shows which wallet the exchange paid you from.</p>
+      <details className="fold" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary>Label it from a withdrawal</summary>
+        <div className="seed-form">
+          <p className="muted small">
+            Use only a withdrawal you made yourself. The label is kept on this computer only, and says that the name is your
+            statement, not the exchange's.
+          </p>
       <form
         style={{ display: "grid", gap: 12 }}
         onSubmit={(e: FormEvent) => {
@@ -115,6 +120,8 @@ export function WithdrawalSeed({ chain }: { chain?: Chain } = {}) {
           )}
         </div>
       )}
+        </div>
+      </details>
     </section>
   );
 }

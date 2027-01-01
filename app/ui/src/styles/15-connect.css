@@ -25,9 +25,6 @@
 .connect-form .actions {
   align-items: center;
 }
-.connect-answer > h2 {
-  font-size: var(--text-xxl);
-}
 .connect-answer > p {
   max-width: 75ch;
 }
@@ -103,24 +100,6 @@
   stroke-dasharray: none;
 }
 
-.connect-signs {
-  display: grid;
-  gap: 16px;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.connect-signs > li {
-  display: grid;
-  gap: 4px;
-}
-.connect-signs h3 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  font-size: var(--text-m);
-}
 .connect-others {
   display: grid;
   gap: 4px;
