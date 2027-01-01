@@ -18,7 +18,7 @@ use crate::waits::Waits;
 use crate::{AppService, app_build, app_version, now_secs, off_the_async_workers};
 use crate::{
     answers, busy_start, evidence, fee_payer, label_notes, lookalike, payout_match, pays_into,
-    recent, remake, start_payment, swap_payees, swaps, verify,
+    recent, remake, start_payment, swap_payees, swaps, verify, whose,
 };
 
 /// What a contract's code says of whose deposit address it is (ADR-0127).
@@ -224,6 +224,15 @@ impl AppService {
         })
     }
 
+    /// Whose customer's deposit address an account likely is, worked out from its own payments
+    /// (ADR-0190); `None`: unknown. Asked for on its own, once those are on screen.
+    pub async fn account_whose(&self, req: AccountPlaceRequest) -> Result<Option<WhoseView>> {
+        let _work = self.work();
+        let p = self.account_provider(req.chain)?;
+        let address = Address::parse(req.chain, req.address.trim())?;
+        whose::read(p, &self.labels().index, &address).await
+    }
+
     /// The tokens an address holds now and whether it is on an issuer's freeze list. Either
     /// may fail alone: the failure is said, the other shown.
     pub async fn account_holdings(&self, req: AccountPlaceRequest) -> Result<AccountHoldingsView> {
@@ -349,6 +358,7 @@ impl AppService {
             &saved.infura_key,
             &saved.trongrid_key,
             &saved.fastnear_key,
+            &saved.blockscout_key,
         ]
         .into_iter()
         .filter_map(|k| k.as_deref())
@@ -497,6 +507,8 @@ impl AppService {
         };
         let generated_at = now_secs();
         let tip_height = tip.tip_height().await.ok();
+        // One that stood in is named too (ADR-0193).
+        let read_from = recorder.read_from();
         let mut recording = recorder.into_recording();
         fee_payer::keep(&mut recording, &fee_payer);
         // Payments into FixedFloat or SideShift and what was possibly paid out for them
@@ -533,7 +545,7 @@ impl AppService {
             app_version: app_version(),
             build: app_build(),
             chain,
-            source: provider.name().to_string(),
+            source: read_from,
             tip_height,
             cached: self.cache_path.is_some(),
             labels: self.label_data(&labels),

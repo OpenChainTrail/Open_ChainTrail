@@ -549,6 +549,21 @@
     },
     {
       "chains": [
+        "account"
+      ],
+      "detects": "The page of an Ethereum account no label names. All that came in went on to one service's own wallets, as at a deposit address the service gives a customer.",
+      "id": "service.whose_deposit_address",
+      "limits": "Whose account it is; only the service can say. A company that sends all it earns to its own account at an exchange looks the same. Contracts are left out. Where nothing is said, the owner is unknown.",
+      "name": "Whose customer's deposit address it likely is",
+      "section": "4.16",
+      "thresholds": [
+        "Read are its newest movements in ether, USDT and USDC, 3 pages at most. Of each coin paid out, at least 99% went to wallets labelled as that one service's own, and at least 90% of what had come in was paid on.",
+        "A coin never paid on may be 100 dollars at most, or 0.05 ether, which pays fees.",
+        "\"Likely\" (Medium) from 2 payments on, \"possibly\" (Low) with fewer. Never surer: it reads less than the deposit check of a trace."
+      ]
+    },
+    {
+      "chains": [
         "bitcoin",
         "account"
       ],

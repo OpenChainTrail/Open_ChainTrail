@@ -22,12 +22,15 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 - A trace ends at the first service that took the money: at an exchange's deposit address, a labelled wallet, or a wallet that
   behaves like a service. It does not run on into other customers' money.
 - A Bitcoin deposit that an exchange spends on other customers at once, as Coinbase does, is named by where the change of that payment went.
+- Open an Ethereum address nobody has named, and the app works out from its payments at which exchange it is likely a customer's deposit address, or says that it is unknown.
 - A busy wallet nobody can name is called that, with its owner unknown; a possible owner is said as "possibly".
 - "Are these wallets connected?" compares up to 20 addresses and says what joins them, and how that can be wrong.
 - Look-alike addresses (address poisoning) are pointed out.
 - When a Bitcoin source does not answer, the next one is asked after a few seconds, and a Tron payment is found meanwhile; where nobody answers, one
   sentence says so, with "Try again".
 - Bitcoin has four free sources instead of two: when one does not answer, the next is asked.
+- With an optional free Blockscout key, Ethereum wallets first used since January 2024 can still be followed while Alchemy is not
+  answering.
 
 **Labels**
 - About 52.7 million labelled addresses are built in. Each says what the wallet is thought to be and how sure that is.

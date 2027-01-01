@@ -386,3 +386,21 @@ No lead, amount or end changes. A "likely" one carries on there by itself as a t
 "Check secondary source" checks.
 
 **Measured:** "likely" 9,224 right and 18 wrong on four unseen days. The counts are in [MEASURED.md](MEASURED.md#415-the-payers-own-address).
+
+### 4.16 Whose customer's deposit address an account likely is (on its page)
+Asked by the address page for an account on Ethereum that has no label, no name by its code (§4.1a) and none by its key (§3.7). A label of the address itself is
+never looked at. Nothing is asked on the other chains: it was not measured there.
+
+1. **Read:** its newest movements, `WHOSE_PAGES` (3) pages at most, stopping early at a page that rules it out. Kept are ether and the official USDT and
+   USDC; a payment to itself is left out.
+2. **A service's own wallet** is an address whose labels of Medium or more are all of an exchange, swap service, payment processor, wallet service or gambling
+   site, all name that one (wallet numbers left out), and none of which calls it a deposit address or a bridge.
+3. **The service** is that of the first payment out to such a wallet. Something must have come in from somebody else.
+4. **Of each coin paid out,** at least `WHOSE_TO_SERVICE_PERCENT` (99%) went to the service's wallets. What was paid out is at least `WHOSE_PASSED_ON_PERCENT` (90%)
+   of what came in before the coin's last payment out; of ether `SWEEP_RESERVE_MOST` (0.05) may stay instead.
+5. **A coin that came in before the last payment of any coin and was never paid out** is at most `WHOSE_LEFT_DOLLARS` ($100), or `SWEEP_RESERVE_MOST` of ether.
+6. **Said:** "Likely" (Medium) from `WHOSE_LIKELY_PAYMENTS` (2) payments to the service, "Possibly" (Low) with one. An address that never signed a transaction itself is a contract, or was
+   never used, and gets no name. Else the owner is unknown.
+
+It is not the deposit check of a trace (§4.1): that replays whole histories to the last unit, which takes minutes at a busy address. What was measured is in
+[MEASURED.md](MEASURED.md).

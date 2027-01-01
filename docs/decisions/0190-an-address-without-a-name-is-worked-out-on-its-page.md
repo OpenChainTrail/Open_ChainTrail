@@ -1,0 +1,24 @@
+# 0190: An address without a name is worked out on its page, from its own payments
+
+**Status:** Accepted (2026-12-31). The owner asked for it: any address typed into the app should be worked out on the spot; and said yes after the test below.
+
+## Context
+Built-in names know 2 of 300 random Ethereum receivers. A trace already concludes from an address's payments that it is a customer's deposit address (ADR-0045, ADR-0053); the
+address page showed the same payments and drew no conclusion.
+
+## Decision
+1. **The rule is TRACING.md §4.16** (`ct_heuristics::whose`; `ct_service::whose` reads for it, command `account_whose`).
+2. **Its own rule, not the trace's check.** That one replays whole histories to the last unit and asks about every ether transaction: minutes at a busy
+   address. This one reads at most three pages of newest movements and answers in 1 to 7 seconds. What it gives up is paid for in the level: never more than "likely".
+3. **An inference:** "likely" (Medium), "possibly" (Low) after a single payment on, else unknown. Nothing in a trace changes.
+4. **A customer's address is not the service's.** People pay into their own deposit address at an exchange; only wallets labelled as the service's own name anybody.
+5. **Only where nothing else names it,** asked once the payments are on screen. The screen shows the name and how sure, or that it is unknown, and no explanation.
+6. **Ethereum only,** the one chain it was measured on. No new host; the reads use the key Ethereum needs anyway.
+
+## What the test said
+Rule and pass line were fixed before 890 addresses of 24 to 27 December 2026 were read: as "likely" 259 right and none wrong (at most 1.2% wrong at 95% certainty), 27 services;
+none of 187 private wallets got a "likely" name. Of 300 random receivers 114 got an answer, where the built-in names know 2 in 300. More in `docs/tracing/MEASURED.md`.
+
+## Not decided here
+- The busy wallets of services themselves, and wallets that pass everything to a wallet without a name.
+- Tron, Bitcoin and the rollups.

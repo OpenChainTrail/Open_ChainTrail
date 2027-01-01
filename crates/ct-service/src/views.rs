@@ -700,6 +700,11 @@ pub struct SettingsView {
     /// After a change: what FastNEAR said when the key was tried.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fastnear_check: Option<String>,
+    pub blockscout_key_set: bool,
+    pub blockscout_key_end: Option<String>,
+    /// After a change: what Blockscout said when the key was tried.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub blockscout_check: Option<String>,
     /// The proxy saved in Settings, its password hidden (applies when the app starts).
     #[serde(default)]
     pub proxy: Option<String>,
@@ -771,6 +776,12 @@ pub struct SetTronKeyRequest {
 /// Save (or, empty, remove) the FastNEAR key (ADR-0125).
 #[derive(Debug, Clone, Deserialize)]
 pub struct SetFastNearKeyRequest {
+    pub key: String,
+}
+
+/// Save (or, empty, remove) the Blockscout key (ADR-0193).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SetBlockscoutKeyRequest {
     pub key: String,
 }
 
@@ -1678,6 +1689,15 @@ pub struct AccountSummaryView {
     pub by_key: Option<KeyNameView>,
     /// The address the same key has on Tron or Ethereum. Empty for a contract, which has no key.
     pub same_key: Vec<SameKeyView>,
+}
+
+/// Whose customer's deposit address an account likely is, by its own payments (ADR-0190).
+#[derive(Debug, Clone, Serialize)]
+pub struct WhoseView {
+    pub entity: String,
+    pub category: EntityCategory,
+    /// Low is said as "possibly".
+    pub confidence: Confidence,
 }
 
 /// Whose deposit address a contract likely is, by its code (ADR-0127, TRACING.md §4.1a): an
