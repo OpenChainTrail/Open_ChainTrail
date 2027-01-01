@@ -20,7 +20,9 @@ they do not go in. A page was drawn anew on paper first, and the owner found it 
    nobody to ask. Without one it says "Nobody to ask yet."
 5. **Every step can be looked up:** a step of the biggest route, and a place among at most three (`OTHERS_WHOLE`), has its time, both addresses and its
    transaction; what is printed once is not printed again.
-6. **No blank form:** "Asked by" is printed only when the person filled in details; a picture they left out is not printed.
+6. **What is asked, as a list:** whether the addresses are the company's, that it keeps the records, and whether the money is still there. Under each
+   company's heading stands what its payments come to. The day of the report and a short reference stand at the top.
+7. **No blank form:** "Asked by" is printed only when the person filled in details; a picture they left out is not printed.
 
 The Excel report, a case's report, a trace followed from another and the two pages to hand over keep their layout.
 

@@ -116,7 +116,7 @@ export type Block =
   /** A plain list in columns, a line each, for many of one kind. */
   | { kind: "lines"; columns: { title: string; width: number; mono?: boolean; right?: boolean }[]; rows: string[][] }
   /** What is asked of a company, over its payments. */
-  | { kind: "ask"; question: string; text: string; tx: string | null }
+  | { kind: "ask"; question: string; text: string; asks: string[]; tx: string | null }
   /** The report's first lines (ADR-0058): what it is, what it is about, and a few facts about
    * how it was made. */
   | { kind: "cover"; title: string; subtitle: string; meta: { label: string; value: string }[]; /** One narrow band: the two-page report, whose first page has to hold what matters. */ slim?: boolean }

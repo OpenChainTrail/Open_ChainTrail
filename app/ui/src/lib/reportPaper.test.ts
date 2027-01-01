@@ -119,6 +119,16 @@ describe("the report on one trace (ADR-0192)", () => {
     expect(companies(toTrace(view)).map((c) => c.name)).toEqual(["Changelly"]);
   });
 
+  it("asks in a list, gives the sum, and says the day and the reference at the top", () => {
+    const view = of("btc_trace_payout_chain");
+    const { blocks } = paperReport(view, { about: { name: "", reference: "R-17", own_address: "", what_happened: "" } } as never, when);
+    expect(one(blocks, "ask")!.asks).toEqual(["Are these addresses yours?", "Please keep the records of the accounts behind these payments.", "Where did you send the money after the swap?"]);
+    expect(words(blocks)).toContain("3 payments, 6.88934272 BTC in all, largest first.");
+    expect(one(blocks, "lead")!.report).toBe("Bitcoin trace report · 25 November 2025 · Ref. R-17");
+    // Who sent money holds none of it: it is not asked to hold any.
+    expect(one(paperReport(of("btc_trace_backward"), {}, when).blocks, "ask")!.asks).toEqual(["Is this address yours?", "Please keep the records of the account behind this payment."]);
+  });
+
   it("sends nobody to ask a contract or a busy wallet no one names", () => {
     expect(companies(toTrace(of("synthetic-eth_trace_forward"))).map((c) => c.name)).toEqual(["Example Exchange"]);
     expect(one(paperReport(of("btc_trace_fanin"), {}, when).blocks, "next")!.bold).toBe("Nobody to ask yet.");

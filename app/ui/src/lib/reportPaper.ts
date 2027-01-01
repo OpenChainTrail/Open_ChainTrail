@@ -16,7 +16,7 @@ import { RECOVERY_SCAM, pastByTrail, warnsOfRecovery } from "./nextSteps";
 import { exactAmount, otherLimitNotes, partialNotes } from "./export";
 import { payoutChainNotes } from "./payoutChain";
 import { aboutBlocks, aboutEmpty, aboutTrimmed } from "./reportAbout";
-import { type Company, LINES_SHOWN, PAYMENTS_SHOWN, type Payment, type Way, biggestWay, companies, largestPayments, leadBlock, nextBlock, payBlock, paymentsAt, splitBlock, stripBlock, sureText, timeWords, unnamedEnds, wordsNote } from "./reportAnswer";
+import { type Company, LINES_SHOWN, PAYMENTS_SHOWN, type Payment, type Way, biggestWay, companies, dayWords, largestPayments, leadBlock, nextBlock, payBlock, paymentsAt, splitBlock, stripBlock, sureText, timeWords, unnamedEnds, wordsNote } from "./reportAnswer";
 import { factsWarning } from "./reportShort";
 import { listingBlocks, reportName, requestBlocks } from "./reportParts";
 import { paymentBlocks } from "./reportPayment";
@@ -99,6 +99,23 @@ function paymentPart(t: Trace, chip: boolean, way: Way | null): Block[] {
   });
 }
 
+/** What its payments come to, over the list: a reader adds them up otherwise. */
+function totalText(t: Trace, c: Company): string {
+  if (c.payments.length < 2 || !c.payments.every((p) => p.amount.endsWith(` ${t.seedAsset.symbol}`))) return "";
+  return `${plural(c.payments.length, "payment")}, ${exactAmount(t, c.payments.reduce((n, p) => n + p.equiv, 0n))} in all, largest first.`;
+}
+
+/** What only the company can say or do, as a list to answer. */
+function asksOf(t: Trace, c: Company): string[] {
+  const many = new Set(c.payments.map((p) => (t.direction === "backward" ? p.from : p.to))).size > 1;
+  const swaps = c.category === "swap_service";
+  return [
+    many ? "Are these addresses yours?" : "Is this address yours?",
+    c.payments.length > 1 ? "Please keep the records of the accounts behind these payments." : "Please keep the records of the account behind this payment.",
+    ...(t.direction === "backward" ? [] : [swaps ? "Where did you send the money after the swap?" : "Is any of the money still there, and can you hold it?"]),
+  ];
+}
+
 /** The payments of one company, and what it is asked. */
 function companyBlocks(t: Trace, c: Company, count: Count, first: boolean, lead: Extract<Block, { kind: "lead" }>): Block[] {
   const back = t.direction === "backward";
@@ -109,9 +126,9 @@ function companyBlocks(t: Trace, c: Company, count: Count, first: boolean, lead:
   const chip = lead.chip?.text ?? "";
   const about = `${back ? "The money went to" : "The money comes from"} ${severalStarts(t) ? "" : "a payment of "}${lead.sub.replace(/ (?:paid|received)/, "")}${chip.startsWith("The biggest") ? `. ${chip}` : chip ? `, ${chip.charAt(0).toLowerCase()}${chip.slice(1)}` : ""}.`;
   return [
-    ...(first && c.category !== "bridge" ? [{ kind: "ask", question, text: `${sureText(c)} ${about}`, tx: t.starts.length === 1 ? t.starts[0]!.txid : null } as Block] : []),
-    heading(`Payments${likely} ${back ? "from" : "to"} ${c.name}${n > 1 ? ", largest first" : ""}`),
-    ...(first && c.category !== "bridge" ? [] : [small(sureText(c))]),
+    ...(first && c.category !== "bridge" ? [{ kind: "ask", question, text: `${sureText(c)} ${about}`, asks: asksOf(t, c), tx: t.starts.length === 1 ? t.starts[0]!.txid : null } as Block] : []),
+    heading(`Payments${likely} ${back ? "from" : "to"} ${c.name}`),
+    ...([first && c.category !== "bridge" ? "" : sureText(c), totalText(t, c)].some(Boolean) ? [small([first && c.category !== "bridge" ? "" : sureText(c), totalText(t, c)].filter(Boolean).join(" "))] : []),
     ...shown.map((p) => payBlock(p, count.next())),
     ...(left > 0 ? [small(`${plural(left, "smaller payment")} ${left === 1 ? "is" : "are"} ${IN_EXCEL}.`)] : []),
   ];
@@ -274,7 +291,7 @@ function withMet(t: Trace, lead: Extract<Block, { kind: "lead" }>, way: Way | nu
 function nameNotes(t: Trace, ctx: TraceContext, past: ReturnType<typeof pastByTrail>): Block[] {
   const known = past === null || past === "chain";
   const grouped = known ? nameQualityNote(t) : null;
-  return [grouped && !/ has not confirmed that/.test(grouped) ? grouped.replace(/: such a group can .*$/, ".") : null, ...(known ? linkedNotes(t).map((x) => linksText([x])) : []), ctx.verification || ctx.recorded ? nameNotChecked(t, ctx) : null].flatMap((x) => (x ? [small(x)] : []));
+  return [grouped && !/ has not confirmed that|not confirmed by the service/.test(grouped) ? grouped.replace(/: such a group can .*$/, ".") : null, ...(known ? linkedNotes(t).map((x) => linksText([x])) : []), ctx.verification || ctx.recorded ? nameNotChecked(t, ctx) : null].flatMap((x) => (x ? [small(x)] : []));
 }
 
 /** A finding in a box of its own, not in the red of a warning, under a heading of a few words. */
@@ -299,7 +316,10 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   const known = past === null || past === "chain";
   const asked = past === "service" ? [] : companies(t);
   const way = biggestWay(t);
-  const lead = withMet(t, leadBlock(t, past), way);
+  const ref = ctx.about ? aboutTrimmed(ctx.about).reference : "";
+  const first = withMet(t, leadBlock(t, past), way);
+  // The day it was made, and the person's own reference where a short one was given: what a reader files it under.
+  const lead = { ...first, report: [first.report, dayWords(generatedAt.getTime() / 1000), ref && ref.length <= 24 ? `Ref. ${ref}` : ""].filter(Boolean).join(" · ") };
   const split = splitBlock(t, past);
   const next = nextBlock(t, past, asked);
   const count = new Count();

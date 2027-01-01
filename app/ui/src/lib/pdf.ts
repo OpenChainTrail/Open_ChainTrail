@@ -978,9 +978,12 @@ class Layout {
     const st: Style = { face: "regular", size: 10, color: MUTED };
     const inner = this.width - pad * 2;
     const [qs, ts] = [this.type.wrap(b.question, q.face, q.size, inner), this.type.wrap(b.text, st.face, st.size, inner)];
+    const item: Style = { face: "regular", size: 11, color: INK };
+    const asks = b.asks.map((a) => this.type.wrap(a, item.face, item.size, inner - 16));
+    const listed = asks.reduce((n, l) => n + l.length * lineHeight(item), 0) + (asks.length > 0 ? 10 : 0);
     const mono = this.look.cellMono;
     const tx = b.tx ? this.type.wrap(b.tx, mono.face, mono.size, inner - PAY.labelW) : [];
-    const h = pad * 1.6 + qs.length * lineHeight(q) + ts.length * lineHeight(st) + (tx.length > 0 ? 4 + tx.length * lineHeight(mono) : 0);
+    const h = pad * 1.6 + qs.length * lineHeight(q) + ts.length * lineHeight(st) + listed + (tx.length > 0 ? 4 + tx.length * lineHeight(mono) : 0);
     this.ensure(h);
     this.round(MARGIN.left, this.y, this.width, h, 9, SURFACE);
     let y = this.y - pad * 0.8;
@@ -992,6 +995,14 @@ class Layout {
     };
     this.tags.leaf("P", () => put(qs, q));
     this.tags.leaf("P", () => put(ts, st));
+    if (asks.length > 0) y -= 5;
+    asks.forEach((l, k) =>
+      this.tags.leaf("P", () => {
+        this.drawLine(this.type.wrap(`${k + 1}.`, "bold", item.size, 20)[0]!, MARGIN.left + pad, y - lineHeight(item) * 0.73, { ...item, face: "bold" });
+        put(l, item, MARGIN.left + pad + 16);
+      }),
+    );
+    if (asks.length > 0) y -= 5;
     if (tx.length > 0)
       this.tags.leaf("P", () => {
         y -= 4;
