@@ -115,7 +115,7 @@ export type Block =
   | { kind: "list"; items: string[]; mono?: boolean }
   /** One place a trace found (`reportPlaces.ts`): its number and name with what reached it, its address, a
    * line of plain facts, then what is known of it, each with the word that says what it is. */
-  | { kind: "place"; n: string; title: string; figure: string; address: string | null; meta: string; lines: { label: string; text: string }[] }
+  | { kind: "place"; n: string; title: string; figure: string; address: string | null; meta: string; lines: { label: string; text: string }[]; compact?: boolean }
   | {
       kind: "table";
       /** `strong`: a cell's first line is its name, the lines under it say more about it. */
@@ -443,6 +443,9 @@ export function busyStartBlocks(t: Trace): Block[] {
   ];
 }
 
+const PAYOUT_CHAIN_MEANS =
+  "An exchange or swap service paying its customers looks like this. So does one holder paying out in parts, and the transactions cannot tell which. Ask about this address and the payment to it.";
+
 /** ADR-0098: the trace went on through what is possibly a service's payout chain. The run is
  * read from the transactions; whose it is, is not, and both readings are printed. After the
  * answer, whose ends it speaks of. */
@@ -451,8 +454,9 @@ export function payoutChainBlocks(t: Trace): Block[] {
     const c = n.found.claim;
     return [
       { kind: "heading", level: 2, text: "Possibly a service on the way" },
-      { kind: "text", text: n.short, style: "warn" },
-      ...n.means.map((text): Block => ({ kind: "text", text })),
+      // The answer, on the first page, says the rest (`n.short`).
+      { kind: "text", text: PAYOUT_CHAIN_MEANS, style: "warn" },
+      { kind: "text", text: n.means[0]! },
       {
         kind: "fields",
         rows: [
@@ -463,7 +467,7 @@ export function payoutChainBlocks(t: Trace): Block[] {
       },
       {
         kind: "text",
-        text: c.kind === "inference" ? `Inferred from the shape of the transactions (confidence ${c.confidence}); no label names this address here and this is not a finding about who owns it.` : "",
+        text: c.kind === "inference" ? `Inferred from the shape of the transactions (confidence ${c.confidence}); no label names this address.` : "",
         style: "small",
       },
     ];
@@ -610,7 +614,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     // can come a page later.
     const answer = answerBlocks(t, { level: 2, text: "The answer" }, false, past);
     const at = answer.findIndex((b) => b.kind === "callout") + 1;
-    const onTheWay = payoutChainBlocks(t).filter((b) => b.kind === "text" && b.style === "warn");
+    const onTheWay = payoutChainNotes(t).map((n): Block => ({ kind: "text", text: n.short, style: "warn" }));
     const rest = answer.slice(at).map((b): Block => (b.kind === "bars" && onTheWay.length > 0 ? { ...b, flow: true } : b));
     out.push(...answer.slice(0, at), ...onTheWay, ...rest);
   }

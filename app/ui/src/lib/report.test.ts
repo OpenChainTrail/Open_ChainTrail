@@ -69,6 +69,13 @@ function text(blocks: Block[]): string {
     .join("\n");
 }
 
+/** A place on one line is like the last one above it that is told in full. */
+const told = <P extends Block & { kind: "place" }>(places: P[], p: P): P => {
+  const full = p.compact ? places.slice(0, places.indexOf(p)).filter((x) => !x.compact).at(-1)! : p;
+  expect(full.title).toBe(p.title);
+  return full;
+};
+
 describe("a trace report", () => {
   it("lists every lead with its amount, confidence and basis, and the way to it", () => {
     for (const view of [btc, eth, tron]) {
@@ -76,8 +83,9 @@ describe("a trace report", () => {
       const blocks = traceBlocks(view);
       const s = text(blocks);
       for (const l of t.leads) {
-        const place = blocks.find((b) => b.kind === "place" && b.title === l.title && b.address === l.address);
-        if (place?.kind !== "place") throw new Error(l.title);
+        const own = blocks.find((b) => b.kind === "place" && b.title === l.title && b.address === l.address);
+        if (own?.kind !== "place") throw new Error(l.title);
+        const place = told(blocks.filter((b) => b.kind === "place"), own);
         // How sure the identification is, and a mark where the amount is an allocation.
         if (saysConfidence(l)) expect(place.meta.toLowerCase()).toContain(describeClaim(l.claim).kind.toLowerCase());
         if (isAllocated(t, l)) expect(place.meta).toContain("allocated");
@@ -95,7 +103,7 @@ describe("a trace report", () => {
       expect(places.length).toBeGreaterThan(0);
       for (const l of t.leads) {
         if (l.claim.kind === "fact") continue;
-        const p = places.find((x) => x.title === l.title && x.address === l.address)!;
+        const p = told(places, places.find((x) => x.title === l.title && x.address === l.address)!);
         if (l.claim.kind === "inference") expect(p.meta).toMatch(/(^| · )Inferred, (high|medium|low) confidence · /);
         if (l.claim.kind === "attribution") expect(p.meta).toMatch(/(^| · )Label, (high|medium|low) confidence · /);
         expect(p.meta).not.toMatch(/on-chain fact/i);

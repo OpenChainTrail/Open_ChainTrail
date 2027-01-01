@@ -62,6 +62,7 @@ aside p:last-child { margin-bottom: 0; }
 p.answer { font-size: 23px; font-weight: 700; line-height: 1.3; margin: 18px 0 2px; }
 p.figure { color: var(--muted); font-size: 16px; margin: 0 0 12px; }
 section.place { border-bottom: 1px solid var(--rule); padding: 10px 0; }
+section.place.compact { padding: 3px 0; }
 section.place p { margin: 0 0 3px; font-size: 14px; }
 section.place p.small { font-size: 12.5px; }
 section.place p.small .mono { color: var(--ink); }
@@ -182,6 +183,8 @@ function block(b: Block, next: () => number, h: Heading): string {
       return `<table>\n<colgroup>${cols}</colgroup>\n<thead><tr>${head}</tr></thead>\n<tbody>\n${rows}\n</tbody>\n</table>`;
     }
     case "place":
+      if (b.compact)
+        return `<section class="place compact"><p class="head"><span><span class="n">${escapeHtml(b.n)}</span> ${b.address ? `<span class="mono">${escapeHtml(b.address)}</span> ` : ""}<span class="what">${escapeHtml(b.meta)}</span></span> <strong class="figure">${escapeHtml(b.figure)}</strong></p></section>`;
       return `<section class="place">\n<p class="head"><span><span class="n">${escapeHtml(b.n)}</span> <strong>${escapeHtml(b.title)}</strong></span> <strong class="figure">${escapeHtml(b.figure)}</strong></p>\n<p class="small">${b.address ? `<span class="mono">${escapeHtml(b.address)}</span><br>` : ""}${escapeHtml(b.meta)}</p>\n${b.lines.map((l) => `<p><span class="what">${escapeHtml(l.label)}:</span> ${escapeHtml(l.text)}</p>`).join("\n")}\n</section>`;
     case "answer":
       return `<p class="answer">${escapeHtml(b.text)}</p>\n${b.figure ? `<p class="figure">${escapeHtml(b.figure)}</p>\n` : ""}${b.rows.length > 0 ? barsHtml(b.rows.map((r) => ({ label: r.name, share: r.share, permille: r.permille, detail: [r.amount, r.detail].filter(Boolean).join("; "), tone: r.tone }))) : ""}`;

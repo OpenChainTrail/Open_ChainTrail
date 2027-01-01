@@ -72,6 +72,8 @@ const COVER_TITLE_LEAST = 19;
 const PANEL_TOGETHER = 240;
 /** A place of a trace up to this tall stays on one page. */
 const PLACE_TOGETHER = 130;
+/** The height of a place on one line. */
+const COMPACT_PLACE = 14;
 /** Characters of a figure under an answer that still read as one. */
 const FIGURE_LINE = 170;
 /** Characters of an answer past which it is several sentences. */
@@ -1281,6 +1283,33 @@ class Layout {
 
   /** A place's words laid out, and the room its start needs: all of it where that fits on a page's foot. */
   private placeLaid(b: Extract<Block, { kind: "place" }>) {
+    if (b.compact) return { ...this.placeWords(b), start: COMPACT_PLACE };
+    return this.placeWords(b);
+  }
+
+  /** One like the place before it, on one line: its number, where or what it is, when, and the amount. */
+  private compactPlace(b: Extract<Block, { kind: "place" }>) {
+    const { bold, small, cellMono } = this.look;
+    this.ensure(COMPACT_PLACE);
+    this.y -= COMPACT_PLACE;
+    const base = this.y + COMPACT_PLACE * 0.34;
+    this.tags.leaf("P", () => {
+      this.drawLine(this.type.wrap(b.n, "bold", small.size, 20)[0]!, MARGIN.left, base, { ...bold, size: small.size, color: TRAIL });
+      let x = MARGIN.left + 20;
+      if (b.address) {
+        const at = this.type.wrap(b.address, "mono", cellMono.size, this.width)[0]!;
+        this.drawLine(at, x, base, cellMono);
+        x += at.width + 10;
+      }
+      const figure = this.type.wrap(b.figure, "bold", small.size, this.width)[0]!;
+      const meta = this.type.wrap(b.meta, small.face, small.size, MARGIN.left + this.width - figure.width - 8 - x)[0];
+      if (meta) this.drawLine(meta, x, base, small);
+      this.drawLine(figure, MARGIN.left + this.width - figure.width, base, { ...bold, size: small.size });
+    });
+    this.rule(this.y, RULE, 0.5);
+  }
+
+  private placeWords(b: Extract<Block, { kind: "place" }>) {
     const { bold, cellMono, small, cell } = this.look;
     const numW = 20;
     const inner = this.width - numW;
@@ -1308,6 +1337,7 @@ class Layout {
   /** One place of a trace: its number and name with the amount at the right, its address and facts, then what is
    * known of it, line by line. One that fits on a page is never split. */
   private place(b: Extract<Block, { kind: "place" }>) {
+    if (b.compact) return this.compactPlace(b);
     const { bold, small, inner, numW, x, said, id, figure, figureW, beside, title, address, meta, lines, bh, ah, mh, sh, start } = this.placeLaid(b);
     this.ensure(start);
     this.tags.block("Div", () => {

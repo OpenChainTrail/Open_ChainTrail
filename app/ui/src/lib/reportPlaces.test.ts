@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
+import { exactAmount } from "./export";
 import { describeClaim } from "./meaning";
 import { toTrace } from "./model";
 import { type Block, traceBlocks } from "./report";
@@ -103,5 +104,45 @@ describe("every place it went", () => {
     expect(ids.map(txNames(several, true))).toEqual(ids.map((_, i) => `payment ${i + 1}`));
     const one = find("btc_trace_payout_chain.json");
     expect(txNames(one, true)(one.starts[0]!.txid)).toBe("the payment");
+  });
+});
+
+describe("a long report (ADR-0191)", () => {
+  it("tells places without a name that are alike on one line each, and never one with a name", () => {
+    let compact = 0;
+    for (const [file, { default: view }] of all) {
+      const t = toTrace(view);
+      const places = placesOf(t);
+      place(traceBlocks(view)).forEach((p, i, printed) => {
+        if (!p.compact) return;
+        compact += 1;
+        const l = places[i]!.first;
+        const above = printed.map((x, k) => (k < i && !x.compact ? k : -1)).reduce((a, b) => Math.max(a, b));
+        expect(l.category === null || l.category === "unknown_service", file).toBe(true);
+        for (const like of places.slice(above, i)) {
+          expect([like.first.claim.kind, like.first.confidence, like.first.kind.kind], `${file} ${p.n}`).toEqual([l.claim.kind, l.confidence, l.kind.kind]);
+        }
+        expect(p.figure, file).not.toBe("");
+      });
+    }
+    expect(compact).toBeGreaterThan(20);
+  });
+
+  it("prints a gathering of many addresses as one transfer with their number, and its whole amount", () => {
+    let gathered = 0;
+    for (const [file, { default: view }] of all) {
+      const t = toTrace(view);
+      const byNumber = new Map([...transferNumbers(t)].map(([id, n]) => [n, id]));
+      const table = transferBlocks(t).find((b) => b.kind === "table");
+      for (const r of table?.kind === "table" ? table.rows : []) {
+        const n = /from ([\d,]+) addresses\n→ (\S+)/.exec(r[1]!);
+        if (!n || !r[0]) continue;
+        gathered += 1;
+        const into = t.flows.filter((f) => f.txid === byNumber.get(r[0]!) && f.to === n[2]);
+        expect(new Set(into.map((f) => f.from)).size, file).toBe(Number(n[1]!.replace(/,/g, "")));
+        expect(r[2]!.startsWith(exactAmount(t, into.reduce((s, f) => s + f.amount, 0n), into[0]!.asset)), `${file} ${r[0]}`).toBe(true);
+      }
+    }
+    expect(gathered).toBeGreaterThan(3);
   });
 });

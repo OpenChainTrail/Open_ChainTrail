@@ -227,10 +227,10 @@ describe("the transfer table", () => {
       tx = r[0] || tx;
       const [to, amount] = [r[1]!.split("→ ")[1], r[2]!.split(" ")[0]];
       const same = sdny.flows.filter((f) => numbers.get(f.txid) === tx && f.to === to && exactAmount(sdny, f.amount, f.asset).split(" ")[0] === amount);
-      if (same.length > 0 && same.every(isCertain)) expect(r[2]).not.toContain("(allocated)");
-      if (same.length > 0 && same.every((f) => isAllocated(sdny, f))) expect(r[2]).toContain("(allocated)");
+      if (same.length > 0 && same.every(isCertain)) expect(r[2]).not.toContain("allocated");
+      if (same.length > 0 && same.every((f) => isAllocated(sdny, f))) expect(r[2]).toContain("allocated");
     }
-    expect(table.rows.some((r) => r[2]!.includes("(allocated)"))).toBe(true);
+    expect(table.rows.some((r) => r[2]!.includes("allocated"))).toBe(true);
   });
 
   it(`lists the transfers by hop, at most ${TRANSFER_ROWS}`, () => {

@@ -118,9 +118,9 @@ function placeLines(t: Trace, p: Place, n: number, name: NameTx, said: Said): Li
   return [
     ...(isAtStart(l) ? [once("Why no share", atStartText(t.direction))] : []),
     ...(saysConfidence(l) ? (why ? [once("Why", why)] : []) : [once("What is known", heldMeaning(t, index) ?? knownAtStop(l.kind, t.direction))]),
-    ...(from ? [once("The name", from.says)] : []),
+    ...(from ? [once("The name", `${from.says.split(". Of that address: ")[0]!}.`)] : []),
     ...(linksAt(t, l).length > 0 ? [once("Linked company", linksText(linksAt(t, l)))] : []),
-    ...(caution ? [once("Caution", caution)] : []),
+    ...(caution ? [once("Caution", reportCaution(caution))] : []),
     ...(before ? [{ label: "Paid from", text: `${before.address}: the deposit address, if the service gathered it into this wallet` }] : []),
     ...(l.bridgeExits ?? []).map((e): Line => {
       const x = bridgeExitText(e);
@@ -140,7 +140,14 @@ function joined(lines: Line[]): Line[] {
   return out;
 }
 
-/** Every place of the trace, largest first. */
+/** A caution in a report: how a wallet's addresses were put together is one sentence here, all of it in the CSV export. */
+export const reportCaution = (text: string): string =>
+  text.replace(/That this address belongs to the wallet is .*?the customer is whoever was given the address\.(?: A grouping by shared spending can join another owner's addresses to a wallet\.)?/, "It was joined to the wallet by shared spending, which can take in another owner's address.");
+
+/** What a place without a name is known by, for one line: the same of two places makes the second a line in a list. */
+const kindOf = (t: Trace, l: MLead): string | null => (l.category === null || l.category === "unknown_service" ? `${reportName(l.title)}|${l.kind.kind}|${l.claim.kind}|${l.confidence}|${isAllocated(t, l)}` : null);
+
+/** Every place of the trace, largest first. Those without a name that are like the one before take one line each. */
 export function placeBlocks(t: Trace, o: PlaceOptions): Block[] {
   const places = placesOf(t);
   const name = txNames(t, o.transfers);
@@ -154,6 +161,22 @@ export function placeBlocks(t: Trace, o: PlaceOptions): Block[] {
     const share = leadShare(t, { ...l, equiv: p.equiv }) ?? "not a share";
     const many = p.members.length > 1;
     const full = inFull(p, i);
+    const before = places[i - 1];
+    if (before && !many && !o.inFull(p) && !l.pastChain && (l.bridgeExits ?? []).length === 0 && linksAt(t, l).length === 0 && kindOf(t, l) !== null && kindOf(t, l) === kindOf(t, before.first)) {
+      const why = l.claim.kind === "inference" ? describeClaim(l.claim).evidence.find((e) => !e.startsWith("the traced funds were mixed")) : undefined;
+      const when = foundBySpend(t, l)?.arrived ?? leadPayment(t, p.members[0]!.index).time;
+      out.push({
+        kind: "place",
+        n: String(i + 1),
+        title: reportName(l.title),
+        figure: `${amountText(t, { ...l, amount: p.amount, equiv: p.equiv })} · ${share}`,
+        address: l.address,
+        meta: [l.address || !why ? null : cap(withNumbers(why, name)), when === null ? null : formatUtc(when)].filter((x) => x !== null).join(" · "),
+        lines: [],
+        compact: true,
+      });
+      return;
+    }
     out.push({
       kind: "place",
       n: String(i + 1),

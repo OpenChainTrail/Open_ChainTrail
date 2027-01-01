@@ -47,6 +47,7 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 - "Report to hand over": two pages, the first complete by itself. Also a full report as PDF, HTML or Excel, a report on a whole case,
   and an evidence bundle with every fact, request and checksum.
 - The full report gives answers and facts in plain words, at about half its former length.
+- A long report puts payments and places that are alike on one line: our largest example went from 14 pages to 9.
 - Cases keep traces, notes, findings, bookmarks and pictures on your computer.
 
 **Checks**

@@ -205,7 +205,7 @@ describe("a Bitcoin output paid by several senders", () => {
   it("is said to be from all of them, never one sender's transfer", () => {
     for (const v of [silkroad, colonial]) {
       const words = said(traceReport(v as unknown as TraceView, {}, when).blocks) + said(shortReport(v as unknown as TraceView, {}, when).blocks);
-      expect(words).toMatch(/of a [\d,.]+ BTC output/);
+      expect(words).toMatch(/allocated, of [\d,.]+ BTC|of a [\d,.]+ BTC output/);
       expect(words).not.toMatch(/whole transfer on chain|of a [\d,.]+ \S+ transfer/i);
     }
   });
