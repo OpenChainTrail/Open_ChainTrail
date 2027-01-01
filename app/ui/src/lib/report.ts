@@ -738,7 +738,7 @@ function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean, listed: boo
         ...(startLabelText(t) ? [{ label: "Start address", value: startLabelText(t)! }] : []),
         ...(t.seedAsset.contract ? [{ label: "Token contract", value: t.seedAsset.contract, mono: true }] : []),
         { label: "Followed", value: `up to ${formatInt(t.config.maxHops)} steps, amounts of ${amount(t.minAmount)} or more${t.chain === "bitcoin" ? "" : `, by the rule “${RULE_NAMES[t.rule]}”`}` },
-        ...(listed || t.flows.length === 0 ? [] : [{ label: "Transfers", value: `${formatInt(t.flows.length)}, each in the Excel report and the CSV export` }]),
+        ...(listed || t.flows.length === 0 ? [] : [{ label: "Transfers", value: `${formatInt(t.flows.length)}, each in the ${ctx.inCase ? "" : "Excel report and the "}CSV export` }]),
         { label: "Fees", value: amount(t.fees) },
         ...(t.belowThreshold > 0n ? [{ label: "Too small to follow", value: amount(t.belowThreshold) }] : []),
         ...(twice > 0n ? [{ label: AT_START_NAME, value: `${amount(twice)}, followed from that start and counted once` }] : []),

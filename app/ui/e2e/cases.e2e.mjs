@@ -302,7 +302,7 @@ try {
     "the check says the report can still be made, with nothing left out",
   );
   // The parts only.
-  check((await report.locator(".report-part").getByRole("checkbox").count()) === 11 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 7, "every part of the report is in to begin with but the person's own notes, the method and its accuracy");
+  check((await report.locator(".report-part").getByRole("checkbox").count()) === 11 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 5, "every part of the report is in to begin with but the person's own notes, the reasons, the transfers, the method and its accuracy");
   check(!(await report.getByRole("checkbox", { name: /^Case notes/ }).isChecked()) && !(await report.getByRole("checkbox", { name: /^Notes on traces/ }).isChecked()), "notes written for oneself go into a report only when ticked");
   check((await report.locator(".report-scene").count()) === 0, "no picture of the parked 3D view is offered (ADR-0186)");
   const casePdf = await pdfOf("Save as PDF");
@@ -394,7 +394,7 @@ try {
   // The activity log: what was done, newest first, including the reports made.
   const activity = (await page.locator(".activity-list").textContent()) ?? "";
   check(
-    ["Finding f1 changed", "Finding f1 added", "Bookmark “", "Trace saved as t1", "Case notes changed", "Case report saved (PDF; left out: Case notes, Notes on traces, addresses and transactions, Method, How accurate the method is)", "Report on saved trace t1", "Evidence bundle of saved trace t1 made"].every(
+    ["Finding f1 changed", "Finding f1 added", "Bookmark “", "Trace saved as t1", "Case notes changed", "Case report saved (PDF; left out: Case notes, Why each place is taken for what it is, Transfers, Notes on traces, addresses and transactions, Method, How accurate the method is)", "Report on saved trace t1", "Evidence bundle of saved trace t1 made"].every(
       (t) => activity.includes(t),
     ),
     "the case's activity lists traces, notes, findings, bookmarks and reports",
@@ -450,6 +450,8 @@ try {
   await report.getByRole("checkbox", { name: /^Case notes/ }).check();
   await report.getByRole("checkbox", { name: /^Notes on traces/ }).check();
   await report.getByRole("checkbox", { name: /^How accurate/ }).check();
+  await report.getByRole("checkbox", { name: /^Why each place/ }).check();
+  await report.getByRole("checkbox", { name: /^Transfers/ }).check();
   check(((await report.locator(".report-kept").textContent()) ?? "").includes("this part was left out: Method"), "leaving a part out is said before the report is made");
   const html = await saved("Save as HTML");
   const htmlText = html.bytes.toString("utf8");
