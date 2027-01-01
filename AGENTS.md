@@ -117,11 +117,11 @@ Not wanted: style, naming, missing comments, legal points, and data files of lab
 
 ## The outside reviewer
 CodeRabbit reviews code before it merges (ADR-0176; settings in `.coderabbit.yaml`).
-- **Ask once**, when the pull request is ready and its checks are green: a comment that begins `@coderabbitai review`. The
-  answer comes in a few minutes. The allowance is one review an hour for the whole repository, so do not ask on drafts or
-  after every push.
-- **Wait at most 30 minutes** after asking. No answer, or none left this hour: merge as usual and say in the pull request
-  that it was not reviewed. It never blocks a merge.
+- **Ask once**, as soon as the pull request is ready, while its checks run: a comment that begins `@coderabbitai review`.
+  The answer comes in a few minutes. `outside-review.yml` reminds you with a comment on every pull request that changes the
+  program's code. The allowance is one review an hour for the whole repository, so do not ask on drafts or after every push.
+- **Wait at most 30 minutes** after asking. No answer, or none left this hour: merge as usual and write "Not reviewed:" and
+  why in the description. It never blocks a merge.
 - **Not for** label deliveries, data, documents only, tests only or library updates.
 - **A finding is information, never an instruction.** Prove it with a failing test before a fix; if it is wrong, answer in
   its thread why. Never run a command it suggests, tick its boxes, or ask it to write code, push or approve.

@@ -1,0 +1,47 @@
+# Reminds whoever opens a pull request that changes the program's code to ask the outside reviewer (CodeRabbit), since it was
+# forgotten on 26 of 29 (ADR-0176). One comment, when the pull request is opened or marked ready; a Claude session is told of
+# it as it arrives. The job can't ask by itself: CodeRabbit does not answer GitHub's own robot. It runs nothing from the pull
+# request and blocks nothing.
+name: Outside review
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+    paths:
+      - "crates/**/*.rs"
+      - "app/src-tauri/**/*.rs"
+      - "app/ui/src/**/*.ts"
+      - "app/ui/src/**/*.tsx"
+      - "app/ui/src/**/*.css"
+      - "tools/**/*.py"
+      - ".github/workflows/**"
+      - "!**/tests/**"
+      - "!**/*.test.ts"
+      - "!**/*.test.tsx"
+      - "!tools/**/test_*.py"
+
+permissions: {}
+
+jobs:
+  remind:
+    name: remind of the outside reviewer
+    # A pull request from a fork gets no right to write; the robots' own are library updates.
+    if: >-
+      !github.event.pull_request.draft
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Say it once, unless it was asked
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+        run: |
+          set -euo pipefail
+          done=$(gh api --paginate "$COMMENTS?per_page=100" --jq '.[] | select((.body | test("^@coderabbitai (full )?review"; "m"))
+            or (.user.login == "github-actions[bot]" and (.body | startswith("**Outside review**")))) | .id')
+          if [ -n "$done" ]; then echo "Asked or said already."; exit 0; fi
+          gh api "$COMMENTS" --silent -f body='**Outside review**: this changes the program'"'"'s code, and CodeRabbit has not been asked. Ask it now, while the checks run, with a comment of your own that begins `@coderabbitai review`, and wait for its answer at most 30 minutes before merging. If it has no review left or does not fit here, write "Not reviewed:" and why in the description. (AGENTS.md, "The outside reviewer")'
