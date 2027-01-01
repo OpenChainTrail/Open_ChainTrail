@@ -1059,6 +1059,12 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "4.16"
                 ),
                 row!(
+                    "The same on Tron, in USDT",
+                    WHOSE_PAYMENTS_READ_TRON,
+                    |v| v.to_string(),
+                    "4.16"
+                ),
+                row!(
                     "The same: of a coin paid out, to the one service, at least",
                     WHOSE_TO_SERVICE_PERCENT,
                     |v| format!("{v}%"),

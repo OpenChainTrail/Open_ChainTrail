@@ -401,7 +401,7 @@ impl AccountProvider for MemoryAccount {
             .into_iter()
             .take(rows)
             .map(|x| Paid {
-                block: x.block_height,
+                when: x.block_height,
                 other: if out { &x.to } else { &x.from }.clone(),
                 contract: x.asset.contract.clone(),
                 raw: x.amount.raw,

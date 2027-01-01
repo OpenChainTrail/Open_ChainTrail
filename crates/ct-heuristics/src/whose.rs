@@ -12,6 +12,8 @@ pub const WHOSE_HEURISTIC: &str = "service.whose_deposit_address";
 /// Newest payments read each way, of ether and the official dollar tokens: a token anyone made can't
 /// fill the list. Where one way holds more, both are looked at from where the shorter one begins.
 pub const WHOSE_PAYMENTS_READ: usize = 1_000;
+/// On Tron, of USDT alone: a page of the source's.
+pub const WHOSE_PAYMENTS_READ_TRON: usize = 200;
 /// Payments on, over all coins, for "likely" (Medium). Fewer give a possibility (Low): a person can
 /// empty a wallet into an exchange once. One is enough into a wallet people do not pay themselves.
 pub const WHOSE_LIKELY_PAYMENTS: usize = 2;

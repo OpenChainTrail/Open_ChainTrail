@@ -186,6 +186,24 @@ async fn recent_activity_newest_first() {
     assert!(older.transfers[0].block_height < *heights.last().unwrap());
 }
 
+/// One way only, newest first, and no other token than those asked for.
+#[tokio::test]
+async fn the_newest_payments_one_way() {
+    let (t, _) = api("newest_paid");
+    let (me, usdt) = (tron(ACCOUNT), [tron(USDT)]);
+    let out = t.newest_paid(&me, true, &usdt, 20, true).await.unwrap();
+    let come = t.newest_paid(&me, false, &usdt, 20, true).await.unwrap();
+    for list in [&out, &come] {
+        assert!(!list.is_empty() && list.len() <= 20);
+        assert!(list.windows(2).all(|w| w[0].when >= w[1].when));
+        assert!(
+            list.iter()
+                .all(|p| p.raw > 0 && p.contract.as_ref() == Some(&usdt[0]))
+        );
+    }
+    assert_ne!(out, come);
+}
+
 #[tokio::test]
 async fn trx_transfer() {
     let (t, f) = api("tx_trx");

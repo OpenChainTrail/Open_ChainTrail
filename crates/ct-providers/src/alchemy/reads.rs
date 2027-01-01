@@ -557,7 +557,7 @@ impl Alchemy {
             // A contract made, or a sum beyond 128 bits: no payment.
             if let (Some(to), Some(raw)) = (row.to, row.raw) {
                 paid.push(Paid {
-                    block: row.block,
+                    when: row.block,
                     other: if out { to } else { row.from },
                     contract: row.token,
                     raw,

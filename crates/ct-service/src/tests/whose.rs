@@ -171,6 +171,43 @@ async fn one_that_pays_many_wallets_of_the_service_is_an_address_of_it() {
     assert_eq!(kind(most + 1).await, kraken(WhoseKind::Address));
 }
 
+/// On Tron by its USDT payments alone; a company's own wallet is not said there.
+#[tokio::test]
+async fn a_tron_address_is_worked_out_by_its_usdt() {
+    let tron = |a: &str| Address::parse(Chain::Tron, a).unwrap();
+    // OKX's wallet, by its name; the others have none.
+    let okx = tron("TDq3zUoRN2z4UktF7yKaQqejfwa9qjnYdM");
+    let asked = tron("TBA6CypYJizwA9XdC7Ubgc5F1bxrQ7SqPt");
+    let (one, two) = (
+        tron("TWhM1wFtEbqMNXiffbhDFEmzuS7r4tGj2h"),
+        tron("TCN77KWWyUyi2A4Cu7vrh5dnmRyvUuME1E"),
+    );
+    let usdt = tron("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
+    let usdt = ct_core::Asset::token(Chain::Tron, usdt, "USDT", 6);
+    let pays = |n: u32, from: &Address, to: &Address| {
+        let paid = (from.clone(), to.clone(), usdt.clone(), 500_000_000);
+        atx(n, 100 + u64::from(n), 0, from, 0, &[paid])
+    };
+    let said = async |moves| {
+        service()
+            .with_account_provider(Box::new(MemoryAccount::new(moves).with_chain(Chain::Tron)))
+            .account_whose(AccountPlaceRequest {
+                chain: Chain::Tron,
+                address: asked.to_string(),
+            })
+            .await
+            .unwrap()
+            .map(|w| (w.entity, w.kind, w.confidence))
+    };
+    let mut moves = vec![pays(1, &one, &asked), pays(2, &asked, &okx)];
+    let named = |c| Some(("OKX".to_string(), WhoseKind::Deposit, c));
+    assert_eq!(said(moves.clone()).await, named(Confidence::Low));
+    moves.extend([pays(3, &one, &asked), pays(4, &asked, &okx)]);
+    assert_eq!(said(moves.clone()).await, named(Confidence::Medium));
+    moves.extend([pays(5, &one, &asked), pays(6, &asked, &two)]);
+    assert_eq!(said(moves).await, None);
+}
+
 /// Twelve deposit addresses that are emptied into `eth(2)`, some of them also into Kraken's wallet.
 fn emptied(also: u32) -> Vec<AccountTx> {
     let mut moves = Vec::new();
@@ -243,12 +280,18 @@ async fn print_what_is_said_of_real_addresses() {
     let key: Arc<dyn Fn() -> Option<String> + Send + Sync> =
         Arc::new(|| std::env::var("CT_ALCHEMY_KEY").ok());
     let chain = match std::env::var("CT_CHAIN").as_deref() {
+        Ok("tron") => Chain::Tron,
         Ok("arbitrum") => Chain::Arbitrum,
         Ok("base") => Chain::Base,
         _ => Chain::Ethereum,
     };
-    let reader = ct_providers::evm_provider(chain, http, key).unwrap();
-    let s = service().with_account_provider(Box::new(reader));
+    let s = if chain == Chain::Tron {
+        ct_providers::set_trongrid_key(http.keys(), std::env::var("CT_TRONGRID_KEY").ok());
+        service().with_account_provider(Box::new(ct_providers::tron_provider(http)))
+    } else {
+        let reader = ct_providers::evm_provider(chain, http, key).unwrap();
+        service().with_account_provider(Box::new(reader))
+    };
     for address in std::fs::read_to_string(file).unwrap().lines() {
         let start = std::time::Instant::now();
         let req = AccountPlaceRequest {

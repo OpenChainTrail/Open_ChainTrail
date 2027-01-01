@@ -968,7 +968,7 @@ async fn the_newest_payments_one_way() {
                 .all(|p| (p.contract.as_ref()).is_none_or(|c| dollars.contains(c)))
         );
     }
-    assert!(out[0].block >= out[out.len() - 1].block);
+    assert!(out[0].when >= out[out.len() - 1].when);
     // The newest of them, as the page of all movements lists it.
     let page = al.recent(&me, None).await.unwrap();
     let first = (page.transfers.iter())

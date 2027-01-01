@@ -11,8 +11,8 @@ use ct_heuristics::own_wallet::{
 };
 use ct_heuristics::pays_into::{DEPOSIT_ROLE_WORDS, without_wallet_number};
 use ct_heuristics::whose::{
-    Coin, Movement, WHOSE_FORWARDERS, WHOSE_PAYMENTS_READ, WHOSE_TOKENS_ASKED,
-    WHOSE_WALLETS_PAID_MOST, whose, whose_by_tokens,
+    Coin, Movement, WHOSE_FORWARDERS, WHOSE_PAYMENTS_READ, WHOSE_PAYMENTS_READ_TRON,
+    WHOSE_TOKENS_ASKED, WHOSE_WALLETS_PAID_MOST, whose, whose_by_tokens,
 };
 use ct_labels::{LabelIndex, only_deposit_addresses_pay};
 use ct_providers::{AccountProvider, Paid};
@@ -23,7 +23,10 @@ use crate::views::{WhoseKind, WhoseView};
 
 /// The chains this was measured on: on any other nothing is read or said.
 fn measured(chain: Chain) -> bool {
-    matches!(chain, Chain::Ethereum | Chain::Arbitrum | Chain::Base)
+    matches!(
+        chain,
+        Chain::Ethereum | Chain::Arbitrum | Chain::Base | Chain::Tron
+    )
 }
 
 /// Tether's token on Arbitrum One, which is not among the tokens the traces know.
@@ -154,9 +157,10 @@ pub(crate) async fn read(
     if !measured(p.chain()) {
         return Ok(None);
     }
+    let tron = p.chain() == Chain::Tron;
     let mut dollars: Vec<Asset> = Asset::well_known_tokens()
         .into_iter()
-        .filter(|a| a.chain == p.chain())
+        .filter(|a| a.chain == p.chain() && (!tron || a.symbol == "USDT"))
         .collect();
     if let (Chain::Arbitrum, Ok(c)) = (p.chain(), Address::parse(Chain::Arbitrum, ARBITRUM_USDT)) {
         dollars.push(Asset::token(Chain::Arbitrum, c, "USDT", 6));
@@ -165,6 +169,11 @@ pub(crate) async fn read(
     // A contract speaks for itself, by its code (ADR-0127): only an account signs for itself. It is
     // one request, where the facts that say the same take several seconds. The one kind of contract
     // that is named here can do nothing but hand on.
+    // On Tron a service moves coins out of deposit addresses with its own keys or a contract's: it was measured
+    // without that question, and a company's own wallet was not measured.
+    if tron {
+        return Ok(found);
+    }
     let Some(mut found) = found else {
         return company_wallet(p, labels, address, &dollars).await;
     };
@@ -188,6 +197,9 @@ async fn company_wallet(
     address: &Address,
     dollars: &[Asset],
 ) -> Result<Option<WhoseView>> {
+    if !matches!(p.chain(), Chain::Ethereum | Chain::Arbitrum) {
+        return Ok(None); // not measured, or too few answers to tell (test 109 on Base)
+    }
     let tokens: Vec<Address> = dollars.iter().filter_map(|d| d.contract.clone()).collect();
     let read = async |of: &Address, out: bool, rows: usize| -> Result<Vec<Seen>> {
         let paid = p.newest_paid(of, out, &tokens, rows, false).await?;
@@ -272,23 +284,29 @@ async fn deposit(
     dollars: &[Asset],
 ) -> Result<Option<WhoseView>> {
     let tokens: Vec<Address> = dollars.iter().filter_map(|d| d.contract.clone()).collect();
-    let read = |out| p.newest_paid(address, out, &tokens, WHOSE_PAYMENTS_READ, true);
+    let tron = p.chain() == Chain::Tron;
+    let rows = if tron {
+        WHOSE_PAYMENTS_READ_TRON
+    } else {
+        WHOSE_PAYMENTS_READ
+    };
+    let read = |out| p.newest_paid(address, out, &tokens, rows, true);
     let (come, out) = try_join(read(false), read(true)).await?;
     // A list cut short says nothing of the time before it: the block it ends in may be cut too.
     let from = [&come, &out]
         .into_iter()
-        .filter(|l| l.len() >= WHOSE_PAYMENTS_READ)
-        .filter_map(|l| l.last().map(|x| x.block + 1))
+        .filter(|l| l.len() >= rows)
+        .filter_map(|l| l.last().map(|x| x.when + 1))
         .max()
         .unwrap_or(0);
     let mut seen: Vec<(u64, bool, Coin, &Paid)> = Vec::new();
     for (out, list) in [(false, &come), (true, &out)] {
         for x in list.iter().rev() {
-            if x.block >= from
+            if x.when >= from
                 && x.other != *address
                 && let Some(coin) = coin(x.contract.as_ref(), dollars)
             {
-                seen.push((x.block, out, coin, x));
+                seen.push((x.when, out, coin, x));
             }
         }
     }
@@ -329,6 +347,9 @@ async fn deposit(
     };
     if let Some(w) = of_coins.as_ref().filter(|w| !w.by_low_names) {
         return Ok(said(w.service, w.confidence));
+    }
+    if tron {
+        return Ok(of_coins.and_then(|w| said(w.service, w.confidence)));
     }
     // Nothing known of its ether and dollars: the other tokens it moved itself.
     let mut called = p.contracts_called(address, WHOSE_PAYMENTS_READ).await?;

@@ -64,7 +64,9 @@ pub struct Moment {
 /// One of the newest payments of an address, as [`AccountProvider::newest_paid`] lists them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Paid {
-    pub block: u64,
+    /// The height of its block; on Tron the block's time in milliseconds, as the list gives no height. Only to be
+    /// compared with another's.
+    pub when: u64,
     /// Whom it paid, or who paid it.
     pub other: Address,
     /// The token's contract; `None`: the chain's own coin.
@@ -195,7 +197,7 @@ pub trait AccountProvider: Send + Sync {
     /// The newest payments of the chain's own coin and of these tokens `address` made (`out`) or got, newest
     /// first, at most `rows` (1,000 at most): who and how much, and no times, for counting over many
     /// addresses. Payments a contract makes of the chain's own coin are among them only when `inside` asks for
-    /// them and the source lists them.
+    /// them and the source lists them. On Tron only the tokens are listed, 200 at most of each.
     async fn newest_paid(
         &self,
         address: &Address,
