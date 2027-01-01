@@ -172,7 +172,7 @@ describe("the short report (ADR-0061)", () => {
     expect(short.some((b) => b.kind === "graph" || b.kind === "image")).toBe(false);
   });
 
-  it("names each service with how it is known, and points to the full report for the rest", () => {
+  it("names each service with how it is known, and points to the Excel report for the rest", () => {
     const t = toTrace(hamas as unknown as AccountTraceView);
     const services = t.leads.filter((l) => ["exchange", "service", "contract"].includes(outcomeGroup(l)));
     expect(services.length).toBeGreaterThan(0);
@@ -182,7 +182,7 @@ describe("the short report (ADR-0061)", () => {
     expect(places[0]!.meta).toMatch(/label|inferred|on-chain/i);
     expect(places[0]!.meta).toMatch(/amount (on-chain|is an estimated share)/);
     expect(places[0]!.lines[0]).toMatchObject({ label: "Paid in by", text: expect.stringMatching(/^[0-9a-f]{64}/) });
-    if (services.length > 1) expect(words(blocks[blocks.length - 1]!).join(" ")).toContain("in the full report");
+    if (services.length > 1) expect(words(blocks[blocks.length - 1]!).join(" ")).toContain("in the Excel report");
   });
 
   it("keeps the look-alike caution of the full report, without its list of movements (ADR-0059)", () => {
@@ -430,5 +430,13 @@ describe("what to know before relying on it", () => {
       }
     }
     for (const [k, n] of Object.entries(seen)) expect(n, k).toBeGreaterThan(0);
+  });
+});
+
+describe("where the rest is (ADR-0192)", () => {
+  // The full report lists no transfers and not every place any more: only the Excel report does.
+  it.each(traces)("sends nobody to the full report for what it no longer has: %s", (_name, view) => {
+    const said = JSON.stringify(shortReport(view, {}, when).blocks);
+    for (const x of said.match(/[^.;:(]*full report[^.;)]*/gi) ?? []) expect(x).not.toMatch(/transfer|place|transaction|payment|smaller|lists|the rest/i);
   });
 });

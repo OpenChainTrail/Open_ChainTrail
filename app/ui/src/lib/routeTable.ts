@@ -27,6 +27,7 @@ import { stepOf,
   type WeakNames,
   namedByWeak,
   weakLabelled,
+  traceLabels,
 } from "./model";
 
 /** How a row's amount is known. */
@@ -424,7 +425,8 @@ export function paidFrom(t: Trace, leadIndex: number): PaidFrom | null {
   const last = table.rows.filter((r) => r.to.address === lead.address && r.from.address !== lead.address);
   const from = [...new Set(last.map((r) => r.from.address))];
   const address = from.length === 1 ? from[0] : null;
-  if (!address || sendersOwn(t, address)) return null;
+  // An address with a label of its own is no customer's deposit address.
+  if (!address || sendersOwn(t, address) || traceLabels(t).some((l) => l.address === address)) return null;
   const into = table.rows
     .filter((r) => r.to.address === address && r.from.address !== address)
     .sort((a, b) => (a.time === null ? (b.time === null ? 0 : 1) : b.time === null ? -1 : a.time - b.time));

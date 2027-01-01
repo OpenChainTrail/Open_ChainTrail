@@ -11,7 +11,7 @@ import { lateCell } from "./late";
 import { CRIME_CATEGORIES, categoryName } from "./meaning";
 import { type MAsset, type MLead, type Trace, isAllocated, severalStarts } from "./model";
 import { nameInTitle, shortLabel } from "./names";
-import { type PastService, nextSteps } from "./nextSteps";
+import { type PastService, SERVICE_ENDS, endingKind, nextSteps } from "./nextSteps";
 import { payoutChainNotes } from "./payoutChain";
 import type { Block, LeadFact, SplitRow } from "./report";
 import { askedService, outcomeTone, payerNotKnown, routeSteps } from "./reportParts";
@@ -119,7 +119,8 @@ export function paymentsAt(t: Trace, leads: readonly number[]): Payment[] {
     }
   }
   const paid = [...by.values()].map(({ r, i, ends }): Payment => {
-    const deposit = paidFrom(t, i);
+    // Only a service gathers its customers' deposits into the address before its own.
+    const deposit = SERVICE_ENDS.has(endingKind(t.leads[i]!)) ? paidFrom(t, i) : null;
     // What the ends of this payment got is the first page's figure: a hair less, where a part was too small to follow.
     const got = ends.every((k) => serviceTransfers(t, k).length === 1 && t.leads[k]!.asset.symbol === r.asset.symbol)
       ? ends.reduce((n, k) => ({ amount: n.amount + t.leads[k]!.amount, equiv: n.equiv + t.leads[k]!.equiv }), { amount: 0n, equiv: 0n })

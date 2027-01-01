@@ -188,8 +188,8 @@ function otherAsked(t: Trace, rest: Asked[]): string {
   });
   const small = rest.length - large.length;
   return [
-    ...(said.length > 0 ? [`Also to ask: ${said.join("; ")}. Their transactions are in the full report.`] : []),
-    ...(small > 0 ? [`${formatInt(small)} smaller ${small === 1 ? "one is" : "ones are"} in the full report${large.length > 0 ? `, each under ${ASK_SHARE_PCT}%` : ""}.`] : []),
+    ...(said.length > 0 ? [`Also to ask: ${said.join("; ")}. Their transactions are in the Excel report.`] : []),
+    ...(small > 0 ? [`${formatInt(small)} smaller ${small === 1 ? "one is" : "ones are"} in the Excel report${large.length > 0 ? `, each under ${ASK_SHARE_PCT}%` : ""}.`] : []),
   ].join(" ");
 }
 
@@ -306,7 +306,7 @@ function opening(text: string): string {
     if (out.length + s.length > OPENING) break;
     out += s;
   }
-  return `${out.trim()} The full report has the rest.`;
+  return `${out.trim()} The Excel report has the rest.`;
 }
 
 /** What to know before relying on the answer, a line each with its whole words. */
@@ -341,11 +341,11 @@ export const SHORT_ABOUT =
   "Transfers are facts on the public blockchain. Names are leads, not proof. What is “inferred” or a “share” is worked out.";
 
 export const SHORT_FULL =
-  "The full report has every place.";
+  "The Excel report has every place.";
 
 /** Under the graph: this report has no table of the transfers to send the reader to. */
 export function shortGraphCaption(forward: boolean): string {
-  return `${forward ? "From the start on the left" : "From the sources on the left to the start on the right"}; a line is as thick as its share of the traced amount. The full report lists every transfer.`;
+  return `${forward ? "From the start on the left" : "From the sources on the left to the start on the right"}; a line is as thick as its share of the traced amount. The Excel report lists every transfer.`;
 }
 
 /** The most characters of one note the short report prints, and the most notes: the rest is in the full
@@ -511,7 +511,7 @@ function shortRoute(t: Trace, steps: number): Block[] {
     heading,
     {
       kind: "text",
-      text: `The route ${back ? "from" : "to"} “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount) runs from ${at(first)} to ${at(last)}: ${whole.counted}.${changed.length > 0 ? ` On the way ${changed.join("; then ")}.` : ""}${guessed ? ` ${guessed}.` : ""} The full report pictures each with its transaction, amount and time.`,
+      text: `The route ${back ? "from" : "to"} “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount) runs from ${at(first)} to ${at(last)}: ${whole.counted}.${changed.length > 0 ? ` On the way ${changed.join("; then ")}.` : ""}${guessed ? ` ${guessed}.` : ""} The Excel report has each with its transaction, amount and time.`,
     },
   ];
 }

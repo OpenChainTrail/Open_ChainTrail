@@ -268,8 +268,8 @@ export function cellLine(cell: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** The sender's label in one line; the whole of it opens behind it. */
+/** The sender's label in one line, with its kind and how sure it is. */
 export function senderCaution(text: string): string {
-  const [first = text] = /^Sent from an address .+?”/.exec(text) ?? [];
-  return first === text ? "It was sent from a labelled address." : `It was ${first.charAt(0).toLowerCase()}${first.slice(1)}.`;
+  const [, name, kind, sure] = /^Sent from an address labelled “(.+?)” \((.+?)(?:, a label of ([\w ]+) confidence)?\)(?=[.;])/.exec(text) ?? [];
+  return name && kind ? `It was sent from an address labelled “${name}” (${kind.toLowerCase()}${sure ? `, ${sure} confidence` : ""}).` : "It was sent from a labelled address.";
 }

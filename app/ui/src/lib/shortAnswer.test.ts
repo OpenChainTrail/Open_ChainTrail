@@ -84,7 +84,7 @@ describe("the answer at a glance (ADR-0167)", () => {
     expect(sharesCaution(sharesNote(demo("btc_trace_colonial")))).toBeNull();
     expect(sharesCaution(sharesNote(demo("synthetic-eth_trace_forward_poison")))!.line).toBe("The money was mixed: each amount is the most it can be.");
     expect(nameCaution(demo("eth_trace_bridge"), storyAnswer(demo("eth_trace_bridge")).outcomes[0]!.leads[0])).toBeNull();
-    expect(senderCaution("Sent from an address labelled “Wannacry” (Ransomware, a label of medium confidence). A lead, not proof of who holds it.")).toBe("It was sent from an address labelled “Wannacry”.");
+    expect(senderCaution("Sent from an address labelled “Wannacry” (Ransomware, a label of medium confidence). A lead, not proof of who holds it.")).toBe("It was sent from an address labelled “Wannacry” (ransomware, medium confidence).");
   });
 
   it("says what to do in at most three short lines", () => {

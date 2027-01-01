@@ -156,7 +156,7 @@ function wayBlocks(t: Trace, way: Way, printed: readonly string[]): Block[] {
     ...(steps.length > 0 ? [small(`${steps.length > 1 ? "Steps" : "Step"} ${steps.length > 1 ? `${steps.slice(0, -1).join(", ")} and ${steps.at(-1)}` : steps[0]} of ${way.moves.length} ${steps.length > 1 ? "are" : "is"} printed above.`)] : []),
     ...left.map(({ m, k }): Block =>
       "gap" in m
-        ? small(m.gap.replace(/^\(|\)$/g, "").replace(/in the full report/, IN_EXCEL))
+        ? small(m.gap.replace(/^\(|\)$/g, ""))
         : {
             kind: "pay",
             n: "",
@@ -165,7 +165,7 @@ function wayBlocks(t: Trace, way: Way, printed: readonly string[]): Block[] {
             rows: [
               { label: "From", value: m.from },
               { label: "To", value: m.to },
-              { label: "Transaction", value: m.tx.replace(/in the full report/, IN_EXCEL) },
+              { label: "Transaction", value: m.tx },
             ],
             note: m.note ?? "",
           },
@@ -307,7 +307,7 @@ function detailLines(t: Trace, ctx: TraceContext): Block[] {
     if (b.kind === "heading") return [];
     if (b.kind !== "fields") return [b];
     const rows = b.rows.filter((r) => r.value !== "Not asked" && !left.has(r.label));
-    return [small(rows.map((r) => `${r.label}: ${r.value.replace(", peel steps not counted", "").replace(", by the rule “Pro-rata”", "")}.`).join(" "))];
+    return [small(rows.map((r) => `${r.label}: ${r.value.replace(", peel steps not counted", "").replace(", by the rule “Pro-rata”", "").replace(/\.$/, "")}.`).join(" "))];
   });
 }
 

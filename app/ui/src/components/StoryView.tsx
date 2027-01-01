@@ -406,7 +406,7 @@ export function StoryView({
               <li key={`${s.txid}:${s.vout ?? ""}:${s.address ?? ""}`}>{startText(t, s)}</li>
             ))}
           </ol>
-          {t.starts.length > STARTS_SHOWN && <p className="muted small">and {t.starts.length - STARTS_SHOWN} more: the full report lists every one.</p>}
+          {t.starts.length > STARTS_SHOWN && <p className="muted small">and {t.starts.length - STARTS_SHOWN} more: the Excel report lists every one.</p>}
         </section>
       )}
       {swapPayees.length > 0 && <SwapPayeesPart notes={swapPayees} id={swapPart} />}

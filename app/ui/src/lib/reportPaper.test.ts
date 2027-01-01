@@ -1,12 +1,13 @@
 import { PDFDocument } from "pdf-lib";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type MLead, toTrace } from "./model";
+import { type MLead, toTrace, traceLabels } from "./model";
 import { fontFiles } from "./fonts";
 import { renderHtml } from "./html";
 import { renderPdf } from "./pdf";
 import type { AnyTrace } from "./graph";
 import type { Block } from "./report";
-import { biggestWay, companies, daysWords, roughUnits, splitRows, wholePercent } from "./reportAnswer";
+import { biggestWay, companies, daysWords, paymentsAt, roughUnits, splitRows, wholePercent } from "./reportAnswer";
+import { SERVICE_ENDS, endingKind } from "./nextSteps";
 import { paperReport } from "./reportPaper";
 import { ALL_SECTIONS } from "./reportSections";
 
@@ -97,6 +98,22 @@ describe("the report on one trace (ADR-0192)", () => {
     expect(one(blocks, "lead")!.facts.at(-1)).toEqual({ label: "Flagged wallet on the route", value: "Colonial Pipeline ransom 2021", more: "Ransomware, labelled", bad: true });
     expect(one(blocks, "ask")!.text).toContain("Flagged wallet on the route: “Colonial Pipeline ransom 2021” (ransomware).");
     expect(words(blocks)).not.toMatch(/[Pp]assed (?:through|an address)/);
+  });
+
+  it.each(all)("ends each detail with one full stop: %s", (_, view) => {
+    expect(words(paperReport(view, {}, when).blocks).replace(/\.\.\./g, "")).not.toMatch(/\.\. |\.\."/);
+  });
+
+  it.each(all)("calls a payer the customer's own address only at a service's end, and never one with a label: %s", (_, view) => {
+    const t = toTrace(view);
+    const labelled = new Set(traceLabels(t).map((l) => l.address));
+    t.leads.forEach((_l, i) => {
+      for (const p of paymentsAt(t, [i])) {
+        if (!p.deposit) continue;
+        expect(SERVICE_ENDS.has(endingKind(t.leads[i]!)), t.leads[i]!.title).toBe(true);
+        expect(labelled.has(p.from!), p.from!).toBe(false);
+      }
+    });
   });
 
   it("keeps the largest examples to a few pages", async () => {
