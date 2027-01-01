@@ -51,6 +51,7 @@ import { amountAbove, paymentBlocks } from "./reportPayment";
 import { readInPartLines } from "./readInPart";
 
 import {
+  type MAsset,
   type MLead,
   type Trace,
   LABEL_PLACE_WORDS,
@@ -82,8 +83,40 @@ export interface AnswerRow {
   tone: BarTone;
 }
 
+/** A place in the picture of a report's first page (`reportAnswer.ts`). */
+export interface SplitRow {
+  name: string;
+  /** How sure the name is; null where there is none to be sure of. */
+  chip: "Likely" | "Possibly" | "Labelled" | null;
+  what: string;
+  /** "3 payments, 4 August 2017"; empty: not said. */
+  when: string;
+  /** A whole percent. */
+  share: string;
+  permille: number;
+  amount: string;
+  tone: BarTone;
+  /** The picture in its circle, as strokes around (0, 0), 20 wide. */
+  glyph: string | null;
+}
+
 export type Block =
   | { kind: "title"; text: string }
+  /** The first lines of a report on one trace (ADR-0192): what it is, the answer in one sentence (`bold`: the words in it
+   * set bold), the payment it is about, a label on who paid, and what limits the answer. */
+  | { kind: "lead"; report: string; text: string; bold: string | null; sub: string; chip: { text: string; bad: boolean } | null; notes: string[] }
+  /** The payment and the places its money went to (`back`: came from), a line to each as thick as its share. */
+  | { kind: "split"; back: boolean; amount: string; word: string; rows: SplitRow[] }
+  /** What to do now. */
+  | { kind: "next"; bold: string; text: string }
+  /** The biggest route across the page, start to end. */
+  | { kind: "strip"; points: { name: string; note: string; kind: "start" | "address" | "end" }[]; links: { over: string; under: string; gap: boolean }[]; tone: BarTone; glyph: string | null }
+  /** One payment: when, how much, and the ids it is found by. */
+  | { kind: "pay"; n: string; title: string; figure: string; rows: { label: string; value: string }[]; note: string }
+  /** A plain list in columns, a line each, for many of one kind. */
+  | { kind: "lines"; columns: { title: string; width: number; mono?: boolean; right?: boolean }[]; rows: string[][] }
+  /** What is asked of a company, over its payments. */
+  | { kind: "ask"; question: string; text: string; tx: string | null }
   /** The report's first lines (ADR-0058): what it is, what it is about, and a few facts about
    * how it was made. */
   | { kind: "cover"; title: string; subtitle: string; meta: { label: string; value: string }[]; /** One narrow band: the two-page report, whose first page has to hold what matters. */ slim?: boolean }
@@ -155,8 +188,13 @@ export interface RouteStep {
     /** Its place on the whole route, from 1: steps left out of the picture keep their numbers. */
     n: number;
     amount: string;
+    /** The same as a number; of more than one asset, the first's. */
+    sum: bigint;
+    asset: MAsset;
     what: string;
     when: string;
+    /** The first of its transfers; null: not known. */
+    time: number | null;
     /** The transaction, or the first of several and how many more. */
     tx: string;
     /** Drawn dashed: an inferred step, a swap or cross-chain link, or an allocated amount. */
@@ -200,7 +238,7 @@ export const READING_GUIDE = [
   "Names are leads, not proof.",
 ];
 
-function noteTitle(a: Annotation): string {
+export function noteTitle(a: Annotation): string {
   return `${INVESTIGATOR_NOTE}. On ${a.target === "address" ? "address" : "transaction"} ${a.item} (written ${formatUtc(a.updated_at)})`;
 }
 
@@ -552,6 +590,61 @@ export function payoutMatchBlocks(t: Trace): Block[] {
   });
 }
 
+/** Whether the report has anything to say of a second source. */
+export const sourceAsked = (ctx: TraceContext): boolean => Boolean(ctx.verification) || ctx.recorded === "unknown" || Boolean(ctx.recorded) || Boolean(ctx.recorded !== undefined && ctx.logDamaged);
+
+/** The second source: its verdict as on screen. That none was run is a line of "Details". */
+export function secondSourceBlocks(ctx: TraceContext): Block[] {
+  const v = ctx.verification;
+  const checked = sourceAsked(ctx);
+  const out: Block[] = [];
+  if (checked) out.push({ kind: "heading", level: 2, text: "Second source" });
+  if (!v && checked) {
+    // A saved trace: what the case's activity log records of its latest check.
+    if (ctx.recorded === "unknown")
+      out.push({
+        kind: "text",
+        style: "warn",
+        text: "Not known: the case's activity log, where this is recorded, could not be read when this report was made.",
+      });
+    else {
+      out.push({ kind: "text", text: verificationText(ctx.recorded ?? null), ...(["passed", "answer", "payment"].includes(ctx.recorded?.outcome ?? "") ? {} : { style: "warn" as const }) });
+      // A damaged log can have lost a check, or a later one than the check named here.
+      if (ctx.logDamaged)
+        out.push({
+          kind: "text",
+          style: "warn",
+          text: `The activity log has ${formatInt(ctx.logDamaged)} line${ctx.logDamaged === 1 ? "" : "s"} that could not be read: a check of a second source recorded there${ctx.recorded ? ", later than the one above," : ""} would be missing here.`,
+        });
+      if (ctx.recorded)
+        out.push({
+          kind: "text",
+          style: "small",
+          text: 'From the case\'s activity log, which keeps the outcome. It covers the on-chain facts the trace read, not its inferences or labels.',
+        });
+    }
+  } else if (v) {
+    const d = verdict(v);
+    out.push({ kind: "text", text: `${d.title}. ${d.text}`, ...(["passed", "answer", "payment"].includes(d.kind) ? {} : { style: "warn" as const }) });
+    const notRemade = notRemadeText(v);
+    if (notRemade) out.push({ kind: "text", style: "small", text: notRemade });
+    out.push({ kind: "fields", rows: tallies(v).map((x) => ({ label: x.label, value: x.text })) });
+    if (v.gaps.length > 0) out.push({ kind: "text", text: "Not compared yet:" }, { kind: "list", items: v.gaps });
+    if (v.findings.length > 0)
+      out.push({
+        kind: "table",
+        columns: [
+          { title: "Finding", width: 0.14 },
+          { title: "About", width: 0.3, mono: true },
+          { title: "Detail", width: 0.56 },
+        ],
+        rows: v.findings.map((f) => [SEVERITY_NAMES[f.severity], f.subject, f.detail]),
+      });
+    out.push({ kind: "text", style: "small", text: whenAndWhere(v) });
+  }
+  return out;
+}
+
 /** One trace: what was traced, what it was made with, the accounting, every lead and its
  * path, and the investigator's notes. */
 export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
@@ -614,53 +707,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 
   out.push(...lookalikeBlocks(t));
 
-  // The second source: its verdict as on screen. That none was run is a line of "Details".
-  const v = ctx.verification;
-  const checked = Boolean(v) || ctx.recorded === "unknown" || Boolean(ctx.recorded) || Boolean(ctx.recorded !== undefined && ctx.logDamaged);
-  if (checked) out.push({ kind: "heading", level: 2, text: "Second source" });
-  if (!v && checked) {
-    // A saved trace: what the case's activity log records of its latest check.
-    if (ctx.recorded === "unknown")
-      out.push({
-        kind: "text",
-        style: "warn",
-        text: "Not known: the case's activity log, where this is recorded, could not be read when this report was made.",
-      });
-    else {
-      out.push({ kind: "text", text: verificationText(ctx.recorded ?? null), ...(["passed", "answer", "payment"].includes(ctx.recorded?.outcome ?? "") ? {} : { style: "warn" as const }) });
-      // A damaged log can have lost a check, or a later one than the check named here.
-      if (ctx.logDamaged)
-        out.push({
-          kind: "text",
-          style: "warn",
-          text: `The activity log has ${formatInt(ctx.logDamaged)} line${ctx.logDamaged === 1 ? "" : "s"} that could not be read: a check of a second source recorded there${ctx.recorded ? ", later than the one above," : ""} would be missing here.`,
-        });
-      if (ctx.recorded)
-        out.push({
-          kind: "text",
-          style: "small",
-          text: 'From the case\'s activity log, which keeps the outcome. It covers the on-chain facts the trace read, not its inferences or labels.',
-        });
-    }
-  } else if (v) {
-    const d = verdict(v);
-    out.push({ kind: "text", text: `${d.title}. ${d.text}`, ...(["passed", "answer", "payment"].includes(d.kind) ? {} : { style: "warn" as const }) });
-    const notRemade = notRemadeText(v);
-    if (notRemade) out.push({ kind: "text", style: "small", text: notRemade });
-    out.push({ kind: "fields", rows: tallies(v).map((x) => ({ label: x.label, value: x.text })) });
-    if (v.gaps.length > 0) out.push({ kind: "text", text: "Not compared yet:" }, { kind: "list", items: v.gaps });
-    if (v.findings.length > 0)
-      out.push({
-        kind: "table",
-        columns: [
-          { title: "Finding", width: 0.14 },
-          { title: "About", width: 0.3, mono: true },
-          { title: "Detail", width: 0.56 },
-        ],
-        rows: v.findings.map((f) => [SEVERITY_NAMES[f.severity], f.subject, f.detail]),
-      });
-    out.push({ kind: "text", style: "small", text: whenAndWhere(v) });
-  }
+  const checked = sourceAsked(ctx);
+  out.push(...secondSourceBlocks(ctx));
 
   // Every place, largest first, then the transfers their ways are told in (ADR-0167).
   if (has("leads")) {
@@ -724,7 +772,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 
 /** The end of a trace's part: when and how far it was traced, what is in no place above, and the record it
  * can be checked by later. The whole record is in the evidence bundle and the data files (ADR-0188). */
-function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean, listed: boolean): Block[] {
+export function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean, listed: boolean): Block[] {
   const amount = (a: bigint) => exactAmount(t, a, t.seedAsset);
   const d = t.source.view.data;
   const at = t.source.view.generated_at;
@@ -776,7 +824,7 @@ export function finishReport(title: string, generatedAt: Date, appVersion: strin
     footer: `OpenChainTrail · ${named} · made ${formatUtc(generatedAt.getTime() / 1000)} · Not to be handed over`,
     generatedAt,
     appVersion,
-    blocks: blocks.flatMap((b): Block[] => (b.kind === "cover" ? [{ ...b, title: `${DEMO_TITLE}${b.title}` }, { kind: "callout", tone: "bad", text: DEMO_TEXT }] : [b])),
+    blocks: blocks.flatMap((b): Block[] => (b.kind === "lead" ? [{ ...b, report: `${DEMO_TITLE}${b.report}` }, { kind: "callout", tone: "bad", text: DEMO_TEXT }] : b.kind === "cover" ? [{ ...b, title: `${DEMO_TITLE}${b.title}` }, { kind: "callout", tone: "bad", text: DEMO_TEXT }] : [b])),
   };
 }
 

@@ -10,17 +10,15 @@ import { download } from "./export";
 import type { AnyTrace } from "./graph";
 import { renderHtml } from "./html";
 import { toTrace, fileSeed } from "./model";
-import { type TraceContext, traceReport } from "./report";
+import type { TraceContext } from "./report";
+import { paperReport } from "./reportPaper";
 import { type ReportSection } from "./reportSections";
-import { scenePicture } from "./scenePicture";
-import { sceneInReports } from "./scenePref";
 
 /** The HTML report on one trace as text (the report that is saved, and the evidence bundle's). */
 export async function traceReportHtml(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
-  const doc = traceReport(t, { ...ctx, ...recorded, ...(await madeWith()), scene: sceneInReports() ? await scenePicture(t) : null });
-  return renderHtml(doc);
+  return renderHtml(paperReport(t, { ...ctx, ...recorded, ...(await madeWith()) }));
 }
 
 /** Saves an HTML report on one trace: the blocks of its PDF report. `log` as for `exportTracePdf`. */

@@ -8,7 +8,7 @@
 // report says so at its end. This module is loaded only when a PDF is made.
 
 import fontkit from "@pdf-lib/fontkit";
-import { type PDFFont, type PDFImage, type PDFPage, PDFDocument, rgb } from "pdf-lib";
+import { LineCapStyle, type PDFFont, type PDFImage, type PDFPage, PDFDocument, rgb } from "pdf-lib";
 import type { Block, ReportDoc, RouteStep } from "./report";
 import { formatInt, withoutDirection } from "./format";
 import { requestEntries } from "./reportEntries";
@@ -306,6 +306,17 @@ const TIGHT: Record<keyof typeof STYLES, Style> = {
   footer: { ...STYLES.footer, size: 6.8 },
 };
 
+/** Where the first page's picture has its parts, from the left margin. */
+const SPLIT = { startX: 44, endX: 176, textX: 200, figureW: 92 };
+const STRIP_H = 104;
+/** An entry for one payment. */
+const PAY = {
+  x: 20,
+  labelW: 66,
+  head: { face: "bold", size: 10.4, color: INK } as Style,
+  note: { face: "regular", size: 9.2, color: MUTED } as Style,
+};
+
 /** The number on it. */
 const STEP_NUMBER: Style = { ...STYLES.cellStrong, size: 8, color: PAPER };
 
@@ -488,6 +499,10 @@ class Layout {
       }
       case "place":
         return this.placeLaid(b).start;
+      case "pay":
+        return this.payHeight(b);
+      case "strip":
+        return STRIP_H;
       default:
         return 44;
     }
@@ -503,6 +518,27 @@ class Layout {
     switch (b.kind) {
       case "cover":
         this.tags.block("Div", () => (b.slim ? this.slimCover(b.title, b.subtitle, b.meta) : this.cover(b.title, b.subtitle, b.meta)));
+        return;
+      case "lead":
+        this.tags.block("Div", () => this.lead(b));
+        return;
+      case "split":
+        this.split(b);
+        return;
+      case "next":
+        this.tags.leaf("P", () => this.next(b.bold, b.text));
+        return;
+      case "strip":
+        this.strip(b);
+        return;
+      case "pay":
+        this.tags.block("Div", () => this.pay(b, blocks[at - 1]?.kind === "heading"));
+        return;
+      case "lines":
+        this.tags.block("Table", () => this.lines(b));
+        return;
+      case "ask":
+        this.tags.block("Div", () => this.ask(b));
         return;
       case "title":
         this.paragraph(b.text, this.look.title, MARGIN.left, this.width, "H1");
@@ -638,6 +674,322 @@ class Layout {
         this.newPage();
         return;
     }
+  }
+
+  /** `text` wrapped with the words of `bold` in it set bold. */
+  private mixed(text: string, bold: string | null, size: number, max: number): Line[] {
+    const clean = withoutDirection(text);
+    const from = bold ? clean.indexOf(withoutDirection(bold)) : -1;
+    const to = from + (bold ? withoutDirection(bold).length : 0);
+    const lines: Line[] = [];
+    let line: Line = { runs: [], width: 0 };
+    let at = 0;
+    for (const word of clean.split(/(?<= )/)) {
+      const [start, end] = [at, at + word.length];
+      at = end;
+      // A word half in the bold part (its full stop outside) is two pieces.
+      const cuts = [start, ...(from >= 0 ? [from, to] : []).filter((x) => x > start && x < end), end];
+      const runs = cuts.slice(1).flatMap((x, k) => this.type.runs(clean.slice(cuts[k]!, x), from >= 0 && cuts[k]! >= from && cuts[k]! < to ? "bold" : "regular", size));
+      const width = runs.reduce((a, r) => a + r.width, 0);
+      if (line.runs.length > 0 && line.width + width - (word.endsWith(" ") ? this.type.width(" ", "regular", size) : 0) > max) {
+        lines.push(line);
+        line = { runs: [], width: 0 };
+      }
+      if (line.runs.length === 0 && width > max) {
+        const cut = this.type.wrap(word, "regular", size, max);
+        lines.push(...cut.slice(0, -1));
+        line = cut[cut.length - 1]!;
+        continue;
+      }
+      line = { runs: [...line.runs, ...runs], width: line.width + width };
+    }
+    return [...lines, line];
+  }
+
+  /** The app's mark: a trail of three points. */
+  private mark(x: number, y: number, k: number) {
+    const blue = c("#6ea8cf");
+    this.page.drawLine({ start: { x, y }, end: { x: x + 21 * k, y: y - 12 * k }, thickness: 2 * k, color: c("#7fa9c4") });
+    this.page.drawLine({ start: { x: x + 21 * k, y: y - 12 * k }, end: { x: x + 42 * k, y: y - 5 * k }, thickness: 2 * k, color: c("#7fa9c4") });
+    this.page.drawCircle({ x, y, size: 4.5 * k, color: blue });
+    this.page.drawCircle({ x: x + 21 * k, y: y - 12 * k, size: 4.5 * k, color: blue });
+    this.page.drawCircle({ x: x + 42 * k, y: y - 5 * k, size: 6 * k, color: c("#f0a03c") });
+  }
+
+  /** A filled shape with round corners; `y` is its top. */
+  private round(x: number, y: number, w: number, h: number, r: number, color: Colour) {
+    this.page.drawSvgPath(`M ${r} 0 L ${w - r} 0 Q ${w} 0 ${w} ${r} L ${w} ${h - r} Q ${w} ${h} ${w - r} ${h} L ${r} ${h} Q 0 ${h} 0 ${h - r} L 0 ${r} Q 0 0 ${r} 0 Z`, { x, y, color, borderWidth: 0 });
+  }
+
+  /** A report's opening: what it is, the answer in one sentence, and the payment it is about. */
+  private lead(b: Extract<Block, { kind: "lead" }>) {
+    this.covered = true;
+    const top = this.ph - 36;
+    this.mark(MARGIN.left + 4, top, 0.75);
+    const brand: Style = { face: "bold", size: 11, color: INK };
+    this.tags.leaf("P", () => {
+      this.drawLine(this.type.wrap("OpenChainTrail", "bold", brand.size, this.width)[0]!, MARGIN.left + 50, top - 8, brand);
+      const kind = this.type.wrap(b.report, "regular", brand.size, this.width)[0]!;
+      this.drawLine(kind, MARGIN.left + this.width - kind.width, top - 8, { ...brand, face: "regular", color: MUTED });
+    });
+    this.y = top - 40;
+    let size = 27;
+    while (size > 15 && this.mixed(b.text, b.bold, size, this.width).length > 3) size -= 1;
+    this.tags.leaf("H1", () => {
+      for (const l of this.mixed(b.text, b.bold, size, this.width)) {
+        this.y -= size * 1.2;
+        this.drawLine(l, MARGIN.left, this.y + size * 0.24, { face: "regular", size, color: INK });
+      }
+    });
+    this.y -= 4;
+    const sub: Style = { face: "regular", size: 12.5, color: MUTED };
+    this.paragraph(b.sub, sub);
+    if (b.chip) {
+      const st: Style = { face: "bold", size: 10.5, color: c(b.chip.bad ? TONES.bad.bar : TONES.info.text) };
+      const lines = this.type.wrap(b.chip.text, st.face, st.size, this.width - 18);
+      const lh = lineHeight(st);
+      const h = lines.length * lh + 7;
+      this.y -= 7;
+      this.round(MARGIN.left, this.y, Math.max(...lines.map((l) => l.width)) + 18, h, 6, c(b.chip.bad ? TONES.bad.wash : TONES.info.wash));
+      this.tags.leaf("P", () => lines.forEach((l, k) => this.drawLine(l, MARGIN.left + 9, this.y - 3.5 - (k + 1) * lh + lh * 0.27, st)));
+      this.y -= h;
+    }
+    for (const n of b.notes) {
+      this.y -= 5;
+      this.paragraph(n, this.look.normal);
+    }
+    this.y -= 12;
+  }
+
+  /** A word on a round tint; returns its width. */
+  private chip(word: string, x: number, base: number): number {
+    const st: Style = { face: "bold", size: 8.8, color: c(word === "Possibly" ? AMBER_TEXT : TONES.info.text) };
+    const line = this.type.wrap(word, st.face, st.size, 200)[0]!;
+    this.round(x, base + 9.6, line.width + 13, 13.4, 6.7, c(word === "Possibly" ? TONES.caution.wash : TONES.info.wash));
+    this.drawLine(line, x + 6.5, base, st);
+    return line.width + 13;
+  }
+
+  /** A point of a picture: the payment's diamond, or a round one with what it is drawn in it. */
+  private dot(x: number, y: number, r: number, tone: BarTone, glyph: string | null) {
+    this.page.drawCircle({ x, y, size: r, color: c(BAR_COLOURS[tone]) });
+    if (glyph) this.page.drawSvgPath(glyph, { x, y, scale: r / 14, borderColor: WHITE, borderWidth: 2, borderLineCap: LineCapStyle.Round });
+  }
+
+  private diamond(x: number, y: number, r: number) {
+    this.page.drawSvgPath(`M 0 ${-r} L ${r} 0 L 0 ${r} L ${-r} 0 Z`, { x, y, color: INK, borderColor: ROUTE, borderWidth: 2.2 });
+  }
+
+  /** How a row of the picture is set: its words in lines, and its height. */
+  private splitLaid(r: Extract<Block, { kind: "split" }>["rows"][number], least: number) {
+    const width = this.width - SPLIT.textX - SPLIT.figureW;
+    const chipW = r.chip ? this.type.width(r.chip, "bold", 8.8) + 20 : 0;
+    let size = 13.5;
+    while (size > 10.5 && this.type.width(r.name, "bold", size) > width - chipW) size -= 0.5;
+    const name: Style = { face: "bold", size, color: INK };
+    const more: Style = { face: "regular", size: 10, color: MUTED };
+    const names = this.type.wrap(r.name, "bold", size, width - chipW);
+    const words = [r.what, r.when].filter(Boolean).flatMap((x) => this.type.wrap(x, "regular", more.size, width));
+    const h = names.length * size * 1.28 + words.length * lineHeight(more);
+    return { name, more, names, words, h, row: Math.max(least, h + 12) };
+  }
+
+  /** The payment and where its money went, as one picture. */
+  private split(b: Extract<Block, { kind: "split" }>) {
+    const least = b.rows.length > 4 ? 43 : b.rows.length > 3 ? 54 : 62;
+    const laid = b.rows.map((r) => this.splitLaid(r, least));
+    const h = Math.max(laid.reduce((a, l) => a + l.row, 0), 96);
+    this.ensure(h);
+    const top = this.y;
+    const mid = h / 2;
+    const px = (x: number) => MARGIN.left + x;
+    const told = `${b.amount} ${b.word}. ${b.rows.map((r) => [`${r.share}, ${r.amount}: ${r.name}${r.chip ? ` (${r.chip.toLowerCase()})` : ""}`, r.what, r.when].filter(Boolean).join(", ")).join(". ")}`;
+    this.tags.figure(this.page, told, [MARGIN.left, top - h, MARGIN.left + this.width, top], () => {
+      const { startX, endX } = SPLIT;
+      const middles = laid.map((l, i) => laid.slice(0, i).reduce((a, x) => a + x.row, 0) + l.row / 2);
+      b.rows.forEach((r, i) => {
+        const y = middles[i]!;
+        const w = Math.max(1.1, (r.permille / 1000) * 10);
+        const path = b.back
+          ? `M ${endX - 14} ${y} C ${endX - 82} ${y} ${startX + 96} ${mid} ${startX + 24} ${mid}`
+          : `M ${startX + 15} ${mid} C ${startX + 82} ${mid} ${endX - 96} ${y} ${endX - 20} ${y}`;
+        const color = c(BAR_COLOURS[r.tone]);
+        this.page.drawSvgPath(path, { x: MARGIN.left, y: top, borderColor: color, borderWidth: w, borderOpacity: 0.55 });
+        if (!b.back) this.page.drawSvgPath(`M ${endX - 23} ${y - 5 - w / 3} L ${endX - 14} ${y} L ${endX - 23} ${y + 5 + w / 3} Z`, { x: MARGIN.left, y: top, color, borderWidth: 0 });
+      });
+      if (b.back) this.page.drawSvgPath(`M ${startX + 29} ${mid - 8} L ${startX + 16} ${mid} L ${startX + 29} ${mid + 8} Z`, { x: MARGIN.left, y: top, color: c("#4d6b7f"), borderWidth: 0 });
+      this.diamond(px(startX), top - mid, 16);
+      const amount: Style = { face: "bold", size: 10.5, color: INK };
+      while (amount.size > 7.5 && this.type.width(b.amount, "bold", amount.size) > 96) amount.size -= 0.5;
+      this.centred(b.amount, Math.max(px(startX), MARGIN.left + this.type.width(b.amount, "bold", amount.size) / 2), top - mid - 31, amount, true);
+      this.centred(b.word, px(startX), top - mid - 43, { face: "regular", size: 9, color: MUTED }, true);
+      b.rows.forEach((r, i) => {
+        const l = laid[i]!;
+        const y = top - middles[i]!;
+        this.dot(px(endX), y, 13, r.tone, r.glyph);
+        let ty = y + l.h / 2;
+        l.names.forEach((line, k) => {
+          ty -= l.name.size * 1.28;
+          this.drawLine(line, px(SPLIT.textX), ty + l.name.size * 0.3, l.name);
+          if (r.chip && k === l.names.length - 1) this.chip(r.chip, px(SPLIT.textX) + line.width + 7, ty + l.name.size * 0.3);
+        });
+        for (const line of l.words) {
+          ty -= lineHeight(l.more);
+          this.drawLine(line, px(SPLIT.textX), ty + lineHeight(l.more) * 0.27, l.more);
+        }
+        const share: Style = { face: "bold", size: r.share.length > 5 ? 12 : 16.5, color: INK };
+        const s = this.type.wrap(r.share, "bold", share.size, 200)[0]!;
+        const a = this.type.wrap(r.amount, "bold", 9.6, 200)[0]!;
+        this.drawLine(s, px(this.width) - s.width, y + 1, share);
+        this.drawLine(a, px(this.width) - a.width, y - 13, { face: "bold", size: 9.6, color: MUTED });
+        if (i < laid.length - 1) this.rule(y - l.row / 2, c(SURFACE_2), 0.8, px(SPLIT.textX), this.width - SPLIT.textX);
+      });
+    });
+    this.y = top - h - 14;
+  }
+
+  /** What to do now, set apart. */
+  private next(bold: string, text: string) {
+    const st: Style = { face: "regular", size: 12.5, color: INK };
+    const lines = this.mixed(`${bold} ${text}`.trim(), bold, st.size, this.width - 30);
+    const lh = lineHeight(st);
+    const h = lines.length * lh + 20;
+    this.ensure(h);
+    this.round(MARGIN.left, this.y, this.width, h, 9, c(ROUTE_WASH));
+    lines.forEach((l, k) => this.drawLine(l, MARGIN.left + 15, this.y - 10 - (k + 1) * lh + lh * 0.28, st));
+    this.y -= h + 9;
+  }
+
+  /** The biggest route in one line across the page. */
+  private strip(b: Extract<Block, { kind: "strip" }>) {
+    const h = STRIP_H;
+    this.ensure(h);
+    const top = this.y;
+    const n = b.points.length;
+    const edge = 46;
+    const dx = (this.width - edge * 2) / Math.max(1, n - 1);
+    const X = (i: number) => MARGIN.left + edge + dx * i;
+    const y = top - 36;
+    const told = b.points.map((p, i) => `${[p.name, p.note].filter(Boolean).join(", ")}${b.links[i] ? `: ${[b.links[i]!.over, b.links[i]!.under].filter(Boolean).join(", ")}, to ` : ""}`).join("");
+    this.tags.figure(this.page, told, [MARGIN.left, top - h, MARGIN.left + this.width, top], () => {
+      b.links.forEach((l, i) => {
+        const [from, to] = [X(i) + 18, X(i + 1) - 16];
+        this.page.drawLine({ start: { x: from, y }, end: { x: to - 9, y }, thickness: l.gap ? 1.4 : 3, color: ROUTE, ...(l.gap ? { dashArray: [3, 3] } : {}) });
+        this.page.drawSvgPath("M -10 -6 L 0 0 L -10 6 Z", { x: to, y, color: ROUTE, borderWidth: 0 });
+        const over: Style = { face: "bold", size: 9.6, color: INK };
+        while (over.size > 7 && this.type.width(l.over, "bold", over.size) > dx - 8) over.size -= 0.4;
+        const under: Style = { face: "regular", size: 8.6, color: MUTED };
+        if (l.over) this.centred(l.over, (X(i) + X(i + 1)) / 2, y + 14, over);
+        this.type.wrap(l.under, "regular", under.size, dx - 36).slice(0, 2).forEach((line, k) => this.drawLine(line, (X(i) + X(i + 1) - line.width) / 2, y - 16 - k * 10, under));
+      });
+      b.points.forEach((p, i) => {
+        if (p.kind === "start") this.diamond(X(i), y, 13);
+        else if (p.kind === "end") this.dot(X(i), y, 13, b.tone, b.glyph);
+        else this.page.drawCircle({ x: X(i), y, size: 11, color: c("#71899b") });
+        const name: Style = { face: "bold", size: 9.6, color: INK };
+        const room = i === 0 || i === n - 1 ? edge * 2 - 2 : dx - 6;
+        const lines = this.type.wrap(p.name, "bold", name.size, room).slice(0, 2);
+        lines.forEach((line, k) => this.drawLine(line, X(i) - line.width / 2, y - 34 - k * 11.5, name));
+        const note: Style = { face: "regular", size: 8.6, color: MUTED };
+        if (p.note) this.type.wrap(p.note, "regular", note.size, room).slice(0, 2).forEach((line, k) => this.drawLine(line, X(i) - line.width / 2, y - 34 - (lines.length + k) * 11.5, note));
+      });
+    });
+    this.y = top - h;
+  }
+
+  private payHeight(b: Extract<Block, { kind: "pay" }>): number {
+    const width = this.width - PAY.x - PAY.labelW;
+    return lineHeight(PAY.head) + 1 + b.rows.reduce((a, r) => a + this.textHeight(r.value, this.look.cellMono, width) + 1.2, 0) + (b.note ? this.textHeight(b.note, PAY.note, this.width - PAY.x) + 1 : 0) + 15;
+  }
+
+  /** One payment: when and how much, then the ids it is found by. */
+  private pay(b: Extract<Block, { kind: "pay" }>, first: boolean) {
+    this.ensure(this.payHeight(b));
+    // Under a heading its own rule stands already.
+    if (!first) this.rule(this.y, c(SURFACE_2), 0.8);
+    this.y -= first ? 2 : 7;
+    const x = MARGIN.left + PAY.x;
+    const lh = lineHeight(PAY.head);
+    this.y -= lh;
+    const base = this.y + lh * 0.27;
+    this.tags.leaf("P", () => {
+      this.drawLine(this.type.wrap(b.n, "bold", PAY.head.size, 60)[0]!, MARGIN.left, base, { ...PAY.head, color: TRAIL });
+      this.drawLine(this.type.wrap(b.title, "bold", PAY.head.size, this.width)[0]!, x, base, PAY.head);
+      const figure = this.type.wrap(b.figure, "bold", PAY.head.size, this.width)[0]!;
+      this.drawLine(figure, MARGIN.left + this.width - figure.width, base, PAY.head);
+    });
+    this.y -= 1;
+    for (const r of b.rows) {
+      const mono = this.look.cellMono;
+      const lines = this.type.wrap(r.value, mono.face, mono.size, this.width - PAY.x - PAY.labelW);
+      this.tags.leaf("P", () =>
+        lines.forEach((l, k) => {
+          this.y -= lineHeight(mono);
+          const at = this.y + lineHeight(mono) * 0.27;
+          if (k === 0) this.drawLine(this.type.wrap(r.label, "regular", PAY.note.size, PAY.labelW)[0]!, x, at, PAY.note);
+          this.drawLine(l, x + PAY.labelW, at, mono);
+        }),
+      );
+      this.y -= 1.2;
+    }
+    if (b.note) this.paragraph(b.note, PAY.note, x, this.width - PAY.x);
+    this.y -= 8;
+  }
+
+  /** Many of one kind, a line each, in columns. */
+  private lines(b: Extract<Block, { kind: "lines" }>) {
+    const gap = 8;
+    const head: Style = { face: "regular", size: 8.4, color: MUTED };
+    const styles = b.columns.map((k): Style => (k.mono ? { ...this.look.cellMono, size: 7.5 } : k.right ? { ...this.look.cellStrong, size: 8.6 } : { ...this.look.cell, size: 8.6 }));
+    const widths = b.columns.map((k) => k.width * this.width);
+    const row = (cells: string[], look: Style[], tag: "TH" | "TD") => {
+      const laid = cells.map((x, i) => this.type.wrap(x, look[i]!.face, look[i]!.size, widths[i]! - (i < widths.length - 1 ? gap : 0)));
+      const lh = 11.4;
+      const h = Math.max(...laid.map((l) => l.length)) * lh + 3.6;
+      this.ensure(h);
+      this.tags.block("TR", () => {
+        let x = MARGIN.left;
+        laid.forEach((ls, i) => {
+          this.tags.leaf(tag, () => ls.forEach((l, k) => this.drawLine(l, b.columns[i]!.right ? x + widths[i]! - l.width : x, this.y - (k + 1) * lh + 1.2, look[i]!)));
+          x += widths[i]!;
+        });
+      });
+      this.y -= h;
+      this.rule(this.y, c(SURFACE_2), 0.6);
+    };
+    row(b.columns.map((k) => k.title), b.columns.map(() => head), "TH");
+    for (const r of b.rows) row(r, styles, "TD");
+    this.y -= 8;
+  }
+
+  /** What a company is asked, over its payments. */
+  private ask(b: Extract<Block, { kind: "ask" }>) {
+    const pad = 12;
+    const q: Style = { face: "bold", size: 13, color: INK };
+    const st: Style = { face: "regular", size: 10, color: MUTED };
+    const inner = this.width - pad * 2;
+    const [qs, ts] = [this.type.wrap(b.question, q.face, q.size, inner), this.type.wrap(b.text, st.face, st.size, inner)];
+    const mono = this.look.cellMono;
+    const tx = b.tx ? this.type.wrap(b.tx, mono.face, mono.size, inner - PAY.labelW) : [];
+    const h = pad * 1.6 + qs.length * lineHeight(q) + ts.length * lineHeight(st) + (tx.length > 0 ? 4 + tx.length * lineHeight(mono) : 0);
+    this.ensure(h);
+    this.round(MARGIN.left, this.y, this.width, h, 9, SURFACE);
+    let y = this.y - pad * 0.8;
+    const put = (lines: Line[], s: Style, x = MARGIN.left + pad) => {
+      for (const l of lines) {
+        y -= lineHeight(s);
+        this.drawLine(l, x, y + lineHeight(s) * 0.27, s);
+      }
+    };
+    this.tags.leaf("P", () => put(qs, q));
+    this.tags.leaf("P", () => put(ts, st));
+    if (tx.length > 0)
+      this.tags.leaf("P", () => {
+        y -= 4;
+        this.drawLine(this.type.wrap("Payment", "regular", PAY.note.size, 100)[0]!, MARGIN.left + pad, y - lineHeight(mono) * 0.73, PAY.note);
+        put(tx, mono, MARGIN.left + pad + PAY.labelW);
+      });
+    this.y -= h + 6;
   }
 
   /** The report's opening: a band in the app's ink across the page with what the report is

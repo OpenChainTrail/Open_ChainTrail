@@ -11,7 +11,7 @@ import { CRIME_CATEGORIES, categoryName, categoryStyle, CONFIDENCE_NAMES, descri
 import { leadCategory } from "./leadNames";
 import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUnitsShort, formatUtc, formatUtcDate } from "./format";
-import { stepOf, type MAsset, type MFlow, type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
+import { stepOf, type MAsset, type MFlow, type MLead, type MRole, type Trace, assetKey, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
 import { busyFirst, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "./busyStart";
 import { feePayerAt, feePayerNotes } from "./feePayer";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
@@ -348,6 +348,9 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
     last.link = {
       n: k < head ? k + 1 : all.length - shown.length + k + 1,
       amount: `${stepAmount(t, rows)}${rows.length > 1 ? ` in ${formatInt(rows.length)} transfers` : ""}`,
+      asset: r.asset,
+      sum: rows.filter((x) => assetKey(x.asset) === assetKey(r.asset)).reduce((n, x) => n + x.amount, 0n),
+      time: times.length === 0 ? null : Math.min(...times),
       what: whats.length === 1 ? whats[0]! : whats.join("; "),
       when:
         times.length === 0
