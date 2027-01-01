@@ -371,6 +371,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.3a"
                 ),
                 row!(
+                    "Deposit address named by a wallet with a High label: payments out that paid it, at least",
+                    DEPOSIT_NAMED_BY_SPENDS,
+                    "3.3a"
+                ),
+                row!(
                     "Named from an address spent with it: outputs of one value, fewer than",
                     SAME_WALLET_EQUAL_OUTPUTS,
                     BITCOIN_STEPS
@@ -487,6 +492,28 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.3a"
                 ),
                 row!(
+                    "Busy address that hands everything on: spent outputs of its transactions, at least",
+                    HANDED_ON_SPENT_FROM,
+                    |v| format!("{v}%"),
+                    "3.3a"
+                ),
+                row!(
+                    "The same, at most",
+                    HANDED_ON_SPENT_TO,
+                    |v| format!("{v}%"),
+                    "3.3a"
+                ),
+                row!(
+                    "The same: payments out on its newest page, at least",
+                    HANDED_ON_MIN_SPENDS,
+                    "3.3a"
+                ),
+                row!(
+                    "The same: of them to the company's account at another exchange, at least",
+                    HANDED_ON_TO_ACCOUNT,
+                    "3.3a"
+                ),
+                row!(
                     "Wallet that pays in batches: coins one payment spends, at most",
                     BATCH_RUN_MAX_INPUTS,
                     "3.4b"
@@ -571,6 +598,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                 row!(
                     "Change that comes home: answers read for one payment, at most",
                     HOME_READS,
+                    "3.4c"
+                ),
+                row!(
+                    "Change that comes home: payments read in one trace, at most so many times its budget",
+                    HOME_BUDGETS,
                     "3.4c"
                 ),
                 row!(

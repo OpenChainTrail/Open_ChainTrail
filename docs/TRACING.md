@@ -84,6 +84,7 @@ writes this table from the code and fails when a constant has no row here.
 | Batch payout, High: output addresses, at least | 100 | `BATCH_HIGH_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Start address in a named service's sweep: other swept addresses with its label, at least | 3 | `START_WALLET_LABELLED_MIN` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Deposit address named by what is spent with it: other addresses with the service's label, at least | 3 | `DEPOSIT_NAMED_BY_ADDRESSES` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Deposit address named by a wallet with a High label: payments out that paid it, at least | 2 | `DEPOSIT_NAMED_BY_SPENDS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Named from an address spent with it: outputs of one value, fewer than | 5 | `SAME_WALLET_EQUAL_OUTPUTS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Inputs of a transaction sampled, the largest | 5 | `SAMPLE_INPUTS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Old coins: unspent for more than | 90 days | `DORMANT_AFTER_DAYS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
@@ -106,6 +107,10 @@ writes this table from the code and fails when a constant has no row here.
 | Shared spends among its spends, at least | 80% | `DEPOSIT_CO_SPENT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Swept soon means within | 14 days | `DEPOSIT_SWEPT_WITHIN_DAYS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Payments swept soon, at least | 80% | `DEPOSIT_SWEPT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Busy address that hands everything on: spent outputs of its transactions, at least | 45% | `HANDED_ON_SPENT_FROM` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| The same, at most | 55% | `HANDED_ON_SPENT_TO` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| The same: payments out on its newest page, at least | 3 | `HANDED_ON_MIN_SPENDS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| The same: of them to the company's account at another exchange, at least | 2 | `HANDED_ON_TO_ACCOUNT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Wallet that pays in batches: coins one payment spends, at most | 3 | `BATCH_RUN_MAX_INPUTS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Wallet that pays in batches: addresses one payment pays, change included, at least | 5 | `BATCH_RUN_MIN_OUTPUTS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Wallet that pays in batches: the next payment follows within | 24 hours | `BATCH_RUN_WITHIN` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
@@ -118,10 +123,11 @@ writes this table from the code and fails when a constant has no row here.
 | Change that comes home: coins the first payment spends, unless all are of one address, at most | 3 | `HOME_MAX_INPUTS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Change that comes home: addresses the first payment pays, at least | 5 | `HOME_MIN_PAID` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Change that comes home: the change is spent within | 48 hours | `HOME_SPENT_WITHIN` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
-| Change that comes home: payments out of the change alone that are followed, at most | 8 | `HOME_RUN_STEPS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: payments out of the change alone that are followed, at most | 12 | `HOME_RUN_STEPS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Change that comes home: payments read that made the other coins, at most | 8 | `HOME_COINS_READ` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Change that comes home: one of them was made within | 72 hours | `HOME_COINS_WITHIN` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
-| Change that comes home: answers read for one payment, at most | 60 | `HOME_READS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: answers read for one payment, at most | 120 | `HOME_READS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: payments read in one trace, at most so many times its budget | 3 | `HOME_BUDGETS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Swap network's vault: noted payments out, at least | 10 | `VAULT_MIN_NOTED` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | Swap network's vault: orders that name one network, at least | 3 | `VAULT_MIN_ORDERS` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | Swap network's vault: Maya's among the orders that name either network, at least | 5% | `VAULT_MAYA_ORDERS_PERCENT` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
@@ -412,7 +418,9 @@ A service nobody named is told by what it does. The trace stops at a gathering o
 50 or more addresses (100: High), or an address with 1,000 transactions and 100 spent outputs (10,000 and 1,000: High). Three rules say a
 gathering is one owner's instead, so it is followed: coins that lay still for more than 90 days, coins that came out of CoinJoins, and coins one
 address had funded. A deposit address is told from one page of its own history: many payers, each payment swept on
-within 14 days together with other addresses, never with change back.
+within 14 days together with other addresses, never with change back. A busy address that hands every payment on, whole and alone, to a
+company's own account at another exchange is that company's deposit address too (ADR-0195). Coins spent together with such an account are the other
+exchange's, which holds its keys.
 [Exactly](tracing/HEURISTICS_BITCOIN.md#33a-service-detection-by-behaviour).
 
 ### 3.3b The wallet that spent the coin
@@ -440,7 +448,8 @@ out what looks like one person dividing their own money.
 ### 3.4c The change comes home
 Some exchanges spend a customer's deposit alone on other customers, so nothing beside it names them. The change of that payment goes to a new
 address, and the wallet's next payment gathers it with the company's other coins. From there the trace names the wallet and ends: "Likely ‹service›:
-the change went to its wallet", at most Medium, forward only (ADR-0181).
+the change went to its wallet", at most Medium, forward only (ADR-0181). It also holds where the deposit is first moved whole into a new address, or spent beside
+the change of such a payment (ADR-0195).
 [Exactly](tracing/HEURISTICS_BITCOIN.md#34c-the-change-comes-home).
 
 ### 3.5 Are these wallets connected?

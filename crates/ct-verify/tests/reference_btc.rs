@@ -130,6 +130,12 @@ impl Data for RecordingData<'_> {
             .ok_or_else(|| self.miss(format!("address transactions {a}")))
     }
 
+    fn history_next(&self, a: &Address, after: &str) -> Result<Vec<UtxoTx>, String> {
+        let key = ct_trace::testing::history_key(a, Some(after));
+        (self.rec.histories.get(&key).cloned())
+            .ok_or_else(|| self.miss(format!("address transactions {a}")))
+    }
+
     // The score card's reads: the trace asks only for what its guess hangs on, so an answer the
     // recording lacks is not a miss. Were it needed, the card would be silent here and not there.
 
@@ -265,6 +271,10 @@ impl Data for MemoryData<'_> {
 
     fn history(&self, a: &Address) -> Result<Vec<UtxoTx>, String> {
         Ok(generator::history_page(self.txs, a))
+    }
+
+    fn history_next(&self, a: &Address, after: &str) -> Result<Vec<UtxoTx>, String> {
+        Ok(generator::history_next(self.txs, a, after))
     }
 }
 
@@ -730,7 +740,7 @@ const RULES: &[&str] = &[
     "home: a label on the deposit",
     "home: an answer could not be read",
     "home: past the allowance",
-    "home: sixty answers read",
+    "home: 120 answers read",
     "home: another wallet's payment",
     "home: one payment further",
     "home: gathered by several or twice",
@@ -916,6 +926,10 @@ const OFTEN_RULES: &[&str] = &[
     "start's own sweep: three labelled addresses",
     "start's own sweep ends as a named service",
     "lead deposit address named by a label",
+    "deposit: a second page read",
+    "deposit named over two pages",
+    "busy address: page read",
+    "busy address named by accounts elsewhere",
     "CoinJoin named by a mixer's label",
 ];
 

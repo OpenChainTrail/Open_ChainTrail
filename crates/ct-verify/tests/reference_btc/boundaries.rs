@@ -93,7 +93,7 @@ pub(super) fn fixed(w: &mut World, name: &str, seed: Seed, config: TraceConfig) 
     case
 }
 
-fn set_time(w: &mut World, txid: &str, time: u64) {
+pub(super) fn set_time(w: &mut World, txid: &str, time: u64) {
     if let Some(t) = w.txs.get_mut(txid)
         && let Some(b) = &mut t.block
     {
@@ -103,7 +103,7 @@ fn set_time(w: &mut World, txid: &str, time: u64) {
 
 /// A coin of `value` at `a`: newly mined, or paid by a transaction spending a newly mined coin
 /// at another address.
-fn coin_at(w: &mut World, a: &Address, value: u64, h: u64, mined: bool) -> Coin {
+pub(super) fn coin_at(w: &mut World, a: &Address, value: u64, h: u64, mined: bool) -> Coin {
     if mined {
         let (_, c) = w.coinbase(vec![out(a, value)], h.max(2));
         return c[0].clone();

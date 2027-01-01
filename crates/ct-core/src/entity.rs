@@ -123,6 +123,23 @@ impl Label {
             .and_then(|n| account_elsewhere(&self.entity, n))
             .unwrap_or(&self.entity)
     }
+
+    /// The label as it speaks of the wallet that spends the address's coins. An address that is a
+    /// company's account at another one is in the other one's wallet, which spends it together with its
+    /// other customers' addresses: "Garantex's account at Binance" says Binance there (ADR-0196).
+    pub fn of_the_wallet(mut self) -> Label {
+        let Some(at) = (self.note.as_deref())
+            .and_then(|n| account_elsewhere(&self.entity, n))
+            .and_then(|name| name.split_once("'s account at "))
+            .map(|(_, at)| at.to_string())
+        else {
+            return self;
+        };
+        self.note = Some(format!("holds an account of {}", self.entity));
+        self.entity = at;
+        self.category = EntityCategory::Exchange;
+        self
+    }
 }
 
 /// Contracts that all hold one code and pay one wallet (ADR-0127), as the ledger showed them.
@@ -248,5 +265,25 @@ mod tests {
         assert_eq!(of("Kraken", role), None);
         assert_eq!(of("", role), None);
         assert_eq!(of("Nexo", "hot wallet"), None);
+    }
+
+    /// The other company holds the keys: it spends the address's coins with its other customers'.
+    #[test]
+    fn who_spends_from_an_account_at_another_company() {
+        let label = |note: &str| Label {
+            address: Address::parse(Chain::Bitcoin, "1BoatSLRHtKNngkdXEeobR76b53LETtpyT").unwrap(),
+            entity: "Nexo".into(),
+            category: EntityCategory::WalletService,
+            claim: Claim::Fact,
+            note: Some(note.into()),
+        };
+        let spends =
+            label("Nexo's account at Kraken; it collects customers' deposits").of_the_wallet();
+        assert_eq!(
+            (spends.entity.as_str(), spends.shown()),
+            ("Kraken", "Kraken")
+        );
+        assert_eq!(spends.category, EntityCategory::Exchange);
+        assert_eq!(label("hot wallet").of_the_wallet(), label("hot wallet"));
     }
 }

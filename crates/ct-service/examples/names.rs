@@ -36,7 +36,7 @@ use serde_json::Value;
 const TRIES: usize = 5;
 /// Pages of D's history that are read to find its oldest payments (Bitcoin gives the newest
 /// first); an address with more is left out.
-const MAX_PAGES: usize = 40;
+const MAX_PAGES: usize = 500;
 /// Pages of the sender's history read for the payment before (as many as a trace reads).
 const SENDER_PAGES: usize = 10;
 /// Share of its transaction's outputs a Bitcoin payment into D must hold, in hundredths: the
@@ -230,6 +230,12 @@ fn live(chain: Chain) -> Live {
         Chain::Bitcoin => {
             let p = ct_providers::default_bitcoin_provider().expect("a client");
             out.bitcoin = Some(Arc::new(p));
+            // A payment can go on through a swap to another chain, whose prices the app then asks for.
+            let tron = ct_providers::tron_provider(http.clone());
+            out.accounts.push((Chain::Tron, Arc::new(tron)));
+            let source: ct_providers::KeySource = Arc::new(move || key("CT_ALCHEMY_KEY"));
+            let p = ct_providers::ethereum_provider(http, source);
+            out.accounts.push((Chain::Ethereum, Arc::new(p)));
         }
         Chain::Tron => {
             let p = ct_providers::tron_provider(http);
