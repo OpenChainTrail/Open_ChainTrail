@@ -14,8 +14,9 @@ is and what spent the coin. Hardly any request was repeated or unused (9 of them
    unless it holds the whole history: it may be older.
 2. **Counts come from the page whenever it holds the whole history** (`whole_history_summary`): fewer transactions than the source puts on a
    longer history's first page, which is 50 at mempool.space and mempool.emzy.de and 25 elsewhere. It was 8. Counted this way, all 50 gave what the source says.
-3. **The score card asks for the page of an address's uses before its counts.** The page settles all that the counts would (HEURISTICS_BITCOIN.md, §3.2), and is
-   one request however busy the address is. The order of asking changes no answer.
+3. **The score card asks for the page of an address's uses before its counts.** The page mostly settles what the counts would
+   (HEURISTICS_BITCOIN.md, §3.2), and is one request however busy the address is. Where what spent the outputs is
+   needed too and cannot be read, the counts are still asked for, so the order of asking changes no answer.
 
 ## Measured
 The thirteen traces played back from the recording at mempool.space's pace: MEASURED

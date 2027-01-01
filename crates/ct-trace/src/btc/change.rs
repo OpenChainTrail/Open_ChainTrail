@@ -188,19 +188,24 @@ impl<'t> Known<'t> {
     }
 
     /// What can be asked about the facts the answer hangs on, the most useful first: the
-    /// page of an address's uses is one request however busy it is, settles all its counts would and
-    /// often shows what spent the output as well.
+    /// page of an address's uses is one request however busy it is, and often shows what spent the
+    /// output as well.
     fn questions(&self, on: [(bool, bool); 2]) -> Vec<Question> {
         let larger = usize::from(self.tx.outputs[1].value >= self.tx.outputs[0].value);
         let mut all = Vec::new();
         for n in [larger, 1 - larger] {
-            if on[n].0 && self.same_block[n].is_some() {
-                let unread = [0, 1].into_iter().filter(|k| self.spenders[*k].is_none());
-                all.extend(unread.map(Question::Spend));
-            } else if on[n].0 {
-                let counts = (!self.counted[n]).then_some(Question::Activity(n));
-                let uses = Some(Question::Uses(n));
-                all.extend([uses, counts].into_iter().flatten());
+            if on[n].0 {
+                // Where the page left it to what spent the two outputs, its counts can still
+                // settle it if that cannot be read.
+                if self.same_block[n].is_some() {
+                    let unread = [0, 1].into_iter().filter(|k| self.spenders[*k].is_none());
+                    all.extend(unread.map(Question::Spend));
+                } else {
+                    all.push(Question::Uses(n));
+                }
+                if !self.counted[n] {
+                    all.push(Question::Activity(n));
+                }
             }
         }
         for n in [larger, 1 - larger] {
