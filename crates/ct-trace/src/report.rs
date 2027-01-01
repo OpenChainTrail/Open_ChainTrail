@@ -68,12 +68,23 @@ pub struct TraceConfig {
     pub past_start: bool,
 }
 
+/// Steps a trace forward follows, and transactions it may read, unless set. 200 wallets were traced
+/// at 8, 12, 16 and 24 steps: at 12 more of the money reached a named exchange and hardly more of it
+/// a wrong one; what 16 added was under the mark set beforehand (ADR-0178, MEASURED.md §4).
+pub const MAX_HOPS_FORWARD: u32 = 12;
+pub const MAX_TXS_FORWARD: u32 = 150;
+/// The same for a trace back: there 12 steps brought too many wrong names for what they found.
+pub const MAX_HOPS_BACKWARD: u32 = 8;
+pub const MAX_TXS_BACKWARD: u32 = 100;
+
+/// Forward, with the usual limits of that direction. A trace back takes its own
+/// ([`TraceConfig::usual_hops`], [`TraceConfig::usual_txs`]).
 impl Default for TraceConfig {
     fn default() -> Self {
         TraceConfig {
             direction: Direction::Forward,
-            max_hops: 8,
-            max_txs: 100,
+            max_hops: MAX_HOPS_FORWARD,
+            max_txs: MAX_TXS_FORWARD,
             min_amount: None,
             check_addresses: true,
             stop_confidence: Confidence::Medium,
@@ -96,12 +107,22 @@ impl Default for TraceConfig {
 pub const TXS_PER_FURTHER_START: u32 = 50;
 
 impl TraceConfig {
-    /// The transaction budget of a trace from this many starts, unless one is set.
-    pub fn usual_txs(starts: usize) -> u32 {
+    /// The steps a trace in this direction follows, unless set.
+    pub fn usual_hops(direction: Direction) -> u32 {
+        match direction {
+            Direction::Forward => MAX_HOPS_FORWARD,
+            Direction::Backward => MAX_HOPS_BACKWARD,
+        }
+    }
+
+    /// The transaction budget of a trace in this direction from this many starts, unless one is set.
+    pub fn usual_txs(direction: Direction, starts: usize) -> u32 {
         let further = u32::try_from(starts.saturating_sub(1)).unwrap_or(u32::MAX);
-        TraceConfig::default()
-            .max_txs
-            .saturating_add(further.saturating_mul(TXS_PER_FURTHER_START))
+        let one = match direction {
+            Direction::Forward => MAX_TXS_FORWARD,
+            Direction::Backward => MAX_TXS_BACKWARD,
+        };
+        one.saturating_add(further.saturating_mul(TXS_PER_FURTHER_START))
     }
 }
 

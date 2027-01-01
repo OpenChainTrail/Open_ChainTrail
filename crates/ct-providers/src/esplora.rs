@@ -24,6 +24,8 @@ pub struct Esplora {
     /// e.g. `https://mempool.space/api`.
     base: String,
     transport: Arc<dyn Transport>,
+    /// Transactions on the first page of an address with more.
+    first_page: usize,
 }
 
 impl Esplora {
@@ -41,11 +43,12 @@ impl Esplora {
             name: name.into(),
             base,
             transport,
+            first_page: PAGE,
         }
     }
 
     pub fn mempool_space(http: HttpClient) -> Self {
-        Self::new("mempool.space", "https://mempool.space/api", http)
+        Self::new("mempool.space", "https://mempool.space/api", http).with_long_first_page()
     }
 
     pub fn blockstream(http: HttpClient) -> Self {
@@ -59,7 +62,12 @@ impl Esplora {
 
     /// A volunteer's mempool explorer (ADR-0187).
     pub fn emzy(http: HttpClient) -> Self {
-        Self::new("mempool.emzy.de", "https://mempool.emzy.de/api", http)
+        Self::new("mempool.emzy.de", "https://mempool.emzy.de/api", http).with_long_first_page()
+    }
+
+    fn with_long_first_page(mut self) -> Self {
+        self.first_page = LONG_PAGE;
+        self
     }
 
     async fn get<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T> {
@@ -104,7 +112,7 @@ impl BitcoinProvider for Esplora {
             .map(|t| t.into_tx().map_err(|e| self.bad(e)))
             .collect::<Result<_>>()?;
         Ok(AddressStart {
-            summary: whole_history_summary(address, &txs),
+            summary: whole_history_summary(address, &txs, self.first_page),
             txs,
         })
     }
@@ -147,15 +155,17 @@ impl BitcoinProvider for Esplora {
     }
 }
 
-/// The most transactions of a page taken for an address's whole history: far fewer than any
-/// Esplora server puts on one page (25 on both public ones).
-const WHOLE_HISTORY_MAX: usize = 8;
+/// Confirmed transactions on a page of an address with more, and the fewest any Esplora server puts
+/// on its first page: a shorter one holds the whole history.
+pub(crate) const PAGE: usize = 25;
+/// What mempool.space's program puts on that first page.
+const LONG_PAGE: usize = 50;
 
 /// The summary `/address/:address` would give, counted from the address's whole history;
 /// `None` when the page may not hold all of it: too long, or a coin spent from the address
 /// whose arrival is not on it.
-fn whole_history_summary(address: &Address, txs: &[UtxoTx]) -> Option<AddressSummary> {
-    if txs.is_empty() || txs.len() > WHOLE_HISTORY_MAX {
+fn whole_history_summary(address: &Address, txs: &[UtxoTx], page: usize) -> Option<AddressSummary> {
+    if txs.is_empty() || txs.len() >= page {
         return None;
     }
     let ours = |a: &Option<Address>| a.as_ref() == Some(address);
@@ -820,21 +830,22 @@ mod tests {
         let txs: Vec<UtxoTx> = raw.into_iter().map(|t| t.into_tx().unwrap()).collect();
         let at = |a: &str| Address::parse(Chain::Bitcoin, a).unwrap();
         let paid = at("12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S");
-        let s = whole_history_summary(&paid, &txs).unwrap();
+        let s = whole_history_summary(&paid, &txs, PAGE).unwrap();
         assert_eq!((s.tx_count, s.unconfirmed_tx_count), (2, 0));
         assert_eq!((s.received_outputs, s.received), (2, 546 + 1_497));
         assert_eq!((s.spent_outputs, s.spent), (0, 0));
 
         // This one spent a coin whose arrival is not on the page: there is more to read.
         let spender = at("bc1quxcmegx57kq6uvy5nupslnwhua5l0m2t6gqz97");
-        assert!(whole_history_summary(&spender, &txs[1..]).is_none());
+        assert!(whole_history_summary(&spender, &txs[1..], PAGE).is_none());
         // Not a movement of the address, no movement at all, and a page that may be cut short.
-        assert!(whole_history_summary(&spender, &txs[..1]).is_none());
-        assert!(whole_history_summary(&paid, &[]).is_none());
-        let long: Vec<UtxoTx> =
-            std::iter::repeat_n(txs[1].clone(), WHOLE_HISTORY_MAX + 1).collect();
-        assert!(whole_history_summary(&paid, &long).is_none());
-        assert!(whole_history_summary(&paid, &long[1..]).is_some());
+        assert!(whole_history_summary(&spender, &txs[..1], PAGE).is_none());
+        assert!(whole_history_summary(&paid, &[], PAGE).is_none());
+        let long: Vec<UtxoTx> = std::iter::repeat_n(txs[1].clone(), PAGE).collect();
+        assert!(whole_history_summary(&paid, &long, PAGE).is_none());
+        assert!(whole_history_summary(&paid, &long[1..], PAGE).is_some());
+        // Where the first page of a longer history holds more, this one is whole.
+        assert!(whole_history_summary(&paid, &long, LONG_PAGE).is_some());
     }
 
     /// A listener on 127.0.0.1 that answers each request by its path with a saved answer of

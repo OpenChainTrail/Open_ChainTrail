@@ -17,7 +17,7 @@ listed under each.
 - Bridges: arrivals on more chains, and more bridges read ([Phase 5](#phase-5-cross-chain-and-reports)).
 - Tests of the tests, and small items in the app
   ([Phase 6](#phase-6-investigation-workspace-adr-0036-after-the-release-gate)).
-- Not started: [Later](#later), such as watchlists, more chains and a mobile app.
+- Not started: [Later](#later), such as more chains and a mobile app.
 
 Dates are not committed; quality is.
 
@@ -51,6 +51,8 @@ is one to three lines; the detail belongs in a decision record. CI refuses this 
       (canonical L2 bridges, Wormhole, BTTC, Hop, Synapse, Ronin; Phase 4); Celer, Across, Stargate and
       Allbridge are still missing
 - [ ] The whole-ledger grouping as a repeatable tool
+- [ ] Search all address lists of a chain at once. Each list is searched in turn: a look-up of an address in none takes 22 µs on Ethereum
+      (1.3 µs before 164 lists more on 2027-01-01), 60 µs on Bitcoin, 6 µs on Tron (`cargo run --release -p ct-labels --example set_lookup`)
 - [ ] "Possibly an address at a named exchange" (ADR-0100) on the rollups, and for ether on Ethereum once a busy
       wallet's first payments can be read without a request per transaction
 - [ ] Labels, next stages: an entity register; time-aware endpoint decisions for ended listings
@@ -187,6 +189,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       still to come
 - [ ] A mutation run on a pull request that changes a rule, limited to the files it changes
 - [ ] "Possibly an address at" on Ethereum and the rollups: measure first (ADR-0100)
+- [ ] Bitcoin: a company that spends a customer's deposit alone on one other customer (Coinbase in 2017, SideShift) is followed
+      as if it were a person, and the trace names where the other customer's money went (6 of 21 fresh cases, ADR-0195)
+- [ ] A followed wallet with more than 2,000 movements of ETH ends the trace (2 of 21 Ethereum traces, ADR-0178); reading such a history in
+      part, as rule 4c does for tokens, is to be measured first
 - [ ] Bitcoin "swept into it" as a name for a busy address: needs a sample whose truth does not come from the
       exchanges' own lists (ADR-0100's measurement)
 - [ ] Run the deposit check before the busy-wallet check: an engine change, needs busy deposit addresses stated
@@ -202,7 +208,6 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 
 - Several starts (ADR-0095), not done: starts chosen by a typed date range on an address page; several Bitcoin
   starts traced backward; a sampled short-trace set of traces from several starts
-- Watchlists and alerts when traced funds move
 - Self-hosted node presets for privacy
 - More chains (e.g. BNB Smart Chain via own node, Litecoin via Esplora)
 - CoinJoin demixing, ML-based entity classification

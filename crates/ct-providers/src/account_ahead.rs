@@ -22,7 +22,7 @@ use futures_util::future::{Either, select};
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use tokio::sync::Mutex;
 
-use crate::account::{AccountProvider, Moment, TransfersPast};
+use crate::account::{AccountProvider, Moment, Paid, TransfersPast};
 use crate::between::{Payments, PaymentsAsked};
 use crate::error::{ProviderError, Result};
 use crate::prices::Prices;
@@ -320,8 +320,29 @@ impl AccountProvider for AccountReadAhead<'_> {
             .await
     }
 
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+        inside: bool,
+    ) -> Result<Vec<Paid>> {
+        self.meanwhile(self.inner.newest_paid(address, out, tokens, rows, inside))
+            .await
+    }
+
+    async fn contracts_called(&self, address: &Address, rows: usize) -> Result<Vec<Address>> {
+        self.meanwhile(self.inner.contracts_called(address, rows))
+            .await
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         self.meanwhile(self.inner.own_signature(address)).await
+    }
+
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        self.meanwhile(self.inner.contract_code(address)).await
     }
 
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {

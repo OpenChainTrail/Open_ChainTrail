@@ -63,7 +63,7 @@ into the search box and follow the transfer you made. Then press *Report to hand
 | Tron | TRX, USDT and any other TRC-20 | nothing (free keys make it faster) |
 | Arbitrum One, OP Mainnet, Base | ETH, USDC and other ERC-20 | the same Alchemy key |
 
-About 52.7 million labelled addresses ship with the app, about 38.3 million of them in one list of Bitcoin wallets of
+About 77.6 million labelled addresses ship with the app, about 38.3 million of them in one list of Bitcoin wallets of
 services. Each says what the wallet is thought to be and how sure that is; none is proof. What the app cannot do is in
 [TRACING.md, Known limits](docs/TRACING.md#8-known-limits).
 
@@ -89,6 +89,8 @@ asked, and *Settings → Who sees your lookups* lists them in the app.
   your key for it.
 - **Arbitrum One, OP Mainnet, Base:** arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com,
   base-mainnet.g.alchemy.com, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io.
+- **BNB Chain, Polygon, Avalanche, Linea,** only where a forward trace ends at a bridge or contract the app cannot read:
+  bnb-mainnet.g.alchemy.com, polygon-mainnet.g.alchemy.com, avax-mainnet.g.alchemy.com, linea-mainnet.g.alchemy.com.
 - **Contract names there:** sourcify.dev, api.4byte.sourcify.dev.
 - **Tron:** api.trongrid.io, tron-mainnet.g.alchemy.com, api.zan.top, tron-rpc.publicnode.com.
 - **Only when a forward trace pays into THORChain** (a network that swaps coins across chains): gateway.liquify.com,
@@ -97,6 +99,7 @@ asked, and *Settings → Who sees your lookups* lists them in the app.
   that day of its public list of swaps, and the rollups' hosts where the list says it paid out there.
 - **Only when a forward trace pays into NEAR Intents** (a service that does the same), or ends at an unspent bitcoin
   that service may hold: transfers.main.fastnear.com, tx.main.fastnear.com, rpc.mainnet.fastnear.com.
+- **Every 15 minutes while the app is open, for the wallets you watch:** the hosts above of their chain.
 - **By itself, once a week, unless you switch it off in Settings:** github.com, which sends on to
   release-assets.githubusercontent.com (new address labels; nothing about you is sent).
 - **Only when you press it:** api.github.com (is there a newer version); sanctionslistservice.ofac.treas.gov, which

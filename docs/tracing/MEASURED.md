@@ -21,6 +21,14 @@ The line: under 1% on average, and more than 5% in at most one group of ten. So 
 On the shorter traces of the names test 74 payments together lost 64% of the money to the limit, and 10 more each was enough. On the other chains only such short traces
 were tried: 30 payments lost nothing on Tron and 8% on Ethereum, and 5 addresses more for each was enough. 15 were taken, because a scam wallet's own trace reads more.
 
+## §3.3a Deposit addresses by where they are emptied
+
+**Measured** (ADR-0195), rule and pass marks written down before the weeks were drawn:
+- *Some of the payments out go to a wallet with a High label.* 24 random weeks, 2019 to 2026: 300,789 right, 16 wrong; without the largest company 120,949 and 16. Seven companies.
+- *A busy address that hands everything on to its company's account elsewhere,* judged by High labels only: 992 right, 0 wrong, all of them one company's. A first test,
+  judged by Medium labels too, did not pass (275 wrong): those labels were wrong about three wallets.
+- *Tried and left out:* the last one with any High label of an exchange in place of such an account (4 right, 20 wrong).
+
 ## §3.3b The wallet that spent the coin
 
 **Measured** on stored transactions of labelled addresses, one address hidden and named by the one paid
@@ -54,6 +62,7 @@ address put in.
 - *With how many other payers beside it,* without Coinbase: 3 or more, 989 right and 3 wrong; 1 or 2, 1,171 and 5. Both are Medium.
 - *A person's own wallet?* Told by a sign (an address that gets the change of its own payment back): 4,874 on 24 other spans, none named (at most 0.06%). Companies on the same
   days: 7,989 right, 7 wrong; without Coinbase 926 and 5. Two checks before failed narrowly, and each made the rule stricter; the counts above are from before that.
+- *The longer run and the two new starts* (ADR-0195), 120 unseen spans: 1,642 right and 1 wrong; moved first 13,472 and 6; spent beside 144 and 0; none of 3,650 payments out of people's own wallets named.
 - *Tried and left out:* a change that keeps its old address type (24 right, 107 wrong), an address used before, every day before 2018.
 
 ## §3.5 Are these wallets connected
@@ -106,12 +115,37 @@ none the wrong one, 4 none. Of four vaults of test networks none was given a nam
 
 **The step limit (8).** The app's own engine and labels, USDT, 158 wallets (124 of them scams or seized), the pass line fixed before they were read: at 5, 8, 12,
 16 and 24 steps a named exchange held 12.5, 12.6, 12.6, 12.6 and 12.6% of the listed wallets' money. Under 1% of it was stopped by the limit, and 120 addresses
-read instead of 60 found nothing more. So 8 stays. Bitcoin and Ethereum were not measured.
+read instead of 60 found nothing more. So 8 stays there. Bitcoin is below; Ethereum is not measured.
 
 **The busy-wallet stop (1,000 payments)** is what ends most traces: four fifths of the scam wallets' money, most of it at wallets with fewer than 10,000. A first look,
 with no pass line: stopping at 10,000 instead raised the money at a named exchange from 13 to 24% (29 wallets) and took up to 20 minutes a trace. But of
 20 known services with 1,000 to 10,000 payments whose own name was taken out, 5 were followed on to another exchange's name. So the limit stays until a
 sign tells a service's wallet from a person's; "Trace onward" goes past one by hand.
+
+## §4 How far a trace goes on Bitcoin
+
+**Measured** (ADR-0178; samples and pass lines fixed before). 200 wallets, 120 of them named in papers on thefts, scams, ransoms and sanctions and 80 ordinary ones, each
+traced forward from the largest payment into it, with the steps and the transactions read as given. Each trace counts the same. "Wrong name": the largest exchange of a
+trace was taken out of the labels (123 traces), and the money counted that then ended at another one.
+
+| Forward | 8 steps, 100 transactions | 12, 150 | 16, 200 | 24, 300 |
+|---|---|---|---|---|
+| Money at a named exchange | 43.7% | 46.4% | 47.3% | 48.3% |
+| the same, the 120 listed wallets | 35.6% | 39.1% | 40.2% | 41.8% |
+| Stopped by the number of steps | 13.1% | 7.2% | 5.2% | 3.2% |
+| Wrong name | 7.4% | 8.1% | 8.3% | 8.4% |
+| Questions asked: median, nine of ten under | 30, 204 | 31, 319 | 31, 408 | 31, 522 |
+
+The limits were taken in order, each against the one before it: a gain of 1 point, or of 5 among the traces a limit stopped, wrong names up by at most a third of the gain,
+ordinary wallets not worse, no more than half again the questions. 12 passed. 16 gained 0.8 points (2.4 among those stopped) and did not. All 149 Bitcoin cases of the
+names test are judged the same at every one of them.
+
+**Back**, 67 of the same wallets: 12 steps instead of 8 brought the money from a named exchange from 37.1 to 39.4%. Over the 37 traces read again without their exchange's
+name that gain was 3.9 points, and wrong names went from 2.8 to 4.3%, more than a third of it. So traces back keep 8 steps and 100 transactions.
+
+**Ethereum, a first look** (the pass lines fixed before): USDT and USDC from 21 wallets named in cases, of the 40 planned, because the reading allowed for it ended there. The 8 steps
+stopped 4 of the traces and 1.4% of the money; at 12 steps nothing was stopped and no more money reached a named exchange (14.5% at both). None met the 60 address
+histories. So the limits stay. In 2 of the 21 an address with more than 2,000 movements of ETH was not followed, 5.1% of the money.
 
 ## §4.7 On Tron and Ethereum
 
@@ -261,6 +295,20 @@ Judged by the bridges' own numbers (Across, LayerZero), which the rule never rea
 **OP Mainnet**, rule and pass line fixed before anything there was read: of 632 payments whose number leads there, 377 right and 6 wrong as "likely" (at most 3.1% wrong). Of the
 wrong answers of an earlier, wider test, 174 of the 191 that had truly gone there were put right or fell silent; of 369 right ones none was lost to it and 3 fell silent.
 Live in the app, 12 of them: 6 named there as "likely", none elsewhere, nothing said for 6, four of them ether (what a contract pays out in ether is in no list there).
+
+**Four more chains,** rule unchanged and pass line fixed before anything there was read, on payments whose bridge number leads there:
+
+| Chain | Payments | "likely", right | wrong | At most wrong (95%) | "possibly", right / wrong |
+|---|---|---|---|---|---|
+| BNB Chain | 200 | 105 | 1 | 4.4% | 9 / 0 |
+| Polygon | 200 | 85 | 0 | 3.5% | 9 / 2 |
+| Avalanche | 166 | 58 | 0 | 5.0% | 49 / 0 |
+| Linea | 195 | 97 | 2 | 6.2% | 11 / 0 |
+
+Of 150 right answers elsewhere none was lost. Of 60 wrong ones that had truly gone to one of six new chains 42 still stood: reading more chains finds more and cures few old mistakes.
+Unichain (51 right, 4 wrong) did not pass and Scroll (22 and 2) gave too few answers: both are left out.
+Live in the app, 48 of them, twelve a chain: 26 found, 22 as "likely", none on another chain, nothing said for 22. About 7 seconds each.
+
 Reading the payer's other payments as well gave 8,776 right and 13 wrong and found 73%: not worth the longer reading.
 
 **The app itself**, live, on 30 payments of 30 July and 23 September with a known answer: 22 right, 20 of them as "likely", none wrong, nothing said for 8. 2 to 8 seconds each, and about 1,600
@@ -280,3 +328,74 @@ of the free month's 30 million units.
 "Likely": 259 right, none wrong, at most 1.2% wrong at 95% certainty; without the largest service 208 and none. Half the answers came within 1.5 seconds, 95% within 4. The one
 wrong "possibly" had paid an exchange's bridge, which people pay from their own wallets; labels that say "bridge" were left out after the test. An outside list may have worked out
 some of its deposit addresses the same way; the private wallets and the services' own do not have that weakness.
+
+**Second version,** the same way, on 1,061 other addresses of 28 to 30 December 2026:
+
+| Addresses | "likely" | "possibly" | Unknown | Not read |
+|---|---|---|---|---|
+| 361 known deposit addresses of 18 services | 307, all right | 5, all right | 46 | 3 |
+| 100 exchanges' own wallets | 7, all right | 0 | 93 | 0 |
+| 300 private wallets, where any name is wrong | 0 | 0 | 300 | 0 |
+| 300 random receivers, answer not known | 100 | 0 | 199 | 1 |
+
+"Likely": 314 right, none wrong, at most 1.0% wrong at 95% certainty. 24 of the 46 unknown are one closed swap service's, whose wallet has only a Low label.
+The wallets only deposit addresses pay were counted on 14 to 20 December 2026: of 195 own wallets with 100 payers or more, 146 had 99% or more that paid nobody else; 145 are listed.
+
+**On Arbitrum One and Base,** the same rule, on addresses of 20, 22 and 24 December 2026:
+
+| | Arbitrum One | Base |
+|---|---|---|
+| "Likely", right | 69 | 68 |
+| "Likely", wrong | 0 | 0 |
+| Known deposit addresses named | 69 of 100 | 64 of 84 |
+| Private wallets named | 0 of 100 | 0 of 100 |
+| Random receivers answered | 14 of 100 | 7 of 100 |
+
+None wrong of 137: at most 2.2% at 95% certainty.
+
+**Third version,** the rule on 1,580 other addresses of 16 and 31 December 2026 (and 15 to 31 December for the private ones):
+
+| Addresses | "likely" | "possibly" | Unknown |
+|---|---|---|---|
+| 232 known deposit addresses of 13 services | 214, all right | 10, all right | 8 |
+| 698 more, of 123 services | 635, all right | 27, all right | 36 |
+| 400 private wallets, 78 of which had paid a company's own wallet directly | 0 | 0 | 400 |
+| 250 random receivers, answer not known | 101 | 3 | 146 |
+
+"Likely" on the 232: none wrong of 214, at most 1.4% at 95% certainty. The 698 were found by whom they pay and confirmed by who pays their fees: partly the same sign, so they are
+counted apart. Of the 99 known deposit addresses the two tests before had left unknown, 84 are named, all right; the rule was made on those.
+
+On Tron (728 addresses of 2026): 206 of 247 known deposit addresses named, 204 "likely" and 2 "possibly", none wrong; none of 269 private wallets; 43 of 212 addresses drawn at random got a name. The silent ones pay a
+collecting wallet without a name (20) or pay others too (19). In the app's own code 106 of 124 known ones named, none wrong, and none of 110 private wallets; half within 1.3 seconds, 95% within 1.8.
+
+The third version in the app's own code on Ethereum, 407 addresses: 220 of 249 known ones named, one under the name of a payment firm that may hold the address there; none of 158 private wallets. Five were silent
+because no ether or dollars had left them at all, only other tokens: put right. Half within 1.9 seconds, 95% within 8.6.
+
+## §4.17 Whose own wallet
+
+**Measured** on Ethereum (rule and pass line fixed before any of these 1,317 addresses was read; no label of the address itself is looked at).
+
+| Addresses | "likely", right | wrong | Unknown |
+|---|---|---|---|
+| 673 own wallets of companies people hold an account at | 147 | 1 | 525, 334 of them with fewer than 10 payers |
+| 344 own wallets of payment firms, gambling sites, wallet and swap services, bridges | 8 | 0 | 336 |
+| 300 private wallets, where any name is wrong | 0 | 0 | 300 |
+
+155 right, of 74 companies, and 1 wrong: at most 3.0% wrong at 95% certainty. By its payers alone 134 right and 1 wrong, by its own payments alone 55 and none; the two never
+named different companies. The one wrong has only a label that leaves the company open.
+
+**Money both ways with one exchange, whatever the number of payers,** on 1,634 other addresses:
+
+| Addresses | Right | Wrong | Unknown |
+|---|---|---|---|
+| 976 own wallets of exchanges | 190 | 0 | 786 |
+| 194 own wallets of other firms | 0 | 0 | 194 |
+| 154 known deposit addresses (the company counts) | 5 | 0 | 149 |
+| 200 private wallets, and 106 that had paid a company's own wallet directly | 0 | 0 | 306 |
+
+190 right, of 69 companies, none wrong: at most 1.6%. Of them 122 have fewer than 10 payers, and 42 pay one address only.
+
+**In the app's own code,** the wallets either test had named, those of its first run, 186 private ones and some other firms', 467 in all, read again: 189 named (36 of them as a customer's deposit address
+by §4.16, though 32 are the company's own: the company is right, the role is not), none with another company's name, none of the private ones. Half the answers came within 3 seconds, 95% within 11.
+
+On Arbitrum One 25 of 73 named, all right, 13 companies, none of 200 private wallets. On Base 14 of 46, all right, where the test had asked for 15: not switched on there.

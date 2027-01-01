@@ -947,6 +947,58 @@ async fn recent_activity_newest_first_across_assets() {
     assert!(all.iter().all(|t| t.from == me || t.to == me));
 }
 
+/// One way only, and no other token than those asked for.
+#[tokio::test]
+async fn the_newest_payments_one_way() {
+    let al = api("newest_paid");
+    let (me, dollars) = (eth(EOA), [eth(USDT), eth(USDC)]);
+    let out = al
+        .newest_paid(&me, true, &dollars, 100, false)
+        .await
+        .unwrap();
+    let come = al
+        .newest_paid(&me, false, &dollars, 100, false)
+        .await
+        .unwrap();
+    for list in [&out, &come] {
+        assert!(list.iter().any(|p| p.contract.is_none()));
+        assert!(list.iter().all(|p| p.raw > 0 && p.other != me));
+        assert!(
+            list.iter()
+                .all(|p| (p.contract.as_ref()).is_none_or(|c| dollars.contains(c)))
+        );
+    }
+    assert!(out[0].when >= out[out.len() - 1].when);
+    // The newest of them, as the page of all movements lists it.
+    let page = al.recent(&me, None).await.unwrap();
+    let first = (page.transfers.iter())
+        .find(|t| t.from == me && (t.asset.contract.as_ref()).is_none_or(|c| dollars.contains(c)))
+        .unwrap();
+    assert_eq!((&out[0].other, out[0].raw), (&first.to, first.amount.raw));
+}
+
+/// Ether a contract paid is among them when asked for, and the tokens an address moved itself are those it
+/// called; coins anyone made and named as sent by it are not.
+#[tokio::test]
+async fn the_newest_payments_from_inside_and_the_contracts_called() {
+    let al = api("newest_paid_inside");
+    let (me, dollars) = (eth(EOA), [eth(USDT), eth(USDC)]);
+    let without = al
+        .newest_paid(&me, false, &dollars, 100, false)
+        .await
+        .unwrap();
+    let with = al
+        .newest_paid(&me, false, &dollars, 100, true)
+        .await
+        .unwrap();
+    assert!(with != without, "{} {}", with.len(), without.len());
+    let called = al.contracts_called(&me, 100).await.unwrap();
+    let dai = eth("0x6b175474e89094c44da98b954eedeac495271d0f");
+    assert!(called.contains(&dai), "{called:?}");
+    let once: std::collections::BTreeSet<&str> = called.iter().map(Address::as_str).collect();
+    assert_eq!(once.len(), called.len());
+}
+
 #[tokio::test]
 async fn weth_history_holds_wraps_and_unwraps() {
     let al = api("weth_history");

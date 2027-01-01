@@ -48,7 +48,7 @@ describe("trace links", () => {
 
   it("treat links that differ only in order, case, defaults or run as the same trace", () => {
     const a = parseRoute(`#/trace?dir=forward&txid=${T.toUpperCase()}&vout=1&run=1`);
-    const b = parseRoute(`#/trace?txid=${T}&vout=1&dir=forward&hops=8&txs=100`);
+    const b = parseRoute(`#/trace?txid=${T}&vout=1&dir=forward&hops=12&txs=150`);
     expect(a.page === "trace" && b.page === "trace" && sameTrace(a.params!, b.params!)).toBe(true);
   });
 
@@ -56,7 +56,7 @@ describe("trace links", () => {
     const base = { txid: T, direction: "forward" as const };
     expect(sameTrace(base, { ...base, vout: 1 })).toBe(false);
     expect(sameTrace(base, { ...base, direction: "backward" })).toBe(false);
-    expect(sameTrace(base, { ...base, maxHops: 12 })).toBe(false);
+    expect(sameTrace(base, { ...base, maxHops: 8 })).toBe(false);
   });
 });
 

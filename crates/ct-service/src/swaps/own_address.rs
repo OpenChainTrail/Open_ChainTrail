@@ -16,11 +16,14 @@ use ct_heuristics::own_address::{
 use ct_providers::{PaymentsAsked, Prices, Side};
 use ct_trace::account::{AccountLead, BridgeOutcome};
 use ct_trace::report::LeadKind;
-use futures_util::future::join_all;
+use futures_util::future::{join, join_all};
 use tokio::time::{Instant, timeout_at};
 
 use super::intents::payments_in;
 use super::*;
+use further::Further;
+
+pub(crate) mod further;
 
 /// What the note is filed under, in the place of a service's name.
 pub(crate) const OWN_ADDRESS: &str = "the payer's own address";
@@ -159,7 +162,10 @@ fn gave(tx: &AccountTx) -> Option<(Asset, u128)> {
 #[derive(Debug, Clone)]
 struct Got {
     tx: String,
-    asset: Asset,
+    /// `None`: one of the chains read only for this ([`further`]).
+    chain: Option<Chain>,
+    chain_name: &'static str,
+    asset: AssetView,
     raw: u128,
     time: u64,
     is: Receipt,
@@ -176,26 +182,26 @@ struct Payment<'a> {
 }
 
 impl Payment<'_> {
-    fn dollars(&self, asset: &Asset, raw: u128) -> Option<f64> {
-        let one = match worth(asset)? {
+    fn dollars(&self, by: Worth, coins: f64) -> Option<f64> {
+        let one = match by {
             Worth::Dollar => 1.0,
             Worth::Ether => self.price.own,
             Worth::Bitcoin => self.price.bitcoin?,
         };
-        Some(one * coins(raw, asset.decimals))
+        Some(one * coins)
+    }
+
+    /// What was paid, in dollars.
+    fn paid(&self) -> Option<f64> {
+        self.dollars(worth(&self.asset)?, coins(self.whole, self.asset.decimals))
     }
 
     /// What arrived as a part of what was paid: in coins where both are worth by the same, else in dollars.
-    fn compared(&self, asset: &Asset, raw: u128) -> Option<(bool, f64)> {
-        let same = worth(asset)? == worth(&self.asset)?;
-        let of = |a: &Asset, raw| {
-            if same {
-                Some(coins(raw, a.decimals))
-            } else {
-                self.dollars(a, raw)
-            }
-        };
-        Some((same, of(asset, raw)? / of(&self.asset, self.whole)?))
+    fn compared(&self, by: Worth, arrived: f64) -> Option<(bool, f64)> {
+        if by == worth(&self.asset)? {
+            return Some((true, arrived / coins(self.whole, self.asset.decimals)));
+        }
+        Some((false, self.dollars(by, arrived)? / self.paid()?))
     }
 
     /// What the payer's address on `reader`'s chain got of about that worth in the time around the payment, its
@@ -227,34 +233,100 @@ impl Payment<'_> {
                 .or_insert((p.asset, 0, p.time));
             of.1 = of.1.saturating_add(p.amount.raw);
         }
-        let mut fits = Vec::new();
-        for ((tx, _), (asset, raw, time)) in sums {
-            let Some((same, part)) = self.compared(&asset, raw) else {
-                continue;
-            };
-            if (OWN_ADDRESS_LEAST..=OWN_ADDRESS_MOST).contains(&part) {
-                let after = time as i64 - self.at as i64;
-                fits.push(Got {
+        let all = sums
+            .into_iter()
+            .filter_map(|((tx, _), (asset, raw, time))| {
+                let (on, name) = (Some(chain), chain.display_name());
+                self.fits(
+                    worth(&asset)?,
+                    (on, name),
                     tx,
-                    asset,
+                    AssetView::from(&asset),
                     raw,
                     time,
-                    is: Receipt { same, part, after },
-                });
-            }
-        }
+                )
+            });
+        let fits: Vec<Got> = all.collect();
         if fits.len() > MAX_RECEIPTS {
             return Ok(None);
         }
         let senders = join_all(fits.iter().map(|g| reader.tx(&g.tx))).await;
+        let senders = senders.into_iter().map(|t| Ok(t?.from.to_string()));
+        self.by_others(fits, senders).map(Some)
+    }
+
+    /// The same on a chain read only for this.
+    async fn got_further(&self, there: &Further) -> Result<Option<Vec<Got>>, ProviderError> {
+        let (from, to) = (
+            self.at.saturating_sub(OWN_ADDRESS_AROUND),
+            self.at.saturating_add(OWN_ADDRESS_AROUND),
+        );
+        let list = there
+            .reader
+            .arrived(self.payer.as_str(), &there.tokens(), from, to)
+            .await?;
+        let mut sums: BTreeMap<(String, Option<String>), (u128, u64)> = BTreeMap::new();
+        for p in list {
+            let of = sums.entry((p.tx, p.contract)).or_insert((0, p.time));
+            of.0 = of.0.saturating_add(p.raw);
+        }
+        let all = sums
+            .into_iter()
+            .filter_map(|((tx, contract), (raw, time))| {
+                let (_, symbol, decimals, by) = there.coin(contract.as_deref())?;
+                let asset = AssetView {
+                    symbol: symbol.into(),
+                    decimals,
+                    contract,
+                };
+                self.fits(by, (None, there.name), tx, asset, raw, time)
+            });
+        let fits: Vec<Got> = all.collect();
+        if fits.len() > MAX_RECEIPTS {
+            return Ok(None);
+        }
+        let senders = join_all(fits.iter().map(|g| there.reader.sender(&g.tx))).await;
+        self.by_others(fits, senders.into_iter()).map(Some)
+    }
+
+    /// A receipt of about the payment's worth; `None` for any other.
+    fn fits(
+        &self,
+        by: Worth,
+        (chain, chain_name): (Option<Chain>, &'static str),
+        tx: String,
+        asset: AssetView,
+        raw: u128,
+        time: u64,
+    ) -> Option<Got> {
+        let (same, part) = self.compared(by, coins(raw, asset.decimals))?;
+        let after = time as i64 - self.at as i64;
+        let fits = (OWN_ADDRESS_LEAST..=OWN_ADDRESS_MOST).contains(&part);
+        fits.then_some(Got {
+            tx,
+            chain,
+            chain_name,
+            asset,
+            raw,
+            time,
+            is: Receipt { same, part, after },
+        })
+    }
+
+    /// Those the payer's own transactions did not bring: what one of its own brought is a swap or a withdrawal
+    /// of its own there.
+    fn by_others(
+        &self,
+        fits: Vec<Got>,
+        senders: impl Iterator<Item = Result<String, ProviderError>>,
+    ) -> Result<Vec<Got>, ProviderError> {
         let mut others = Vec::new();
-        for (g, tx) in fits.into_iter().zip(senders) {
-            // What its own transaction brought is a swap or a withdrawal of its own there.
-            if !tx?.from.as_str().eq_ignore_ascii_case(self.payer.as_str()) {
+        for (g, sender) in fits.into_iter().zip(senders) {
+            if !sender?.eq_ignore_ascii_case(self.payer.as_str()) {
                 others.push(g);
             }
         }
-        Ok(Some(others))
+        Ok(others)
     }
 }
 
@@ -284,16 +356,13 @@ async fn payment<'a>(
         at: block.time,
         price,
     };
-    let enough = p
-        .dollars(&p.asset, whole)
-        .is_some_and(|d| d >= OWN_ADDRESS_MIN_DOLLARS);
+    let enough = p.paid().is_some_and(|d| d >= OWN_ADDRESS_MIN_DOLLARS);
     Ok(enough.then_some(p))
 }
 
-fn said(p: &Payment<'_>, g: &Got, chance: f64, unread: &[Chain]) -> Option<SwapView> {
+fn said(p: &Payment<'_>, g: &Got, chance: f64, unread: &[&str]) -> Option<SwapView> {
     let confidence = own_address_confidence(chance)?;
-    let chain = g.asset.chain;
-    let on = chain.display_name();
+    let on = g.chain_name;
     let when = match g.is.after {
         0.. => format!("{} seconds after", g.is.after),
         _ => format!("{} seconds before", -g.is.after),
@@ -305,12 +374,15 @@ fn said(p: &Payment<'_>, g: &Got, chance: f64, unread: &[Chain]) -> Option<SwapV
         "no ledger joins the two payments: the chance is how often such a receipt comes after a payment and not before one".into(),
         "this note changes no amount and no end".into(),
     ];
-    evidence.extend(unread.iter().map(|c| {
-        format!(
-            "{} could not be read: it may have arrived there",
-            c.display_name()
-        )
-    }));
+    if let [first @ .., last] = unread {
+        let names = match first {
+            [] => last.to_string(),
+            _ => format!("{} and {last}", first.join(", ")),
+        };
+        evidence.push(format!(
+            "{names} could not be read: it may have arrived there"
+        ));
+    }
     let paid = Deposit {
         tx: p.of.tx.clone(),
         address: p.of.address.clone(),
@@ -321,9 +393,10 @@ fn said(p: &Payment<'_>, g: &Got, chance: f64, unread: &[Chain]) -> Option<SwapV
         labelled: false,
     };
     let out = SwapOutView {
-        chain: Some(chain),
+        chain: g.chain,
         chain_name: on.to_string(),
-        recipient: Address::parse(chain, p.payer.as_str()).ok()?.to_string(),
+        // One key holds the same address on all of them.
+        recipient: p.payer.to_string(),
         tx: Some(g.tx.clone()),
         refund: false,
         symbol: String::new(),
@@ -331,7 +404,7 @@ fn said(p: &Payment<'_>, g: &Got, chance: f64, unread: &[Chain]) -> Option<SwapV
         decimals: None,
         record_tx: None,
         shown: SwapSeen::Paid {
-            asset: AssetView::from(&g.asset),
+            asset: g.asset.clone(),
             amount: g.raw.to_string(),
             traced: traced_part(g.raw, &paid).to_string(),
             time: Some(g.time),
@@ -361,24 +434,31 @@ async fn note(readers: &Readers<'_>, of: &Ending) -> Result<Option<SwapView>, Pr
         .accounts
         .iter()
         .filter(|r| r.chain().is_evm() && r.chain() != of.asset.chain);
-    let answers = join_all(others.map(|r| async { (r.chain(), p.got(r.as_ref()).await) })).await;
+    let answers = join_all(others.map(|r| async {
+        let name = r.chain().display_name();
+        (name, p.got(r.as_ref()).await)
+    }));
+    let further = join_all(
+        readers
+            .further
+            .iter()
+            .map(|f| async { (f.name, p.got_further(f).await) }),
+    );
+    let (answers, further) = join(answers, further).await;
     let (mut all, mut unread) = (Vec::new(), Vec::new());
-    for (chain, answer) in answers {
+    for (chain, answer) in answers.into_iter().chain(further) {
         match answer {
             Ok(Some(got)) => all.extend(got),
             Ok(None) => return Ok(None),
             Err(e) => {
                 let why = ct_providers::redact_ids(&e.to_string());
-                tracing::warn!(
-                    "what the payer's address got on {} not read: {why}",
-                    chain.display_name()
-                );
+                tracing::warn!("what the payer's address got on {chain} not read: {why}");
                 unread.push(chain);
             }
         }
     }
     let receipts: Vec<Receipt> = all.iter().map(|g| g.is).collect();
-    let dollars = p.dollars(&p.asset, p.whole).unwrap_or(0.0);
+    let dollars = p.paid().unwrap_or(0.0);
     let best = own_address(dollars, &receipts);
     Ok(best.and_then(|(i, chance)| said(&p, &all[i], chance, &unread)))
 }
@@ -404,7 +484,7 @@ pub(crate) async fn notes(readers: &Readers<'_>, endings: Vec<Ending>) -> Vec<Sw
 /// One receipt answers one payment: named for two, it is named for neither.
 fn one_for_one(notes: &mut Vec<SwapView>) {
     let arrived = |n: &SwapView| match &n.record {
-        SwapStatus::OwnAddress { out, .. } => Some((out.chain, out.tx.clone())),
+        SwapStatus::OwnAddress { out, .. } => Some((out.chain_name.clone(), out.tx.clone())),
         _ => None,
     };
     let all: Vec<_> = notes.iter().map(arrived).collect();

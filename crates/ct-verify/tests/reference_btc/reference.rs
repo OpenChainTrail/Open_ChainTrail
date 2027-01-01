@@ -32,6 +32,8 @@ pub trait Data {
     /// §3.3a deposit forwarding: the first page of the address's confirmed history, newest
     /// first (25 transactions).
     fn history(&self, address: &Address) -> Result<Vec<UtxoTx>, String>;
+    /// The next 25 of it, after the last transaction of a full first page.
+    fn history_next(&self, address: &Address, after: &str) -> Result<Vec<UtxoTx>, String>;
     /// §3.2: what spent one output, and an address's counts, asked for the score card. An answer
     /// the data lacks leaves the card's fact unread; nothing else.
     fn card_spend(&self, txid: &str, vout: usize) -> Result<Option<OutputSpend>, String> {
@@ -292,6 +294,8 @@ struct St<'a> {
     data: &'a dyn Data,
     /// Empty with labels off.
     labels: &'a Labels,
+    /// The same, as they speak of whoever spends the coins there.
+    spenders: &'a Labels,
     labels_seen: BTreeMap<Address, Label>,
     m: &'a Muts,
     cov: Coverage,
@@ -384,9 +388,11 @@ pub fn trace(
     labels: &Labels,
     m: &Muts,
 ) -> (Result<TraceReport, Refused>, Coverage) {
+    let spenders = &label_rules::spenders(labels, m);
     let mut st = St {
         data,
         labels,
+        spenders,
         labels_seen: BTreeMap::new(),
         m,
         cov: Coverage::new(),
@@ -886,7 +892,7 @@ impl St<'_> {
                     } else {
                         "busy address Medium"
                     });
-                    Check::Busy(level)
+                    self.handed_on(a, &s).unwrap_or(Check::Busy(level))
                 }
                 None => self.deposit_check(a, &s),
             },
@@ -957,7 +963,7 @@ impl St<'_> {
     /// §3.3b "The wallet that spent the coin": the level at which it stops and the label that
     /// names it, `None` where it does not; `Err` where an address it needs could not be read.
     fn own_wallet(&mut self, tx: &UtxoTx) -> Result<OwnWallet, String> {
-        let (labels, stop, m) = (self.labels, self.stop, self.m);
+        let (labels, stop, m) = (self.spenders, self.stop, self.m);
         let spent: BTreeSet<&Address> = tx
             .inputs
             .iter()
@@ -1097,11 +1103,11 @@ impl St<'_> {
 
     /// The title, category and claim of §3.3b's lead.
     fn own_end(&mut self, level: Confidence, l: Option<Label>) -> (String, EntityCategory, Claim) {
-        match l {
+        match l.map(|l| self.spenders.get(&l.address).cloned().unwrap_or(l)) {
             Some(l) => (
                 format!(
                     "Likely {}: spent from the same wallet",
-                    label_rules::title(&l)
+                    label_rules::shown(&l)
                 ),
                 l.category,
                 inference("label.same_wallet", level),
@@ -1179,15 +1185,78 @@ impl St<'_> {
         self.hit("deposit rule holds");
         let name = label_rules::deposit_name(&found.paid, self.labels, self.stop, self.m)
             .inspect(|_| self.hit("deposit named by the wallet every sweep paid"))
-            .or_else(|| self.deposit_named_elsewhere(a, &found.swept));
+            .or_else(|| self.deposit_named_elsewhere(a, &found.swept))
+            .or_else(|| self.deposit_named_by_two_pages(a, page, budget));
         Check::Deposit(name.map(Box::new))
     }
 
-    /// §3.3a deposit forwarding, places 2 and 3 of the service that sweeps the address.
+    /// §3.3a "A busy address that hands everything on": its deposit address's lead, with a name; `None`
+    /// leaves it a busy wallet. A page not read says nothing.
+    fn handed_on(&mut self, a: &Address, s: &AddressSummary) -> Option<Check> {
+        let asked = self.dir == Direction::Forward
+            && self.as_of.is_none()
+            && self.stop <= Confidence::Medium
+            && (s.spent_outputs * 100 >= s.tx_count * 45
+                && s.spent_outputs * 100 <= s.tx_count * 55);
+        if !asked || self.m.handed_on_never {
+            return None;
+        }
+        if self.addresses_checked >= (3 * self.max_txs).max(50) {
+            self.checks_skipped += 1;
+            return None;
+        }
+        self.addresses_checked += 1;
+        self.hit("busy address: page read");
+        let Ok(page) = self.data.history(a) else {
+            self.checks_failed += 1;
+            return None;
+        };
+        let spends = rules::spends_read(a, &page);
+        let l = label_rules::handed_on(a, &spends, self.labels, self.stop, self.m)?;
+        self.hit("busy address named by accounts elsewhere");
+        Some(Check::Deposit(Some(Box::new(l))))
+    }
+
+    /// §3.3a deposit forwarding, "Nobody named, and the page full": one more page, counted against
+    /// the same budget, and the third place asked over the spends of both. Not read, no name.
+    fn deposit_named_by_two_pages(
+        &mut self,
+        a: &Address,
+        mut page: Vec<UtxoTx>,
+        budget: u32,
+    ) -> Option<Label> {
+        if page.len() < 25 || self.m.deposit_one_page {
+            return None;
+        }
+        if self.addresses_checked >= budget {
+            self.checks_skipped += 1;
+            return None;
+        }
+        self.addresses_checked += 1;
+        self.hit("deposit: a second page read");
+        let after = page.last()?.txid.clone();
+        match self.data.history_next(a, &after) {
+            Ok(next) => page.extend(next),
+            Err(_) => {
+                self.checks_failed += 1;
+                return None;
+            }
+        }
+        let swept = rules::spends_read(a, &page);
+        let l = label_rules::deposit_some(&swept, self.labels, self.stop, self.m)?;
+        self.hit("deposit named over two pages");
+        Some(l)
+    }
+
+    /// §3.3a deposit forwarding, places 2 to 4 of the service that sweeps the address.
     fn deposit_named_elsewhere(&mut self, a: &Address, swept: &[UtxoTx]) -> Option<Label> {
         let (labels, stop, past, m) = (self.labels, self.stop, self.past, self.m);
         if let Some(l) = label_rules::deposit_wallets(swept, labels, stop, m) {
             self.hit("deposit named by several wallets of one service");
+            return Some(l);
+        }
+        if let Some(l) = label_rules::deposit_some(swept, labels, stop, m) {
+            self.hit("deposit named by a wallet some sweeps paid");
             return Some(l);
         }
         let starts = |x: &Address| self.start_addrs.contains(x);
@@ -1197,7 +1266,7 @@ impl St<'_> {
                 || rules::built_by_several(t, m).is_some()
                 || rules::gets_back_more(t);
             (!several)
-                .then(|| label_rules::spent_with(t, a, starts, labels, stop, past, m))
+                .then(|| label_rules::spent_with(t, a, starts, self.spenders, stop, past, m))
                 .flatten()
         };
         let l = label_rules::deposit_beside(a, swept, beside, labels, stop, m)?;
@@ -1281,7 +1350,7 @@ impl St<'_> {
             &at,
             amount,
             LeadKind::Endpoint,
-            label_rules::title(l),
+            label_rules::shown(l),
             Some(l.category),
             label_rules::attribution(l),
         );
@@ -2628,7 +2697,7 @@ impl St<'_> {
         let Some(own) = at.address.as_ref() else {
             return false;
         };
-        let (labels, stop, m) = (self.labels, self.stop, self.m);
+        let (labels, stop, m) = (self.spenders, self.stop, self.m);
         let starts = |a: &Address| self.start_addrs.contains(a);
         let Some((label, level)) =
             label_rules::spent_with(tx, own, starts, labels, stop, self.past, m)
@@ -2660,7 +2729,10 @@ impl St<'_> {
             return false;
         };
         let ins = label_rules::input_addresses(f);
-        if !rules::home_begins(f, &kind, m) || ins.iter().any(|a| self.start_addrs.contains(*a)) {
+        let Some(start) = rules::home_begins(f, &kind, m) else {
+            return false;
+        };
+        if ins.iter().any(|a| self.start_addrs.contains(*a)) {
             return false;
         }
         if ins.iter().any(|a| self.labels.contains_key(*a)) && !m.home_labelled {
@@ -2670,7 +2742,7 @@ impl St<'_> {
         let key = (f.txid.clone(), kind);
         let found = match self.homes.get(&key) {
             Some(l) => l.clone(),
-            None => match self.home(f, &key.1) {
+            None => match self.home(f, start, &key.1) {
                 Ok(l) => {
                     self.homes.insert(key, l.clone());
                     l
@@ -2689,7 +2761,7 @@ impl St<'_> {
         let level = l.claim.confidence().min(Confidence::Medium);
         let title = format!(
             "Likely {}: the change went to its wallet",
-            label_rules::title(&l)
+            label_rules::shown(&l)
         );
         let claim = inference("label.change_home", level);
         self.spent_lead(c, at, f, title, l.category, claim);
@@ -2699,7 +2771,7 @@ impl St<'_> {
     /// §3.4c "Reading": a transaction, `None` past an allowance.
     fn home_tx(&mut self, id: &str, left: &mut u32) -> Result<Option<UtxoTx>, String> {
         if *left == 0 {
-            self.hit("home: sixty answers read");
+            self.hit("home: 120 answers read");
             return Ok(None);
         }
         *left -= 1;
@@ -2708,7 +2780,7 @@ impl St<'_> {
         {
             return Ok(Some(t.clone()));
         }
-        if self.home_read.len() as u32 >= self.max_txs {
+        if self.home_read.len() as u32 >= self.max_txs.saturating_mul(3) {
             self.hit("home: past the allowance");
             *left = 0;
             return Ok(None);
@@ -2721,12 +2793,7 @@ impl St<'_> {
     }
 
     /// §3.4c: "whose activity counts exactly one received output, ever".
-    fn home_new(&mut self, a: &Address, left: &mut u32) -> Result<bool, String> {
-        if *left == 0 {
-            self.hit("home: sixty answers read");
-            return Ok(false);
-        }
-        *left -= 1;
+    fn home_new(&mut self, a: &Address) -> Result<bool, String> {
         match self.activity(a) {
             None => Ok(false),
             Some(Ok(s)) => Ok(s.received_outputs == 1),
@@ -2735,15 +2802,29 @@ impl St<'_> {
     }
 
     /// §3.4c "The run.": the label of the company the change came home to.
-    fn home(&mut self, f: &UtxoTx, deposit: &ScriptType) -> Result<Option<Label>, String> {
+    fn home(
+        &mut self,
+        f: &UtxoTx,
+        start: rules::HomeStart,
+        deposit: &ScriptType,
+    ) -> Result<Option<Label>, String> {
         struct Asked {
             txs: Vec<UtxoTx>,
             changes: Vec<TxOutput>,
         }
         let m = self.m;
-        let mut left = if m.home_reads { 1_000 } else { 60 };
+        let mut left = if m.home_reads { 1_000 } else { 120 };
+        let Some(first) = self.home_first(f, start, deposit, &mut left)? else {
+            return Ok(None);
+        };
+        // "The run's own addresses are also those F spent from and the one it paid."
+        let mut also: Vec<Address> =
+            (label_rules::input_addresses(f).into_iter().cloned()).collect();
+        if start == rules::HomeStart::Moves {
+            also.extend(f.outputs[0].address.clone());
+        }
         let mut asked = vec![Asked {
-            txs: vec![f.clone()],
+            txs: vec![first],
             changes: Vec::new(),
         }];
         let mut k = 0;
@@ -2752,7 +2833,7 @@ impl St<'_> {
             k += 1;
             let t = txs.last().expect("one");
             if left == 0 {
-                self.hit("home: sixty answers read");
+                self.hit("home: 120 answers read");
                 return Ok(None);
             }
             left -= 1;
@@ -2762,6 +2843,7 @@ impl St<'_> {
             let made = t.block.as_ref().expect("confirmed").time;
             let from: BTreeSet<Address> = (txs.iter())
                 .flat_map(|t| label_rules::input_addresses(t))
+                .chain(&also)
                 .cloned()
                 .collect();
             // The outputs looked at: when spent, by what.
@@ -2808,8 +2890,8 @@ impl St<'_> {
                 all.push(c.clone());
                 if rules::home_one_address(&n) {
                     if rules::home_pays_two(&n, m)
-                        && txs.len() <= if m.home_nine { 9 } else { 8 }
-                        && (self.home_new(&a, &mut left)? || m.home_used_way)
+                        && txs.len() <= if m.home_thirteen { 13 } else { 12 }
+                        && (self.home_new(&a)? || m.home_used_way)
                     {
                         self.hit("home: one payment further");
                         let mut on = txs.clone();
@@ -2835,6 +2917,85 @@ impl St<'_> {
         Ok(None)
     }
 
+    /// §3.4c "Where the run begins": its first transaction, `None` where it has none.
+    fn home_first(
+        &mut self,
+        f: &UtxoTx,
+        start: rules::HomeStart,
+        deposit: &ScriptType,
+        left: &mut u32,
+    ) -> Result<Option<UtxoTx>, String> {
+        let m = self.m;
+        let time = |t: &UtxoTx| t.block.as_ref().map(|b| b.time);
+        match start {
+            rules::HomeStart::Pays => Ok(Some(f.clone())),
+            rules::HomeStart::Moves => {
+                *left -= 1;
+                let spends = self.look_at_spends(&f.txid).map_err(|e| {
+                    format!("could not read the next payments of the wallet that spent this: {e}")
+                })?;
+                let Some(by) =
+                    (spends.first().filter(|s| s.spent)).and_then(|s| s.spending_txid.clone())
+                else {
+                    return Ok(None);
+                };
+                let Some(p) = self.home_tx(&by, left)? else {
+                    return Ok(None);
+                };
+                let least = if m.home_moves_four { 4 } else { 5 };
+                let into = f.outputs[0].address.clone().expect("has one");
+                let soon = time(&p)
+                    .zip(time(f))
+                    .is_some_and(|(p, f)| p <= f + 48 * 3_600);
+                if p.total_out() > p.total_in()
+                    || (label_rules::input_addresses(&p).iter())
+                        .any(|a| self.start_addrs.contains(*a))
+                    || label_rules::holders_own(&p, self.labels, self.stop, m)
+                    || !rules::home_alike(f, &p)
+                    || !rules::home_pays_several(&p, least, m)
+                    || !soon
+                    || !(self.home_new(&into)? || m.home_moves_used)
+                {
+                    self.hit("home: moved whole, and no run begins");
+                    return Ok(None);
+                }
+                self.hit("home: moved whole, then paid out");
+                Ok(Some(p))
+            }
+            rules::HomeStart::Gathers => {
+                for i in &f.inputs {
+                    let (Some(a), Some(from)) = (&i.address, &i.prev_txid) else {
+                        continue;
+                    };
+                    if !i.script_type.as_ref().is_some_and(rules::home_new_type) {
+                        continue;
+                    }
+                    let Some(b) = self.home_tx(from, left)? else {
+                        return Ok(None);
+                    };
+                    let least = if m.home_gathers_four { 4 } else { 5 };
+                    let soon = (time(&b).zip(time(f))).is_some_and(|(b, f)| b + 3 * 86_400 >= f);
+                    let of_type = b
+                        .inputs
+                        .iter()
+                        .all(|i| i.script_type.as_ref() == Some(deposit));
+                    if b.total_out() <= b.total_in()
+                        && (rules::home_alike(f, &b) || m.home_gathers_habits)
+                        && rules::home_pays_several(&b, least, m)
+                        && (soon || m.home_gathers_old)
+                        && (of_type || m.home_gathers_type)
+                        && (self.home_new(a)? || m.home_gathers_used)
+                    {
+                        self.hit("home: spent beside a change");
+                        return Ok(Some(f.clone()));
+                    }
+                }
+                self.hit("home: spent beside no change");
+                Ok(None)
+            }
+        }
+    }
+
     /// §3.4c "The name": whom `n` names, which gathers the change `c`.
     fn home_name(
         &mut self,
@@ -2846,7 +3007,7 @@ impl St<'_> {
         left: &mut u32,
     ) -> Result<Option<Label>, String> {
         use EntityCategory::{MiningPool, Mixer, Sanctioned};
-        let (m, labels, stop) = (self.m, self.labels, self.stop);
+        let (m, labels, stop) = (self.m, self.spenders, self.stop);
         let a = c.address.as_ref().expect("has one");
         let own = |x: &Address| from.contains(x) || x == a;
         let theirs = |x: &Address| {
@@ -2924,7 +3085,7 @@ impl St<'_> {
             return Ok(None);
         }
         // 5.
-        if !self.home_new(a, left)? && !m.home_used {
+        if !self.home_new(a)? && !m.home_used {
             self.hit("home: the change at an address used before");
             return Ok(None);
         }
@@ -2960,7 +3121,7 @@ impl St<'_> {
             Some(l) => {
                 self.hit("lead batches named");
                 let level = l.claim.confidence().min(Confidence::Medium);
-                let title = format!("Likely {}: {what}", label_rules::title(&l));
+                let title = format!("Likely {}: {what}", label_rules::shown(&l));
                 (title, l.category, inference("label.batch_run", level))
             }
             None => {
@@ -3005,7 +3166,7 @@ impl St<'_> {
         }
         // Nobody named yet: the next payments of the run are read for a name alone.
         loop {
-            let named = label_rules::run_name(&run, self.labels, self.stop, m);
+            let named = label_rules::run_name(&run, self.spenders, self.stop, m);
             if named.is_some() || m.batches_name_near {
                 return Ok(Some(named.flatten()));
             }
@@ -3025,7 +3186,7 @@ impl St<'_> {
                     return Ok(Some(None));
                 }
                 self.hit("batches: the end is asked for a name");
-                let named = label_rules::run_name(&[next], self.labels, self.stop, m);
+                let named = label_rules::run_name(&[next], self.spenders, self.stop, m);
                 return Ok(Some(named.flatten()));
             }
             self.hit("batches: read on for a name");
@@ -3481,7 +3642,7 @@ impl St<'_> {
                 let held = at.address.as_ref().and_then(|a| self.labels.get(a));
                 let whose = held
                     .filter(|l| label_rules::holder(l, self.stop, self.m))
-                    .map(|l| format!(" of {}", label_rules::title(l)))
+                    .map(|l| format!(" of {}", label_rules::shown(l)))
                     .unwrap_or_default();
                 if !whose.is_empty() {
                     self.hit("lead a listed holder's deposit at a service");
@@ -3524,7 +3685,7 @@ impl St<'_> {
         sh: Shape,
         exempt: bool,
     ) -> Result<Option<Service>, Fail> {
-        let (labels, stop, start_addrs) = (self.labels, self.stop, self.start_addrs.clone());
+        let (labels, stop, start_addrs) = (self.spenders, self.stop, self.start_addrs.clone());
         let past = self.past;
         let starts = |a: &Address| start_addrs.contains(a);
         let has_start = tx
@@ -3612,7 +3773,8 @@ impl St<'_> {
     /// Who a service by shape is named after, and at which level.
     fn service(&mut self, tx: &UtxoTx, sweep: bool, level: Confidence) -> Service {
         let payees = sweep && (self.dir == Direction::Forward || self.m.label_payees_backward);
-        let name = label_rules::shape_name(tx, payees, self.labels, self.stop, self.m);
+        let name =
+            label_rules::shape_name(tx, payees, self.spenders, self.labels, self.stop, self.m);
         for (flip, key) in [
             (0, "service by shape: equally certain names"),
             (1, "service by shape: a payee's label without a name"),
@@ -3622,9 +3784,10 @@ impl St<'_> {
                 0 => m.label_tie_first ^= true,
                 _ => m.label_nameless_none ^= true,
             }
-            let other = label_rules::shape_name(tx, payees, self.labels, self.stop, &m);
-            if other.map(|(l, _)| label_rules::title(&l))
-                != name.as_ref().map(|(l, _)| label_rules::title(l))
+            let other =
+                label_rules::shape_name(tx, payees, self.spenders, self.labels, self.stop, &m);
+            if other.map(|(l, _)| label_rules::shown(&l))
+                != name.as_ref().map(|(l, _)| label_rules::shown(l))
             {
                 self.hit(key);
             }
@@ -3638,7 +3801,7 @@ impl St<'_> {
             Some((l, level)) => {
                 self.hit("service by shape named by a label");
                 (
-                    format!("Likely {}: {what}", label_rules::title(&l)),
+                    format!("Likely {}: {what}", label_rules::shown(&l)),
                     l.category,
                     inference("label.same_wallet", s.level.min(level)),
                 )
@@ -3656,7 +3819,7 @@ impl St<'_> {
             .values()
             .map(|l| ct_trace::LabelSeen {
                 address: l.address.clone(),
-                entity: l.entity.clone(),
+                entity: label_rules::company(l),
                 category: l.category,
                 claim: l.claim.clone(),
             })
@@ -4558,7 +4721,7 @@ impl St<'_> {
         }
         let whose = named
             .filter(|_| !self.m.label_mining_plain)
-            .map(|(l, _)| format!(" ({})", label_rules::title(&l)))
+            .map(|(l, _)| format!(" ({})", label_rules::shown(&l)))
             .unwrap_or_default();
         format!("Likely mining pool payout{whose}: newly mined coins")
     }

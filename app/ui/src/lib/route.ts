@@ -624,17 +624,23 @@ export function paramsForSeed(seed: string, direction: Direction): TraceParams |
   };
 }
 
-/** Trace limits used when a link does not give them. */
+/** Trace limits used when a link does not give them; a Bitcoin trace forward has its own (ADR-0178). */
 export const DEFAULT_MAX_HOPS = 8;
 export const DEFAULT_MAX_TXS = 100;
+export const FORWARD_MAX_HOPS = 12;
+export const FORWARD_MAX_TXS = 150;
 /** Transactions more for each payment after the first, where several are traced together (ADR-0178). */
 export const TXS_PER_FURTHER_START = 50;
 
+/** The steps a trace link follows at most, unless set. */
+export const usualHops = (p: TraceParams | AccountTraceParams): number => ("txid" in p && p.direction === "forward" ? FORWARD_MAX_HOPS : DEFAULT_MAX_HOPS);
+
 /** The transactions a Bitcoin trace from this many payments reads at most, unless set. */
-export const usualTxs = (payments: number): number => Math.min(5_000, DEFAULT_MAX_TXS + TXS_PER_FURTHER_START * Math.max(0, payments - 1));
+export const usualTxs = (payments: number, direction: TraceParams["direction"]): number =>
+  Math.min(5_000, (direction === "forward" ? FORWARD_MAX_TXS : DEFAULT_MAX_TXS) + TXS_PER_FURTHER_START * Math.max(0, payments - 1));
 
 /** What a trace link's own number of payments makes usual: transactions, or address histories. */
-export const usualReads = (p: TraceParams | AccountTraceParams): number => ("txid" in p ? usualTxs(1 + (p.more?.length ?? 0)) : usualAddresses(paidBy(p)));
+export const usualReads = (p: TraceParams | AccountTraceParams): number => ("txid" in p ? usualTxs(1 + (p.more?.length ?? 0), p.direction) : usualAddresses(paidBy(p)));
 
 /** Two trace links describe the same trace (ignoring parameter order, defaults and `run`). */
 export function sameTrace(a: TraceParams, b: TraceParams): boolean {
@@ -644,7 +650,7 @@ export function sameTrace(a: TraceParams, b: TraceParams): boolean {
       p.vout ?? "",
       p.to ?? "",
       p.direction,
-      p.maxHops ?? DEFAULT_MAX_HOPS,
+      p.maxHops ?? usualHops(p),
       p.maxTxs ?? usualReads(p),
       p.minBtc ?? "",
       p.checkAddresses === false ? "0" : "",

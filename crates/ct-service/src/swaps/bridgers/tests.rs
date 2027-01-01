@@ -140,6 +140,8 @@ async fn traced(
     };
     let config = TraceConfig {
         direction,
+        max_hops: TraceConfig::usual_hops(direction),
+        max_txs: TraceConfig::usual_txs(direction, 1),
         ..TraceConfig::default()
     };
     let report = trace_bitcoin(&chain, &labels(), seed, config, &mut |_| {}).await;
@@ -205,6 +207,7 @@ async fn said(
         near: &near,
         bitcoin: &bitcoin,
         accounts: &accounts,
+        further: &[],
     };
     notes(&readers, payments, now).await
 }
@@ -561,6 +564,7 @@ async fn ordered(
         near: &near,
         bitcoin: &bitcoin,
         accounts: &accounts,
+        further: &[],
     };
     order_notes(&readers, found, now).await
 }

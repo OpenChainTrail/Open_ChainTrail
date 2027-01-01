@@ -42,15 +42,29 @@ pub struct LabelRecord {
 }
 
 impl LabelRecord {
+    /// "Nexo's account at Kraken", where the role says the wallet is one (ADR-0196).
+    fn account_elsewhere(&self) -> Option<&str> {
+        ct_core::entity::account_elsewhere(&self.entity, self.role.as_deref()?)
+    }
+
+    /// The name to show, as [`Label::shown`] gives it.
+    pub fn shown(&self) -> &str {
+        self.account_elsewhere().unwrap_or(&self.entity)
+    }
+
     /// The note a trace carries: the pack's own note, else the role with the listing dates
     /// ("reserve wallet; listed 2026-10-31 to 2026-12-01").
     pub fn trace_note(&self) -> Option<String> {
         if let Some(caution) = &self.caution {
             // A trace's label carries one note: the warning goes first, so that every view and
             // report that prints the note prints the warning.
-            return Some(match &self.note {
+            let said = match &self.note {
                 Some(note) => format!("{caution} {note}"),
                 None => caution.clone(),
+            };
+            return Some(match self.account_elsewhere() {
+                Some(account) => format!("{}; {account}", said.trim_end_matches('.')),
+                None => said,
             });
         }
         if self.note.is_some() {
@@ -761,14 +775,16 @@ fn customer_deposit(r: &LabelRecord) -> bool {
 
 /// Sort key: strongest confidence, then sanctions (most important to surface), then the
 /// user's own labels, then a listed organisation before a listed person (it stops a trace, whichever
-/// list was loaded last), then what the entity itself publishes (ADR-0044), then load order.
-fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool, bool, bool) {
+/// list was loaded last), then what the entity itself publishes (ADR-0044), then the label that says the
+/// wallet is the company's account at another one (ADR-0196), then load order.
+fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool, bool, bool, bool) {
     (
         std::cmp::Reverse(r.confidence),
         r.category != EntityCategory::Sanctioned,
         r.pack_id != USER_PACK_ID,
         listed_person(r),
         r.basis != Some(Basis::EntityPublished),
+        r.account_elsewhere().is_none(),
     )
 }
 
@@ -830,6 +846,31 @@ impl LabelLookup for LabelIndex {
 mod tests {
     use super::*;
     use ct_core::Chain;
+
+    /// ADR-0196: a company's account at another company is shown as one, a caution or not.
+    #[test]
+    fn a_companys_account_at_another_is_shown_as_one() {
+        const A: &str = "17UVSMegvrzfobKC82dHXpZLtLcqzW9stF";
+        let a = Address::parse(Chain::Bitcoin, A).unwrap();
+        for caution in ["", "caution = \"Worked out.\"\n"] {
+            let text = format!(
+                "[pack]\nid = \"t\"\ntitle = \"T\"\nsource = \"https://example.org\"\nlicence = \"CC0-1.0\"\n\
+                 category = \"wallet_service\"\nconfidence = \"medium\"\n{caution}\n[[group]]\nentity = \"Nexo\"\n\
+                 role = \"Nexo's account at Kraken; it collects customers' deposits\"\nbitcoin = [\"{A}\"]\n"
+            );
+            let mut index = LabelIndex::new();
+            index.add_pack_text(&text, "t", BUILT_IN).unwrap();
+            let label = index.lookup(&a).unwrap();
+            assert_eq!(label.entity, "Nexo");
+            assert_eq!(label.shown(), "Nexo's account at Kraken");
+            assert_eq!(index.all(&a)[0].shown(), label.shown());
+            assert_eq!(index.shown_name(&a).unwrap(), label.shown());
+            assert_eq!(
+                caution.is_empty(),
+                !label.note.unwrap().contains("Worked out")
+            );
+        }
+    }
 
     /// ADR-0165: a listed person's address goes by the service it is a deposit address at.
     #[test]
@@ -1340,6 +1381,25 @@ bitcoin = ["1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"]
 
     fn genesis() -> Address {
         Address::parse(Chain::Bitcoin, "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa").unwrap()
+    }
+
+    /// ADR-0196: of two equally sure labels the one that says "account at another company" says more.
+    #[test]
+    fn an_account_elsewhere_leads_its_equals_in_any_load_order() {
+        let plain = || pack("a", "SimpleSwap", "swap_service", "medium");
+        let account = || {
+            let mut p = pack("b", "SimpleSwap", "swap_service", "medium");
+            p.groups[0].role = Some("SimpleSwap's account at Binance".into());
+            p
+        };
+        for order in [[plain(), account()], [account(), plain()]] {
+            let mut i = LabelIndex::new();
+            for p in order {
+                i.add_pack(p, "test").unwrap();
+            }
+            let best = i.lookup(&genesis()).unwrap();
+            assert_eq!(best.shown(), "SimpleSwap's account at Binance");
+        }
     }
 
     #[test]

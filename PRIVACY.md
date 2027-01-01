@@ -11,9 +11,11 @@ says so before. Settings → *Address labels* switches it off. The files also na
 OpenChainTrail, so the app can say that one is out; it never installs one. OpenChainTrail in a browser and the
 command line fetch labels only when you ask.
 
-Two short lookups start by themselves. The first goes to the services the trace itself asks; the second also
+Three short lookups start by themselves. The first goes to the services the trace itself asks; the second also
 asks the freeze list's second source (listed below under an address page's freeze list):
 
+- The wallets you watch are looked up every 15 minutes while the app is open, at the services listed below for
+  their chain, until you stop watching them: those services can see that you keep asking about them.
 - When a trace ends at a deposit address that a service empties and no label names, the app reads
   one step further (the sweep, and the wallet it went into), about the next transaction. It is
   listed with the running work and can be stopped there.
@@ -64,6 +66,7 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Ethereum | the same, when Alchemy does not answer, only with a Blockscout key in Settings | api.blockscout.com (your key) | transactions, addresses, balances, histories |
 | Ethereum | Check secondary source | mainnet.infura.io (your key); ethereum-rpc.publicnode.com when no Infura key is saved; eth-mainnet.g.alchemy.com for traces saved before Ethereum was read from Alchemy | every fact the trace read |
 | Arbitrum, OP Mainnet, Base | lookups and traces | arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com, base-mainnet.g.alchemy.com (your key) | as for Ethereum |
+| BNB Chain, Polygon, Avalanche, Linea | only when a forward trace on Ethereum, Arbitrum or Base ends at a bridge or contract the app cannot read | bnb-mainnet.g.alchemy.com, polygon-mainnet.g.alchemy.com, avax-mainnet.g.alchemy.com, linea-mainnet.g.alchemy.com (your key) | what the address that sent the payment got there in the hour before and the hour after it |
 | Arbitrum, OP Mainnet, Base | Check secondary source | arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key) | every fact the trace read |
 | Ethereum and rollups | lookups, traces, Check secondary source | sourcify.dev, api.4byte.sourcify.dev | names of the contracts met and of the methods called: contract addresses and method selectors, not the wallets you trace |
 | Tron | lookups, traces, Check secondary source | api.trongrid.io (key optional); tron-mainnet.g.alchemy.com with your Alchemy key, to check facts and when TronGrid does not answer; api.zan.top instead, without that key or when Alchemy does not answer for Tron | transactions, addresses, histories, balances; after a trace of TRX, what one was worth when the payment was made (only that time is sent to api.trongrid.io) |
@@ -124,7 +127,7 @@ planned.
 
 Settings → *Forget my data* deletes the cache of chain data (with any copy of a damaged cache
 that OpenChainTrail moved aside, `cache.broken-…`), a damaged settings file it set aside (`settings-damaged.json`, which may hold keys), empties the log file (and its one older copy),
-deletes the last finished traces kept to be shown again (the `recent` folder), and clears the list of recent lookups, text you typed and did not save, and what is held in memory of every trace. A trace or
+deletes the last finished traces kept to be shown again (the `recent` folder), and clears the list of recent lookups, the wallets you watch, text you typed and did not save, and what is held in memory of every trace. A trace or
 check still running is stopped, and nothing it read is kept. Your keys, the proxy, your case files and
 your own labels are kept, and so are the address labels fetched from this project, which say nothing about you: delete a case from its page, or delete its file from the `cases` folder the app names, and remove one of
 your labels on the Labels page. A label you remove is gone from the disk: your labels file is written without a backup copy.

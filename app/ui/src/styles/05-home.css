@@ -798,3 +798,56 @@ td > .row-actions {
   padding: 2rem;
   color: var(--muted);
 }
+
+/* Watched wallets (ADR-0199). */
+.watched-list,
+.watched-moves {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.watched {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.watched.moved {
+  border-left-color: var(--trail);
+}
+.watched p {
+  margin: 0;
+}
+.watched-head,
+.watched-moves li,
+.watch-this,
+.watch-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.watched-head .btn {
+  margin-left: auto;
+}
+.watched-moved {
+  font-weight: 600;
+}
+.watched-moves {
+  gap: 2px;
+}
+.watched-caution {
+  color: var(--amber-text);
+}
+.watch-notice {
+  justify-content: center;
+  padding: 6px 12px;
+  background: var(--select-wash);
+  border-bottom: 2px solid var(--trail);
+  font-weight: 600;
+}

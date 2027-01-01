@@ -104,8 +104,9 @@ async function labelsInTraces(chain: string, address: string): Promise<LabelView
 }
 
 /** That contract's page: what the service says of its code. */
-/** A made-up address that the demo works out whose it likely is (ADR-0190). */
+/** Made-up addresses that the demo works out whose they likely are: a customer's, a company's own (ADR-0190, ADR-0197). */
 const WHOSE_ADDRESS = "0x7be1c40d92a65f3e18d07b4c2f9a6e5d3081bc74";
+const OWN_WALLET = "0x3c52e8a90b7f146d08e9a1b5f7c2d640938eab1f";
 const DEPOSIT_CONTRACT = "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d";
 const DEPOSIT_CODE: DepositCodeView = {
   label: {
@@ -360,6 +361,7 @@ export async function mockCall<K extends keyof Commands>(
     const { mockCaseCall } = await import("./mockCases");
     return mockCaseCall(name, req);
   }
+  if (String(name).startsWith("watch_")) return (await import("./mockWatch")).mockWatch(name, req);
   // `&nokey=1`: Ethereum and the rollups answer as the app does before an Alchemy key is saved,
   // to try the key setup in place (ADR-0042).
   if (
@@ -408,8 +410,8 @@ export async function mockCall<K extends keyof Commands>(
       return address.toLowerCase() === DEPOSIT_CONTRACT ? { ...summary, is_contract: true, deposit_code: DEPOSIT_CODE } : summary;
     }
     case "account_whose": {
-      const { address } = req as { address: string };
-      return address.toLowerCase() === WHOSE_ADDRESS ? { entity: "Example Exchange", category: "exchange", confidence: "medium" } : null;
+      const address = (req as { address: string }).address.toLowerCase();
+      return address === WHOSE_ADDRESS || address === OWN_WALLET ? { entity: "Example Exchange", kind: address === OWN_WALLET ? "wallet" : "deposit", category: "exchange", confidence: "medium" } : null;
     }
     case "coin_worth":
       return (await import("./mockWorth")).coinWorth(req as WorthRequest);
@@ -421,7 +423,7 @@ export async function mockCall<K extends keyof Commands>(
       const r = req as { chain: string; address: string; cursor?: string | null };
       if (r.address.toLowerCase() === ethAddressDp171.address) return { ...ethAddressDp171, freezes: DP171_FREEZES };
       if (r.address.toLowerCase() === ethAddressWeth.address) return ethAddressWeth;
-      if (r.address.toLowerCase() === WHOSE_ADDRESS) return { ...ethAddress, address: WHOSE_ADDRESS };
+      if ([WHOSE_ADDRESS, OWN_WALLET].includes(r.address.toLowerCase())) return { ...ethAddress, address: r.address.toLowerCase() };
       if (r.address === SAME_KEY_ADDRESS) return { ...tronAddress, address: r.address, labels: [], transfers: [], next: null };
       if (r.address === tronAddressTp36.address) return { ...tronAddressTp36, freezes: TP36_FREEZES };
       if (r.chain === "tron") return { ...tronAddress, ...SYNTH_TRON_HELD };

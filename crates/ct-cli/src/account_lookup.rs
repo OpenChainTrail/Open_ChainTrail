@@ -77,7 +77,7 @@ pub async fn account_address(
     }
     if let Some(d) = deposit_code(labels, chain, &summary) {
         let whose = match &d.label {
-            Some(l) => format!("{} ({})", l.entity, l.category.as_str()),
+            Some(l) => format!("{} ({})", l.shown(), l.category.as_str()),
             None => "a service no label names".into(),
         };
         writeln!(

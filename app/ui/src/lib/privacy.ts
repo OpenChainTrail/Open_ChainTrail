@@ -84,6 +84,13 @@ const PAYOUT_ROLLUPS: HostUse[] = ["arb-mainnet.g.alchemy.com", "opt-mainnet.g.a
   key: "required",
 }));
 
+/** Chains read for one question only (`swaps/own_address/further.rs`, ADR-0184). */
+const FURTHER: HostUse[] = ["bnb", "polygon", "avax", "linea"].map((net) => ({
+  host: `${net}-mainnet.g.alchemy.com`,
+  what: "only when a forward trace ends at a bridge or contract the app cannot read: what the address that sent the payment got on that chain at about the same time",
+  key: "required",
+}));
+
 /** NEAR's public ledger, where NEAR Intents keeps its customers' balances (`ct_providers::near`,
  * ADR-0125). */
 const SWAP_LEDGER: HostUse[] = [
@@ -159,6 +166,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       ...PAYOUT_BITCOIN,
       SAVED_SWAPS,
       ...PAYOUT_ROLLUPS,
+      ...FURTHER,
       ...SWAP_LEDGER,
     ],
   },
@@ -185,6 +193,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     area: "rollups",
     action: "Lookups and traces",
     hosts: [
+      ...FURTHER,
       {
         host: "arb-mainnet.g.alchemy.com",
         what: "Arbitrum transactions, addresses, balances and histories",
