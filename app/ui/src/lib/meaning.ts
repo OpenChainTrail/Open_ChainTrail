@@ -160,12 +160,6 @@ export function hopsBeyond(hops: number, maxHops: number): string {
   return hops > maxHops ? ` (peel-chain steps do not count toward the limit of ${maxHops})` : "";
 }
 
-/** "1 hop", "3 hops", "at the start", with `hopsBeyond`'s note in short words. */
-export function hopsText(hops: number, maxHops: number): string {
-  if (hops === 0) return "at the start";
-  return `${hops} hop${hops === 1 ? "" : "s"}${routeLimitNote(hops, maxHops)}`;
-}
-
 export function routeLimitNote(hops: number, maxHops: number): string {
   return hops > maxHops ? ` (peel steps not counted; limit ${maxHops})` : "";
 }

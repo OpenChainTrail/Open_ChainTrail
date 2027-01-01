@@ -8,9 +8,7 @@ import type { AccountChain } from "../api/types";
 import type { BusyStartNote } from "../lib/busyStart";
 import { shortId } from "../lib/format";
 import { href } from "../lib/route";
-import { claimRule, reasons } from "../lib/rules";
 import { Basis, Meter } from "./bits";
-import { Why } from "./Why";
 
 /** The busy wallet at the start, above the answer. `action`: the button that copies what to report. */
 export function BusyStartNotice({ chain, note, action }: { chain: AccountChain; note: BusyStartNote; action?: ReactNode }) {
@@ -31,7 +29,6 @@ export function BusyStartNotice({ chain, note, action }: { chain: AccountChain; 
         </a>
       </p>
       {action && <div className="actions">{action}</div>}
-      <Why reasons={reasons(claimRule(c))} />
     </section>
   );
 }

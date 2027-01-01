@@ -6,7 +6,6 @@
 import { type KeyboardEvent, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { type End, type EndOrder, type Ends, filterEnds, onTheWay } from "../../lib/ends";
 import { formatInt, formatShare, formatUtcDate, plural, shortId } from "../../lib/format";
-import { useAdvanced } from "../../lib/level";
 import { type Trace, leadName, saysConfidence } from "../../lib/model";
 import { shortLabel } from "../../lib/names";
 import { leadPayment } from "../../lib/routeTable";
@@ -51,10 +50,9 @@ export function EndsPanel({
   onOpenGroup: (() => void) | null;
 }) {
   const t = trace;
-  const advanced = useAdvanced();
   const { text, kinds, order, within, ticked } = board;
   const typed = useDeferredValue(text);
-  const nameOf = useMemo(() => (e: End) => leadName(t.leads[e.leads[0]!]!, advanced), [t, advanced]);
+  const nameOf = useMemo(() => (e: End) => leadName(t.leads[e.leads[0]!]!), [t]);
   const inside = within?.ids ?? null;
   const shown = useMemo(() => filterEnds(t, ends, { text: typed, kinds, order, within: inside }, nameOf), [t, ends, typed, kinds, order, inside, nameOf]);
   // A kind's count is of what the search leaves, whatever kinds are chosen.

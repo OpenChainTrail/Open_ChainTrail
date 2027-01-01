@@ -5,10 +5,8 @@
 
 import { type PayoutMatchNote, MATCHED_START_TEXT, MATCHED_START_TITLE } from "../lib/payoutMatch";
 import { href } from "../lib/route";
-import { claimRule, reasons } from "../lib/rules";
 import { cellLine } from "../lib/shortAnswer";
 import { UnderRow } from "./story/UnderRow";
-import { Why } from "./Why";
 
 export function FollowPayout({ note, className = "btn", label = "Follow it" }: { note: PayoutMatchNote; className?: string; label?: string }) {
   if (!note.follow || !note.paid) return null;
@@ -28,7 +26,6 @@ export function PayoutMatchNotice({ note }: { note: PayoutMatchNote }) {
       {note.means.map((p) => (
         <p key={p}>{p}</p>
       ))}
-      {c && <Why reasons={reasons(claimRule(c))} />}
     </UnderRow>
   );
 }

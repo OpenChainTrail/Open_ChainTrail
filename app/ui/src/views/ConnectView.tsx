@@ -8,7 +8,6 @@ import { isMock, startTrace } from "../api/client";
 import type { AccountChain, Chain, ConnectLinkView, ConnectOthersView, ConnectView as Compared, TraceProgress } from "../api/types";
 import { Basis, ErrorBox, Id, LabelInline, Meter } from "../components/bits";
 import { ConnectMap } from "../components/ConnectMap";
-import { Why } from "../components/Why";
 import {
   MAX_COMPARED,
   type Reach,
@@ -48,7 +47,6 @@ import { formatInt, formatUtc, plural } from "../lib/format";
 import { askedHere } from "../lib/linkIntent";
 import { privacyAnchor, whoSeesName } from "../lib/privacy";
 import { type Route, go, href } from "../lib/route";
-import { claimRule, reasons } from "../lib/rules";
 import { tasks } from "../lib/tasks";
 
 /** Comparisons made in this window, newest last: Back opens them at once. */
@@ -567,7 +565,6 @@ function SignList({ view, signs: list, marks: m }: { view: Compared; signs: Conn
             )}
             First on {formatUtc(s.time)}, {plural(s.tx_count, "transaction")}: <TxList chain={view.chain} txids={s.txids} count={s.tx_count} />
           </p>
-          <Why reasons={reasons(claimRule(s.claim)).map((r) => ({ ...r, signals: s.claim.kind === "inference" ? s.claim.evidence : [] }))} />
         </li>
       ))}
     </ul>
