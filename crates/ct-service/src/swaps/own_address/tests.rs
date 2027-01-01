@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use ct_core::Confidence;
 use ct_providers::Transport;
+use ct_providers::alchemy::elsewhere::{Arrived, ArrivedReader};
 use ct_trace::account::testing::{MemoryAccount, atx};
 use ct_trace::testing::MemoryBitcoin;
 
@@ -72,6 +73,17 @@ async fn said_with(
     base: Vec<AccountTx>,
     optimism: Vec<AccountTx>,
 ) -> Vec<SwapView> {
+    said_further(category, more, base, optimism, &[]).await
+}
+
+/// And on the chains read only for this.
+async fn said_further(
+    category: &str,
+    more: Option<(u8, u128)>,
+    base: Vec<AccountTx>,
+    optimism: Vec<AccountTx>,
+    further: &[Further],
+) -> Vec<SwapView> {
     let who = |n| on(Chain::Ethereum, n);
     let coin = usdc(Chain::Ethereum);
     let mut paid = vec![(who(2), who(7), coin.clone(), WHOLE)];
@@ -126,6 +138,7 @@ async fn said_with(
         near: &near,
         bitcoin: &bitcoin,
         accounts: &accounts,
+        further,
     };
     notes(&readers, found).await
 }
@@ -193,6 +206,107 @@ async fn money_that_arrived_on_op_mainnet_is_found_and_counts_against_the_others
             .await
             .is_empty()
     );
+}
+
+/// Address 2 got this much of a contract `after` seconds after the payment, on the chain of that name, in a
+/// transaction of `sender`; the other chains show nothing, or cannot be read.
+struct OneChain {
+    here: bool,
+    paid: Arrived,
+    sender: u8,
+}
+
+#[async_trait::async_trait]
+impl ArrivedReader for OneChain {
+    async fn arrived(
+        &self,
+        address: &str,
+        tokens: &[&str],
+        from: u64,
+        to: u64,
+    ) -> Result<Vec<Arrived>, ProviderError> {
+        assert!(address == on(Chain::Ethereum, 2).as_str() && (from..=to).contains(&AT));
+        assert!(!tokens.is_empty());
+        Ok(Vec::from_iter(self.here.then(|| self.paid.clone())))
+    }
+
+    async fn sender(&self, _: &str) -> Result<String, ProviderError> {
+        Ok(on(Chain::Ethereum, self.sender).to_string())
+    }
+}
+
+/// Not switched on for the key.
+struct Off;
+
+#[async_trait::async_trait]
+impl ArrivedReader for Off {
+    async fn arrived(
+        &self,
+        _: &str,
+        _: &[&str],
+        _: u64,
+        _: u64,
+    ) -> Result<Vec<Arrived>, ProviderError> {
+        Err(ProviderError::Unsupported("off".into()))
+    }
+
+    async fn sender(&self, _: &str) -> Result<String, ProviderError> {
+        unreachable!()
+    }
+}
+
+/// On BNB Chain a dollar coin has 18 decimals.
+fn bnb(sender: u8, raw: u128) -> Vec<Further> {
+    Further::each(|of| {
+        Box::new(OneChain {
+            here: of.name == "BNB Chain",
+            paid: Arrived {
+                tx: format!("0x{}", "ab".repeat(32)),
+                contract: Some("0x55d398326f99059ff775485246999027b3197955".into()),
+                raw,
+                time: AT + 12,
+            },
+            sender,
+        })
+    })
+}
+
+#[tokio::test]
+async fn money_that_arrived_on_a_chain_read_only_for_this_is_found_there() {
+    const ARRIVED: u128 = 3_996_000_000_000_000_000_000;
+    let found = said_further("bridge", None, vec![], vec![], &bnb(9, ARRIVED)).await;
+    let (percent, confidence, out) = what(&found).unwrap();
+    assert!((95..100).contains(&percent) && confidence == Confidence::Medium);
+    assert_eq!((out.chain, out.chain_name.as_str()), (None, "BNB Chain"));
+    let SwapSeen::Paid { asset, amount, .. } = &out.shown else {
+        panic!("{out:?}")
+    };
+    assert_eq!((asset.symbol.as_str(), asset.decimals), ("USDT", 18));
+    assert_eq!(amount, &ARRIVED.to_string());
+    // Brought by its own transaction, half of it, or one that fits as well on Base.
+    for further in [bnb(2, ARRIVED), bnb(9, ARRIVED / 2)] {
+        let none = said_further("bridge", None, vec![], vec![], &further).await;
+        assert!(none.is_empty(), "{none:?}");
+    }
+    let both = vec![on_base(1, 9, 2, 3_996_000_000, 12)];
+    let none = said_further("bridge", None, both, vec![], &bnb(9, ARRIVED)).await;
+    assert!(none.is_empty(), "{none:?}");
+}
+
+#[tokio::test]
+async fn chains_the_key_does_not_read_are_named_in_one_line() {
+    let off = Further::each(|_| Box::new(Off));
+    let base = vec![on_base(1, 9, 2, 3_996_000_000, 12)];
+    let found = said_further("bridge", None, base, vec![], &off).await;
+    let SwapStatus::OwnAddress { claim, .. } = &found[0].record else {
+        panic!("{found:?}")
+    };
+    let Claim::Inference { evidence, .. } = claim.as_ref() else {
+        panic!("{claim:?}")
+    };
+    let said =
+        "BNB Chain, Polygon, Avalanche and Linea could not be read: it may have arrived there";
+    assert_eq!(evidence.last().unwrap(), said);
 }
 
 #[test]

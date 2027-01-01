@@ -29,12 +29,14 @@ async fn print_what_is_said_of_real_payments() {
         .map(|c| Box::new(evm_provider(c, http.clone(), key.clone()).unwrap()) as Box<_>)
         .into();
     let bitcoin = MemoryBitcoin::new([]);
+    let further = Further::all(&http, &key);
     let (thor, near) = (ThorNode::new(http.clone()), NearLedger::new(http));
     let readers = Readers {
         thor: &thor,
         near: &near,
         bitcoin: &bitcoin,
         accounts: &accounts,
+        further: &further,
     };
     for line in std::fs::read_to_string(file).unwrap().lines() {
         let v: Value = serde_json::from_str(line).unwrap();
