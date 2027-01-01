@@ -182,13 +182,11 @@ async fn nothing_is_said_where_nothing_shows_it() {
 }
 
 #[tokio::test]
-async fn nothing_is_said_where_it_may_have_gone_to_the_chain_not_measured() {
+async fn money_that_arrived_on_op_mainnet_is_found_and_counts_against_the_others() {
     let there = || paid_on(Chain::Optimism, 3, 9, 2, 3_996_000_000, 12);
-    assert!(
-        said_with("bridge", None, vec![], vec![there()])
-            .await
-            .is_empty()
-    );
+    let v = said_with("bridge", None, vec![], vec![there()]).await;
+    assert_eq!(what(&v).unwrap().2.chain, Some(Chain::Optimism));
+    // One that fits as well on another chain: which of the two it was is not known.
     let both = vec![on_base(1, 9, 2, 3_996_000_000, 12)];
     assert!(
         said_with("bridge", None, both, vec![there()])
