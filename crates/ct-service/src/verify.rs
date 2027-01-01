@@ -895,7 +895,7 @@ impl AppService {
         Ok(v)
     }
 
-    /// Save the Blockscout key (optional, ADR-0189) after Blockscout accepts it; an empty key
+    /// Save the Blockscout key (optional, ADR-0193) after Blockscout accepts it; an empty key
     /// removes it. Ethereum is read with it while Alchemy does not answer.
     pub async fn settings_set_blockscout_key(
         &self,

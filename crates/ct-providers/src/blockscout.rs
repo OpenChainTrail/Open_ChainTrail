@@ -1,5 +1,5 @@
 //! Ethereum from Blockscout's own service (`api.blockscout.com`) with the user's free key: what is
-//! asked when Alchemy does not answer (ADR-0189).
+//! asked when Alchemy does not answer (ADR-0193).
 //!
 //! The reader is Alchemy's ([`crate::alchemy`]), with every check it makes, over another
 //! transport: node calls go to Blockscout's node unchanged, and the one list it is built on
@@ -40,7 +40,7 @@ const NODE: &str = "https://api.blockscout.com/1/json-rpc";
 
 /// The first block whose payments are all listed (2024-01-13): from here on 5,246 ether payments,
 /// 7,323 made by contracts and 3,243 in USDT were the same as Alchemy's, and so were 31,796 and
-/// 9,678 more drawn afterwards (ADR-0189). The last hole seen is of December 2023.
+/// 9,678 more drawn afterwards (ADR-0193). The last hole seen is of December 2023.
 pub const FIRST_BLOCK: u64 = 19_000_000;
 /// The one block since then whose payments by contracts the service never read (September 2025).
 const UNREAD_BLOCK: u64 = 23_397_594;

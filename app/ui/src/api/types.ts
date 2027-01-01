@@ -941,7 +941,7 @@ export interface SettingsView {
   fastnear_key_set: boolean;
   fastnear_key_end: string | null;
   fastnear_check?: string;
-  /** Optional Blockscout key (ADR-0189): Ethereum while Alchemy does not answer. */
+  /** Optional Blockscout key (ADR-0193): Ethereum while Alchemy does not answer. */
   blockscout_key_set: boolean;
   blockscout_key_end: string | null;
   blockscout_check?: string;

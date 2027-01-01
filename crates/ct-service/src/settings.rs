@@ -32,7 +32,7 @@ pub struct Settings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fastnear_key: Option<String>,
     /// Blockscout's key (optional): what Ethereum is read from while Alchemy does not answer,
-    /// sent in a header (ADR-0189).
+    /// sent in a header (ADR-0193).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blockscout_key: Option<String>,
     /// The proxy every request goes through (http, https or socks5h, the last for

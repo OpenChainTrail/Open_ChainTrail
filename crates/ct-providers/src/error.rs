@@ -33,7 +33,7 @@ pub enum ProviderError {
     #[error("{source_name} unavailable: {detail}")]
     NotHeld { source_name: String, detail: String },
     /// The source that stands in was asked because the first one failed, and does not hold
-    /// payments this old: says both (ADR-0189).
+    /// payments this old: says both (ADR-0193).
     #[error("{0}")]
     BeforeBackup(String),
     /// The response did not have the expected shape.

@@ -329,7 +329,7 @@ async fn first_pages_are_kept_apart_by_the_source_that_starts_histories() {
 }
 
 /// What a source that stood in answered is served once: kept as the first one's, it would be
-/// served as that one's own, and checked against the wrong sources (ADR-0189).
+/// served as that one's own, and checked against the wrong sources (ADR-0193).
 #[tokio::test]
 async fn another_sources_page_is_not_kept() {
     let mut fake = Fake::default();

@@ -142,7 +142,7 @@ pub const TRON_KEY_HEADER: &str = "TRON-PRO-API-KEY";
 /// key out for a while ("…suspended for 30 s" above about 3 a second), so this stays below.
 pub const KEYED_HOST_INTERVALS: &[(&str, std::time::Duration)] = &[
     (TRONGRID_HOST, std::time::Duration::from_millis(250)),
-    // Blockscout's free plan: five requests a second (ADR-0189).
+    // Blockscout's free plan: five requests a second (ADR-0193).
     (BLOCKSCOUT_HOST, std::time::Duration::from_millis(210)),
     // FastNEAR's free plan: up to 1,000 requests a minute with a key, for all its hosts.
     (NEAR_TRANSFERS_HOST, std::time::Duration::from_millis(200)),
@@ -302,7 +302,7 @@ pub fn evm_provider(chain: ct_core::Chain, http: HttpClient, key: KeySource) -> 
 
 /// Ethereum from Alchemy ([`evm_provider`]), and from Blockscout while Alchemy does not answer, where
 /// the client has a key for it ([`set_blockscout_key`]): payments since January 2024 only, older ones
-/// are said to be missing (ADR-0189).
+/// are said to be missing (ADR-0193).
 pub fn ethereum_with_stand_in(http: HttpClient, key: KeySource) -> FallbackAccount {
     let names = std::sync::Arc::new(Sourcify::new(http.clone()));
     FallbackAccount::new(vec![

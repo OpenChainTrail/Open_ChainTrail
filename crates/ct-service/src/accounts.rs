@@ -498,7 +498,7 @@ impl AppService {
         };
         let generated_at = now_secs();
         let tip_height = tip.tip_height().await.ok();
-        // One that stood in is named too (ADR-0189).
+        // One that stood in is named too (ADR-0193).
         let read_from = recorder.read_from();
         let mut recording = recorder.into_recording();
         fee_payer::keep(&mut recording, &fee_payer);

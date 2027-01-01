@@ -157,7 +157,7 @@ pub(crate) fn infura_key() -> Option<String> {
         .or_else(|| saved().infura_key.clone())
 }
 
-/// A client for the public sources that sends the optional keys (ADR-0020, ADR-0125, ADR-0189):
+/// A client for the public sources that sends the optional keys (ADR-0020, ADR-0125, ADR-0193):
 /// `CT_TRONGRID_KEY`, `CT_ALCHEMY_KEY` (on Tron), `CT_FASTNEAR_KEY` and `CT_BLOCKSCOUT_KEY`, else those saved in the app's Settings.
 pub(crate) fn keyed_http_client() -> Result<ct_providers::HttpClient> {
     Ok(ct_providers::http_client_with_keys(host_keys())?)

@@ -779,7 +779,7 @@ pub struct SetFastNearKeyRequest {
     pub key: String,
 }
 
-/// Save (or, empty, remove) the Blockscout key (ADR-0189).
+/// Save (or, empty, remove) the Blockscout key (ADR-0193).
 #[derive(Debug, Clone, Deserialize)]
 pub struct SetBlockscoutKeyRequest {
     pub key: String,

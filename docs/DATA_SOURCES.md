@@ -5,18 +5,18 @@ HTTP 429 (waiting at most 15 seconds for a Retry-After). A source that keeps fai
 is skipped for 60 seconds (Bitcoin: longer each time, up to 5 minutes, ADR-0185) and the fallback is used. An answer that cannot be right is a data error and is never cached.
 
 Sources used before and dropped: Etherscan (ADR-0022, ADR-0023) and eth.blockscout.com, whose data had silent defects
-([below](#found-by-these-checks)); from January 2024 on they are gone, and it stands in again (ADR-0189). What was measured on the way, such as the trial of Alchemy alone, is in ADR-0017 to ADR-0024.
+([below](#found-by-these-checks)); from January 2024 on they are gone, and it stands in again (ADR-0193). What was measured on the way, such as the trial of Alchemy alone, is in ADR-0017 to ADR-0024.
 
 ## Chain data
 
 | Chain | Primary | Fallback | Key needed | Notes |
 |---|---|---|---|---|
 | Bitcoin | mempool.space (Esplora API) | blockstream.info (Esplora API) | No | Address stats, address txs (25/page), tx detail with prevouts, **outspends** (needed for forward tracing); historical BTC price in USD/CAD offered (not used: see Prices) |
-| Ethereum | **eth-mainnet.g.alchemy.com** (the user's free key; ADR-0023) | api.blockscout.com with the user's optional free key, for addresses first used since January 2024 (ADR-0189) | **Yes**: a free Alchemy key, saved in Settings or in place where a page asks for it (ADR-0042) | Native, internal and ERC-20 transfers, transactions (node receipts), address details, token balances. "Verify facts" checks it against Infura, with a second free key (below) |
+| Ethereum | **eth-mainnet.g.alchemy.com** (the user's free key; ADR-0023) | api.blockscout.com with the user's optional free key, for addresses first used since January 2024 (ADR-0193) | **Yes**: a free Alchemy key, saved in Settings or in place where a page asks for it (ADR-0042) | Native, internal and ERC-20 transfers, transactions (node receipts), address details, token balances. "Verify facts" checks it against Infura, with a second free key (below) |
 | Arbitrum One, OP Mainnet, Base | **arb-, opt-, base-mainnet.g.alchemy.com** (the same key; ADR-0026) | — | **Yes**: the Alchemy key, with these networks enabled in the user's Alchemy app | As Ethereum, but **no internal transfers on Arbitrum One and OP Mainnet** (Transfers API: "not supported for this network"; traces are a paid feature): native histories are checked against `eth_getBalance` and unlisted ether is reported. Base lists them |
 | Tron | api.trongrid.io | tron-mainnet.g.alchemy.com with the user's Alchemy key, else api.zan.top (single transactions; ADR-0179) | No (an optional free TronGrid key in Settings; ADR-0020) | TRX transfers with internal transfers and fees, TRC-20 transfers, transaction info with event logs |
 
-### Ethereum's backup: api.blockscout.com (ADR-0189)
+### Ethereum's backup: api.blockscout.com (ADR-0193)
 
 Code: `crates/ct-providers/src/blockscout.rs`. Key (`CT_BLOCKSCOUT_KEY`, or Settings) in the `Authorization` header. Free plan: 100,000 credits
 a day, 20 a request, 5 requests a second, 5 calls a batch (413 above). 401 is a wrong key, 402 a paid call, 429 too fast.
@@ -178,7 +178,7 @@ must hold every transfer the sources see touching that address, in that asset, i
 
 ### Found by these checks
 
-In eth.blockscout.com's data (December 2026), and why it is not used for payments before 2024 (ADR-0189):
+In eth.blockscout.com's data (December 2026), and why it is not used for payments before 2024 (ADR-0193):
 - **Missing logs**, silently: none for some 2020 transactions with successful USDT transfers (blocks 10081755, 10081906, 10109549, 10340642).
 - **Wrong gas used, so wrong fees:** 8 of 26 transactions of one account (`0x5e90…291b`).
 - **An unprocessed block:** the internal transfers of block 23,397,594 were still missing more than a year later.
