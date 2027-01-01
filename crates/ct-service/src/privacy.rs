@@ -73,6 +73,13 @@ impl AppService {
             ))
         })?;
         self.evidence.clear();
+        // A watched wallet is looked up again and again: with the lookups its watch ends too.
+        self.watch.forget().map_err(|e| {
+            ServiceError::internal(format!(
+                "the list of watched wallets could not be deleted: {}",
+                e.kind()
+            ))
+        })?;
         let cache_rows = match &self.store {
             Some(store) => Some(store.clear().map_err(|e| {
                 ServiceError::internal(format!("the lookup cache could not be cleared: {e}"))

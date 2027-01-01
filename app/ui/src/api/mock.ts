@@ -360,6 +360,7 @@ export async function mockCall<K extends keyof Commands>(
     const { mockCaseCall } = await import("./mockCases");
     return mockCaseCall(name, req);
   }
+  if (String(name).startsWith("watch_")) return (await import("./mockWatch")).mockWatch(name, req);
   // `&nokey=1`: Ethereum and the rollups answer as the app does before an Alchemy key is saved,
   // to try the key setup in place (ADR-0042).
   if (

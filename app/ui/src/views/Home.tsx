@@ -7,6 +7,7 @@ import { LabelLine, useLabelUpdates } from "../components/LabelUpdate";
 import { NewerVersion } from "../components/UpdateCheck";
 import { ScamStart } from "../components/ScamStart";
 import { Search } from "../components/Search";
+import { WatchedWallets } from "../components/Watch";
 import { isEvm } from "../lib/assets";
 import { useKeys } from "../components/useKeys";
 import { labelsComeApart } from "../lib/labelUpdate";
@@ -346,6 +347,8 @@ export function Home({
           )}
           {onLookup && <Search hero onLookup={(q) => onLookup(q, own)} error={lookupError} onRetry={onRetry} looking={looking} onStop={onStop} />}
         </header>
+
+        <WatchedWallets />
 
         {keys && <Readiness keys={keys} />}
 

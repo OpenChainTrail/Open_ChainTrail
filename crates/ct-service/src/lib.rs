@@ -44,6 +44,7 @@ pub mod update;
 mod verify;
 pub mod views;
 mod waits;
+mod watch;
 mod whose;
 pub mod withdrawal;
 mod work;
@@ -92,6 +93,8 @@ pub struct ServiceConfig {
     /// Folder of the last finished traces (`recent.rs`); `None` uses `recent` in the app's
     /// data folder, and with `no_cache` nothing is kept on disk at all.
     pub recent: Option<PathBuf>,
+    /// The list of watched wallets (ADR-0199); `None` uses `watched.json` in the app's data folder.
+    pub watched: Option<PathBuf>,
     /// Folder of the fetched label file (ADR-0130); `None` uses `label-update` in the app's
     /// data folder.
     pub label_update: Option<PathBuf>,
@@ -113,6 +116,7 @@ impl ServiceConfig {
             settings: Some(dir.join("settings.json")),
             user_labels: Some(dir.join("labels")),
             label_update: Some(dir.join("label-update")),
+            watched: Some(dir.join("watched.json")),
             ..ServiceConfig::default()
         }
     }
@@ -138,6 +142,8 @@ pub struct AppService {
     /// "Forget my data" pressed while work runs (`work.rs`).
     forgets: work::Forgets,
     settings: settings::SettingsStore,
+    /// The wallets the person watches (`watch.rs`).
+    watch: watch::WatchList,
     /// The saved Alchemy key, read by the Ethereum source for every request (Ethereum comes
     /// from Alchemy, ADR-0023); updated when Settings saves or removes it.
     alchemy_key: Arc<RwLock<Option<String>>>,
@@ -314,6 +320,10 @@ impl AppService {
         let alchemy_key = Arc::new(RwLock::new(saved.alchemy_key));
         ct_providers::set_near_key(&host_keys, saved.fastnear_key);
         ct_providers::set_blockscout_key(&host_keys, saved.blockscout_key);
+        let watched = config
+            .watched
+            .clone()
+            .or_else(|| Some(ct_store::app_data_dir()?.join("watched.json")));
         let evidence = evidence::EvidenceStore::default();
         // Finished traces are lookups like the cache's: on disk only where a cache is kept.
         let recent = config
@@ -345,6 +355,7 @@ impl AppService {
             recent,
             forgets: work::Forgets::default(),
             settings,
+            watch: watch::WatchList::new(watched),
             store: None,
             cache_file: cache_path.clone(),
             cache_path,

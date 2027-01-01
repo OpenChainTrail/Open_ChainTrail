@@ -78,6 +78,7 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
 - Address and transaction pages: `views/AddressView.tsx` with `lib/addressPage.ts`, `views/TxView.tsx`, `views/AccountTxView.tsx` with
   `lib/txStarts.ts`. A look-up: `lib/lookingUp.ts`, `lib/pasteHint.ts`, `lib/otherChains.ts`, `lib/secretWords.ts` (a recovery
   phrase is taken out at once).
+- Watched wallets (button, start page, notice): `lib/watch.ts`, `components/Watch.tsx` (ADR-0199).
 - Settings: `lib/privacy.ts` is the one list of hosts per action; `components/KeySetup.tsx`, `components/Keychain.tsx`,
   `lib/labelUpdate.ts`.
 
@@ -85,7 +86,7 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
 `http://localhost:5173/?mock=1` runs on `fixtures/`: real answers, except `synthetic-*.json` (written by tests, see
 [crates/CLAUDE.md](../../crates/CLAUDE.md#commands)). `fixtures/earlier/` keeps older recordings for shapes the new ones no longer
 show. Switches, added to the address: `&delay=5000` slow work, `&ask=1` ask before a link traces, `&carry=1`, `&sweep=1`, `&late=1`,
-`&lookup=<ms>`, `&busy=stopped`, `&keychain=locked|none`, `&damaged=1`, `&labels=first|failed|newer|version|off|served|none`.
+`&lookup=<ms>`, `&busy=stopped`, `&keychain=locked|none`, `&damaged=1`, `&watch=moved`, `&labels=first|failed|newer|version|off|served|none`.
 
 `npm run e2e` runs `e2e/*.e2e.mjs` on the build; every script runs to its end and the failed ones are named last.
 `CT_E2E_BROWSER=<path>` picks a browser, `CT_E2E_PORT_SHIFT=<n>` lets two checkouts run at once, `CT_E2E_PDF_DIR=<folder>` keeps the

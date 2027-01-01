@@ -11,9 +11,11 @@ says so before. Settings → *Address labels* switches it off. The files also na
 OpenChainTrail, so the app can say that one is out; it never installs one. OpenChainTrail in a browser and the
 command line fetch labels only when you ask.
 
-Two short lookups start by themselves. The first goes to the services the trace itself asks; the second also
+Three short lookups start by themselves. The first goes to the services the trace itself asks; the second also
 asks the freeze list's second source (listed below under an address page's freeze list):
 
+- The wallets you watch are looked up every 15 minutes while the app is open, at the services listed below for
+  their chain, until you stop watching them: those services can see that you keep asking about them.
 - When a trace ends at a deposit address that a service empties and no label names, the app reads
   one step further (the sweep, and the wallet it went into), about the next transaction. It is
   listed with the running work and can be stopped there.
@@ -124,7 +126,7 @@ planned.
 
 Settings → *Forget my data* deletes the cache of chain data (with any copy of a damaged cache
 that OpenChainTrail moved aside, `cache.broken-…`), a damaged settings file it set aside (`settings-damaged.json`, which may hold keys), empties the log file (and its one older copy),
-deletes the last finished traces kept to be shown again (the `recent` folder), and clears the list of recent lookups, text you typed and did not save, and what is held in memory of every trace. A trace or
+deletes the last finished traces kept to be shown again (the `recent` folder), and clears the list of recent lookups, the wallets you watch, text you typed and did not save, and what is held in memory of every trace. A trace or
 check still running is stopped, and nothing it read is kept. Your keys, the proxy, your case files and
 your own labels are kept, and so are the address labels fetched from this project, which say nothing about you: delete a case from its page, or delete its file from the `cases` folder the app names, and remove one of
 your labels on the Labels page. A label you remove is gone from the disk: your labels file is written without a backup copy.

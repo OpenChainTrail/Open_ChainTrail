@@ -1158,6 +1158,11 @@ export interface Commands {
   account_whose: [AccountPlaceRequest, WhoseView | null];
   account_holdings: [AccountPlaceRequest, AccountHoldingsView];
   coin_worth: [WorthRequest, WorthView | null];
+  watch_list: [Record<string, never>, WatchView];
+  watch_add: [{ chain: Chain; address: string }, WatchView];
+  watch_remove: [{ chain: Chain; address: string }, WatchView];
+  watch_seen: [Record<string, never>, WatchView];
+  watch_check: [{ now: boolean }, WatchView];
   case_list: [Record<string, never>, CaseListView];
   case_create: [{ title: string; notes?: string | null }, CaseFile];
   case_get: [{ id: string }, CaseFile];
@@ -2762,6 +2767,46 @@ export interface DepositCodeView {
   paying: number;
   /** The day they were counted. */
   as_of: string | null;
+}
+
+/** A payment a watched wallet made after it was put on the list (ADR-0199). */
+export interface WatchedMove {
+  tx_hash: string;
+  time: number;
+  /** null where a Bitcoin payment has several receivers. */
+  to: string | null;
+  to_label: LabelView | null;
+  receivers: number;
+  asset: AssetView;
+  amount: Units;
+}
+
+export interface WatchedView {
+  chain: Chain;
+  address: string;
+  label: LabelView | null;
+  /** The coins whose payments are read. */
+  coins: string[];
+  since: number;
+  /** The last check that got an answer. */
+  checked: number | null;
+  /** Why the last check got none. */
+  problem: string | null;
+  /** It pays out more often than one check reads: payments are missing. */
+  busy: boolean;
+  /** Payments out since it was put on the list, and how many of them are not seen yet. */
+  moved: number;
+  new: number;
+  /** The newest of them, newest first. */
+  moves: WatchedMove[];
+}
+
+export interface WatchView {
+  wallets: WatchedView[];
+  /** Payments this check found that no check had found before. */
+  new: number;
+  /** Wallets there can be at most. */
+  most: number;
 }
 
 /** One movement of the address, as its activity list shows it. */

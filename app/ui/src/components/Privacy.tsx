@@ -7,6 +7,7 @@ import { forgetOpenedTraces } from "../lib/openedTraces";
 import { tasks } from "../lib/tasks";
 import { ADDRESS_LABELS } from "../lib/labelUpdate";
 import { clearRecent } from "../lib/recent";
+import { readWatched } from "../lib/watch";
 import { href } from "../lib/route";
 import { AREA_NAMES, type PrivacyArea, privacyAnchor, rowsFor } from "../lib/privacy";
 import { ErrorBox } from "./bits";
@@ -43,7 +44,7 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
             A service asked with your own free API key can also tie those requests to your account, and shows them in its
             dashboard.
           </p>
-          <p>Two short lookups start by themselves:</p>
+          <p>Three short lookups start by themselves:</p>
           <ul>
             <li>
               When a trace ends at a deposit address that a service empties and no label names, OpenChainTrail reads one step
@@ -52,6 +53,10 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
             <li>
               When a forward trace of a token its issuer can freeze is on screen, also a saved one opened again, it reads the address the payment went to once: what it holds now and whether it is frozen (not for a trace from an imported case file, until you ask or its facts are checked here). This also
               asks the freeze list's second source, listed below under an address page's freeze list.
+            </li>
+            <li>
+              The wallets you watch are looked up every 15 minutes while OpenChainTrail is open, at the services listed below for their chain, until you stop
+              watching them.
             </li>
           </ul>
         </div>
@@ -202,6 +207,7 @@ export function ForgetSection() {
       clearRecent();
       dropDrafts();
       forgetOpenedTraces();
+      void readWatched();
       // The case being worked in is remembered by its title in this window: that goes too.
       setCurrentCase(null);
       setDone(v);
@@ -217,7 +223,7 @@ export function ForgetSection() {
       <h2 id="forget">Forget my data</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
         Deletes what OpenChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
-        last finished traces it keeps to show again, a damaged settings file it set aside, the list of recent lookups, text you typed and did not save, and which case you were working in. A trace or check still running is stopped and not kept. In a web browser, the pages you
+        last finished traces it keeps to show again, a damaged settings file it set aside, the list of recent lookups, the wallets you watch, text you typed and did not save, and which case you were working in. A trace or check still running is stopped and not kept. In a web browser, the pages you
         opened stay in the browser's own history: clear that there, or use a private window. Your API keys, the proxy, your case files and your own labels are kept,
         and so are the address labels fetched from this project, which say nothing about you.
       </p>

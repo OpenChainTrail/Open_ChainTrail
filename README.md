@@ -97,6 +97,7 @@ asked, and *Settings → Who sees your lookups* lists them in the app.
   that day of its public list of swaps, and the rollups' hosts where the list says it paid out there.
 - **Only when a forward trace pays into NEAR Intents** (a service that does the same), or ends at an unspent bitcoin
   that service may hold: transfers.main.fastnear.com, tx.main.fastnear.com, rpc.mainnet.fastnear.com.
+- **Every 15 minutes while the app is open, for the wallets you watch:** the hosts above of their chain.
 - **By itself, once a week, unless you switch it off in Settings:** github.com, which sends on to
   release-assets.githubusercontent.com (new address labels; nothing about you is sent).
 - **Only when you press it:** api.github.com (is there a newer version); sanctionslistservice.ofac.treas.gov, which

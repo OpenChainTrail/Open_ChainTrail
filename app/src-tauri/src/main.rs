@@ -100,6 +100,41 @@ async fn account_holdings(
 }
 
 #[tauri::command]
+async fn watch_list(service: State<'_, AppService>) -> Res<WatchView> {
+    caught(async { service.watch_list() }).await
+}
+
+#[tauri::command]
+async fn watch_add(service: State<'_, AppService>, req: WatchPlace) -> Res<WatchView> {
+    caught(service.watch_add(req)).await
+}
+
+#[tauri::command]
+async fn watch_remove(service: State<'_, AppService>, req: WatchPlace) -> Res<WatchView> {
+    caught(async { service.watch_remove(req) }).await
+}
+
+#[tauri::command]
+async fn watch_seen(service: State<'_, AppService>) -> Res<WatchView> {
+    caught(async { service.watch_seen() }).await
+}
+
+/// Checks the watched wallets that are due; money that left one makes the program's icon ask for
+/// attention, as its window may be behind others.
+#[tauri::command]
+async fn watch_check(
+    window: tauri::WebviewWindow,
+    service: State<'_, AppService>,
+    req: WatchCheckRequest,
+) -> Res<WatchView> {
+    let view = caught(service.watch_check(req)).await?;
+    if view.new > 0 {
+        let _ = window.request_user_attention(Some(tauri::UserAttentionType::Informational));
+    }
+    Ok(view)
+}
+
+#[tauri::command]
 async fn coin_worth(service: State<'_, AppService>, req: WorthRequest) -> Res<Option<WorthView>> {
     caught(service.coin_worth(req)).await
 }
@@ -810,6 +845,11 @@ fn main() {
             account_tx,
             account_address,
             account_facts,
+            watch_list,
+            watch_add,
+            watch_remove,
+            watch_seen,
+            watch_check,
             account_whose,
             account_holdings,
             coin_worth,

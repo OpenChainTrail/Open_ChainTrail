@@ -574,6 +574,19 @@ async fn api(State(state): State<Arc<AppState>>, req: axum::extract::Request) ->
     }
 }
 
+/// The commands about watched wallets (ADR-0199).
+async fn watch(s: &AppService, command: &str, body: &Bytes) -> Result<Value, ServiceError> {
+    match command {
+        "watch_list" => s.watch_list(),
+        "watch_add" => s.watch_add(parse(body)?).await,
+        "watch_remove" => s.watch_remove(parse(body)?),
+        "watch_seen" => s.watch_seen(),
+        "watch_check" => s.watch_check(parse(body)?).await,
+        _ => Err(ServiceError::invalid("unknown command")),
+    }
+    .and_then(json)
+}
+
 /// The command named, answered by the service.
 async fn run_command(
     state: &Arc<AppState>,
@@ -665,6 +678,7 @@ async fn run_command(
             Ok(r) => s.account_facts(r).await.and_then(json),
             Err(e) => Err(e),
         },
+        c if c.starts_with("watch_") => watch(s, c, body).await,
         "account_whose" => match parse(body) {
             Ok(r) => s.account_whose(r).await.and_then(json),
             Err(e) => Err(e),
