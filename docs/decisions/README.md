@@ -201,4 +201,5 @@ Accepted unless the line says otherwise.
 | [0197](0197-a-companys-own-wallet-is-worked-out-on-its-page.md) | A company's own wallet is worked out on its page too |
 | [0198](0198-a-round-amount-tells-the-change.md) | A deposit paid straight on to one customer gets its company's name, where that customer is paid a round amount or the next payment has the same fee rate |
 | [0199](0199-wallets-can-be-watched.md) | Wallets can be watched for money leaving, while the app is open |
+| [0200](0200-advanced-adds-data-and-tools-not-words.md) | Advanced adds data and tools, not other words |
 | [0201](0201-a-busy-deposit-address-gets-its-name.md) | A very busy deposit address gets its company's name from what is spent together with it |

@@ -4,10 +4,8 @@
 
 import type { FeePayerNote } from "../lib/feePayer";
 import { href } from "../lib/route";
-import { claimRule, reasons } from "../lib/rules";
 import { Id } from "./bits";
 import { UnderRow } from "./story/UnderRow";
-import { Why } from "./Why";
 
 export function FeePayerNotice({ note }: { note: FeePayerNote }) {
   const { claim, address, lender, loan_tx } = note.found;
@@ -28,7 +26,6 @@ export function FeePayerNotice({ note }: { note: FeePayerNote }) {
       <p>
         The loan: <Id value={loan_tx} />
       </p>
-      <Why reasons={reasons(claimRule(claim))} />
     </UnderRow>
   );
 }

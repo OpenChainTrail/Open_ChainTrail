@@ -1,34 +1,10 @@
-// What Advanced view (lib/level.ts) adds to a trace: the fields of a lead, flow or point as the
-// report has them, and the record of what the trace was made with, value by value. Read-only:
+// What Advanced view (lib/level.ts) adds to a trace: the record of what the trace was made with, value by value. Read-only:
 // nothing here changes a trace.
 
 import type { AccountTraceView, Chain, StatusView, TraceView } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
 import { formatInt, formatUtc } from "./format";
-import type { Trace } from "./model";
 import { fetchedPacksText } from "./labelUpdate";
-
-/** A lead as the report has it (`report.leads[index]` of the JSON export). */
-export function rawLead(t: Trace, index: number): unknown {
-  return t.source.view.report.leads[index];
-}
-
-/** A flow drawn on the graph as the report's graph has it (`graph.edges`), if it is drawn as
- * reported (the two sides of a swap are redrawn around the swap, and have no single record). */
-export function rawEdge(t: Trace, id: string): unknown {
-  return (t.source.view.graph.edges as { id: string }[]).find((e) => e.id === id);
-}
-
-/** A transfer into a bridge as the report has it (`report.leads[lead].bridge_exits[exit]`). */
-export function rawExit(t: Trace, lead: number, exit: number): unknown {
-  if (t.source.kind !== "account") return undefined;
-  return t.source.view.report.leads[lead]?.bridge_exits?.[exit];
-}
-
-/** A point of the graph as the report's graph has it (`graph.nodes`). */
-export function rawNode(t: Trace, id: string): unknown {
-  return (t.source.view.graph.nodes as { id: string }[]).find((n) => n.id === id);
-}
 
 export interface RecordRow {
   label: string;

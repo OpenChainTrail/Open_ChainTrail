@@ -5,13 +5,11 @@
 // Everything here is what the report says about the transfer (lib/bridge.ts has the words for
 // each part and how it is known); the status only sums it up.
 
-import { rawExit } from "../lib/advanced";
 import { CHAIN_NAMES } from "../lib/assets";
 import { bridgeExitText, cap } from "../lib/bridge";
 import { CROSS_MARKER, CROSS_MEANING, CROSS_NAMES, type CrossStatus, bridgedAmount, continueRoute } from "../lib/cross";
 import { type MCrossRef, type MNode, type Trace, txHref } from "../lib/model";
 import { href } from "../lib/route";
-import { RawFields } from "./Advanced";
 import { Amount, Id } from "./bits";
 import { Term } from "./Term";
 
@@ -121,11 +119,6 @@ export function CrossDetails({
                 ))}
               </ul>
             </details>
-            <RawFields
-              what="this transfer into the bridge"
-              where={`report.leads[${ref.lead}].bridge_exits[${ref.exit}]`}
-              value={rawExit(t, ref.lead, ref.exit)}
-            />
           </div>
         );
       })}

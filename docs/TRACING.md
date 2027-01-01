@@ -20,7 +20,7 @@ its section links to; where the two differ, the exact page is right.
 | [tracing/NAMES.md](tracing/NAMES.md) | Names given over whole traces against what court papers say; written by a test |
 
 Code comments and decision records cite these pages as "TRACING.md" with a section number (§): start from the section
-here. The app's "Why am I seeing this?" shows the same rules from `ct_trace::rules`, with the thresholds printed from
+here. The app's glossary shows the same rules from `ct_trace::rules`, with the thresholds printed from
 the code's constants (tests check the ids and the sections, not the wording).
 
 ## Every threshold in one table

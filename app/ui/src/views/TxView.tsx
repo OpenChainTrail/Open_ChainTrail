@@ -255,7 +255,7 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
                           {(advanced || tx.change?.output === o.index) && (
                             <p className="io-note">
                               {advanced && <span className="muted small">#{o.index} </span>}
-                              {tx.change?.output === o.index && <span className="basis inference">{advanced ? "Likely change" : "Likely the sender’s change"}</span>}
+                              {tx.change?.output === o.index && <span className="basis inference">Likely the sender’s change</span>}
                             </p>
                           )}
                           <Who address={o.address} label={o.label} script={o.script_type} />

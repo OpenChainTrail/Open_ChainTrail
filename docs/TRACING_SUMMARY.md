@@ -70,8 +70,8 @@ own records, and a deposit into Arbitrum, OP Mainnet or Base is followed to its 
 | Low | A weak signal: shown, never followed automatically |
 
 A path is only as sure as its weakest step. Amounts after mixing are allocations. The app draws facts
-with solid lines and inferences dashed, and every verdict has "Why am I seeing this?", which names the
-rule and its thresholds.
+with solid lines and inferences dashed, and the glossary says how each rule
+decides, with its thresholds.
 
 ## How we know it works
 
