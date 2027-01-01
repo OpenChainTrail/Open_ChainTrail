@@ -1,5 +1,7 @@
 //! Bitcoin data access, independent of the source.
 
+use std::collections::HashMap;
+
 use async_trait::async_trait;
 use ct_core::{Address, AddressSummary, Chain, OutputSpend, TxHabits, UtxoTx};
 
@@ -157,6 +159,87 @@ pub(crate) fn require_bitcoin(address: &Address) -> Result<()> {
 pub struct FallbackBitcoin {
     providers: Vec<Box<dyn BitcoinProvider>>,
     rests: Vec<std::sync::Mutex<Rest>>,
+    /// Where each page of a history given so far ended, by address and its last transaction.
+    ends: std::sync::Mutex<HashMap<(String, String), PageEnd>>,
+}
+
+/// Page ends remembered at most; then they are forgotten, and pages go on as the source asked says.
+const ENDS_MAX: usize = 2_000;
+
+/// Where a page of an address's history ended. Two sources list one block's transactions in
+/// different orders: the page after `t` at one can leave out what `t`'s block holds beyond it at the
+/// other. So another source than the page before goes on from the block before, without what was given.
+#[derive(Clone)]
+struct PageEnd {
+    source: usize,
+    /// The height of its last transaction.
+    height: u64,
+    /// What was given of that block.
+    given: Vec<String>,
+    /// The last transaction before that block; `None` where the history begins with it.
+    before: Option<String>,
+}
+
+impl PageEnd {
+    /// The end of `page`, which `source` gave after the page that ended with `earlier`.
+    fn of(source: usize, page: &[UtxoTx], earlier: Option<&PageEnd>) -> Option<PageEnd> {
+        let at = |t: &UtxoTx| t.block.as_ref().map(|b| b.height);
+        let height = at(page.last()?)?;
+        let begins = page.iter().position(|t| at(t) == Some(height))?;
+        let same = earlier.filter(|e| begins == 0 && e.height == height);
+        let mut given = same.map(|e| e.given.clone()).unwrap_or_default();
+        given.extend(page[begins..].iter().map(|t| t.txid.clone()));
+        let before = match (begins, same) {
+            (0, Some(e)) => e.before.clone(),
+            (0, None) => earlier.and_then(|e| e.given.last().cloned()),
+            (n, _) => Some(page[n - 1].txid.clone()),
+        };
+        Some(PageEnd {
+            source,
+            height,
+            given,
+            before,
+        })
+    }
+
+    /// Whether `tx` was on this page or an earlier one.
+    fn gave(&self, tx: &UtxoTx) -> bool {
+        tx.block.as_ref().is_some_and(|b| {
+            b.height > self.height || b.height == self.height && self.given.contains(&tx.txid)
+        })
+    }
+
+    /// The page after this one, read from `source` (number `i`).
+    async fn next_page(
+        &self,
+        i: usize,
+        source: &dyn BitcoinProvider,
+        address: &Address,
+        last: &str,
+    ) -> Result<Vec<UtxoTx>> {
+        let mut after = if i == self.source {
+            Some(last.to_string())
+        } else {
+            self.before.clone()
+        };
+        loop {
+            let mut page = source.address_txs(address, after.as_deref()).await?;
+            let Some(end) = page.last().map(|t| t.txid.clone()) else {
+                return Ok(page);
+            };
+            page.retain(|t| !self.gave(t));
+            if !page.is_empty() {
+                return Ok(page);
+            }
+            if after.as_deref() == Some(end.as_str()) {
+                return Err(ProviderError::BadResponse {
+                    source_name: source.name().to_string(),
+                    detail: "the same page of a history again".into(),
+                });
+            }
+            after = Some(end);
+        }
+    }
 }
 
 /// Until when a provider is skipped after it failed (rate limited, down, blocked), so later
@@ -196,7 +279,11 @@ impl FallbackBitcoin {
     pub fn new(providers: Vec<Box<dyn BitcoinProvider>>) -> Self {
         assert!(!providers.is_empty(), "at least one provider is required");
         let rests = providers.iter().map(|_| Default::default()).collect();
-        FallbackBitcoin { providers, rests }
+        FallbackBitcoin {
+            providers,
+            rests,
+            ends: Default::default(),
+        }
     }
 
     fn rest(&self, i: usize) -> std::sync::MutexGuard<'_, Rest> {
@@ -210,6 +297,11 @@ impl FallbackBitcoin {
         let mut all: Vec<usize> = (0..self.providers.len()).collect();
         all.sort_by_key(|&i| self.rest(i).until.filter(|t| *t > now));
         all
+    }
+
+    fn rests_now(&self, i: usize) -> bool {
+        let until = self.rest(i).until;
+        until.is_some_and(|t| t > std::time::Instant::now())
     }
 
     fn failed(&self, i: usize) {
@@ -266,6 +358,15 @@ impl FallbackBitcoin {
         &'a self,
         call: impl Fn(&'a dyn BitcoinProvider) -> Answer<'a, T> + Send + Sync,
     ) -> Result<T> {
+        self.ask_from(None, |_, p| call(p)).await
+    }
+
+    /// [`Self::ask`], the source numbered `first` before the others unless it rests.
+    async fn ask_from<'a, T: Send>(
+        &'a self,
+        first: Option<usize>,
+        call: impl Fn(usize, &'a dyn BitcoinProvider) -> Answer<'a, T> + Send + Sync,
+    ) -> Result<T> {
         let pauses: &[_] = match ONE_ROUND.try_with(|()| ()) {
             Ok(()) => &[],
             Err(_) => &ROUND_PAUSES,
@@ -273,10 +374,14 @@ impl FallbackBitcoin {
         let mut pauses = pauses.iter();
         loop {
             let failures = std::sync::Mutex::new(Vec::new());
+            let mut order = self.order();
+            if let Some(first) = first.filter(|&i| !self.rests_now(i)) {
+                order.sort_by_key(|&i| i != first);
+            }
             let answer = first_answer(
-                self.order(),
+                order,
                 |i| {
-                    let answer = call(self.providers[i].as_ref());
+                    let answer = call(i, self.providers[i].as_ref());
                     Box::pin(async move {
                         let answer = answer.await;
                         if answer.is_ok() {
@@ -344,7 +449,34 @@ impl BitcoinProvider for FallbackBitcoin {
         address: &Address,
         after_txid: Option<&str>,
     ) -> Result<Vec<UtxoTx>> {
-        self.ask(|p| p.address_txs(address, after_txid)).await
+        let ends = || self.ends.lock().unwrap_or_else(|e| e.into_inner());
+        let key = |last: &str| (address.to_string(), last.to_string());
+        let earlier = after_txid.and_then(|t| ends().get(&key(t)).cloned());
+        let first = earlier.as_ref().map(|e| e.source);
+        let (i, page) = self
+            .ask_from(first, |i, p| {
+                let earlier = earlier.clone();
+                Box::pin(async move {
+                    let page = match (earlier, after_txid) {
+                        (Some(end), Some(last)) => end.next_page(i, p, address, last).await,
+                        _ => p.address_txs(address, after_txid).await,
+                    };
+                    Ok((i, page?))
+                })
+            })
+            .await?;
+        // After a page whose end is not known, neither is what came before this one.
+        if (after_txid.is_none() || earlier.is_some())
+            && let Some(end) = PageEnd::of(i, &page, earlier.as_ref())
+            && let Some(last) = page.last()
+        {
+            let mut ends = ends();
+            if ends.len() >= ENDS_MAX {
+                ends.clear();
+            }
+            ends.insert(key(&last.txid), end);
+        }
+        Ok(page)
     }
 
     /// One source after the other: this takes a source many requests, so none is asked as well
@@ -650,6 +782,103 @@ mod tests {
             detail: "nothing was sent: the proxy".into(),
         };
         assert!(none_answered(&not_sent, &did).is_none());
+    }
+
+    /// A history of these blocks, newest first, in pages of three, that fails once told to.
+    struct Pages(Vec<(u64, u8)>, std::sync::atomic::AtomicBool);
+
+    #[async_trait]
+    impl BitcoinProvider for std::sync::Arc<Pages> {
+        fn name(&self) -> &str {
+            "pages"
+        }
+        async fn tip_height(&self) -> Result<u64> {
+            unreachable!()
+        }
+        async fn address_summary(&self, _: &Address) -> Result<AddressSummary> {
+            unreachable!()
+        }
+        async fn address_txs(&self, _: &Address, after: Option<&str>) -> Result<Vec<UtxoTx>> {
+            if self.1.load(std::sync::atomic::Ordering::SeqCst) {
+                return Err(down());
+            }
+            let all = || self.0.iter().map(|&(height, id)| in_block(height, id));
+            let skip = after.map_or(0, |a| all().position(|t| t.txid == a).unwrap() + 1);
+            Ok(all().skip(skip).take(3).collect())
+        }
+        async fn tx(&self, _: &str) -> Result<UtxoTx> {
+            unreachable!()
+        }
+        async fn outspends(&self, _: &str) -> Result<Vec<OutputSpend>> {
+            unreachable!()
+        }
+    }
+
+    fn in_block(height: u64, id: u8) -> UtxoTx {
+        let json = include_str!("../tests/fixtures/esplora/tx_p2pk_block170.json");
+        let mut t = crate::esplora::parse_tx_json(json).unwrap();
+        t.txid = format!("{id:02x}").repeat(32);
+        t.block.as_mut().unwrap().height = height;
+        t
+    }
+
+    /// Two sources order one block's transactions differently (seen live 2027-01-01): a history read
+    /// half from one and half from the other still holds each transaction once.
+    #[tokio::test(start_paused = true)]
+    async fn a_history_read_from_two_sources_leaves_nothing_out() {
+        let a = Address::parse(Chain::Bitcoin, "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S").unwrap();
+        for (one, other) in [
+            (
+                vec![
+                    (9, 1),
+                    (9, 2),
+                    (8, 3),
+                    (8, 4),
+                    (8, 5),
+                    (8, 6),
+                    (8, 7),
+                    (7, 8),
+                ],
+                vec![
+                    (9, 2),
+                    (9, 1),
+                    (8, 7),
+                    (8, 6),
+                    (8, 5),
+                    (8, 4),
+                    (8, 3),
+                    (7, 8),
+                ],
+            ),
+            // One block alone, over several pages.
+            (
+                (1..9).map(|n| (5, n)).collect(),
+                (1..9).rev().map(|n| (5, n)).collect(),
+            ),
+        ] {
+            for fails_after in 1..=3 {
+                let [x, y] = [one.clone(), other.clone()]
+                    .map(|h: Vec<(u64, u8)>| std::sync::Arc::new(Pages(h, Default::default())));
+                let both = FallbackBitcoin::new(vec![Box::new(x.clone()), Box::new(y)]);
+                let (mut ids, mut pages) = (Vec::new(), 0);
+                loop {
+                    let after: Option<&String> = ids.last();
+                    let page = both.address_txs(&a, after.map(|t| t.as_str())).await;
+                    let page = page.unwrap();
+                    if page.is_empty() {
+                        break;
+                    }
+                    ids.extend(page.into_iter().map(|t| t.txid));
+                    pages += 1;
+                    if pages == fails_after {
+                        x.1.store(true, std::sync::atomic::Ordering::SeqCst);
+                    }
+                }
+                ids.sort();
+                let whole: Vec<String> = (1..9u8).map(|n| format!("{n:02x}").repeat(32)).collect();
+                assert_eq!(ids, whole, "the first failed after {fails_after}");
+            }
+        }
     }
 
     /// A data source that never answers in time.
