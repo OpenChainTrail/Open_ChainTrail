@@ -11,22 +11,16 @@ import { madeWith } from "./madeWith";
 import { fontFiles } from "./fonts";
 import { graphInline, renderPdf, renderPdfCounted } from "./pdf";
 import { SHORT_ASKED, SHORT_FITS, SHORT_PAGES, SHORT_STEPS, type ShortFit, type ShortPicture, shortReport, shortRequestBlocks } from "./reportShort";
-import { scenePicture } from "./scenePicture";
-import { sceneInReports } from "./scenePref";
 import { verdict } from "./verification";
-import { type TraceContext, traceReport } from "./report";
-import { trifleRows } from "./reportParts";
+import type { TraceContext } from "./report";
+import { paperReport } from "./reportPaper";
 import { type ReportSection } from "./reportSections";
 
 /** The PDF report on one trace as bytes (the report that is saved, and the evidence bundle's). */
 export async function traceReportPdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<Uint8Array> {
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
-  const doc = traceReport(t, { ...ctx, ...recorded, ...(await madeWith()), scene: sceneInReports() ? await scenePicture(t) : null });
-  // The answer starts on page one where it can, its last bars over the page if they must.
-  const answer = doc.blocks.findIndex((b) => b.kind === "callout" && b.tone === "info");
-  const blocks = trifleRows(doc.blocks).map((b, i) => ((b.kind === "callout" || b.kind === "bars") && answer >= 0 && (i === answer || i === answer + 1) ? { ...b, flow: true } : b));
-  return renderPdf({ ...doc, blocks }, fontFiles());
+  return renderPdf(paperReport(t, { ...ctx, ...recorded, ...(await madeWith()) }), fontFiles());
 }
 
 /** Saves a PDF report on one trace (with its case notes when it is saved in a case). `log`:

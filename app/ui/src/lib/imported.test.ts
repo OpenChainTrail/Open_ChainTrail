@@ -6,7 +6,8 @@ import { type BundleParts, bundleReadme } from "./bundle";
 import { renderHtml } from "./html";
 import { IMPORTED_BADGE, IMPORTED_CHECKED_BADGE, clearsImported, importedBundleText, importedMark, isImported, isImportedChecked } from "./imported";
 import { toTrace } from "./model";
-import { type Block, traceReport } from "./report";
+import type { Block } from "./report";
+import { paperReport } from "./reportPaper";
 import { shortReport } from "./reportShort";
 import { traceWorkbook } from "./workbook";
 
@@ -51,7 +52,7 @@ describe("the mark in every report (ADR-0088 part B)", () => {
       ["not_checked", IMPORTED_BADGE],
       ["checked", IMPORTED_CHECKED_BADGE],
     ] as const) {
-      const full = traceReport(t, { imported: mark }, when);
+      const full = paperReport(t, { imported: mark }, when);
       expect(text(full.blocks)).toContain(words);
       expect(text(shortReport(t, { imported: mark }, when).blocks)).toContain(words);
       // The HTML file escapes the apostrophe.
@@ -60,7 +61,7 @@ describe("the mark in every report (ADR-0088 part B)", () => {
       expect(JSON.stringify(sheets[0]?.rows)).toContain(words);
     }
     // A trace made on this computer carries none.
-    expect(text(traceReport(t, {}, when).blocks)).not.toContain("Imported from another case file");
+    expect(text(paperReport(t, {}, when).blocks)).not.toContain("Imported from another case file");
   });
 
   it("is in the data files too: JSON, every row of the CSV, the bundle's README", () => {

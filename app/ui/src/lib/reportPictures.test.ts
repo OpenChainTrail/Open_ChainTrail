@@ -8,7 +8,8 @@ import { renderHtml } from "./html";
 import { toTrace } from "./model";
 import { renderPdf } from "./pdf";
 import { solidPng } from "./png.test-util";
-import { type Block, type ReportPicture, caseReport, traceReport } from "./report";
+import { type Block, caseReport, type ReportPicture, traceReport } from "./report";
+import { paperReport } from "./reportPaper";
 import { routeLeads } from "./reportSections";
 import { shortReport } from "./reportShort";
 import { sha256Hex } from "./sha256";
@@ -75,13 +76,13 @@ describe("pictures in a trace's report (ADR-0075 points 6 and 9)", () => {
 
   it("says when a picture's file is gone or changed, and prints no picture for it", () => {
     const p = { ...pic({ own: true }), image: null, problem: "Its file changed after it was taken: left out." };
-    const doc = traceReport(t, { pictures: [p] });
+    const doc = paperReport(t, { pictures: [p] });
     expect(images(doc.blocks)).toEqual([]);
     expect(doc.blocks.some((b) => b.kind === "text" && b.text === `${pictureTitle(p)}: Its file changed after it was taken: left out.`)).toBe(true);
   });
 
   it("lays out in the PDF and the HTML, each picture with its caption and its kind of file", async () => {
-    const doc = traceReport(t, { pictures: [pic({ lead: main[0], words: "the sweep" })] });
+    const doc = paperReport(t, { pictures: [pic({ lead: main[0], words: "the sweep" })] });
     const bytes = await renderPdf(doc, fontFiles());
     expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(1);
     const html = renderHtml(doc);
@@ -94,11 +95,11 @@ describe("pictures in a trace's report (ADR-0075 points 6 and 9)", () => {
   it("lists them on the workbook's Pictures sheet in report order, and the short report names them in a line", () => {
     const a = pic({ lead: main[0], words: "mine" });
     const b = pic({ own: true });
-    const doc = traceReport(t, { pictures: [b, a] });
+    const doc = paperReport(t, { pictures: [b, a] });
     const sheet = picturesSheet(doc)!;
     expect(sheet.name).toBe("Pictures");
     expect(JSON.stringify(sheet)).toContain(a.sha256);
-    expect(picturesSheet(traceReport(t))).toBeNull();
+    expect(picturesSheet(paperReport(t))).toBeNull();
     const short = shortReport(t, { pictures: [a, b, pic({ left_out: true })] });
     expect(short.blocks.some((x) => x.kind === "text" && x.text.startsWith("The full report has 2 pictures of this trace's views"))).toBe(true);
     expect(short.blocks.some((x) => x.kind === "image" && x.picture)).toBe(false);

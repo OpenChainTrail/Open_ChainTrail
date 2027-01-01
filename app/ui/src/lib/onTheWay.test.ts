@@ -54,7 +54,7 @@ describe("a labelled address most of the money went through (ADR-0141)", () => {
   it("says its label is that document's word, in the Story and the reports", () => {
     const t = colonial();
     const note = answerDocumentNote(t, storyAnswer(t));
-    expect(note).toMatch(/^The label .*Subject Address.* rests on the same record as this case: the two are one statement, so neither confirms the other\.$/);
+    expect(note).toMatch(/^The label .*Subject Address.* and this case come from the same record: one source, not two\.$/);
     expect(answerBlocks(t)).toContainEqual({ kind: "text", style: "small", text: note });
   });
 

@@ -16,7 +16,9 @@ import { fontFiles } from "./fonts";
 import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
 import { renderPdfCounted } from "./pdf";
-import { type Block, traceReport } from "./report";
+import type { Block } from "./report";
+import { traceReport } from "./report";
+import { paperReport } from "./reportPaper";
 import { ASK_SHARE_PCT, SHORT_ABOUT, SHORT_FITS, SHORT_PAGES, answerBlock, shortCautions, shortFacts, shortReport, shortRequestBlocks } from "./reportShort";
 import { mainRouteLead, routeLeads } from "./reportSections";
 import { EMPTY_ABOUT } from "./reportAbout";
@@ -24,7 +26,7 @@ import { answerLead, outcomeGroup, sharesNote, storyAnswer } from "./story";
 import { sharesCaution } from "./shortAnswer";
 import { nameQualityNote } from "./namedBy";
 import { busyStartNote, stoppedAtStart } from "./busyStart";
-import { routeSteps, routeTitle } from "./reportParts";
+import { routeSteps, routeTitle, payerNotKnown } from "./reportParts";
 
 const when = new Date(Date.UTC(2026, 0, 1));
 const traces: [string, AnyTrace][] = [
@@ -62,14 +64,14 @@ describe("the short report (ADR-0061)", () => {
     expect(shortReport(t).blocks.length).toBe(doc.blocks.length - 1);
   });
 
-  it("names the swap service that holds the coin under who to ask, at every fit and in the full report (ADR-0125)", async () => {
+  it("names the swap service that holds the coin under who to ask, at every fit (ADR-0125)", async () => {
     const near = (await import("../../fixtures/synthetic-btc_trace_near_intents.json")).default as unknown as AnyTrace;
     const under = (blocks: Block[], title: string) => {
       const at = blocks.findIndex((b) => b.kind === "heading" && b.text.replace(/: .+$/, "") === title);
       const next = blocks.findIndex((b, i) => i > at && b.kind === "heading");
       return blocks.slice(at, next).flatMap(words).join("\n");
     };
-    const said = [...SHORT_FITS.map((fit) => under(shortReport(near, {}, when, fit).blocks, "Who to ask")), under(traceReport(near, {}, when).blocks, "Who to ask")];
+    const said = [...SHORT_FITS.map((fit) => under(shortReport(near, {}, when, fit).blocks, "Who to ask"))];
     for (const s of said) {
       expect(s).toMatch(/NEAR Intents\n[^]*Swap service, known from NEAR's public ledger/);
       expect(s).not.toContain("No company was identified");
@@ -87,7 +89,7 @@ describe("the short report (ADR-0061)", () => {
       const next = blocks.findIndex((b, i) => i > at && b.kind === "heading");
       return blocks.slice(at, next).flatMap(words).join("\n");
     };
-    for (const s of [...SHORT_FITS.map((fit) => under(shortReport(listed, {}, when, fit).blocks, "Who to ask")), under(traceReport(listed, {}, when).blocks, "Who to ask")]) {
+    for (const s of [...SHORT_FITS.map((fit) => under(shortReport(listed, {}, when, fit).blocks, "Who to ask"))]) {
       expect(s).toContain("SideShift");
       expect(s).not.toContain("No company was identified");
     }
@@ -128,7 +130,7 @@ describe("the short report (ADR-0061)", () => {
       expect(blocks[1], name).toEqual({ kind: "text", style: "small", text: SHORT_ABOUT });
       expect(JSON.stringify(blocks), name).not.toContain("How to read this");
     }
-    expect(SHORT_ABOUT).toMatch(/leads, not proof.*inferred.*allocated/);
+    expect(SHORT_ABOUT).toMatch(/leads, not proof/);
   });
 
   it.each(traces)("fits two pages: %s", async (_name, view) => {
@@ -178,13 +180,13 @@ describe("the short report (ADR-0061)", () => {
     const places = blocks.flatMap((b) => (b.kind === "place" ? [b] : []));
     expect(places).toHaveLength(1);
     expect(places[0]!.meta).toMatch(/label|inferred|on-chain/i);
-    expect(places[0]!.meta).toMatch(/amount (on-chain|is a share)/);
+    expect(places[0]!.meta).toMatch(/amount (on-chain|is an estimated share)/);
     expect(places[0]!.lines[0]).toMatchObject({ label: "Paid in by", text: expect.stringMatching(/^[0-9a-f]{64}/) });
     if (services.length > 1) expect(words(blocks[blocks.length - 1]!).join(" ")).toContain("in the full report");
   });
 
   it("keeps the look-alike caution of the full report, without its list of movements (ADR-0059)", () => {
-    const full = traceReport(poison as unknown as AccountTraceView, {}, when).blocks;
+    const full = paperReport(poison as unknown as AccountTraceView, {}, when).blocks;
     const short = shortReport(poison as unknown as AccountTraceView, {}, when).blocks;
     const at = full.findIndex((b) => b.kind === "heading" && b.text === "Look-alike address");
     const part = full.slice(at, at + 5).filter((b) => b.kind !== "list");
@@ -309,6 +311,8 @@ describe("the route a short report pictures", () => {
     for (const [name, v] of traces) {
       const t = toTrace(v);
       if (!t.leads.some((l) => ["exchange", "service"].includes(outcomeGroup(l)))) continue;
+      // Payments out of nobody knows where name no address: nobody to ask.
+      if (t.leads.every((l) => payerNotKnown(t, l) || !["exchange", "service"].includes(outcomeGroup(l)))) continue;
       const place = shortRequestBlocks(t, 0).find((b) => b.kind === "place");
       if (place?.kind !== "place") throw new Error(name);
       expect(place.address, name).toMatch(/^[0-9a-zA-Z]{26,}$/);

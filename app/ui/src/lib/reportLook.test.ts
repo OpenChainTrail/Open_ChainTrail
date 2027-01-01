@@ -6,6 +6,7 @@ import { exactAmount } from "./export";
 import { formatShare } from "./format";
 import { toTrace } from "./model";
 import { type Block, factsFigure, traceReport, withContents } from "./report";
+import { paperReport } from "./reportPaper";
 import { BAR_COLOURS, rgbOf } from "./reportStyle";
 import { storyAnswer, wayLabel } from "./story";
 import { outcomeTone } from "./reportParts";
@@ -66,7 +67,7 @@ describe("how a trace report opens (ADR-0058)", () => {
     expect(quick.detail).toContain("The other facts the trace read were not compared.");
     const live = { chain: "tron" as const, scope: "answer" as const, sources: ["x"], verified_at: 1, trace_tip: null, transactions: { checked: 1, proved: 0, agreed: 1, mismatched: 0, unverified: 0 }, spends: { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 }, addresses: { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 }, findings: [], gaps: [] };
     expect(factsFigure({ verification: live }).value).toBe("Agrees on the answer");
-    const section = traceReport(colonial as unknown as TraceView, { verification: live }, when).blocks;
+    const section = paperReport(colonial as unknown as TraceView, { verification: live }, when).blocks;
     const said = section.find((b) => b.kind === "text" && b.text.startsWith("Two sources agree on the facts behind the answer"));
     expect(said && said.kind === "text" && said.text).toContain("The other facts the trace read were not compared.");
   });

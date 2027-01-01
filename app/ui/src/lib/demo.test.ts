@@ -11,6 +11,7 @@ import { renderHtml } from "./html";
 import { graphInline } from "./pdf";
 import { shortPdf } from "./pdfExport";
 import { factsFigure, finishReport, traceReport } from "./report";
+import { paperReport } from "./reportPaper";
 import { shortFacts, shortReport } from "./reportShort";
 import { verdict } from "./verification";
 import { summarySheet } from "./workbook";
@@ -91,7 +92,7 @@ describe("a report made in the demo", () => {
   });
 
   it("a real report carries no such mark", () => {
-    expect(JSON.stringify(traceReport(btc, {}, when))).not.toContain("DEMO");
+    expect(JSON.stringify(paperReport(btc, {}, when))).not.toContain("DEMO");
     expect(reportFileName(["OpenChainTrail-report", "x"], "pdf")).toBe("OpenChainTrail-report-x.pdf");
     expect(finishReport("T", when, null, [], false).title).toBe("T");
   });
@@ -241,7 +242,7 @@ describe("the short report's two pages", () => {
       const made = await shortPdf(forward as never, { about: typed, freeze, look } as never, when);
       expect(made).toMatchObject({ pages: 2, answerPage: 1 });
     }
-    for (const { blocks } of [shortReport(forward as never, { look } as never, when), traceReport(forward as never, { look } as never, when)]) {
+    for (const { blocks } of [shortReport(forward as never, { look } as never, when), paperReport(forward as never, { look } as never, when)]) {
       const said = blocks.findIndex((b) => b.kind === "text" && b.text.startsWith("One step further past"));
       expect(said).toBeGreaterThan(blocks.findIndex((b) => b.kind === "answer"));
     }

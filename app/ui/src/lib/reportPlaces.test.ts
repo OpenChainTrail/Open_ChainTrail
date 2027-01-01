@@ -5,7 +5,7 @@ import { describeClaim } from "./meaning";
 import { toTrace } from "./model";
 import { type Block, traceBlocks } from "./report";
 import { pastChainPlaces, placesOf, txNames, withNumbers } from "./reportPlaces";
-import { transferBlocks, transferNumbers } from "./reportParts";
+import { ranges, transferBlocks, transferNumbers } from "./reportParts";
 import { ALL_SECTIONS } from "./reportSections";
 
 const all = Object.entries(import.meta.glob<{ default: TraceView | AccountTraceView }>("../../fixtures/*trace*.json", { eager: true }));
@@ -69,7 +69,7 @@ describe("every place it went", () => {
     expect(at.length).toBeGreaterThan(5);
     const places = placesOf(t);
     for (const n of at) expect(places[Number(n) - 1]!.first.pastChain).toBe(true);
-    expect(traceBlocks(v, { sections: ALL_SECTIONS }).some((b) => b.kind === "text" && b.text.startsWith(`They are numbers ${at.join(", ")} under “Every place it went”`))).toBe(true);
+    expect(traceBlocks(v, { sections: ALL_SECTIONS }).some((b) => b.kind === "text" && b.text.startsWith(`Ask last: ${at.length} more services, numbers ${ranges(at)} under “Every place it went”`))).toBe(true);
   });
 
   it("names a transaction by its number and the start by its word", () => {

@@ -13,7 +13,8 @@ import { renderHtml } from "./html";
 import { statusVersion, versionText } from "./madeWith";
 import { toTrace } from "./model";
 import { shortPdf } from "./pdfExport";
-import { type Block, type ReportDoc, traceReport } from "./report";
+import type { Block, ReportDoc } from "./report";
+import { traceReport } from "./report";
 import { busyStartNote } from "./busyStart";
 import { busyReportLines, payerField, paymentLines } from "./reportPayment";
 import { shortReport } from "./reportShort";
@@ -206,7 +207,7 @@ describe("a Bitcoin output paid by several senders", () => {
   it("is said to be from all of them, never one sender's transfer", () => {
     for (const v of [silkroad, colonial]) {
       const words = said(traceReport(v as unknown as TraceView, { sections: ALL_SECTIONS }, when).blocks) + said(shortReport(v as unknown as TraceView, {}, when).blocks);
-      expect(words).toMatch(/allocated, of [\d,.]+ BTC|of a [\d,.]+ BTC output/);
+      expect(words).toMatch(/share of [\d,.]+ BTC|of a [\d,.]+ BTC output/);
       expect(words).not.toMatch(/whole transfer on chain|of a [\d,.]+ \S+ transfer/i);
     }
   });

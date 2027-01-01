@@ -20,7 +20,7 @@ import {
   notReadText,
   versionLookText,
 } from "./labelUpdate";
-import { traceReport } from "./report";
+import { paperReport } from "./reportPaper";
 
 const day = 86_400;
 const now = Date.UTC(2026, 11, 24, 12) / 1000;
@@ -157,8 +157,8 @@ describe("a trace made with a fetched label file", () => {
   });
 
   it("is said in the report's record, the data record, the saved trace's line and the exports", () => {
-    expect(JSON.stringify(traceReport(view).blocks)).toContain(says);
-    expect(JSON.stringify(traceReport(plain).blocks)).not.toContain(says);
+    expect(JSON.stringify(paperReport(view).blocks)).toContain(says);
+    expect(JSON.stringify(paperReport(plain).blocks)).not.toContain(says);
     expect(dataRecordRows(view).find((r) => r.label === "Label file")!.value).toBe(says);
     expect(dataRecordRows(plain).some((r) => r.label === "Label file")).toBe(false);
     expect(recordText(view)).toContain("labels of 2026-12-19");
