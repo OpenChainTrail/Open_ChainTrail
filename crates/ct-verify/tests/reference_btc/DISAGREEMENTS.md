@@ -789,3 +789,8 @@ all caught.
 **Not blind:** the same session wrote the text, the engine's part and this one. `rules::home_…`, `home` and `home_name` in `reference.rs`, with cases in
 `label_cases.rs` that turn one condition each and 23 mutations ("label: change home: …" and "label: a wallet not named by where its change went"), all
 caught.
+
+## A made-up page that contradicted its counts (ADR-0194, 2027-01-01)
+
+Case 4140 (card-card-chain-forward) differed once the engine read an address's page before its counts: it said 10,000 transactions and had a page of two.
+No source answers that. `generator::recording` now fills such a page as `honest` did; engine and reference stay as they were, and agree.
