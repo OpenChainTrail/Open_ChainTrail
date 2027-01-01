@@ -46,7 +46,7 @@ describe("the report to hand over", () => {
     expect(s.saved).toEqual([checked]);
     expect(r.state("k")).toMatchObject({ kind: "saved", verdict: verdict(checked).title });
     // On record already: when it was made is said, and nothing was asked again.
-    expect(handoverText(r.state("k"))).toBe(`Saved copy 1. The report prints the check of its facts made ${formatUtc(checked.verified_at)}: ${verdict(checked).title}.`);
+    expect(handoverText(r.state("k"))).toBe(`Saved copy 1. ${verdict(checked).title} (asked ${formatUtc(checked.verified_at)}).`);
   });
 
   it("checks again only when asked, as wide as the check on record", async () => {
@@ -80,7 +80,7 @@ describe("the report to hand over", () => {
     const check = { done: () => null, start: () => p.result };
     r.run("k", check, s.save);
     expect(r.state("k")).toEqual({ kind: "checking", quick: false });
-    expect(handoverText(r.state("k"))).toMatch(/^Checking the facts first/);
+    expect(handoverText(r.state("k"))).toMatch(/^Asking a second source about every fact/);
     // Pressing again while it waits starts nothing more.
     r.run("k", check, s.save);
     p.end(checked);
@@ -97,7 +97,7 @@ describe("the report to hand over", () => {
     const check = { done: () => null, start: () => p.result };
     r.run("k", check, s.save);
     await r.saveUnchecked("k", check, s.save);
-    expect(handoverText(r.state("k"))).toBe("Saved copy 1. Its facts were not checked: it was saved without waiting for the check.");
+    expect(handoverText(r.state("k"))).toBe("Saved copy 1.");
     p.end(checked);
     await settle();
     await settle();
@@ -118,7 +118,7 @@ describe("the report to hand over", () => {
     r.run("k", check, s.save);
     expect(r.state("k").kind).toBe("asking");
     expect(handoverText(r.state("k"))).toBe(
-      "Checking the facts first takes 15 to 50 minutes. The report can also be saved now: it then says its facts were not checked.",
+      "Asking a second source first takes 15 to 50 minutes. The report can also be saved now.",
     );
     expect([started, s.saved.length]).toEqual([0, 0]);
     // Now, unchecked: no check runs.
@@ -155,7 +155,7 @@ describe("the report to hand over", () => {
     r.run("k", { done: () => nothing, start: () => null }, s.save);
     await settle();
     expect(s.saved).toEqual([nothing]);
-    expect(handoverText(r.state("k"))).toBe("Saved copy 1. The report says its facts were not checked: the check could confirm none.");
+    expect(handoverText(r.state("k"))).toMatch(/^Saved copy 1\. No second source could confirm a fact/);
   });
 
   it("says why it saved a report unchecked, or did not save one", async () => {
@@ -164,7 +164,7 @@ describe("the report to hand over", () => {
     r.run("old", { done: () => null, start: () => null }, s.save);
     await settle();
     expect(s.saved).toEqual([null]);
-    expect(handoverText(r.state("old"))).toMatch(/Its facts were not checked: this trace kept no record of the facts it read/);
+    expect(handoverText(r.state("old"))).toMatch(/No second source was asked: this trace kept no record of the facts it read/);
     r.run("busy", {
       done: () => null,
       start: () => {
@@ -176,7 +176,7 @@ describe("the report to hand over", () => {
     r.run("stopped", { done: () => null, start: () => p.result }, s.save);
     p.fail(new Error("stopped"));
     await settle();
-    expect(handoverText(r.state("stopped"))).toMatch(/the check of the facts did not finish \(stopped\); no report was saved/);
+    expect(handoverText(r.state("stopped"))).toMatch(/the second source did not answer to the end \(stopped\); no report was saved/);
   });
 });
 
@@ -202,14 +202,14 @@ describe("the report to hand over with a check of the answer only", () => {
     const c = twoPart();
     r.run("k", c.check, s.save);
     expect(r.state("k")).toEqual({ kind: "checking", quick: true });
-    expect(handoverText(r.state("k"))).toBe("Checking the facts that matter most; the report is saved when that ends.");
+    expect(handoverText(r.state("k"))).toBe("Asking a second source; the report is saved when it has answered.");
     c.q.end(quick);
     await settle();
     await settle();
     expect(s.saved).toEqual([quick]);
     expect(c.started).toEqual(["quick"]);
     expect(r.state("k")).toMatchObject({ kind: "saved", verdict: verdict(quick).title, all: "15 to 50 minutes" });
-    expect(handoverText(r.state("k"))).toContain("The facts behind the answer: checked, none wrong");
+    expect(handoverText(r.state("k"))).toContain("Two sources agree on the facts behind the answer");
   });
 
   it("saves with a quick result already shown, and starts nothing", async () => {

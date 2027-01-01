@@ -12,7 +12,7 @@ import { nameInTitle } from "./names";
 import { pastByTrail } from "./nextSteps";
 import { payoutMatchNotes } from "./payoutMatch";
 import type { Block, TraceContext } from "./report";
-import { answerBlock, askedPlaces, knownAs, shortCautions, shortFacts, shortRequestBlocks, shortTitle } from "./reportShort";
+import { answerBlock, askedPlaces, knownAs, SECOND_SOURCE, shortCautions, shortFacts, shortRequestBlocks, shortTitle } from "./reportShort";
 import { askedService } from "./reportParts";
 import { swapNotes } from "./swaps";
 import { aboutDollars, dollars, isDollar, worthOf } from "./worth";
@@ -166,10 +166,10 @@ export function caseGlance(ps: readonly CasePayment[], unread = 0, request = tru
   const wrong = ps.flatMap((p, k) => (shortFacts(p.t, p.ctx).bad ? [k + 1] : []));
   ps.forEach((p, k) => {
     for (const c of shortCautions(p.t, p.ctx, pastByTrail(p.t))) {
-      if (c.line.startsWith("Were the facts checked?")) {
-        if (/\? Not checked\.$/.test(c.line)) unchecked.push(k + 1);
-        else if (/\? Not (?:known|clear)\.$/.test(c.line)) unknown.push(k + 1);
-        else if (!/\? Checked\.$/.test(c.line)) partly.push(k + 1);
+      if (c.line.startsWith(SECOND_SOURCE)) {
+        if (/: (?:not asked|no answer)\.$/.test(c.line)) unchecked.push(k + 1);
+        else if (/: not (?:known|clear)\.$/.test(c.line)) unknown.push(k + 1);
+        else if (!/: agrees\.$/.test(c.line)) partly.push(k + 1);
         continue;
       }
       cautions.set(c.line, [cautions.get(c.line), formatInt(k + 1)].filter(Boolean).join(", "));
@@ -181,7 +181,7 @@ export function caseGlance(ps: readonly CasePayment[], unread = 0, request = tru
     { kind: "heading", level: 2, text: GLANCE_HEADING },
     // Before anything is read off this page: which of its answers rests on facts a check contradicted.
     ...(wrong.length > 0
-      ? [{ kind: "callout", tone: "bad", text: `A check found the facts of payment ${wrong.join(", ")} wrong, or its result different when made again. Do not rely on ${wrong.length > 1 ? "those answers" : "that answer"}: trace ${wrong.length > 1 ? "them" : "it"} again in OpenChainTrail first. ${wrong.length > 1 ? "Their pages say" : "Its page says"} what was found.` } as Block]
+      ? [{ kind: "callout", tone: "bad", text: `A second source gives other facts for payment ${wrong.join(", ")}, or its result came out different when made again. Do not rely on ${wrong.length > 1 ? "those answers" : "that answer"}: trace ${wrong.length > 1 ? "them" : "it"} again in OpenChainTrail first. ${wrong.length > 1 ? "Their pages say" : "Its page says"} what was found.` } as Block]
       : []),
     {
       kind: "answer",
@@ -198,10 +198,10 @@ export function caseGlance(ps: readonly CasePayment[], unread = 0, request = tru
       items: [
         ...(priced ? [{ line: "The dollar amounts are estimates, at the price when each payment was made.", text: "" }] : []),
         ...[...cautions].map(([line, of]) => ({ line: `Payment ${of}: ${line}`, text: "" })),
-        ...(unchecked.length > 0 ? [{ line: unchecked.length === ps.length ? "The facts of these payments were not checked." : `The facts of payment ${unchecked.join(", ")} were not checked.`, text: `“Verify facts” in OpenChainTrail checks them against other sources.` }] : []),
-        ...(partly.length > 0 ? [{ line: `The facts of payment ${partly.join(", ")} were not all checked: ${partly.length > 1 ? "their pages say" : "its page says"} what was.`, text: "" }] : []),
-        ...(unknown.length > 0 ? [{ line: `Whether the facts of payment ${unknown.join(", ")} were checked is not known.`, text: "" }] : []),
-        ...(unchecked.length + partly.length + unknown.length + wrong.length > 0 ? [] : [{ line: "The facts of every payment were checked.", text: "Each payment's page says when." }]),
+        ...(unchecked.length > 0 ? [{ line: unchecked.length === ps.length ? "No second source was asked about these payments." : `No second source was asked about payment ${unchecked.join(", ")}.`, text: "" }] : []),
+        ...(partly.length > 0 ? [{ line: `A second source agrees on part of payment ${partly.join(", ")}: ${partly.length > 1 ? "their pages say" : "its page says"} which.`, text: "" }] : []),
+        ...(unknown.length > 0 ? [{ line: `Whether a second source was asked about payment ${unknown.join(", ")} is not known.`, text: "" }] : []),
+        ...(unchecked.length + partly.length + unknown.length + wrong.length > 0 ? [] : [{ line: "A second source agrees on every payment.", text: "" }]),
       ],
     },
   ];

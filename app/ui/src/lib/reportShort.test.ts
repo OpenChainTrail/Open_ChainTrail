@@ -17,7 +17,7 @@ import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
 import { renderPdfCounted } from "./pdf";
 import { type Block, traceReport } from "./report";
-import { ASK_SHARE_PCT, SHORT_FITS, SHORT_PAGES, answerBlock, shortCautions, shortFacts, shortReport, shortRequestBlocks } from "./reportShort";
+import { ASK_SHARE_PCT, SHORT_ABOUT, SHORT_FITS, SHORT_PAGES, answerBlock, shortCautions, shortFacts, shortReport, shortRequestBlocks } from "./reportShort";
 import { mainRouteLead, routeLeads } from "./reportSections";
 import { EMPTY_ABOUT } from "./reportAbout";
 import { answerLead, outcomeGroup, sharesNote, storyAnswer } from "./story";
@@ -69,15 +69,15 @@ describe("the short report (ADR-0061)", () => {
       const next = blocks.findIndex((b, i) => i > at && b.kind === "heading");
       return blocks.slice(at, next).flatMap(words).join("\n");
     };
-    const said = [...SHORT_FITS.map((fit) => under(shortReport(near, {}, when, fit).blocks, "Who to ask")), under(traceReport(near, {}, when).blocks, "For a records request")];
+    const said = [...SHORT_FITS.map((fit) => under(shortReport(near, {}, when, fit).blocks, "Who to ask")), under(traceReport(near, {}, when).blocks, "Who to ask")];
     for (const s of said) {
       expect(s).toMatch(/NEAR Intents\n[^]*Swap service, known from NEAR's public ledger/);
-      expect(s).not.toContain("reached no exchange or other service");
+      expect(s).not.toContain("No company was identified");
     }
     // Where no ledger says the service holds it, nobody is named.
     const unread = structuredClone(near) as TraceView;
     unread.swaps![0]!.record = { status: "not_read", reason: "no answer" };
-    expect(under(shortReport(unread, {}, when).blocks, "Who to ask")).toContain("reached no exchange or other service");
+    expect(under(shortReport(unread, {}, when).blocks, "Who to ask")).toContain("No company was identified");
   });
 
   it("names SideShift under who to ask, as the Story does, where its own list says what came out (ADR-0143)", async () => {
@@ -87,9 +87,9 @@ describe("the short report (ADR-0061)", () => {
       const next = blocks.findIndex((b, i) => i > at && b.kind === "heading");
       return blocks.slice(at, next).flatMap(words).join("\n");
     };
-    for (const s of [...SHORT_FITS.map((fit) => under(shortReport(listed, {}, when, fit).blocks, "Who to ask")), under(traceReport(listed, {}, when).blocks, "For a records request")]) {
+    for (const s of [...SHORT_FITS.map((fit) => under(shortReport(listed, {}, when, fit).blocks, "Who to ask")), under(traceReport(listed, {}, when).blocks, "Who to ask")]) {
       expect(s).toContain("SideShift");
-      expect(s).not.toContain("reached no exchange or other service");
+      expect(s).not.toContain("No company was identified");
     }
   });
 
@@ -107,6 +107,28 @@ describe("the short report (ADR-0061)", () => {
       expect(s[0]!.point).toEqual(all[0]!.point);
       expect(s.filter((x) => x.gap)).toHaveLength(1);
     }
+  });
+
+  it("numbers the steps of the whole route, the ones left out counted", async () => {
+    const eth = (await import("../../fixtures/synthetic-eth_trace_forward.json")).default as unknown as AnyTrace;
+    const numbers = (n: number) => {
+      const b = shortReport(eth, {}, when, { steps: n, services: 0 }).blocks.find((x) => x.kind === "route");
+      return b?.kind === "route" ? b.steps.flatMap((s) => (s.link ? [s.link.n] : [])) : [];
+    };
+    const all = numbers(24);
+    expect(all).toEqual(all.map((_, i) => i + 1));
+    expect(all.length).toBeGreaterThan(3);
+    expect(numbers(3)).toEqual([1, all.length - 1, all.length]);
+    expect(numbers(1)).toEqual([all.length]);
+  });
+
+  it("opens with how far to rely on it in one line, and explains nothing at its end (ADR-0191)", () => {
+    for (const [name, v] of traces) {
+      const { blocks } = shortReport(v, {}, when);
+      expect(blocks[1], name).toEqual({ kind: "text", style: "small", text: SHORT_ABOUT });
+      expect(JSON.stringify(blocks), name).not.toContain("How to read this");
+    }
+    expect(SHORT_ABOUT).toMatch(/leads, not proof.*inferred.*allocated/);
   });
 
   it.each(traces)("fits two pages: %s", async (_name, view) => {
@@ -165,7 +187,7 @@ describe("the short report (ADR-0061)", () => {
     const full = traceReport(poison as unknown as AccountTraceView, {}, when).blocks;
     const short = shortReport(poison as unknown as AccountTraceView, {}, when).blocks;
     const at = full.findIndex((b) => b.kind === "heading" && b.text === "Look-alike address");
-    const part = full.slice(at, at + 6).filter((b) => b.kind !== "list");
+    const part = full.slice(at, at + 5).filter((b) => b.kind !== "list");
     if (at < 0) return expect(short.some((b) => b.kind === "heading" && b.text === "Look-alike address")).toBe(false);
     for (const b of part) expect(short).toContainEqual(b);
   });
@@ -189,7 +211,7 @@ describe("the short report (ADR-0061)", () => {
   it("says a trace without a service has none to ask", () => {
     const none = traces.map(([, v]) => toTrace(v)).find((t) => !t.leads.some((l) => ["exchange", "service", "contract"].includes(outcomeGroup(l))));
     if (!none) return;
-    expect(words(shortRequestBlocks(none, 3)[1]!).join(" ")).toContain("no exchange or other service");
+    expect(words(shortRequestBlocks(none, 3)[1]!).join(" ")).toContain("No company was identified");
   });
 
   it("prints the start in full on its first page, whatever the heading shortens (ADR-0085)", () => {
@@ -203,19 +225,18 @@ describe("the short report (ADR-0061)", () => {
     }
   });
 
-  it("says in plain words when the facts were not checked, and what to do", () => {
+  it("says in plain words when no second source was asked", () => {
     const f = shortFacts(toTrace(sdny as unknown as AccountTraceView), {});
-    expect(f).toMatchObject({ line: "Were the facts checked? Not checked.", bad: false });
-    expect(f.text).toContain("Verify facts");
+    expect(f).toMatchObject({ line: "Second source: not asked.", bad: false });
     const doc = shortReport(sdny as unknown as AccountTraceView, {}, when);
     // Right under the answer it is about, before anything else on page one, and once.
     const answered = doc.blocks.findIndex((b) => b.kind === "answer");
-    expect(doc.blocks[answered + 1]).toEqual({ kind: "text", style: "small", text: `${f.line} ${f.text}` });
-    expect(JSON.stringify(doc.blocks).split("Were the facts checked?")).toHaveLength(2);
-    expect(doc.blocks.flatMap(words).join(" ")).toContain("is a lead, not proof");
+    expect(doc.blocks[answered + 1]).toEqual({ kind: "text", style: "small", text: f.line });
+    expect(JSON.stringify(doc.blocks).split("Second source:")).toHaveLength(2);
+    expect(doc.blocks.flatMap(words).join(" ")).toContain("Names are leads, not proof");
     // A check that found a wrong fact is no line among others: it stands over the answer.
     const wrong = shortReport(sdny as unknown as AccountTraceView, { recorded: { outcome: "wrong", at: 1 } } as never, when).blocks;
-    const at = wrong.findIndex((b) => b.kind === "callout" && b.tone === "bad" && b.text.startsWith("Were the facts checked? Wrong facts."));
+    const at = wrong.findIndex((b) => b.kind === "callout" && b.tone === "bad" && b.text.startsWith("Second source: differs."));
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(wrong.findIndex((b) => b.kind === "answer"));
   });

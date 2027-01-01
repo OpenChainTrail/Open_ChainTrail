@@ -11,7 +11,7 @@ import ethWeth from "../../fixtures/eth_trace_weth.json";
 import ethForward from "../../fixtures/synthetic-eth_trace_forward.json";
 import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
-import { levelViews, parseBoardView } from "./boardView";
+import { parseBoardView } from "./boardView";
 import { buildDisplay } from "./graph";
 import { type Trace, fromAccount, fromBtc, namedByWeak } from "./model";
 import { drawnName, traceNames } from "./names";
@@ -203,10 +203,8 @@ describe("Deep Orbit", () => {
 });
 
 describe("the 3D tab", () => {
-  it("is a view of the board at both levels, after the river", () => {
+  it("is still a view the board knows, in cases saved with it", () => {
     expect(parseBoardView("space")).toBe("space");
-    expect(levelViews("standard")).toEqual(["story", "graph", "route", "river", "space"]);
-    expect(levelViews("advanced")).toContain("space");
   });
 });
 

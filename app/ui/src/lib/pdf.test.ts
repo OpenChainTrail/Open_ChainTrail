@@ -216,9 +216,9 @@ describe("tags for a screen reader", () => {
       { kind: "table", columns: [{ title: "Name", width: 1 }, { title: "Amount", width: 1, right: true }], rows: [["a", "1"], ["b", "2"]] },
       { kind: "fields", rows: [{ label: "Rule", value: "pro rata" }] },
     ]);
-    // The last paragraph is the closing note; the running head and the footer are no part of it.
+    // The running head and the footer are no part of it.
     expect(outline(made.tags)).toBe(
-      "Document(Div(P H1 P P) H2 P H3 L(LI(LBody) LI(LBody)) Table(TR(TH TH) TR(TD TD) TR(TD TD)) Div(P P) P)",
+      "Document(Div(P H1 P P) H2 P H3 L(LI(LBody) LI(LBody)) Table(TR(TH TH) TR(TD TD) TR(TD TD)) Div(P P))",
     );
     const doc = await PDFDocument.load(made.bytes);
     const tree = doc.catalog.lookup(PDFName.of("StructTreeRoot"), PDFDict);
@@ -275,7 +275,7 @@ describe("tags for a screen reader", () => {
 
   it("gives a picture its words", async () => {
     const made = await render([{ kind: "graph", title: "The flow", picture: smallGraph(), caption: ["From the start to the end."] }]);
-    expect(outline(made.tags)).toBe("Document(H3 Figure P P)");
+    expect(outline(made.tags)).toBe("Document(H3 Figure P)");
     const figure = made.tags.kids.find((k) => "type" in k && k.type === "Figure");
     expect(figure && "alt" in figure ? figure.alt : "").toBe("The flow From the start to the end.");
   });

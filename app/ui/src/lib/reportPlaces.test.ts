@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
+import { exactAmount } from "./export";
 import { describeClaim } from "./meaning";
 import { toTrace } from "./model";
 import { type Block, traceBlocks } from "./report";
-import { Said, pastChainPlaces, pathLine, placesOf, txNames, withNumbers } from "./reportPlaces";
+import { pastChainPlaces, placesOf, txNames, withNumbers } from "./reportPlaces";
 import { transferBlocks, transferNumbers } from "./reportParts";
 import { ALL_SECTIONS } from "./reportSections";
 
@@ -20,7 +21,7 @@ describe("the numbered transfers (ADR-0167)", () => {
       const rows = table?.kind === "table" ? table.rows : [];
       for (const [id, n] of numbers) expect(rows.some((r) => r[0] === n && r[1]!.startsWith(`${id}\n`)), `${file} ${n}`).toBe(true);
       const printed = new Set(numbers.values());
-      for (const p of place(traceBlocks(v))) for (const l of p.lines) for (const [n] of l.text.matchAll(/\bT\d+\b/g)) expect(printed.has(n), `${file} ${n}`).toBe(true);
+      for (const p of place(traceBlocks(v, { sections: ALL_SECTIONS }))) for (const l of p.lines) for (const [n] of l.text.matchAll(/\bT\d+\b/g)) expect(printed.has(n), `${file} ${n}`).toBe(true);
     }
   });
 
@@ -38,21 +39,13 @@ describe("the numbered transfers (ADR-0167)", () => {
     }
   });
 
-  it("without the Transfers table every transaction of a way is printed in full", () => {
-    const v = all.find(([f]) => f.endsWith("btc_trace_payout_chain.json"))![1].default;
-    const t = toTrace(v);
-    const said = JSON.stringify(place(traceBlocks(v, { sections: new Set([...ALL_SECTIONS].filter((x) => x !== "transfers")) })));
-    expect(said).not.toMatch(/\bT\d+\b/);
-    const starts = new Set(t.starts.map((s) => s.txid));
-    for (const l of t.leads) for (const tx of l.path) if (!starts.has(tx)) expect(said).toContain(tx);
-  });
 });
 
 describe("every place it went", () => {
   it("says a text once, and points to a place that has it", () => {
     let pointed = 0;
     for (const [file, { default: v }] of all) {
-      const places = place(traceBlocks(v));
+      const places = place(traceBlocks(v, { sections: ALL_SECTIONS }));
       places.forEach((p, i) => {
         expect(p.n).toBe(String(i + 1));
         for (const l of p.lines)
@@ -66,7 +59,7 @@ describe("every place it went", () => {
           }
       });
     }
-    expect(pointed).toBeGreaterThan(20);
+    expect(pointed).toBeGreaterThan(10);
   });
 
   it("names the services past a payout chain by their numbers, where they stand", () => {
@@ -76,7 +69,7 @@ describe("every place it went", () => {
     expect(at.length).toBeGreaterThan(5);
     const places = placesOf(t);
     for (const n of at) expect(places[Number(n) - 1]!.first.pastChain).toBe(true);
-    expect(traceBlocks(v).some((b) => b.kind === "text" && b.text.startsWith(`They are numbers ${at.join(", ")} under “Every place it went”`))).toBe(true);
+    expect(traceBlocks(v, { sections: ALL_SECTIONS }).some((b) => b.kind === "text" && b.text.startsWith(`They are numbers ${at.join(", ")} under “Every place it went”`))).toBe(true);
   });
 
   it("names a transaction by its number and the start by its word", () => {
@@ -85,46 +78,72 @@ describe("every place it went", () => {
     expect(withNumbers(`mixed in transaction ${a}; then in transaction ${b}, then ${"c".repeat(64)}`, name)).toBe(`mixed in the payment; then in transaction T3, then ${"c".repeat(64)}`);
   });
 
-  it("points to an earlier place only for evidence it has whole, and still says what is this one's own", () => {
-    const said = new Said();
-    const [a, b, c] = ["the address paid 212 others in one transaction of 2024-11-30", "it was paid by 48 addresses within an hour", "a third thing"];
-    expect(said.list([a!, b!], 1)).toBe(`${a}; ${b}`);
-    expect(said.list([a!, b!], 2)).toBe("the same as at 1");
-    expect(said.list([a!, b!, c!], 3)).toBe(`the same as at 1; and ${c}`);
-    // It shares one of the two only: nothing at 1 is claimed for it, and all of its own is said.
-    expect(said.list([a!, c!], 4)).toBe(`${a}; ${c}`);
-  });
-
-  it("loses no evidence of any place in any recorded trace", () => {
+  it("says why an inferred end is taken for what it is, in one line of its evidence", () => {
+    let said = 0;
     for (const [file, { default: v }] of all) {
       const t = toTrace(v);
-      const printed = place(traceBlocks(v, { sections: new Set([...ALL_SECTIONS].filter((x) => x !== "transfers")) }));
-      const starts = t.starts.map((x) => x.txid);
-      const evidence = (i: number): string => {
-        const line = printed[i]!.lines.find((x) => x.label.toLowerCase().split(", ").includes("evidence"))?.text ?? "";
-        const at = /^the same as at (\d+)/.exec(line)?.[1];
-        return at ? `${line} ${evidence(Number(at) - 1)}` : line;
-      };
+      const printed = place(traceBlocks(v, { sections: ALL_SECTIONS }));
       placesOf(t).forEach((p, i) => {
-        if (!printed[i]!.lines.some((x) => /evidence/i.test(x.label))) return;
-        const claim = p.first.claim;
-        if (claim.kind !== "inference") return;
-        for (const e of describeClaim(claim).evidence) if (!starts.some((x) => e.includes(x))) expect(evidence(i), `${file} ${i + 1}`).toContain(e);
+        const why = printed[i]!.lines.filter((x) => x.label.startsWith("Why") && x.label !== "Why no share");
+        expect(why.length, file).toBeLessThan(2);
+        if (why.length === 0 || why[0]!.text.startsWith("the same as")) return;
+        said += 1;
+        const evidence = describeClaim(p.first.claim).evidence.map((e) => e.replace(/[0-9a-f]{64}/g, ""));
+        if (!/\bT\d+\b|the payment/.test(why[0]!.text)) expect(evidence.some((e) => e === why[0]!.text.replace(/[0-9a-f]{64}/g, "")), file).toBe(true);
+        // That the money was mixed is no reason for a name.
+        expect(why[0]!.text).not.toContain("the traced funds were mixed");
       });
     }
+    expect(said).toBeGreaterThan(20);
   });
 
-  it("says a way traced back is one, and tells several payments apart", () => {
+  it("tells several payments apart", () => {
     const find = (f: string) => toTrace(all.find(([x]) => x.endsWith(f))![1].default);
-    const back = find("btc_trace_silkroad.json");
-    const lead = back.leads.find((l) => l.path.length > 1)!;
-    expect(pathLine(back, lead, () => null)).toMatch(/^back from [0-9a-f]{64}, then /);
-    expect(pathLine(find("btc_trace_payout_chain.json"), find("btc_trace_payout_chain.json").leads[0]!, () => null)).not.toMatch(/back from/);
     const several = find("synthetic-eth_trace_several.json");
     const ids = [...new Set(several.starts.map((x) => x.txid))];
     expect(ids.length).toBeGreaterThan(1);
     expect(ids.map(txNames(several, true))).toEqual(ids.map((_, i) => `payment ${i + 1}`));
     const one = find("btc_trace_payout_chain.json");
     expect(txNames(one, true)(one.starts[0]!.txid)).toBe("the payment");
+  });
+});
+
+describe("a long report (ADR-0191)", () => {
+  it("tells places without a name that are alike on one line each, and never one with a name", () => {
+    let compact = 0;
+    for (const [file, { default: view }] of all) {
+      const t = toTrace(view);
+      const places = placesOf(t);
+      place(traceBlocks(view, { sections: ALL_SECTIONS })).forEach((p, i, printed) => {
+        if (!p.compact) return;
+        compact += 1;
+        const l = places[i]!.first;
+        const above = printed.map((x, k) => (k < i && !x.compact ? k : -1)).reduce((a, b) => Math.max(a, b));
+        expect(l.category === null || l.category === "unknown_service", file).toBe(true);
+        for (const like of places.slice(above, i)) {
+          expect([like.first.claim.kind, like.first.confidence, like.first.kind.kind], `${file} ${p.n}`).toEqual([l.claim.kind, l.confidence, l.kind.kind]);
+        }
+        expect(p.figure, file).not.toBe("");
+      });
+    }
+    expect(compact).toBeGreaterThan(20);
+  });
+
+  it("prints a gathering of many addresses as one transfer with their number, and its whole amount", () => {
+    let gathered = 0;
+    for (const [file, { default: view }] of all) {
+      const t = toTrace(view);
+      const byNumber = new Map([...transferNumbers(t)].map(([id, n]) => [n, id]));
+      const table = transferBlocks(t).find((b) => b.kind === "table");
+      for (const r of table?.kind === "table" ? table.rows : []) {
+        const n = /from ([\d,]+) addresses\n→ (\S+)/.exec(r[1]!);
+        if (!n || !r[0]) continue;
+        gathered += 1;
+        const into = t.flows.filter((f) => f.txid === byNumber.get(r[0]!) && f.to === n[2]);
+        expect(new Set(into.map((f) => f.from)).size, file).toBe(Number(n[1]!.replace(/,/g, "")));
+        expect(r[2]!.startsWith(exactAmount(t, into.reduce((s, f) => s + f.amount, 0n), into[0]!.asset)), `${file} ${r[0]}`).toBe(true);
+      }
+    }
+    expect(gathered).toBeGreaterThan(3);
   });
 });

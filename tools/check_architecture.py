@@ -59,6 +59,8 @@ def views(level: str) -> list[str]:
 
 
 def words(names: list[str]) -> str:
+    if not names:
+        return "none"
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
@@ -82,7 +84,7 @@ for rel in DOCS:
             print(f"{rel}: the tabs it lists differ from boardView.ts (run tools/check_architecture.py --write)")
             failed = True
 if not failed:
-    print(f"tab lists match boardView.ts (Standard: {tabs['standard']}; under More views: {tabs['standard-more']})")
+    print(f"tab lists match boardView.ts (Standard: {tabs['standard']}; Advanced: {tabs['advanced']})")
 
 # ---- Links and anchors ----
 

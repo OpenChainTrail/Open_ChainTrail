@@ -21,7 +21,7 @@ import {
   inOrder,
   leadNumber,
   orderHeld,
-  pictureCaption,
+  pictureCaption, pictureTitle,
   pictureHeader,
   placeInTrace,
   restoreHeld,
@@ -72,11 +72,12 @@ describe("a snip's caption (ADR-0075 point 3)", () => {
   });
 
   it("prints the investigator's words as theirs, and a supplied picture as supplied", () => {
-    const own = pictureCaption(snip({ shows: "Graph, lead 1", words: "the sweep" }));
-    expect(own[0]).toMatch(/^Graph, lead 1, taken .* UTC\. Taken in OpenChainTrail; the caption is written from what was chosen on screen, not read from the picture\.$/);
-    expect(own).toContain("In the words of the person who took it: the sweep");
-    expect(own.at(-1)).toBe(`SHA-256 of the picture as taken: ${"ab".repeat(32)}`);
-    expect(pictureCaption(snip({ crop: { x: 0, y: 0, width: 10, height: 10 } }))[0]).toContain("; a part of the picture as taken.");
+    // One's own words are the picture's title; its time and fingerprint are on the workbook's Pictures sheet.
+    const own = snip({ shows: "Graph, lead 1 (Binance)", words: "the sweep" });
+    expect(pictureTitle(own)).toBe("the sweep");
+    expect(pictureTitle({ ...own, words: "" })).toBe("Graph, lead 1");
+    expect(pictureCaption(own)).toEqual([]);
+    expect(pictureCaption(snip({ crop: { x: 0, y: 0, width: 10, height: 10 } }))).toEqual(["A part of the picture as taken."]);
     const supplied = pictureCaption(snip({ kind: "supplied", trace: undefined, view: undefined, shows: "", words: "the exchange's reply" }));
     expect(supplied[0]).toBe("What it shows, in the words of the person making this report: the exchange's reply");
     expect(supplied).toContain(SUPPLIED_NOTE);

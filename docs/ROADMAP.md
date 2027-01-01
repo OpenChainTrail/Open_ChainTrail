@@ -96,10 +96,10 @@ is one to three lines; the detail belongs in a decision record. CI refuses this 
 - [ ] Circle's CCTP (ADR-0117, "Not decided here"): backward through a mint; a payment swapped to USDC before the
       burn; Polygon, Avalanche and Solana as destinations
 - [ ] Maya Protocol; a swap instruction in a Tron or Ethereum payment to a vault no label names; the swap record
-      checked by "Verify facts" against a second node; earlier vaults dated from the records (ADR-0104, "Not
+      checked by "Check secondary source" against a second node; earlier vaults dated from the records (ADR-0104, "Not
       decided here")
 - [ ] NEAR Intents (ADR-0125, "Not decided here"): backward from a payout to the payment in; payouts by its second
-      bridge (HOT) read from their own chains; the note checked by "Verify facts"
+      bridge (HOT) read from their own chains; the note checked by "Check secondary source"
 - [ ] Relay (ADR-0180, "Not decided here"): backward from a payout; payments that reach it through another contract
 - [ ] The payer's own address on other chains (ADR-0184, "Not decided here"): ether a contract paid on Arbitrum One and OP Mainnet, placed by balance;
       what a contract's other payers show; backward; BNB Chain
@@ -141,10 +141,10 @@ is one to three lines; the detail belongs in a decision record. CI refuses this 
       today a history numbers an address's own rows, so one transfer can carry different numbers in the
       sender's and recipient's histories and two transfers between one pair in one transaction can be
       counted twice (TRACING.md §8). Changes stored history pages: recordings and goldens re-recorded
-- [ ] "Verify facts" recomputes each bridge arrival's derived transaction hash from its own reading of the
+- [ ] "Check secondary source" recomputes each bridge arrival's derived transaction hash from its own reading of the
       Ethereum receipt (ADR-0026 addendum of 2026-12-18): OP Stack type `0x7e` and Arbitrum
       ether type `0x64`, own RLP and keccak; fixtures of each kind recorded live
-- [ ] "Verify facts" compares a bridge deposit's protocol too: `DepositFact` gains the
+- [ ] "Check secondary source" compares a bridge deposit's protocol too: `DepositFact` gains the
       protocol, stated by each of the verifier's own decoders; with the next bridge work
 - [ ] Gate re-runs: each gate job uploads a "wrong fact seen" marker parsed from its log, and
       `release.yml` refuses a commit when any attempt's jobs left one; until then the written rule in
@@ -157,19 +157,19 @@ is one to three lines; the detail belongs in a decision record. CI refuses this 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
-- [ ] 3D view, later: every point of the largest traces (the view now draws
+- [ ] The parked views (ADR-0186: Route map, River, 3D) come back one at a time, each only when it shows something the
+      Story and the Graph do not. For 3D also: every point of the largest traces (the view now draws
       the 600 largest and says so); a look at WebGL in WebKitGTK on a Linux test build.
 - [ ] Later (ADR-0042): recorded real Ethereum examples that run without a key, marked as recordings
 - [ ] Narrow the desktop window's permissions to `core:event:default` (drop `core:default` from
       `app/src-tauri/capabilities/default.json`; the UI uses only `invoke` and `listen`, the save dialog runs in
-      Rust), after a smoke test of a test build on each system: a trace with progress, Verify facts, every save
+      Rust), after a smoke test of a test build on each system: a trace with progress, Check secondary source, every save
 - [ ] Later (ADR-0046): the bound on backward Bitcoin traces and on Bitcoin flows and graph edges
 - [ ] A sign that tells a service's busy wallet from a person's (the number of different payers first): the stop at 1,000
       payments ends four fifths of the scam money traced on Tron (MEASURED.md, §4 "How far a trace goes on Tron")
 - [ ] Later: count a busy Tron address's activity with fewer requests (a second counting source)
 - [ ] Later: one scroll region in the results column: the details/list split is the
       ADR-0036 stage 6 design and stays until the owner decides
-- [ ] Later (ADR-0055): the 3D view's overlays (left to the Deep Orbit work)
 - [ ] OKX's earlier snapshot files read back with `--replay`, as HTX's and Bybit's are
 - [ ] Mutants of the fact checker's account checks that no test notices yet (looked at 2026-12-23, none changes a
   verdict): `balances.rs:34`, `bands.rs:30` and `:87`, `history_check.rs:321`, `compare.rs:185`, `deposits.rs:87-88`;

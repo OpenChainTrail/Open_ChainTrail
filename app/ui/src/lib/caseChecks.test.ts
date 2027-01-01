@@ -105,7 +105,7 @@ const logged = (at: number, d: unknown, kind: ActivityView["kind"] = "facts_veri
   at,
   kind,
   subject: "trace:t1",
-  text: "Facts of saved trace t1 checked",
+  text: "Second source asked about saved trace t1",
   previous: null,
   restorable: false,
   data: d,
@@ -119,10 +119,10 @@ describe("a check of a saved trace's facts, as the activity log records it", () 
     // A check of the answer only (ADR-0093) is its own outcome, never a pass of every fact.
     const quick = verificationRecord(logged(10, { passed: false, answer_passed: true, scope: "answer", wrong: 0, unverified: 0, gaps: 0, verified_at: 9 }));
     expect(quick?.outcome).toBe("answer");
-    expect(verificationText(quick)).toContain("Not every fact it read was checked");
-    expect(verificationText(quick)).not.toContain("every fact it read was checked against");
+    expect(verificationText(quick)).toContain("The other facts the trace read were not compared");
+    expect(verificationText(quick)).not.toContain("every fact the trace read");
     const paid = logged(11, { passed: false, answer_passed: true, scope: "payment", wrong: 0, unverified: 0, gaps: 0, verified_at: 11 });
-    expect(verificationText(verificationRecord(paid))).toContain("The way the money went from there was not checked");
+    expect(verificationText(verificationRecord(paid))).toContain("The way the money went from there was not compared");
     expect(latestVerification([paid, logged(10, { passed: false, answer_passed: true, scope: "answer", wrong: 0, unverified: 0, gaps: 0, verified_at: 9 })])?.outcome).toBe("answer");
     expect(verificationRecord(logged(10, { passed: true, scope: "answer", wrong: 0, unverified: 0, gaps: 0 }))?.outcome).toBe("incomplete");
     expect(verificationRecord(logged(10, { passed: false, answer_passed: true, scope: "answer", wrong: 1, unverified: 0, gaps: 0 }))?.outcome).toBe("wrong");
@@ -135,7 +135,7 @@ describe("a check of a saved trace's facts, as the activity log records it", () 
   it("says a saved result its facts did not give as such (ADR-0088 part B)", () => {
     const r = verificationRecord(logged(10, { passed: false, wrong: 0, unverified: 0, gaps: 0, verified_at: 9, result_differs: true }));
     expect(r?.outcome).toBe("differs");
-    expect(verificationText(r)).toContain("its result is not the one this saved trace shows. Do not rely on this trace");
+    expect(verificationText(r)).toContain("the result is not the one this saved trace shows. Do not rely on this trace");
   });
 
   it("is never a pass while anything is wrong, unverified or not checked, whatever the flag says", () => {
@@ -147,7 +147,7 @@ describe("a check of a saved trace's facts, as the activity log records it", () 
   it("is not guessed from an entry it cannot read", () => {
     for (const d of [null, undefined, "passed", {}, { passed: "yes", wrong: 0, unverified: 0, gaps: 0 }, { passed: true, wrong: -1, unverified: 0, gaps: 0 }, { passed: true }])
       expect(verificationRecord(logged(7, d))).toEqual({ at: 7, outcome: "unclear", wrong: 0, unverified: 0, gaps: 0 });
-    expect(verificationText(verificationRecord(logged(7, {})))).toContain("Treat its facts as not verified");
+    expect(verificationText(verificationRecord(logged(7, {})))).toContain("cannot read how it came out");
   });
 
   it("takes the latest check, in whatever order the entries come", () => {
@@ -180,14 +180,12 @@ describe("a check of a saved trace's facts, as the activity log records it", () 
   });
 
   it("is said in words that claim no more than the record", () => {
-    expect(verificationText(null)).toMatch(/^No check of its facts is recorded in this case's activity log/);
-    expect(verificationText(null)).toContain("a case imported from a file starts a new log");
-    expect(verificationText(passed)).toMatch(/every fact it read was checked against independent sources, and none was wrong\.$/);
-    expect(verificationText({ at: 1, outcome: "wrong", wrong: 1, unverified: 0, gaps: 0 })).toContain("1 fact the trace used was wrong. Do not rely on this trace");
-    expect(verificationText({ at: 1, outcome: "wrong", wrong: 3, unverified: 0, gaps: 0 })).toContain("3 facts the trace used were wrong");
+    expect(verificationText(null)).toMatch(/^No second source was asked, as far as this case's activity log says\.$/);
+    expect(verificationText(passed)).toMatch(/it agrees on every fact the trace read\.$/);
+    expect(verificationText({ at: 1, outcome: "wrong", wrong: 1, unverified: 0, gaps: 0 })).toContain("it differs on 1 fact the trace used. Do not rely on this trace");
+    expect(verificationText({ at: 1, outcome: "wrong", wrong: 3, unverified: 0, gaps: 0 })).toContain("it differs on 3 facts the trace used");
     const part = verificationText({ at: 1, outcome: "incomplete", wrong: 0, unverified: 2, gaps: 1 });
-    expect(part).toContain("none was wrong, but not everything could be checked (2 could not be verified; 1 kind of fact cannot be checked yet)");
-    expect(part).toContain("This is not a full verification.");
+    expect(part).toContain("it agrees where it could be compared; not everything could (2 could not be confirmed; 1 kind of fact cannot be compared yet)");
   });
 });
 
@@ -207,7 +205,7 @@ describe("the check before a case report", () => {
     const wrong = caseChecks(base, both, verified({ t1: { at: 1_764_000_500, outcome: "wrong", wrong: 2, unverified: 0, gaps: 0 } }));
     expect(wrong).toHaveLength(1);
     expect(wrong[0]).toMatchObject({ kind: "trace_wrong", level: "stop", subject: { kind: "trace", trace: "t1" } });
-    expect(checkLine(wrong[0]!)).toMatch(/^Saved trace t1 “Trace t1”: Its facts were checked .* 2 facts the trace used were wrong\. Do not rely on this trace/);
+    expect(checkLine(wrong[0]!)).toMatch(/^Saved trace t1 “Trace t1”: A second source was asked .* it differs on 2 facts the trace used\. Do not rely on this trace/);
     const unread = caseChecks(base, [both[0]!], verified());
     expect(unread.map((c) => [c.kind, c.level])).toEqual([["trace_unreadable", "stop"]]);
     expect(checkLine(unread[0]!)).toBe("Saved trace t2 “Trace t2” could not be read. The report says so in its place; nothing of the trace is in it.");
@@ -225,7 +223,7 @@ describe("the check before a case report", () => {
   it("says when it cannot tell whether traces were verified, instead of saying they were not", () => {
     const none = caseChecks(base, both, null);
     expect(none.map((c) => c.kind)).toEqual(["log_unread"]);
-    expect(checkLine(none[0]!)).toContain("cannot say whether the facts of the saved traces were verified");
+    expect(checkLine(none[0]!)).toContain("cannot say whether a second source agreed with the saved traces");
     // The log answered for one trace only.
     const one = caseChecks(base, both, { byTrace: new Map([["t1", passed]]), damaged: 0 });
     expect(one.map((c) => c.kind)).toEqual(["log_unread"]);
@@ -303,7 +301,7 @@ describe("the check before a case report", () => {
   });
 
   it("says what it looks at, so a clean result claims no more", () => {
-    for (const want of ["can be read", "is complete", "check of its facts", "records that are still in the case", "It does not check the findings themselves"])
+    for (const want of ["can be read", "is complete", "second source", "records that are still in the case", "It does not check the findings themselves"])
       expect(CHECKED).toContain(want);
   });
 });

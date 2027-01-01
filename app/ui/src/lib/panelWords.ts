@@ -16,9 +16,7 @@ export function kindWords(t: Trace, l: MLead, advanced: boolean): string {
 /** "3 steps", "at the start"; at Advanced "3 hops". */
 export function stepsText(hops: number, maxHops: number, advanced: boolean): string {
   if (advanced || hops === 0) return hopsText(hops, maxHops);
-  // More steps than the limit is not a mistake: said so that it does not read as one.
-  const beyond = hops > maxHops ? ` (more than the limit of ${maxHops}: steps where only change moved on do not count toward it)` : "";
-  return `${plural(hops, "step")}${beyond}`;
+  return plural(hops, "step");
 }
 
 /** What marks an amount as a share of mixed funds. */

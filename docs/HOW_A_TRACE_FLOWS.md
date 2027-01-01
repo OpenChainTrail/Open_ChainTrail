@@ -14,7 +14,7 @@ same road through the files named in brackets. For the rules themselves read
 | 2. The command | `crates/ct-service/src/btc.rs`, `AppService::btc_trace` (`accounts.rs`, `account_trace`) | Checks the request, opens the data source behind the local cache, runs the engine, records everything it read, builds the graph and returns a `TraceView` (`views.rs`, mirrored by `app/ui/src/api/types.ts`). |
 | 3. The engine | `crates/ct-trace/src/btc.rs`, `trace_bitcoin` (`account/engine/mod.rs`, `trace_account`) | Follows the coins hop by hop, largest first: forward in `btc/forward.rs` (`follow_coin` takes one coin through its steps, each a method), backward in `btc/backward.rs` (`trace_back`); on the account chains each address's history is replayed (`replay_forward` in `account/engine/forward.rs`, `replay_backward` in `account/engine/backward.rs`). It asks the heuristics at each transaction, stops at a service (labelled, or one its behaviour suggests), at amounts too small to follow and at its limits, and returns a `TraceReport`: leads, fees and the amount below the threshold, which add up to the seed. |
 | 4. The rules it asks | `crates/ct-heuristics/src/btc/` (`account.rs`) | Pure functions, no I/O: CoinJoin, change, peel chains, deposit addresses, services. Each answers with a confidence and its evidence; thresholds are named constants beside their tests and in TRACING.md. |
-| 5. The picture | `app/ui/src/lib/model.ts`, `toTrace` | Turns a Bitcoin or account result into one model that the Story, River, Graph, Route and 3D tabs, the details panel and every export read. |
+| 5. The picture | `app/ui/src/lib/model.ts`, `toTrace` | Turns a Bitcoin or account result into one model that the Story, Graph and Timeline tabs, the details panel and every export read. |
 
 ## Around them
 
@@ -34,7 +34,7 @@ same road through the files named in brackets. For the rules themselves read
   every share (`shareBase`) and `lib/starts.ts` words.
 - **Why a verdict was given.** `crates/ct-trace/src/rules.rs` lists every rule with its numbers; the
   UI's "Why am I seeing this?" prints it.
-- **Checking the facts afterwards.** "Verify facts" (`crates/ct-service/src/verify.rs`) hands what the
+- **Checking the facts afterwards.** "Check secondary source" (`crates/ct-service/src/verify.rs`) hands what the
   trace read to `crates/ct-verify`, which asks other hosts with its own code and never the cache
   (`btc/check.rs`, `verify_recording_stoppable`; `account/check/`, `verify_account_recording_stoppable`,
   whose `AccountRun` checks transactions, addresses, balances and histories in that order).

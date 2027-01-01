@@ -61,21 +61,15 @@ export function ViewNote({
             {countsNote && ". "}
           </span>
         )}
-        {smallNote && (
-          <span className="small-note">
-            At this size only the main names and amounts are drawn: point at any other to read it, or zoom in.{countsNote && " "}
-          </span>
-        )}
-        {countsNote && (
+        {countsNote ? (
           <>
-            {display.mainOnly ? (chosen ? "The routes you chose and the main one:" : beside ? `The largest single route (${beside}; a group beside it holds more):` : "The main route:") : "Showing"} {formatInt(display.shown)} of {formatInt(display.total)} {account ? "points" : "addresses"}
-            {inGroups > 0 && (display.mainOnly ? ", the rest in groups that open on click" : ` (${formatInt(inGroups)} in groups that open on click)`)}
-            {display.hidden > 0 && `; ${formatInt(display.hidden)} with smaller flows hidden (slider below)`}
-            {display.unlinked > 0 && `; ${formatInt(display.unlinked)} not linked to the start`}
-            {display.leftOut > 0 && `; ${formatInt(display.leftOut)} hidden by you`}.
-            {!display.mainOnly && inGroups === 0 && display.groups.size > 0 && " Groups open on click."}
-            {!display.mainOnly && " Every lead is in the results."}
+            {display.mainOnly ? (chosen ? "The routes you chose and the main one:" : beside ? `The largest route (${beside}):` : "The main route:") : "Showing"} {formatInt(display.shown)} of {formatInt(display.total)} {account ? "points" : "addresses"}
+            {inGroups > 0 && ". Click a group to open it"}
+            {display.unlinked > 0 && `. ${formatInt(display.unlinked)} not linked to the start`}
+            {display.leftOut > 0 && `. ${formatInt(display.leftOut)} hidden by you`}.
           </>
+        ) : (
+          smallNote && "Point at an address to read its name."
         )}
       </p>
       {countsNote && display.hidden > 0 && (

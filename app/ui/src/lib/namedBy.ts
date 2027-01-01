@@ -60,5 +60,5 @@ export function nameFromText(t: Trace, l: Pick<MLead, "address" | "claim" | "tit
 
 /** Said beside a lead's basis in a records table; empty where the name is not of that kind. */
 export function namedByCell(t: Trace, l: MLead): string {
-  return groupName(t, l) ? "; the name is of a group of addresses: ask if it is theirs" : "";
+  return groupName(t, l) ? "; not confirmed by the service" : "";
 }

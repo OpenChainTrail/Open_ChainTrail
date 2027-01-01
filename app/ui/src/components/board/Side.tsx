@@ -15,6 +15,7 @@ import type { VerifyRequest } from "../../api/types";
 import { recordedFor } from "../../lib/caseReportData";
 import { type VerificationRecord, verificationText } from "../../lib/caseChecks";
 import type { FactCheck } from "../../lib/factCheck";
+import { useAdvanced } from "../../lib/level";
 import { otherLimitNotes } from "../../lib/export";
 import type { Display } from "../../lib/graph";
 import type { BoardView } from "../../lib/boardView";
@@ -146,8 +147,9 @@ export function SelectionDetails({
 /** Keeping the result, the report to hand over and the check of the facts: in the results panel,
  * or in the bar above the view while the panel is hidden (before: at
  * a window where the panel folds away by itself they were behind its narrow strip). */
-export function KeepActions({ save, handover, check, onVerify, report = true, className = "" }: { save?: Saveable | null; handover: Handover; check: FactCheck; onVerify: () => void; /** False where the Story's own card has the report's button. */ report?: boolean; className?: string }) {
+export function KeepActions({ save, handover, check, onVerify, report = true, imported = false, className = "" }: { save?: Saveable | null; handover: Handover; check: FactCheck; onVerify: () => void; /** False where the Story's own card has the report's button. */ report?: boolean; /** From another case file and not checked here yet: the check is at hand at every level. */ imported?: boolean; className?: string }) {
   const { target, verification, verifying } = check;
+  const advanced = useAdvanced();
   // The bar above the view has no room for the longer words; the results panel has.
   const short = className === "bar-actions";
   return (
@@ -155,9 +157,8 @@ export function KeepActions({ save, handover, check, onVerify, report = true, cl
       <span className="main-slot" {...{ [MAIN_SLOT]: "" }} />
       {save && <SaveToCase save={save} />}
       {report && <HandoverButton handover={handover} short={short} />}
-      {/* The check was under every lead, found only by those told it exists. Its progress
-          is under it; its result stays below the list. */}
-      <button
+      {/* Advanced only (ADR-0189). Its progress is under it; its result stays below the list. */}
+      {(advanced || imported) && <button
         type="button"
         className="btn"
         // Greyed while it runs, not `disabled`: that would drop a keyboard's focus.
@@ -167,12 +168,12 @@ export function KeepActions({ save, handover, check, onVerify, report = true, cl
         aria-disabled={verifying ? true : undefined}
         title={
           target
-            ? "Check every fact this trace read (transactions, amounts, addresses, blocks, spends) against independent sources, live"
-            : "This trace has no record of the facts it read (saved before OpenChainTrail kept them): run it again to verify it"
+            ? "Ask a second source about every fact this trace read"
+            : "This trace has no record of the facts it read (saved before OpenChainTrail kept them): run it again first"
         }
       >
-        {verification ? (short ? "Verify again" : "Verify facts again") : "Verify facts"}
-      </button>
+        {verification && !short ? "Check secondary source again" : "Check secondary source"}
+      </button>}
     </div>
   );
 }
@@ -188,6 +189,7 @@ export function ResultsList({
   saved,
   error,
   check,
+  imported = false,
   verifyRef,
   trace,
   fl,
@@ -216,6 +218,8 @@ export function ResultsList({
   saved: string;
   error: unknown;
   check: FactCheck;
+  /** As `KeepActions` takes it. */
+  imported?: boolean;
   /** The check's progress, scrolled to when it starts. */
   verifyRef: RefObject<HTMLDivElement | null>;
   trace: Trace;
@@ -232,6 +236,7 @@ export function ResultsList({
   onCloseFollow: (n: number) => void;
 }) {
   const { target, verification, verifying } = check;
+  const advanced = useAdvanced();
   const recorded = useRecordedCheck(target, !verification && !verifying);
   const checkBlock = (
     <>
@@ -280,13 +285,13 @@ export function ResultsList({
       {/* Keeping the result comes first, above the list ("Save to case" was under every lead),
           with the one report to hand over (ADR-0089). The other formats are in the Export menu.
           While the panel is hidden they stand in the bar above the view instead. */}
-      {!actionsAbove && <KeepActions save={save} handover={handover} check={check} onVerify={check.start} report={!actionsOnly} />}
-      <BeforeCheck check={check} chain={trace.chain} />
+      {!actionsAbove && <KeepActions save={save} handover={handover} check={check} onVerify={check.start} report={!actionsOnly} imported={imported} />}
+      {(advanced || imported) && <BeforeCheck check={check} chain={trace.chain} />}
       <CheckProgress check={check} chain={trace.chain} ref={verifyRef} />
       <HandoverStatus handover={handover} started={verifying?.started ?? null} after={sinceReport(check.verification)} />
       {recorded && (
         <p className="small saved-note recorded-check" role="note">
-          {verificationText(recorded)} From this case's activity log; “Verify facts” checks it again now.
+          {verificationText(recorded)}
         </p>
       )}
       {saved && <p className="small saved-note">{saved}</p>}

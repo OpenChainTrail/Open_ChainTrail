@@ -40,7 +40,8 @@
    there is room, one column where there is not; a group's choices sit under its own actions. */
 .export-items {
   position: absolute;
-  right: 12px;
+  /* From the button to the right: it stands near the board's left edge (ADR-0186). */
+  left: 4px;
   top: calc(100% + 4px);
   z-index: 40;
   display: grid;
@@ -117,6 +118,19 @@
   text-align: left;
 }
 
+/* No room beside the button: the menu hangs under the whole bar. */
+@media (max-width: 1200px) {
+  .view-bar {
+    position: relative;
+  }
+  .export-menu {
+    position: static;
+  }
+  .export-items {
+    left: 12px;
+  }
+}
+
 @media (max-width: 900px) {
   .export-items {
     grid-template-columns: minmax(220px, 1fr);
@@ -177,7 +191,7 @@
   outline-offset: -2px;
 }
 
-/* "More views" at the Standard level (ADR-0089): River and 3D after the tabs, set apart by a rule
+/* "More views" at the Standard level (ADR-0089; only parked views now, ADR-0186): after the tabs, set apart by a rule
    and quieter, one click away. The words are for the eye only (each tab's description says them). */
 .tabs-more-label {
   align-self: center;

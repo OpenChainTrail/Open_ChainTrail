@@ -366,13 +366,6 @@ export function TraceView({ params }: { params: TraceParams | null }) {
                 <p>
                   Enter a transaction id above, or see what an answer looks like: <a href={href({ page: "home" })}>examples</a> are on the start page.
                 </p>
-                <details className="fold">
-                  <summary>How it works</summary>
-                  <p>
-                    To follow one payment, add the output number or the address it paid. OpenChainTrail follows the money until it
-                    reaches an exchange, a mixer or another service, or until the limits you set.
-                  </p>
-                </details>
                 </>
               )}
               <ErrorBox error={error} />

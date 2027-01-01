@@ -213,10 +213,10 @@ function pastCaution(lead: MLead, service: string): string {
     return "This wallet pays many people. If a company runs it, its next payments go to other people and do not show where this money went. If it is one person dividing their own money, they do. ";
   // Nothing says a service runs it (ADR-0138): the caution says what holds if one does.
   if (isBusyOnly(lead)) {
-    const pooled = "Nobody knows who runs this wallet. If a service does, it pools many customers' funds, and which payments";
+    const pooled = "Nobody knows who runs this wallet. If a service does, it mixes many customers' money, and the app can only estimate which payments";
     return service === BEHIND_SERVICE_CAUTION
-      ? `${pooled} in carried these funds is an allocation, not a link: the result then shows the wallet's own sources. `
-      : `${pooled} on carry these funds is an allocation, not a link. `;
+      ? `${pooled} in were this money: the result then shows the wallet's own sources. `
+      : `${pooled} on are this money. `;
   }
   if (ownWallet(lead)) return `A label links this address to crime (${categoryName(lead.category).toLowerCase()}). Where the traced funds met other money there, each payment on is a share, not the same coins. `;
   const listed = lead.category === "sanctioned" ? "This address is on a sanctions list: check legal and reporting obligations before acting on these funds. If a service runs it: " : "";
@@ -225,7 +225,7 @@ function pastCaution(lead: MLead, service: string): string {
 }
 
 const ONWARD_CAUTION =
-  "A service pools many customers' funds: after a deposit, which payments carry these funds is an allocation, not a link. Records from the service are more reliable. ";
+  "A service mixes many customers' money, so past it the app can only estimate which payments are this money. The service's own records are better. ";
 
 /** The label of a trace on past an end. */
 const onwardLabel = (lead: MLead) => (ownWallet(lead) || lead.category === "sanctioned" ? "Trace onward from this address" : isBusyOnly(lead) ? "Trace onward through this wallet" : "Trace onward through this service");
@@ -1156,7 +1156,7 @@ function RouteTimeline({ trace, lead, onShowRoute }: { trace: Trace; lead: MLead
       </ol>
       {onShowRoute && (
         <button type="button" className="linklike small" onClick={onShowRoute}>
-          Open the route as a table: every transfer, with how each amount is known
+          Open the route as a list: every transfer, with how each amount is known
         </button>
       )}
     </details>
@@ -1345,7 +1345,7 @@ function NodeDetails({
             className="btn"
             data-act="follow"
             onClick={() => follow?.start(node.id, next, leadIndex ?? null)}
-            title={`${next.label} and draw it on from this point on this graph, as a trace of its own: its own places, amounts and facts check, apart from this one's`}
+            title={`${next.label} and draw it on from this point on this graph, as a trace of its own: its own places and amounts, apart from this one's`}
           >
             Follow from here, on this board
           </button>

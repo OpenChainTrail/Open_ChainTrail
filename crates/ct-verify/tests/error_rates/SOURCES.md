@@ -24,7 +24,7 @@ mempool.space and blockstream.info (free, no key; `docs/DATA_SOURCES.md`). A tra
 transaction's spends or an address's confirmed counts were used only where both gave the same;
 a case where they differed is left out with the reason. Ethereum and Tron data (ADR-0035 B.7)
 was read through the app's own reader, as a trace reads it (Ethereum: Alchemy, the user's free
-key; Tron: Tronscan and TronGrid, no key), and checked by "Verify facts" against another
+key; Tron: Tronscan and TronGrid, no key), and checked by "Check secondary source" against another
 operator (Ethereum: Infura, the user's free key, and publicnode; Tron: TronGrid's own lists and
 Tronscan); a case with any fact found wrong is left out with the finding, and what could not be
 confirmed is kept with the case. Keys are read from `CT_ALCHEMY_KEY` and `CT_INFURA_KEY` and are
@@ -289,7 +289,7 @@ here (they are §3's cases); other chains (Ethereum Classic and Polygon among th
 addresses that look like Ethereum's) with their label. For each case the chain tip is read,
 then the address's summary through the app's reader (`AccountProvider::account`: its counts of
 transactions and token transfers, in the bands the busy rule uses: "at least 10,000" is all
-the reader counts), and "Verify facts" checks it: whether the address is a contract, and its
+the reader counts), and "Check secondary source" checks it: whether the address is a contract, and its
 busy-wallet band (Tron: TronGrid's own lists count it again; Ethereum: no second source counts
 what an address received, so Infura's and publicnode's nonce, what it sent, is a lower bound
 that can confirm a band but not that it stayed below the next one).
@@ -328,7 +328,7 @@ of each account's paragraph.
 
 **Population and cases.** Every Ethereum address the three complaints print in full. An
 account address D is a case when a trace reaches it as below and every fact the trace read
-passes "Verify facts"; otherwise it is left out with the reason. The asset is the one the
+passes "Check secondary source"; otherwise it is left out with the reason. The asset is the one the
 complaint names (ether, or the token whose symbol it names, the only contract of that symbol
 D received); DP51's paragraph names none, so the asset of D's oldest receipt. R, a receipt of
 D: the transfer the complaint documents, where it gives the amount and date and exactly one
@@ -390,7 +390,7 @@ were when the sample was drawn; the set grows with every refresh, so a rebuild o
 draws another sample (a new version of the row).
 
 150 addresses are drawn in hash order. Each was read through the app's own keyless Tron reader
-(Tronscan and TronGrid) up to one block and checked by "Verify facts" against TronGrid's node
+(Tronscan and TronGrid) up to one block and checked by "Check secondary source" against TronGrid's node
 API and Tronscan; an address with a fact found wrong is left out with the finding. The sample
 ADR-0053 measured the rule on is another draw and stays out of the repository.
 
