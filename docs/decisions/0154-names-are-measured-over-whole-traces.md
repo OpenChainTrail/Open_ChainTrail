@@ -62,3 +62,4 @@ papers that describe a wallet as a person's own.
 - *stated-002, 003, 004, 005, 007, 008, 009* (2026-12-27): how these seven were paid on shaped the rule of ADR-0156: a service pays small
   groups of customers one payment after another, each out of the change of the one before, so their receivers are counted together. They say nothing
   for or against that rule; it was tested on other payments.
+- *stated-001 to 009* (2026-12-31): how these Coinbase deposits were spent shaped the rule of ADR-0181; 001 and 006 are new to this list.

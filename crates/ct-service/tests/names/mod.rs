@@ -136,7 +136,7 @@ impl Case {
 }
 
 /// Where a case's trace starts, and how it was found.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Start {
     /// The coin the receipt spends that is its largest input.

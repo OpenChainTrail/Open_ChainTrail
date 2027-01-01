@@ -75,6 +75,7 @@ pub fn case(i: usize, base: u64) -> Case {
         3 | 4 => sweep(&mut w, turn * 2 + i % 10 - 3),
         5 if turn.is_multiple_of(3) => start_spent(&mut w, turn / 3),
         5 => start_sweep(&mut w, turn - turn / 3 - 1),
+        6 if !turn.is_multiple_of(4) => homes(&mut w, turn - turn / 4 - 1),
         6 => ends(&mut w),
         7 if turn.is_multiple_of(4) => deposit(&mut w, turn / 4),
         7 if turn % 4 == 1 => vault(&mut w, turn / 4),
@@ -1392,6 +1393,256 @@ fn batches(w: &mut World, turn: usize) -> Case {
     cfg.batch_runs = variant != 25;
     cfg.max_txs = if variant == 26 { 6 } else { 50 };
     labelled(w, "batches", Seed::Tx { txid: seed }, cfg, &put)
+}
+
+/// §3.4c: the coin the seed pays is spent on two people, and its change is gathered with a company's
+/// coins at once or some payments later; one condition decides per variant.
+fn homes(w: &mut World, turn: usize) -> Case {
+    use ScriptType::{P2pkh, P2sh, P2tr, P2wpkh};
+    let v = turn % 50;
+    let old = if turn.is_multiple_of(3) { P2sh } else { P2pkh };
+    let mut h = 1_000;
+    let mut put: Vec<(Address, Put)> = Vec::new();
+    // A coin at a given address type, made by a payment of `n` blocks before.
+    fn coin(
+        w: &mut World,
+        kind: ScriptType,
+        value: u64,
+        h: u64,
+        tweak: impl FnOnce(&mut UtxoTx),
+    ) -> Coin {
+        let from = w.addr();
+        let paid = pay_from(w, &from, value + 90_000, h - 2);
+        let (a, b) = (w.addr(), w.addr());
+        let to = OutSpec {
+            script: kind,
+            ..out(&a, value)
+        };
+        w.make(&[paid], vec![out(&b, 80_000), to], Some(h), tweak).1[1].clone()
+    }
+    fn pay_from(w: &mut World, a: &Address, value: u64, h: u64) -> Coin {
+        boundaries::pay_to(w, a, value, h)
+    }
+    let start = boundaries::fed(w, 900_010_000, h - 3).1;
+    let d = w.addr();
+    let kind = if v == 1 { P2wpkh } else { old.clone() };
+    let (seed, coins) = w.make(
+        &[start],
+        vec![OutSpec {
+            script: kind,
+            ..out(&d, 900_000_000)
+        }],
+        Some(h),
+        |_| {},
+    );
+    let mut ins = vec![coins[0].clone()];
+    let extra = match v {
+        2 => 2,
+        3 => 3,
+        _ => 0,
+    };
+    for _ in 0..extra {
+        let a = w.addr();
+        ins.push(boundaries::pay_to(w, &a, 400_000, h));
+    }
+    if v == 4 {
+        // Many coins, all of the one address.
+        for _ in 0..4 {
+            ins.push(boundaries::pay_to(w, &d, 400_000, h));
+        }
+    }
+    if v == 5 {
+        put.push((d.clone(), ALPHA_LOW));
+    }
+    let steps = match v {
+        6 | 7 | 13 | 41 | 42 => 1,
+        8 => 8,
+        9 => 9,
+        10 | 46 => 7,
+        43 => 2,
+        _ => 0,
+    };
+    let mut own: Vec<Address> = Vec::new();
+    let mut run: Vec<String> = Vec::new();
+    for k in 0..=steps {
+        h += 2;
+        let total: u64 = ins.iter().map(|c| c.value).sum();
+        let (a, b) = (w.addr(), w.addr());
+        // Of an old type, so that only the change is looked at.
+        let old_out = |a: &Address, value| OutSpec {
+            script: P2pkh,
+            ..out(a, value)
+        };
+        let mut outs = vec![old_out(&a, 100_000 + k)];
+        let change = w.addr();
+        let script = match v {
+            11 => P2sh,
+            12 => P2tr,
+            41 if k == 1 => P2tr,
+            _ => P2wpkh,
+        };
+        let mut left = total - 100_000 - k - 150_000 - 2_000;
+        // 48: it pays its own address, which is where its change is then.
+        outs.push(match v {
+            48 => old_out(&d, 150_000),
+            _ => old_out(&b, 150_000),
+        });
+        // Five addresses paid, change included: the least that is asked. 49 pays four.
+        for _ in 0..if v == 49 { 1 } else { 2 } {
+            let x = w.addr();
+            outs.push(old_out(&x, 40_000));
+            left -= 40_000;
+        }
+        if v == 13 && k == 1 {
+            outs = Vec::new();
+        }
+        let at = outs.len();
+        if v == 14 {
+            left -= 9_000_000;
+        }
+        outs.push(OutSpec {
+            script,
+            ..out(&change, left)
+        });
+        if v == 14 {
+            let two = w.addr();
+            outs.push(out(&two, 9_000_000));
+        }
+        // Many outputs that go nowhere of use, each a reading of its own.
+        let side = match v {
+            44 => 57,
+            45 => 56,
+            46 => 6,
+            _ => 0,
+        };
+        for _ in 0..side {
+            let x = w.addr();
+            outs.push(out(&x, 60_000));
+        }
+        outs[at].value -= side * 60_000;
+        if v == 47 {
+            // A second company gathers another output, spent later but lower.
+            let x = w.addr();
+            outs.insert(0, out(&x, 5_000_000));
+            outs[at + 1].value -= 5_000_000;
+        }
+        let at = if v == 47 { at + 1 } else { at };
+        let (id, coins) = w.make(&ins, outs, Some(h), |_| {});
+        for c in coins.iter().skip(at + 1).take(side as usize) {
+            let x = w.addr();
+            w.make(
+                std::slice::from_ref(c),
+                vec![out(&x, 50_000)],
+                Some(h + 1),
+                |t| t.version = 1,
+            );
+        }
+        run.push(id);
+        own.push(change);
+        ins = vec![coins[at].clone()];
+        if v == 14 {
+            ins.push(coins[at + 1].clone());
+        }
+        if v == 47 {
+            let (x, y) = (
+                coin(w, old.clone(), 700_000, h, |_| {}),
+                coin(w, P2wpkh, 800_000, h, |_| {}),
+            );
+            put.push((x.address.clone().expect("has one"), BETA));
+            let to = [w.addr(), w.addr()];
+            w.make(
+                &[coins[0].clone(), x, y],
+                vec![out(&to[0], 6_000_000), out(&to[1], 400_000)],
+                Some(h + 9),
+                |_| {},
+            );
+        }
+    }
+    let gap = match v {
+        15 => 288,
+        16 => 289,
+        _ => 3,
+    };
+    let before = h;
+    h += gap;
+    // The company's coin, and one another customer's deposit left.
+    let on = match v {
+        17 => P2wpkh,
+        _ => old,
+    };
+    let theirs = coin(w, on, 700_000, before - 4, |_| {});
+    put.extend(theirs.address.clone().map(|a| {
+        let l = match v {
+            18 => ALPHA_LOW,
+            19 => MIXER,
+            20 => SCAM,
+            21 => ALPHA_CASE,
+            _ => ALPHA,
+        };
+        (a, l)
+    }));
+    ins.push(theirs);
+    let others = match v {
+        22 => 0,
+        23 => 8,
+        24 => 9,
+        _ => 1,
+    };
+    for k in 0..others {
+        let made = match v {
+            25 => h - 432,
+            26 => h - 433,
+            _ => before - 3,
+        };
+        let kind = match v {
+            11 | 27 => P2sh,
+            12 | 41 => P2tr,
+            _ => P2wpkh,
+        };
+        let c = coin(w, kind, 500_000, made, |t| match v {
+            28 => t.version = 1,
+            29 => t.locktime = 90,
+            30 => t.inputs[0].sequence = u32::MAX - 2,
+            // The ninth is not looked at.
+            24 if k == 8 => t.version = 1,
+            _ => {}
+        });
+        let payer = w.txs[&c.txid].inputs[0].address.clone().expect("has one");
+        put.extend(match v {
+            31 => Some((payer, BETA)),
+            32 => Some((payer, ALPHA_LOW)),
+            33 => c.address.clone().map(|a| (a, BETA)),
+            34 => c.address.clone().map(|a| (a, ALPHA_CASE)),
+            _ => None,
+        });
+        if v == 35 {
+            w.missing.insert(c.txid.clone());
+        }
+        ins.push(c);
+    }
+    match v {
+        36 | 7 => w.busy.push((own[0].clone(), (2, 1))),
+        37 => w.fail.push(own[0].clone()),
+        38 => put.push((own[0].clone(), BETA)),
+        _ => {}
+    }
+    let left = ins.iter().map(|c| c.value).sum::<u64>() - 3_000;
+    let to = [w.addr(), w.addr()];
+    w.make(
+        &ins,
+        vec![out(&to[0], left - 333_333), out(&to[1], 333_333)],
+        Some(h),
+        |t| match v {
+            39 => t.version = 1,
+            40 => t.inputs[1].signed_alone = Some(true),
+            42 => t.inputs[0].sequence = 7,
+            _ => {}
+        },
+    );
+    let mut cfg = config(w, Direction::Forward);
+    cfg.change_home = v != 0 || turn % 100 == 0;
+    cfg.max_txs = if v == 43 { 3 } else { 100 };
+    labelled(w, "homes", Seed::Tx { txid: seed }, cfg, &put)
 }
 
 // ---- labels strewn over a random graph ----

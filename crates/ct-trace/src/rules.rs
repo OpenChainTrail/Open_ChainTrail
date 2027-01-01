@@ -29,6 +29,7 @@ use ct_heuristics::btc::change::{
     W_SCRIPT_TYPE,
 };
 use ct_heuristics::btc::change_card::*;
+use ct_heuristics::btc::change_home::*;
 use ct_heuristics::btc::coinjoin::{
     CHANGE_MATCH_MIN_SATS, CHANGE_MATCH_TOLERANCE_PCT, CHIP_MIN_COUNT, GENERIC_HIGH_EQUAL,
     GENERIC_MAX_INPUTS_PER_EQUAL, GENERIC_MIN_EQUAL, SEPARATE_OWNERS_PCT, STANDARD_MIN_SATS,
@@ -193,6 +194,7 @@ fn build() -> Vec<Rule> {
     rules.extend(bitcoin_paths());
     rules.extend(services());
     rules.extend(batch_wallets());
+    rules.push(change_home());
     rules.extend(named_by_others());
     rules.extend(amounts_and_accounts());
     rules.extend(possible_patterns());
@@ -674,6 +676,49 @@ fn batch_wallets() -> Vec<Rule> {
             limits: "It rests on the payments being one wallet's and on the label being right.".into(),
         },
     ]
+}
+
+/// Bitcoin: a wallet named by the company its change goes home to (ADR-0181).
+fn change_home() -> Rule {
+    Rule {
+        id: "label.change_home",
+        name: "Named by where the wallet's change went",
+        chains: BITCOIN,
+        section: "3.4c",
+        detects: "The traced coin was spent on other people, and the change of that payment went to a new \
+                  address. The next payment of the same wallet gathers it with coins of one company, so the \
+                  coin was likely paid into an account there. Forward traces only."
+            .into(),
+        thresholds: vec![
+            format!(
+                "The coin was at an address of an old type (1… or 3…). The payment that spent it spends coins of \
+                 one address or at most {HOME_MAX_INPUTS} coins, and pays {HOME_MIN_PAID} addresses or more, none of them its own."
+            ),
+            format!(
+                "Its change is at an address of a newer type (bc1…) that received nothing else, spent within {} \
+                 hours by a payment with the same version, the same use of the lock time and the same sequence \
+                 number. Up to {HOME_RUN_STEPS} more payments out of the change alone are followed.",
+                HOME_SPENT_WITHIN / 3_600
+            ),
+            "The payment that gathers the change spends coins of one named service, one of them at an address \
+             of the deposit's type, and shows no sign that several people built it."
+                .into(),
+            format!(
+                "Of its other coins at addresses of the change's type, up to {HOME_COINS_READ} are looked at: all \
+                 come from payments put together the same way, at least one from another payer within {} days, \
+                 and no label among their payers names anybody else.",
+                HOME_COINS_WITHIN / 86_400
+            ),
+            format!(
+                "At most {HOME_READS} answers are read for a payment; past that it says nothing. Confidence: the \
+                 label's, at most Medium."
+            ),
+        ],
+        limits: "Whose account it is; only the company can say. It rests on the payments being one wallet's \
+                 and on the labels being right. Not for the start's own coins, nor where a label is already on \
+                 the deposit."
+            .into(),
+    }
 }
 
 /// Bitcoin: names worked out from what a labelled address shares with another, and what a

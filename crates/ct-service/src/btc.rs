@@ -277,6 +277,7 @@ impl AppService {
             as_of_height: req.as_of_height,
             change_card: true,
             batch_runs: true,
+            change_home: true,
             past_start: req.past_start,
             ..defaults
         };

@@ -427,6 +427,56 @@ mutations! {
     batches_end_several => "label: a run's wallet named by an end several people built",
     /// §3.4b: of two names the first is taken.
     batches_two_names => "label: a run's wallet named though its coins carry two names",
+    /// §3.4c.
+    home_none => "label: a wallet not named by where its change went",
+    /// §3.4c.
+    home_new_type => "label: change home: asked for a coin at an address of a newer type",
+    /// §3.4c.
+    home_four_in => "label: change home: asked for a payment of four coins",
+    /// §3.4c.
+    home_four_paid => "label: change home: asked for a payment to four addresses",
+    /// §3.4c.
+    home_one_out => "label: change home: a payment to one address in it",
+    /// §3.4c.
+    home_back => "label: change home: a payment that pays an address it spends from",
+    /// §3.4c.
+    home_labelled => "label: change home: asked though a spent address has a label",
+    /// §3.4c.
+    home_old_change => "label: change home: the change at an address of any type",
+    /// §3.4c.
+    home_late => "label: change home: the change spent after more than 48 hours",
+    /// §3.4c.
+    home_habits => "label: change home: the next payment put together otherwise",
+    /// §3.4c.
+    home_other_habits => "label: change home: another payer's payment put together otherwise",
+    /// §3.4c.
+    home_used => "label: change home: the change at an address used before",
+    /// §3.4c.
+    home_used_way => "label: change home: gone on from an address used before",
+    /// §3.4c.
+    home_nine => "label: change home: nine payments followed",
+    /// §3.4c.
+    home_two => "label: change home: two outputs gathered together",
+    /// §3.4c.
+    home_several => "label: change home: named by a payment several people built",
+    /// §3.4c.
+    home_any_type => "label: change home: named with no name on the deposit's type",
+    /// §3.4c.
+    home_two_names => "label: change home: named though a coin beside it carries another name",
+    /// §3.4c.
+    home_payer_name => "label: change home: named though another payer carries another name",
+    /// §3.4c.
+    home_alone => "label: change home: named with no other payer",
+    /// §3.4c.
+    home_old_coins => "label: change home: a payer from more than three days before counted",
+    /// §3.4c.
+    home_nine_read => "label: change home: nine other payers read",
+    /// §3.4c.
+    home_first => "label: change home: the lowest output first, not the earliest spent",
+    /// §3.4c.
+    home_type_way => "label: change home: gone on at an output of another type",
+    /// §3.4c.
+    home_reads => "label: change home: more than sixty answers read",
 }
 
 /// §3.3 "Exact rules": the outputs that are not OP_RETURN, in output order.
@@ -2030,4 +2080,54 @@ pub fn run_one_holder(run: &[UtxoTx], m: &Muts) -> bool {
     };
     (equal(&|a, b| a.value == b.value) >= 0.5 && !m.batches_equal)
         || (equal(&|a, b| a.script_type == b.script_type) >= 0.98 && !m.batches_one_type)
+}
+
+/// §3.4c, "alike": put together like the wallet's first payment.
+pub fn home_alike(f: &UtxoTx, n: &UtxoTx) -> bool {
+    f.version == n.version
+        && (f.locktime == 0) == (n.locktime == 0)
+        && f.inputs[0].sequence == n.inputs[0].sequence
+}
+
+/// §3.4c: "coins of one address alone".
+pub fn home_one_address(tx: &UtxoTx) -> bool {
+    let all: BTreeSet<Option<&Address>> = tx.inputs.iter().map(|i| i.address.as_ref()).collect();
+    all.len() == 1 && all.iter().all(|a| a.is_some())
+}
+
+/// §3.4c: "at least 2 different addresses".
+pub fn home_pays_two(tx: &UtxoTx, m: &Muts) -> bool {
+    home_paid(tx) >= 2 || m.home_one_out
+}
+
+/// §3.4c: how many different addresses it pays.
+fn home_paid(tx: &UtxoTx) -> usize {
+    let all: BTreeSet<&Address> = tx
+        .outputs
+        .iter()
+        .filter_map(|o| o.address.as_ref())
+        .collect();
+    all.len()
+}
+
+/// §3.4c: "none of them one it spends from".
+pub fn home_pays_itself(tx: &UtxoTx) -> bool {
+    (tx.outputs.iter())
+        .any(|o| o.address.is_some() && tx.inputs.iter().any(|i| i.address == o.address))
+}
+
+/// §3.4c: "a new type is P2WPKH, P2WSH or P2TR".
+pub fn home_new_type(t: &ScriptType) -> bool {
+    [ScriptType::P2wpkh, ScriptType::P2wsh, ScriptType::P2tr].contains(t)
+}
+
+/// §3.4c "F.", what the transaction alone shows; `at` is the type of the coin's address.
+pub fn home_begins(f: &UtxoTx, at: &ScriptType, m: &Muts) -> bool {
+    let most = if m.home_four_in { 4 } else { 3 };
+    ([ScriptType::P2pkh, ScriptType::P2sh].contains(at) || (m.home_new_type && home_new_type(at)))
+        && f.block.is_some()
+        && (f.inputs.len() <= most || home_one_address(f))
+        && home_paid(f) >= if m.home_four_paid { 4 } else { 5 }
+        && (!home_pays_itself(f) || m.home_back)
+        && built_by_several(f, m).is_none()
 }

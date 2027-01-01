@@ -13,6 +13,7 @@ use ct_heuristics::bridgers::*;
 use ct_heuristics::btc::batch_chain::*;
 use ct_heuristics::btc::change::*;
 use ct_heuristics::btc::change_card::*;
+use ct_heuristics::btc::change_home::*;
 use ct_heuristics::btc::coinjoin::*;
 use ct_heuristics::btc::connect::web::{
     CONNECT_CHANGE_MAX_GROUP, CONNECT_OUT_MAX_MEMBERS, CONNECT_WAY_MAX_COST,
@@ -521,6 +522,43 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "Wallet that pays in batches, not named by that payment: equal outputs in it, at least",
                     BATCH_END_EQUAL_OUTPUTS,
                     "3.4b"
+                ),
+                row!(
+                    "Change that comes home: coins the first payment spends, unless all are of one address, at most",
+                    HOME_MAX_INPUTS,
+                    "3.4c"
+                ),
+                row!(
+                    "Change that comes home: addresses the first payment pays, at least",
+                    HOME_MIN_PAID,
+                    "3.4c"
+                ),
+                row!(
+                    "Change that comes home: the change is spent within",
+                    HOME_SPENT_WITHIN,
+                    |v| format!("{} hours", v / 3_600),
+                    "3.4c"
+                ),
+                row!(
+                    "Change that comes home: payments out of the change alone that are followed, at most",
+                    HOME_RUN_STEPS,
+                    "3.4c"
+                ),
+                row!(
+                    "Change that comes home: payments read that made the other coins, at most",
+                    HOME_COINS_READ,
+                    "3.4c"
+                ),
+                row!(
+                    "Change that comes home: one of them was made within",
+                    HOME_COINS_WITHIN,
+                    |v| format!("{} hours", v / 3_600),
+                    "3.4c"
+                ),
+                row!(
+                    "Change that comes home: answers read for one payment, at most",
+                    HOME_READS,
+                    "3.4c"
                 ),
                 row!(
                     "Swap network's vault: noted payments out, at least",

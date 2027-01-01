@@ -1202,6 +1202,7 @@ fn settings(w: &mut World, direction: Direction) -> TraceConfig {
         },
         change_card: false,
         batch_runs: false,
+        change_home: false,
         past_start: false,
     }
 }
@@ -2544,6 +2545,7 @@ pub fn d1_case(key_hex: usize) -> Case {
         max_chain_steps: None,
         change_card: false,
         batch_runs: false,
+        change_home: false,
         past_start: false,
     };
     Case {
@@ -2587,6 +2589,7 @@ pub fn d5_case() -> Case {
         max_chain_steps: None,
         change_card: false,
         batch_runs: false,
+        change_home: false,
         past_start: false,
     };
     Case {

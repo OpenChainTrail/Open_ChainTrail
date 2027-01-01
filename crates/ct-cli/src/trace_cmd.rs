@@ -97,6 +97,7 @@ pub async fn btc_trace(
         as_of_height: args.as_of,
         change_card: true,
         batch_runs: true,
+        change_home: true,
         ..Default::default()
     };
 

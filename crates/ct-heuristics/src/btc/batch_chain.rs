@@ -59,13 +59,13 @@ fn is_batch(tx: &UtxoTx) -> bool {
 }
 
 /// Seconds from `a` to `b`; `None` where one is in no block.
-fn seconds(a: &UtxoTx, b: &UtxoTx) -> Option<u64> {
+pub(crate) fn seconds(a: &UtxoTx, b: &UtxoTx) -> Option<u64> {
     let time = |t: &UtxoTx| t.block.as_ref().map(|b| b.time);
     Some(time(b)?.saturating_sub(time(a)?))
 }
 
 /// Whether two payments have the same version, use of the lock time and first sequence number.
-fn alike(a: &UtxoTx, b: &UtxoTx) -> bool {
+pub(crate) fn alike(a: &UtxoTx, b: &UtxoTx) -> bool {
     let first = |t: &UtxoTx| t.inputs.first().map(|i| i.sequence);
     a.version == b.version && (a.locktime == 0) == (b.locktime == 0) && first(a) == first(b)
 }

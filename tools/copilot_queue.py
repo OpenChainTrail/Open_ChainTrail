@@ -30,7 +30,7 @@ STOPPED = "copilot-stopped"
 LEAST, MOST = 30, 150
 # Finished jobs that nobody has read yet: more would only grow old.
 MOST_WAITING = 6
-MARK = re.compile(r"^<!-- copilot: model=([\w.-]+) credits=(\d+) (?:(answer)|files=([\w./,-]+)) -->\r?$", re.M)
+MARK = re.compile(r"^<!-- copilot: model=(\w[\w.-]*) credits=(\d+) (?:(answer)|files=([\w./,-]+)) -->\r?$", re.M)
 # Where a job may change anything at all, whatever its issue says. Never the fact checker, labels or the jobs themselves.
 ALLOWED = re.compile(r"(?:app/ui/src|crates/(?!ct-verify/|ct-labels/)ct-[a-z]+/(?:src|tests))/[\w./-]+\.(?:ts|tsx|css|rs)")
 MOST_TEXT = 30_000

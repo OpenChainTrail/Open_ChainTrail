@@ -155,19 +155,13 @@
     },
     "agreed-020": {
       "read": "2026-12-27",
-      "verdict": "no_name",
-      "possibly": [
-        "OKX"
-      ],
-      "why": "stopped at the address, not named"
+      "verdict": "not_decided",
+      "why": "needs reading again (tron fee_page)"
     },
     "agreed-021": {
       "read": "2026-12-27",
-      "verdict": "no_name",
-      "possibly": [
-        "OKX"
-      ],
-      "why": "stopped at the address, not named"
+      "verdict": "not_decided",
+      "why": "needs reading again (tron fee_page)"
     },
     "agreed-022": {
       "read": "2026-12-27",
@@ -196,13 +190,8 @@
     },
     "agreed-026": {
       "read": "2026-12-27",
-      "verdict": "right",
-      "named": [
-        [
-          "KuCoin",
-          1000
-        ]
-      ]
+      "verdict": "not_decided",
+      "why": "needs reading again (tron fee_page)"
     },
     "agreed-027": {
       "read": "2026-12-27",
@@ -404,7 +393,7 @@
       ]
     },
     "agreed-061": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -414,7 +403,7 @@
       ]
     },
     "agreed-066": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -434,7 +423,7 @@
       ]
     },
     "agreed-076": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -484,7 +473,7 @@
       ]
     },
     "agreed-101": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -514,7 +503,7 @@
       ]
     },
     "agreed-116": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -534,7 +523,7 @@
       ]
     },
     "agreed-126": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -569,7 +558,7 @@
       "why": "its history is too long to find the oldest payment"
     },
     "agreed-146": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -579,7 +568,7 @@
       ]
     },
     "agreed-151": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -620,12 +609,12 @@
       ]
     },
     "agreed-176": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
     "agreed-181": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -635,7 +624,7 @@
       ]
     },
     "agreed-186": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -715,7 +704,7 @@
       ]
     },
     "agreed-231": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -735,7 +724,7 @@
       ]
     },
     "agreed-241": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -755,7 +744,7 @@
       ]
     },
     "agreed-251": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -765,7 +754,7 @@
       ]
     },
     "agreed-256": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
@@ -800,7 +789,7 @@
       ]
     },
     "agreed-276": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -810,7 +799,7 @@
       ]
     },
     "agreed-281": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -880,7 +869,7 @@
       "why": "its history is too long to find the oldest payment"
     },
     "agreed-321": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -890,7 +879,7 @@
       ]
     },
     "agreed-326": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -910,7 +899,7 @@
       ]
     },
     "agreed-336": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -1085,7 +1074,7 @@
       ]
     },
     "ordered-007": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -1145,7 +1134,7 @@
       ]
     },
     "ordered-014": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "wrong",
       "named": [
         [
@@ -1164,7 +1153,7 @@
       "why": "its history is too long to find the oldest payment"
     },
     "ordered-016": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "named": [
         [
@@ -1189,12 +1178,12 @@
       ]
     },
     "ordered-018": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
     "ordered-019": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
@@ -1227,12 +1216,12 @@
       ]
     },
     "ordered-023": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
     "ordered-024": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
@@ -1350,67 +1339,67 @@
       "why": "stopped at the address, not named"
     },
     "own-001": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-002": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-003": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-004": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-005": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-006": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-007": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-008": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-009": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-010": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-011": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-012": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-013": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-014": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-015": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-016": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-017": {
@@ -1418,23 +1407,23 @@
       "verdict": "right"
     },
     "own-018": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-019": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-020": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-021": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-022": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-023": {
@@ -1443,47 +1432,47 @@
       "why": "no payment into it that a trace can start before"
     },
     "own-024": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-025": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-026": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-027": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-028": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-029": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-030": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-031": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-032": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-033": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-034": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-035": {
@@ -1491,15 +1480,15 @@
       "verdict": "right"
     },
     "own-036": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-037": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-038": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-039": {
@@ -1508,51 +1497,51 @@
       "why": "no payment into it that a trace can start before"
     },
     "own-040": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-041": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-042": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-043": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-044": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-045": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-046": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-047": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-048": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-049": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-050": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-051": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right"
     },
     "own-052": {
@@ -1744,12 +1733,12 @@
       "why": "no payment into it that a trace can start before"
     },
     "stated-001": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
     "stated-002": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "wrong",
       "named": [
         [
@@ -1763,38 +1752,22 @@
       ]
     },
     "stated-003": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
           "Coinbase",
-          978
-        ],
-        [
-          "MEXC",
-          9
-        ],
-        [
-          "Paxful",
-          4
-        ],
-        [
-          "Paxos",
-          3
-        ],
-        [
-          "Bybit",
-          0
+          1000
         ]
       ]
     },
     "stated-004": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "went past, to an unnamed service"
     },
     "stated-005": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -1808,27 +1781,22 @@
       ]
     },
     "stated-006": {
-      "read": "2026-12-27",
-      "verdict": "no_name",
+      "read": "2026-12-31",
+      "verdict": "right",
       "named": [
         [
           "Coinbase",
-          35
-        ],
-        [
-          "Bitget",
-          2
+          1000
         ]
-      ],
-      "why": "the right name on less than half of it"
+      ]
     },
     "stated-007": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "went past, to an unnamed service"
     },
     "stated-008": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "wrong",
       "named": [
         [
@@ -1842,7 +1810,7 @@
       ]
     },
     "stated-009": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "named": [
         [
@@ -1899,7 +1867,7 @@
       "why": "no payment into it that a trace can start before"
     },
     "stated-014": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -1984,7 +1952,7 @@
       ]
     },
     "stated-023": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -2024,7 +1992,7 @@
       ]
     },
     "stated-027": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [
@@ -2034,7 +2002,7 @@
       ]
     },
     "stated-028": {
-      "read": "2026-12-27",
+      "read": "2026-12-31",
       "verdict": "no_name",
       "why": "stopped at the address, not named"
     },
@@ -2149,7 +2117,7 @@
       ]
     },
     "stated-054": {
-      "read": "2026-12-28",
+      "read": "2026-12-31",
       "verdict": "right",
       "named": [
         [

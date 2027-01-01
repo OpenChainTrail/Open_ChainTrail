@@ -650,6 +650,54 @@ labels private people, so how often that happens cannot be counted. That is why 
 can be traced past ("Trace onward through this wallet"). The seven Coinbase cases of the names test (ADR-0154) that showed the fault shaped
 the rule: they are no proof of it. A payment to one or two receivers at a time is not caught.
 
+### 3.4c The change comes home
+A company that spends a customer's deposit alone on other customers leaves no name beside the coin. But it goes on with the
+change, and sooner or later one payment gathers that change with the company's other coins. This rule names the wallet
+from there (ADR-0181): "Likely ‹service›: the change went to its wallet" (`label.change_home`), with the label's level, at most Medium.
+
+**Exactly.** Forward only, with `change_home` on (the app and the command line; a trace recorded before the rule has it off),
+where the stop level is Medium or Low. It is asked for the transaction F that spends a coin which is not exempt, after the CoinJoin rule
+and the change address of a named service (§3.3b), before every other. *Alike* means: the same version, both or neither with a lock time other
+than 0, and the same sequence number of the first input as F. A *new type* is P2WPKH, P2WSH or P2TR.
+
+*F.* The coin is at a P2PKH or P2SH address; F is confirmed, spends at most 3 coins or coins of one address alone, pays at least 5 different
+addresses, none of them one it spends from (its change would be there), and shows no sign of several parties (§3.5, without "an input address that gets back more"); none of its input addresses is a start address or
+has a label of any kind or level.
+
+*The run.* It begins with F. Of its last transaction T these outputs are looked at: spendable; at an address of a new type (after
+F, of the type of the change the run last followed); not at an address the run spent from; spent by a confirmed transaction (at the as-of
+block) at most 48 hours after T by block time. The transactions N that spend them are taken by the earliest block time, then the lowest output. Of an N that spends several of them the
+first output counts as the change C.
+- Passed over: an N that pays out more than its inputs; one with an input at a start address, or half of whose input addresses or more carry labels of
+  a perpetrator or of any other holder whose own wallet is followed (§2, "Labels during a trace"); one that is not alike.
+- N spends coins of one address alone: if it pays at least 2 different addresses, the run has at most 8 transactions and C's address is new, the run
+  with N added is asked later in the same way, after every run found before it. Otherwise it is passed over.
+- N spends coins of several addresses: it is passed over if it spends more than one of the outputs looked at or shows a sign of
+  several parties (as for F). Otherwise it is asked for the name, and the first N that gives one ends the search.
+
+*New* is an address whose activity counts exactly one received output, ever.
+
+*The name* that N gives. The run's own addresses are those its transactions spent from, and C's.
+1. Among the labels on N's other input addresses at the stop level or above that are a service's, and no mixer's, mining pool's or sanctions list's, the most
+   certain is taken, the first of equals. At least one such label is on an address of the coin's type.
+2. No label of any level on an input address of N, own ones included, or on another own address names anybody else (letter case aside).
+3. Of N's inputs at addresses of C's type that are not own ones, the transactions that made them are read, in input order, each once, those of the run
+   left out, at most the first 8. Each is alike, and no label of any level on its input addresses names anybody else.
+4. At least one of those was made at most 3 days before N by block time and has input addresses, none of them an own one.
+5. C's address is new.
+
+**Reading.** At most 60 answers for one F: the spends of a transaction's outputs, a transaction and an address's activity count one each, also where they were
+read before. Where the 61st would be needed the rule says nothing. A transaction not fetched, nor sampled (§2), nor read by this
+rule before is read outside the budget with an allowance of the rule's own, at most `max_txs` in a trace, so that the samples of the other rules do not
+run out through it; they do not use what it read. An address's activity is an address check. Past either allowance the rule says nothing (for an address: it is not new). One that cannot be read ends the coin as
+not followed, with "could not read the next payments of the wallet that spent this" (for an address, as for any address check). The answer is kept per F and address type.
+
+**Measured** on unseen spans of three days, companies and people's own wallets: [MEASURED.md](MEASURED.md#34c-the-change-comes-home).
+
+**What it cannot do.** It says the company held the wallet, not whose account it was. It says nothing before 2018, when nearly all payments were put together
+the same way, nor where the change stays at an address of the old type. The start's own coin is not named. The Coinbase cases of the names test (ADR-0154) shaped the rule: they
+are no proof of it.
+
 ### 3.5 Are these wallets connected?
 Two to twenty Bitcoin addresses compared (ADR-0115; `ct_heuristics::btc::connect`, `ct_service::connect`). It is a
 page of its own: it changes no trace, names no owner, and never says "not connected", only that no link was found

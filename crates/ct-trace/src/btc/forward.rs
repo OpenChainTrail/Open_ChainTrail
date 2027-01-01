@@ -10,6 +10,7 @@ use ct_heuristics::btc::lightning::channel_close;
 use ct_heuristics::btc::{CoinJoinInfo, TxShape, is_peel_step};
 
 use super::batches::BatchPayer;
+use super::change_home::Home;
 use super::{
     Coin, Endpoint, NamedService, Queue, Tracer, allocation_note, block_time, inconsistent,
     label_evidence, label_title, named_end, sanctioned_individual, stop_reason,
@@ -226,6 +227,17 @@ impl Tracer<'_> {
         {
             self.spent_by_service(&step, service);
             return;
+        }
+        match self.change_home(&step.tx, &coin).await {
+            Ok(Some(home)) => {
+                self.change_home_endpoint(&step, home);
+                return;
+            }
+            Ok(None) => {}
+            Err(stop) => {
+                self.coin_unexplored(stop, &coin);
+                return;
+            }
         }
         // Not for the seed coin: the user chose to trace from there (a scammer's address
         // that sweeps many victims' payments is not a service).
@@ -866,6 +878,31 @@ impl Tracer<'_> {
                 heuristic: heuristic.into(),
                 confidence,
                 evidence: payer.evidence,
+            },
+            &step.path,
+        );
+    }
+
+    /// The coin was spent by a wallet whose change is gathered with a company's coins (§3.4c).
+    fn change_home_endpoint(&mut self, step: &Step, home: Home) {
+        let coin = step.coin;
+        self.add_lead(
+            LeadKind::Endpoint,
+            format!(
+                "Likely {}: the change went to its wallet",
+                label_title(&home.label)
+            ),
+            Some(home.label.category),
+            coin.address.clone(),
+            Some(step.tx.txid.clone()),
+            None,
+            coin.amount,
+            step.time,
+            step.hop,
+            Claim::Inference {
+                heuristic: "label.change_home".into(),
+                confidence: home.label.claim.confidence().min(Confidence::Medium),
+                evidence: home.evidence,
             },
             &step.path,
         );

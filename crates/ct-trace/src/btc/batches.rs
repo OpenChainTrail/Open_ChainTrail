@@ -167,7 +167,7 @@ impl Tracer<'_> {
     }
 
     /// A payment that labels show to be a perpetrator's or a listed person's own.
-    fn not_the_wallets(&self, tx: &UtxoTx) -> bool {
+    pub(super) fn not_the_wallets(&self, tx: &UtxoTx) -> bool {
         self.perpetrator_inputs(tx)
             .is_some_and(|(_, n, d)| n * 2 >= d)
             || tx
@@ -214,7 +214,7 @@ impl Tracer<'_> {
     }
 }
 
-fn unread(e: &ct_providers::ProviderError) -> StopReason {
+pub(super) fn unread(e: &ct_providers::ProviderError) -> StopReason {
     stop_reason(
         e,
         "could not read the next payments of the wallet that spent this",
