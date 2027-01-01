@@ -7,7 +7,7 @@ import { LabelList } from "../views/AddressView";
 import { CategoryTag, Loading, Meter, useLoad } from "./bits";
 
 /** The chains it was measured on: on the others nothing is asked. */
-export const WHOSE_CHAINS: readonly AccountChain[] = ["ethereum"];
+export const WHOSE_CHAINS: readonly AccountChain[] = ["ethereum", "arbitrum", "base"];
 
 export function Whose({ chain, address }: { chain: AccountChain; address: string }) {
   const { data, loading } = useLoad(() => call("account_whose", { chain, address }), [chain, address]);

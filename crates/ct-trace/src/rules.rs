@@ -1334,7 +1334,7 @@ fn whose_deposit_address() -> Rule {
         name: "Whose customer's deposit address it likely is",
         chains: &["account"],
         section: "4.16",
-        detects: "The page of an Ethereum account no label names. All that came in went on to one service's own \
+        detects: "The page of an account on Ethereum, Arbitrum One or Base no label names. All that came in went on to one service's own \
                   wallets, as at a deposit address the service gives a customer."
             .into(),
         thresholds: vec![

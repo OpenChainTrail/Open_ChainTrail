@@ -18,10 +18,14 @@ use futures_util::future::try_join_all;
 use crate::error::Result;
 use crate::views::WhoseView;
 
-/// The chains it was measured on: on any other nothing is read or said.
+/// The chains the deposit addresses were measured on: on any other nothing is read or said. Companies'
+/// own wallets were on Ethereum only.
 fn measured(chain: Chain) -> bool {
-    chain == Chain::Ethereum
+    matches!(chain, Chain::Ethereum | Chain::Arbitrum | Chain::Base)
 }
+
+/// Tether's token on Arbitrum One, which is not among the tokens the traces know.
+const ARBITRUM_USDT: &str = "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9";
 
 /// A service people hold an account at.
 fn has_customers(c: EntityCategory) -> bool {
@@ -123,10 +127,13 @@ pub(crate) async fn read(
     if !measured(p.chain()) {
         return Ok(None);
     }
-    let dollars: Vec<Asset> = Asset::well_known_tokens()
+    let mut dollars: Vec<Asset> = Asset::well_known_tokens()
         .into_iter()
         .filter(|a| a.chain == p.chain())
         .collect();
+    if let (Chain::Arbitrum, Ok(c)) = (p.chain(), Address::parse(Chain::Arbitrum, ARBITRUM_USDT)) {
+        dollars.push(Asset::token(Chain::Arbitrum, c, "USDT", 6));
+    }
     let mut newest: Vec<Transfer> = Vec::new();
     let mut cursor: Option<String> = None;
     for _ in 0..WHOSE_PAGES {
@@ -143,6 +150,9 @@ pub(crate) async fn read(
     // one request, where the facts that say the same take several seconds. The one kind of contract
     // that is named here can do nothing but hand on.
     let Some(mut found) = found else {
+        if p.chain() != Chain::Ethereum {
+            return Ok(None);
+        }
         return company_wallet(p, labels, address, &dollars).await;
     };
     if p.own_signature(address).await?.is_none() {

@@ -388,11 +388,11 @@ No lead, amount or end changes. A "likely" one carries on there by itself as a t
 **Measured:** "likely" 9,224 right and 18 wrong on four unseen days. The counts are in [MEASURED.md](MEASURED.md#415-the-payers-own-address).
 
 ### 4.16 Whose customer's deposit address an account likely is (on its page)
-Asked by the address page for an account on Ethereum that has no label, no name by its code (§4.1a) and none by its key (§3.7). A label of the address itself is
-never looked at. Nothing is asked on the other chains: it was not measured there.
+Asked by the address page for an account on Ethereum, Arbitrum One or Base that has no label, no name by its code (§4.1a) and none by its key (§3.7). A label of the address itself is
+never looked at. Nothing is asked on Optimism and Tron: it was not measured there.
 
 1. **Read:** its newest movements, `WHOSE_PAGES` (3) pages at most, stopping early at a page that rules it out. Kept are ether and the official USDT and
-   USDC; a payment to itself is left out.
+   USDC (on Arbitrum One Tether's USDT, which traces there do not follow); a payment to itself is left out.
 2. **A service's own wallet** is an address whose labels of Medium or more are all of an exchange, swap service, payment processor, wallet service or gambling
    site, all name that one, and none of which calls it a deposit address or a bridge ("wallet that empties ..." and "treasury ..." are the service's). Names are compared without
    what lists add: a wallet number, a part in brackets, a part after a colon. A wallet with only Low labels counts beside a sure one of the same name.
@@ -409,7 +409,7 @@ It is not the deposit check of a trace (§4.1): that replays whole histories to 
 [MEASURED.md](MEASURED.md).
 
 ### 4.17 Whose own wallet an account likely is (on its page)
-Asked where §4.16 gives no answer, on the same page and chain. A label of the address itself is never looked at. "A company's own wallet" is §4.16's point 2, by
+Asked where §4.16 gives no answer, on the same page, on Ethereum only. A label of the address itself is never looked at. "A company's own wallet" is §4.16's point 2, by
 a label of Medium or more, and never a swap service's: those trade at exchanges and hold deposit addresses there.
 
 1. **Read:** the newest `OWN_PAYMENTS_READ` (1,000) payments to it and as many from it, of ether and the official USDT and USDC. Ether paid by a contract is not listed.

@@ -167,12 +167,17 @@ async fn print_what_is_said_of_real_addresses() {
     let http = ct_providers::default_http_client().unwrap();
     let key: Arc<dyn Fn() -> Option<String> + Send + Sync> =
         Arc::new(|| std::env::var("CT_ALCHEMY_KEY").ok());
-    let reader = ct_providers::evm_provider(Chain::Ethereum, http, key).unwrap();
+    let chain = match std::env::var("CT_CHAIN").as_deref() {
+        Ok("arbitrum") => Chain::Arbitrum,
+        Ok("base") => Chain::Base,
+        _ => Chain::Ethereum,
+    };
+    let reader = ct_providers::evm_provider(chain, http, key).unwrap();
     let s = service().with_account_provider(Box::new(reader));
     for address in std::fs::read_to_string(file).unwrap().lines() {
         let start = std::time::Instant::now();
         let req = AccountPlaceRequest {
-            chain: Chain::Ethereum,
+            chain,
             address: address.to_string(),
         };
         let said = s.account_whose(req).await;

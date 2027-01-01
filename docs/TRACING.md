@@ -549,7 +549,7 @@ same worth on another chain at about the same time, the note names it as "likely
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step).
 
 ### 4.16 Whose customer's deposit address an account likely is (on its page)
-The page of an Ethereum account no label names asks where its money goes on. Where all of it goes to one service's own wallets, it says
+The page of an account on Ethereum, Arbitrum One or Base no label names asks where its money goes on. Where all of it goes to one service's own wallets, it says
 "Likely a customer's deposit address at X", or "Possibly" after a single payment into a wallet that others than deposit addresses pay too; otherwise the owner is unknown (ADR-0190).
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#416-whose-customers-deposit-address-an-account-likely-is-on-its-page).
 
