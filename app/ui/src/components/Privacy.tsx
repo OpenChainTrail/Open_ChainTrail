@@ -28,7 +28,7 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
       <details className="set-row">
         <summary>
           <h3 id="who-sees">Who sees your lookups</h3>
-          <span className="muted">The public services we ask see the address and your internet address. We see nothing.</span>
+          <span className="muted">Public data services see the address and your internet address.</span>
           <span className="set-act set-link">See the list</span>
         </summary>
         <div className="set-body">

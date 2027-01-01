@@ -59,7 +59,7 @@ describe("a sender a label names", () => {
   const h = toTrace(hamas as unknown as AccountTraceView);
   it("is said beside From in the reports and in one line for the Story", () => {
     const said = senderText(h)!;
-    expect(said).toMatch(/^Sent from an address labelled “.*seizure warrant.*”.*A lead, not proof of who holds it\.$/);
+    expect(said).toMatch(/^Sent from an address labelled “.*seizure warrant.*”.*\.$/);
     for (const r of [traceReport(h), shortReport(h)]) expect(r.blocks.some((b) => b.kind === "text" && b.text.includes(said))).toBe(true);
     expect(payerField(h, h.starts[0]!).field.label).toBe("From");
   });
@@ -84,7 +84,7 @@ describe("a name of a grouping of addresses", () => {
     expect(answerBlocks(only).some((b) => b.kind === "text" && b.text.length > 20 && said.startsWith(b.text.slice(0, -1)) && b.text.endsWith("not confirmed by the service."))).toBe(true);
     const short = shortReport(only as never).blocks;
     const points = short.flatMap((b) => (b.kind === "points" ? b.items : []));
-    expect(points.some((x) => x.line.includes("not confirmed this address is its own"))).toBe(true);
+    expect(points.some((x) => x.line.includes("Not confirmed by "))).toBe(true);
     // An address at another company says it for itself.
     const places = short.flatMap((b) => (b.kind === "place" ? [b.meta] : []));
     expect(places.length).toBeGreaterThan(0);

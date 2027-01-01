@@ -35,9 +35,9 @@ function ChainChoice({ address, chain, onChange, hint }: { address: string; chai
 
 /** The choices of "How sure are you?". */
 const HOW_SURE: [AddLabelRequest["confidence"], string, string][] = [
-  ["high", "High", "Confirmed by the owner or an official record"],
+  ["high", "High", "Confirmed"],
   ["medium", "Medium", "Strong evidence"],
-  ["low", "Low", "A hint only. Never stops a trace"],
+  ["low", "Low", "A hint"],
 ];
 
 /** `withdrawal`: the page was opened from the end of a trace to label an exchange from the person's own
@@ -150,10 +150,10 @@ export function LabelsView({
             address={query}
             chain={chainFor(query, queryChain)}
             onChange={setQueryChain}
-            hint="The same 0x address can belong to someone else on each chain."
+            hint="The owner can differ on each chain."
           />
           <p className="muted">
-            A label is a lead, not proof. {updates && labelsOf(updates)}{" "}
+            {updates && labelsOf(updates)}{" "}
             {advanced && status && `${formatInt(status.labelled_addresses)} labelled addresses. `}
             <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Get newer labels</a>
           </p>
@@ -188,7 +188,7 @@ export function LabelsView({
                   address={form.address}
                   chain={chainFor(form.address, form.chain)}
                   onChange={(c) => setForm({ ...form, chain: c })}
-                  hint="The label is kept for this chain only."
+                  hint="For this chain only."
                 />
                 <label className="field">
                   <span>Who owns it</span>
@@ -222,7 +222,7 @@ export function LabelsView({
                   </label>
                 ))}
               </fieldset>
-              <p className="small muted">A service, such as an exchange or a mixer, at Medium or High stops every later trace at this address.</p>
+              <p className="small muted">A service at Medium or High ends every later trace here.</p>
               <details className="fold">
                 <summary>Add a link or a note</summary>
                 <div className="form-grid">
@@ -275,7 +275,7 @@ export function LabelsView({
             </section>
           </div>
         </div>
-        <p className="small muted">Licences and credits are in the file THIRD_PARTY_NOTICES.md that comes with the app.</p>
+        <p className="small muted">Licences and credits: THIRD_PARTY_NOTICES.md, in the app's folder.</p>
       </div>
     </div>
   );

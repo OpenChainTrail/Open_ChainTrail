@@ -3,11 +3,11 @@
 
 import type { ReactNode } from "react";
 import type { LabelView } from "../api/types";
-import { type LabelGroup, basisTag, groupLabels, labelStatement, reportLabelHref } from "../lib/labelBasis";
+import { type LabelGroup, basisTag, groupLabels, labelCaution, labelStatement, reportLabelHref, shortCaution } from "../lib/labelBasis";
 import { categoryName } from "../lib/meaning";
 import { CategoryTag, CopyButton, KindIcon, LinkedCompanies, Meter, labelColour, labelKind } from "./bits";
 
-export const NO_LABELS = "No labels for this address. That means unknown, not innocent.";
+export const NO_LABELS = "No label. The owner is not known.";
 
 export function AddressHead({ what, address, labels, actions, children }: { /** "Bitcoin address". */ what: string; address: string; /** Null while they are read, or where something else says whose it is. */ labels: readonly LabelView[] | null; actions: ReactNode; /** More on whose it is, under it. */ children?: ReactNode }) {
   const groups = labels ? groupLabels([...labels]) : [];
@@ -71,17 +71,17 @@ export function LabelGroups({ groups, address }: { groups: readonly LabelGroup[]
   );
 }
 
-/** Its cautions, in sight, and the rest of what its labels say, which opens in place (ADR-0055). */
+/** Its cautions, each in one very short line, and the rest of what its labels say, which opens in place (ADR-0055). */
 function LabelMoreOf({ g, address }: { g: LabelGroup; address?: string }) {
   return (
     <>
-      {g.cautions.map((c) => (
-        <p key={c} className="small label-caution" role="note">
-          <span className="basis caution">Caution</span> {c}
+      {[...new Set(g.cautions.map(shortCaution))].map((c) => (
+        <p key={c} className="caution-line" role="note">
+          {c}
         </p>
       ))}
       <details className="fold">
-        <summary>More about this label</summary>
+        <summary>Details</summary>
         {g.labels.length > 1 ? (
           <ul className="label-source-list">
             {g.labels.map((x, i) => (
@@ -102,7 +102,9 @@ function LabelMoreOf({ g, address }: { g: LabelGroup; address?: string }) {
 function LabelMore({ l, address }: { l: LabelView; address?: string }) {
   return (
     <>
-      <p className="small">{labelStatement(l)}</p>
+      <p className="small">
+        {labelStatement(l)} {labelCaution(l)}
+      </p>
       <LinkedCompanies links={l.links} />
       {l.note && <p className="small">{l.note}</p>}
       {address && l.basis !== "user" && (
@@ -110,8 +112,7 @@ function LabelMore({ l, address }: { l: LabelView; address?: string }) {
           <a href={reportLabelHref(l, address)} target="_blank" rel="noreferrer noopener">
             Report this label as wrong
           </a>{" "}
-          (opens an issue form on github.com: the link tells GitHub this address, and the issue is public
-          under your GitHub account once you send it)
+          (public, on github.com)
         </p>
       )}
     </>

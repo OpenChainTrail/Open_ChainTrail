@@ -1281,7 +1281,7 @@ function NodeDetails({
       {startWithRest && (
         <p className="details-start">
           <Amount units={seedAmountAt(t, node)} asset={t.seedAsset} /> traced from here. Of it, <Amount units={lead.amount} asset={lead.asset} />
-          {leadShare(t, lead) !== null && <> ({leadShare(t, lead)})</>} is still at this address: that part is what follows.
+          {leadShare(t, lead) !== null && <> ({leadShare(t, lead)})</>} is still at this address.
         </p>
       )}
       {/* One confidence on the card: the lead's (with its basis) when this is a lead, else

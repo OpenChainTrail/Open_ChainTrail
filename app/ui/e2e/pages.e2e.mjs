@@ -142,7 +142,7 @@ try {
     (await early.getByText("Reading its balance").count()) === 1 && (await early.locator(".address-who h1").count()) === 1,
     "an Ethereum address shows its label and payments while its balance and freeze lists are still read",
   );
-  await early.getByText("Issuer freeze lists now").waitFor({ timeout: 15000 });
+  await early.getByRole("group", { name: "Issuer freeze lists" }).waitFor({ timeout: 15000 });
   check((await early.getByText("ETH balance").count()) === 1 && (await early.locator(".page .progress").count()) === 0, "and the rest when it comes");
   await early.close();
 

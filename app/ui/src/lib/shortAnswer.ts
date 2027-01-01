@@ -8,7 +8,7 @@ import { formatInt, formatShare, plural, shortId, whose } from "./format";
 import { CONFIDENCE_RANK, categoryName } from "./meaning";
 import { type MLead, type Trace, saysConfidence } from "./model";
 import { nameFromText, groupName, nameQualityNote } from "./namedBy";
-import { nameInTitle, quoted, shortLabel, unlistedTitle } from "./names";
+import { nameInTitle, shortLabel, unlistedTitle } from "./names";
 import { type NextSteps, type PastService, endsAtSame, recordsFrom, whoToTell } from "./nextSteps";
 import { askedFor } from "./links";
 import { type Outcome, type StoryAnswer, atLimit, placesOf, unnamedService } from "./story";
@@ -91,7 +91,7 @@ function plainRow(t: Trace, o: Outcome): { name: string; sub: string | null } {
       return n === 1 && called ? { name: called.charAt(0).toUpperCase() + called.slice(1), sub: null } : { name: o.label, sub: n > 1 ? `${formatInt(n)} contracts` : null };
     }
     case "open": {
-      const told = /^(We stopped here after [^;]+); (.+)$/.exec(o.plainNames[0] ?? "");
+      const told = /^(The trace stopped here after [^;]+); (.+)$/.exec(o.plainNames[0] ?? "");
       if (told && o.plainNames.length === 1) return { name: told[1]!, sub: `${n > 1 ? `${formatInt(n)} places, ` : ""}${told[2]!.replace(/^the money /, "it ")}` };
       return { name: o.label, sub: `${n > 1 ? `${formatInt(n)} places, ` : ""}${moved}` };
     }
@@ -156,37 +156,28 @@ export interface Caution {
   text: string;
 }
 
-const SURE = { high: "quite", medium: "fairly", low: "not very", certain: "quite" } as const;
-
 /** How good the name of the answer's largest end is. Null where nothing is named. */
 export function nameCaution(t: Trace, lead: number | undefined): Caution | null {
   const l = lead === undefined ? undefined : t.leads[lead];
   // Only where the end itself is named: "Funds at rest" and "Not followed further" are no names.
   const stop = l ? /^(?:Stopped at|Came from) a labelled address[^:]*: (.+?)(?: \((?:this trace's limit|not followed)[^()]*\))?$/.exec(l.title) : null;
-  if (stop) return { line: `${quoted(shortLabel(stop[1]!.replace(/ \([^()]*$/, "")))} is a label: a lead, not proof.`, text: nameFromText(t, l!)?.says ?? "The name is not confirmed by whoever holds the address." };
-  if (!l || !(l.claim.kind === "attribution" || (l.kind.kind === "endpoint" && nameInTitle(l.title)))) return null;
+  // How sure the name is stands beside it: nothing more to say of it here.
+  if (!l || stop || !(l.claim.kind === "attribution" || (l.kind.kind === "endpoint" && nameInTitle(l.title)))) return null;
   const quality = nameQualityNote(t);
   const from = nameFromText(t, l);
   const name = nameInTitle(l.title);
   const rest = [quality, from ? `${from.says}${from.caution ? ` ${from.caution}` : ""}` : null].filter((x) => x !== null).join(" ");
-  if (name && (groupName(t, l) || /not confirmed/.test(rest))) return { line: `${shortLabel(name)} has not confirmed this address is its own.`, text: rest };
-  if (l.claim.kind !== "attribution") {
-    const sure = l.claim.kind === "inference" ? `, ${l.claim.confidence} confidence` : "";
-    return { line: `The name ${name ? shortLabel(name) : ""} is inferred: a lead, not proof.`, text: rest || `No label names this address itself: what ties it to the name was read from the blockchain (inferred${sure}).` };
-  }
-  return {
-    line: `The name ${shortLabel(name ?? l.title)} is a label: a lead, not proof.`,
-    text: rest || `We are ${SURE[l.claim.confidence]} sure of it (${l.claim.confidence} confidence). Only whoever runs the address can confirm it is theirs.`,
-  };
+  if (name && (groupName(t, l) || /not confirmed/.test(rest))) return { line: `Not confirmed by ${shortLabel(name)}.`, text: rest };
+  return null;
 }
 
 /** Amounts that are shares, in one line. */
 export function sharesCaution(shares: string | null): Caution | null {
   if (!shares) return null;
   const certain = /^(>?[\d.]+%) of what the ends got is certain/.exec(shares)?.[1];
-  if (certain) return { line: Number(certain.replace(/[>%]/g, "")) >= 99 ? "The amounts are almost exact." : `${certain.replace(/^>/, "More than ")} of the amounts is certain, the rest is an estimate.`, text: shares };
+  if (certain) return Number(certain.replace(/[>%]/g, "")) >= 99 ? null : { line: `${certain.replace(/^>/, "More than ")} of the amounts is certain, the rest is an estimate.`, text: shares };
   const bound = shares.includes("(an upper bound)");
-  return { line: bound ? "The money was mixed, so each amount is the most it can be." : "The money was mixed, so amounts are estimates.", text: shares };
+  return { line: bound ? "The money was mixed: each amount is the most it can be." : "The money was mixed: amounts are estimates.", text: shares };
 }
 
 /** What to do about a theft, in one plain line: with the company the payment was sent from, where no exchange is named. */

@@ -34,7 +34,7 @@ export function senderText(t: Trace): string | null {
   if (senders.length === 0) return null;
   const said = senders.slice(0, SENDERS_SHOWN).map((l) => labelWords({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim }, false));
   const more = senders.length - said.length;
-  return `Sent from an address ${said.join("; and from one ")}${more > 0 ? `; and from ${formatInt(more)} more with another label` : ""}. A lead, not proof of who holds it.${serviceSent(senders.map((l) => l.category))}`;
+  return `Sent from an address ${said.join("; and from one ")}${more > 0 ? `; and from ${formatInt(more)} more with another label` : ""}.${serviceSent(senders.map((l) => l.category))}`;
 }
 
 /** A name such as "Bridgers" means nothing to somebody who only sees that it paid: what such a service
@@ -54,7 +54,7 @@ export function labelWords(l: MLabelSeen, proof = true): string {
     l.claim.kind === "attribution"
       ? `, a label of ${CONFIDENCE_NAMES[l.claim.confidence].toLowerCase()} confidence`
       : "";
-  return `labelled “${l.entity || categoryName(l.category)}” (${categoryName(l.category)}${where})${proof ? ": a lead, not proof of who holds it" : ""}`;
+  return `labelled “${l.entity || categoryName(l.category)}” (${categoryName(l.category)}${where})${proof ? "" : ""}`;
 }
 
 /** The traced transfers' times at an address (Unix seconds), oldest first: the trace's flows

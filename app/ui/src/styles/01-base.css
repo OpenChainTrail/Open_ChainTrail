@@ -4,6 +4,8 @@
 
 :root {
   --paper: #eef2f4;
+  /* What the pictures are drawn on. */
+  --canvas: #ffffff;
   --surface: #f9fbfc;
   --surface-2: #e4eaee;
   --rule: #cfd8de;
@@ -89,6 +91,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --paper: #0f1b26;
+    --canvas: #0f1b26;
     --surface: #162533;
     --surface-2: #1d2f3f;
     --rule: #2a3e50;
@@ -137,6 +140,7 @@
 
 :root[data-theme="dark"] {
   --paper: #0f1b26;
+  --canvas: #0f1b26;
   --surface: #162533;
   --surface-2: #1d2f3f;
   --rule: #2a3e50;

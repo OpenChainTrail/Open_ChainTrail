@@ -54,10 +54,6 @@
   padding: 0;
   gap: 12px;
 }
-.board.story-wide .canvas-wrap {
-  background-image: none;
-}
-
 /* Under the answer stands only what there is to say: a check's progress, a report saved, an error. */
 .board.story-wide > .side:has(> .side-scroll:empty) {
   border: 0;
@@ -432,10 +428,6 @@
 .board.plain .canvas-tools > label:has([type="range"]) {
   margin-right: auto;
 }
-.board.plain .canvas-wrap {
-  background-image: none;
-}
-
 .board.plain .side-scroll,
 .board.plain .side-details {
   padding-inline: 24px;
@@ -537,12 +529,6 @@
 }
 .address-who .page-id > h1:first-child {
   font-size: var(--text-xl);
-}
-.address-head .label-caution {
-  padding: 8px 12px;
-  border-left: 0;
-  border-radius: var(--radius-m);
-  background: var(--amber-wash);
 }
 .address-acts {
   display: flex;
@@ -746,71 +732,27 @@ h2.flow-word {
   gap: 12px;
   justify-items: start;
 }
-.caution-more > summary {
-  cursor: pointer;
-  list-style: none;
+/* One very short line of caution, under what it is about. */
+.caution-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 600;
+  color: var(--amber-text);
 }
-.caution-more > summary::-webkit-details-marker {
-  display: none;
+.caution-line::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
 }
-.caution-more > p {
-  margin-top: 8px;
-}
-.connect-answer > .connect-map-scroll {
-  justify-self: stretch;
-  margin-top: 8px;
-  padding: 28px 20px;
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-l);
-}
-.connect-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 19fr) minmax(0, 10fr);
-  gap: 32px 40px;
-  align-items: start;
-}
-.connect-columns.one {
-  grid-template-columns: minmax(0, 1fr);
-}
-.connect-main,
-.connect-main > section,
-.connect-weak,
 .connect-further {
   display: grid;
   gap: 12px;
   min-width: 0;
-}
-.connect-main {
-  gap: 32px;
-}
-.connect-signs {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.connect-signs > li {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr) auto;
-  gap: 6px 20px;
-  padding-block: 12px;
-  border-top: 1px solid var(--rule);
-}
-.connect-signs > li:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.connect-signs > li > :only-child,
-.connect-signs > li > h3:first-child:nth-last-child(2),
-.connect-signs > li > p {
-  grid-column: 1 / -1;
-}
-.connect-signs h3 {
-  display: grid;
-  gap: 4px;
-  justify-items: start;
-  align-content: start;
-  font-size: inherit;
 }
 
 /* Your cases: one row each. */
@@ -870,10 +812,6 @@ h2.flow-word {
   text-decoration: underline;
 }
 @media (max-width: 860px) {
-  .connect-columns,
-  .connect-signs > li {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .case-list > li {
     grid-template-columns: auto auto 1fr;
   }

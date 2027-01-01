@@ -11,7 +11,7 @@
 //   a label the trace did not stop on: the name is said with who says it and how sure, "…; one
 //   low-confidence source calls it Coinbase". The end stays an inferred one.
 // - An end found by its activity alone is "Busy wallet, owner unknown", never "Likely service" (ADR-0138).
-// - At the Standard level a limit is said in plain words ("we stopped here after 3 steps"); the
+// - At the Standard level a limit is said in plain words ("the trace stopped here after 3 steps"); the
 //   short form elsewhere is "step limit reached", at Advanced and in reports too: "hop limit" beside
 //   "steps" on one page read as two things.
 
@@ -55,7 +55,7 @@ export function labelledStopKind(direction: Direction): string {
 }
 
 /** Why a stop at the step limit is one, and what it means for the reader. "Stopped at …" is said just before: not
- * twice ("we stopped here"), and not in the engine's words ("step limit reached"). */
+ * twice ("the trace stopped here"), and not in the engine's words ("step limit reached"). */
 function limitWords(direction: Direction): string {
   return direction === "forward" ? "this trace's limit; the money may have moved on" : "this trace's limit; the money came from further back";
 }
@@ -74,7 +74,7 @@ export function labelledStopTitle(direction: Direction, label: LeadLabel, stop: 
 export function plainStopTitle(direction: Direction, kind: LeadKind, maxHops: number): string | null {
   if (kind.kind !== "unexplored" || kind.stop.reason !== "hop_limit") return null;
   const steps = `${maxHops} step${maxHops === 1 ? "" : "s"}`;
-  return direction === "forward" ? `We stopped here after ${steps}; the money may have moved on` : `We stopped here after ${steps}; the money came from further back`;
+  return direction === "forward" ? `The trace stopped here after ${steps}; the money may have moved on` : `The trace stopped here after ${steps}; the money came from further back`;
 }
 
 /** Whether a label is the person's own or a match of ours; null for any other: where a name comes from is not said
@@ -82,7 +82,7 @@ export function plainStopTitle(direction: Direction, kind: LeadKind, maxHops: nu
 function whoseLabel(record: Pick<LabelView, "basis"> | null): string | null {
   switch (record?.basis ?? null) {
     case "derived":
-      return "OpenChainTrail's own match";
+      return "matched";
     case "user":
       return "your own label";
     default:

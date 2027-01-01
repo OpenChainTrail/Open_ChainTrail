@@ -1041,7 +1041,7 @@ try {
     check(["A. Person", "R-77", "Stolen savings", "Paid to a fake exchange"].every((x) => html.includes(x)), "a report made on the page the trace was saved from names the person and the case");
     // What the payment was worth (ADR-0164) is in the report, and the saved trace shows the same value again.
     const worth = (await p.locator(".story-worth").textContent()) ?? "";
-    check(/worth (about|roughly) \$[\d,.]+/.test(worth), `the Story says what the payment was worth (${worth})`);
+    check(/^Worth (about|roughly) \$[\d,.]+/.test(worth), `the Story says what the payment was worth (${worth})`);
     check(html.includes("Worth when paid"), "the report says what the payment was worth");
     await p.getByRole("link", { name: /Open the saved trace/ }).click();
     await p.locator(".saved-record").waitFor();

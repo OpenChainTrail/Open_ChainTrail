@@ -268,9 +268,7 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                 </tbody>
               </table>
               <p className="muted small" role="status">
-                Times are UTC.{" "}
-                {listNote(rows.length, data.summary.tx_count, more, outOnly, shown.length)}
-                {rows.some(bitcoinTickable) ? " Tick payments to trace several together." : ""}
+                {listNote(rows.length, data.summary.tx_count, more, outOnly, shown.length)} Times in UTC.
               </p>
               <TickBar plan={plan} own={own} onClear={() => setTicked(new Set())} />
               <ErrorBox error={moreError} />
@@ -278,11 +276,6 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                 <button type="button" className="btn" onClick={() => void loadOlder()} disabled={loadingMore} style={{ marginTop: 10 }}>
                   {loadingMore ? "Loading…" : "Show older transactions"}
                 </button>
-              )}
-              {!more && rows.length > 0 && (
-                <p className="small muted" style={{ marginTop: 8 }}>
-                  That is all of its transactions.
-                </p>
               )}
             </section>
             <SourceLine chain="bitcoin" loaded={data} />

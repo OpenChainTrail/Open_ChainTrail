@@ -119,6 +119,8 @@ pub struct Link {
     pub time: u64,
     /// For [`LinkKind::Paid`]: money went both ways.
     pub both_ways: bool,
+    /// For [`LinkKind::Paid`] where money went one way only: the one of the two that paid.
+    pub payer: Option<Address>,
     /// Something else says the same of the two. For [`LinkKind::SpentTogether`]: another
     /// transaction, by this sign, emptied together or handed back. For
     /// [`LinkKind::EmptiedTogether`]: any other sign but a shared receiver, or the same into a
@@ -687,6 +689,10 @@ pub fn links(known: &Known<'_>) -> Vec<Link> {
     let mut links: Vec<Link> = out
         .into_iter()
         .map(|((a, b, kind, via), f)| Link {
+            payer: (kind == LinkKind::Paid && !f.both_ways).then(|| {
+                let forward = directions.contains(&(a.clone(), b.clone()));
+                if forward { a.clone() } else { b.clone() }
+            }),
             a,
             b,
             kind,

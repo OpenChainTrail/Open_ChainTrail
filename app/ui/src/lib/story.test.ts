@@ -311,7 +311,7 @@ describe("story: the short answer", () => {
 
   it("does not say an end's kind twice", () => {
     expect(endHeading({ kind: "Not followed", title: "Not followed: step limit reached" })).toBe("Not followed: step limit reached");
-    expect(endHeading({ kind: "Not followed", title: "We stopped here after 3 steps; the money came from further back" })).toBe("We stopped here after 3 steps; the money came from further back");
+    expect(endHeading({ kind: "Not followed", title: "The trace stopped here after 3 steps; the money came from further back" })).toBe("The trace stopped here after 3 steps; the money came from further back");
     expect(endHeading({ kind: "Endpoint", title: "Binance" })).toBe("Endpoint: Binance");
   });
 });

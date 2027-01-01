@@ -176,7 +176,7 @@ export function StoryView({
     const document = answerDocumentNote(t, answer);
     const name = known && !atStart && !answer.way ? nameCaution(t, answer.outcomes[0]?.leads[0]) : null;
     if (name) items.push({ key: "name", line: name.line });
-    else if (document) items.push({ key: "document-name", line: "This name and the payment rest on one record, not two." });
+    else if (document) items.push({ key: "document-name", line: "The name and the payment rest on one record." });
     if (known && !atStart)
       for (const x of linkedNotes(t))
         items.push({
@@ -374,7 +374,7 @@ export function StoryView({
       {past === null && <CarryOnLines trace={t} />}
       {/* The look one step past a swept deposit address, made when the trace finished (ADR-0077 addendum). */}
       {past === null && <AutoLookLine trace={t} />}
-      {back && <BackwardSummaryBox summary={back} />}
+      {back && advanced && <BackwardSummaryBox summary={back} />}
     </>
   );
 

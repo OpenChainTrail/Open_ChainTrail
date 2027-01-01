@@ -67,7 +67,7 @@ try {
       .map((id) => document.getElementById(id)?.textContent ?? "")
       .join(" "),
   );
-  check((await card.count()) === 1 && /Needs the free Alchemy key/.test(described), "a documented case's card has a short name and its sentences as description");
+  check((await card.count()) === 1 && /Needs a free key/.test(described), "a documented case's card has a short name and its sentences as description");
   await page.getByRole("button", { name: "Set it up now" }).click();
   check((await page.locator("#ready-setup .key-setup").count()) === 1, "the key's setup opens on the start page");
   await page.waitForTimeout(800);

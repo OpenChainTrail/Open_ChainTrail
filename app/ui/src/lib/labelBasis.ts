@@ -15,6 +15,42 @@ export function labelCaution(label: Pick<LabelView, "caution">): string | null {
   return text ? text : null;
 }
 
+/** What a caution comes to in a few words, the weightiest first. The whole of it stays one click away and in
+ * every export. */
+const SHORT: readonly (readonly [RegExp, string])[] = [
+  [/took it off the sanctions list/, "Not sanctioned now."],
+  [/address itself is not named there|the listing does not print it/, "The sanctions list does not name this address."],
+  [/customer's role, not the exchange's/, "A customer's address, not the exchange itself."],
+  [/affidavit|allegation|not a judgment/, "An allegation, not a judgment."],
+  [/retired that day|stopped using such wallets|hot wallet's key had leaked/, "Not used by the exchange after the theft."],
+  [/court(?:'s)? finding/, "Not a court finding."],
+  [/not (?:been )?(?:verified|checked)|could not be checked|^Not verified/, "Not verified."],
+  [/was not confirmed\. A person who received/, "Not confirmed."],
+  [/use the same wallets|wallet may serve both/, "Two companies use this wallet."],
+  [/for other companies|client's|one of its clients|has customers of its own|customer of BitGo's|one company's address there/, "It can belong to a client of the service."],
+  [/payment processor/i, "The business paid is its customer."],
+  [/for a swap|for one swap/, "Used for one swap."],
+  [/passes swaps on/, "It passes swaps on."],
+  [/^The ShapeShift DAO/, "Not the ShapeShift exchange."],
+  [/one sign only|itself uncertain/, "Weak evidence."],
+  [/not a customer's address/, "Not confirmed by the company."],
+  [/to one of its (?:customers|players)|whichever customer|given to customers|gave its customers|one customer's/, "Likely a customer's deposit address."],
+  [/project's own (?:match|finding)|'s match|not confirmed|not the service's/, "Not confirmed by the company."],
+  [/(?:may have|can) retired?|out of date|short time only/, "It can be out of date."],
+  [/privacy wallet|done nothing wrong/, "Not a sign of wrongdoing."],
+  [/front-running bots/, "Some senders returned the funds."],
+  [/says nothing about who/, "The holder is not known."],
+];
+/** A caution this has no words for: its first sentence where that is short. */
+const SHORT_ENOUGH = 60;
+
+export function shortCaution(caution: string): string {
+  const known = SHORT.find(([says]) => says.test(caution));
+  if (known) return known[1];
+  const first = /^.*?[.](?=\s|$)/.exec(caution)?.[0] ?? caution;
+  return first.length <= SHORT_ENOUGH ? first : "Check before relying on it.";
+}
+
 /** A label's statement for a tooltip, with its warning if it carries one. */
 export function labelTooltip(label: Stated & Pick<LabelView, "caution">): string {
   const caution = labelCaution(label);
@@ -26,7 +62,7 @@ export function basisTag(label: Pick<LabelView, "basis" | "pack" | "listed_to">)
   if (label.basis === "user") return "Your label";
   if (isListing(label)) return label.listed_to ? "Sanctions list, removed" : "Sanctions list";
   if (label.listed_to) return "Past label";
-  if (label.basis === "derived") return "Our match";
+  if (label.basis === "derived") return "Matched";
   return "Label";
 }
 
@@ -40,13 +76,13 @@ export function labelStatement(label: Stated): string {
   if (isListing(label)) {
     // Taken off the list: said with both dates, never as a listing still in force (ADR-0080:
     // OFAC listed Tornado Cash on 2022-08-08 and removed it on 2025-03-21).
-    if (label.listed_to) return `This address was on ${sanctionsList(label)} as ${label.entity}${role}${from} until ${label.listed_to}, when it was taken off. A listing is not proof of who holds the keys.`;
-    return `This address is on ${sanctionsList(label)} as ${label.entity}${role}${label.listed_from ? `, listed since ${label.listed_from}` : ""}. A listing is not proof of who holds the keys.`;
+    if (label.listed_to) return `This address was on ${sanctionsList(label)} as ${label.entity}${role}${from} until ${label.listed_to}.`;
+    return `This address is on ${sanctionsList(label)} as ${label.entity}${role}${label.listed_from ? `, since ${label.listed_from}` : ""}.`;
   }
   if (label.listed_to)
-    return `This address is labelled as ${label.entity}${role}${from} until ${label.listed_to}. The label holds for transfers in that time; later ones may belong to someone else.`;
-  if (label.basis === "derived") return `OpenChainTrail matched this address to ${label.entity}${role}. It is the app's own inference: a lead, not proof.`;
-  return `This address is labelled as ${label.entity}${role}: a lead, not proof.`;
+    return `Labelled as ${label.entity}${role}${from} until ${label.listed_to}. Later transfers can be someone else's.`;
+  if (label.basis === "derived") return `Matched to ${label.entity}${role}.`;
+  return `Labelled as ${label.entity}${role}.`;
 }
 
 /** Labels that read the same on one line: one name, category, confidence and tag (before: "Binance · Exchange · High"

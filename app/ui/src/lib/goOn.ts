@@ -64,7 +64,7 @@ export function goOn(t: Trace, here: Route): GoOn | null {
   const what = btc ? "transactions" : "addresses";
   const limit = reasons.has("hop_limit") ? `after ${plural(steps, "step")}` : `after reading ${formatInt(reads)} ${what}`;
   return {
-    line: `${formatShare(equiv, t.shareBase)} stopped at this trace's own limit, ${limit}, not at an end.`,
+    line: `${formatShare(equiv, t.shareBase)} of the money ${t.direction === "forward" ? "goes on" : "goes back further"}: the trace stopped ${limit}.`,
     label: `${forward ? "Follow it further" : "Trace it further back"} (${more > steps ? `up to ${more} steps` : `up to ${formatInt(read)} ${what}`})`,
     route,
   };

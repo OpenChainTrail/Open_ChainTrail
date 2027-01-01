@@ -19,11 +19,20 @@ picture. A new visitor had to read to find out where to look.
    part is likely change the page asks "Which address did you pay?". More receivers than can be drawn stay a list.
 5. **Addresses, compared wallets, cases, labels and settings** use the same rows, headings and side column. Settings is one page with a
    menu of its parts; a key's box opens from its row.
-6. Nothing that warns was taken out. What a page no longer shows at first is one click away.
-7. Pages other than the start page and a trace load when they are opened, so the first screen's file stays well under its limit.
+6. **No explanations, plain statements:** a page says what is known and how sure that is, never why the app is right. No "we" or
+   "our", no "OpenChainTrail thinks"; past tense for what money did, present tense for what something is. "Likely" goes with Medium,
+   "possibly" with Low. The level stands beside every name.
+7. **A label's caution is one line of a few words** (`shortCaution` in `lib/labelBasis.ts`), the weightiest point first. The whole
+   text is under "Details" on the address's page, in the tooltip elsewhere, and in every file saved.
+8. **Compared wallets** (0115): one sentence, who holds them, the level, and the picture. Wallets with a link stand under each other.
+   A double line: both signed. An arrow: money went there (`ConnectLinkView.payer`). Violet connects the two, grey connects nobody.
+   Each line carries its name and date. The list of links and what was shared but not counted are folded below.
+9. **Pictures are drawn on white** in the light theme (`--canvas`).
+10. Pages other than the start page and a trace load when they are opened, so the first screen's file stays well under its limit.
 
 ## Consequences
-- No trace, amount, name, report or saved file changes.
+- No trace, amount or name changes. Reports and saved files share the shorter sentences.
+- A comparison's answer also says who paid whom; an older one without it is drawn without an arrow.
 - On a low window the list of places lies under the picture, no longer on the first screen; the answer's sentence and the head of the
   picture always are (`e2e/layout.e2e.mjs`, `e2e/story.e2e.mjs`).
 - The parked views (River, 3D, Route) still bring their row of tabs back when switched on.

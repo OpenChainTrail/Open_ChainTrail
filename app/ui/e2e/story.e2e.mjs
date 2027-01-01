@@ -159,7 +159,7 @@ try {
   check(/^(?:About [\d,.]+ of the )?75 BTC paid · [\d.]+%/.test(figure) && !/\byour\b/.test(figure), `under it the money in the payment's own asset and its share ("${figure}")`);
   // Each caution is one short line with nothing to open, but for a record behind it (ADR-0188).
   const shareNote = page.locator('.story-know p[data-know="shares"]');
-  check((await shareNote.textContent()) === "The money was mixed, so amounts are estimates.", "“Good to know” says the amounts are shares");
+  check((await shareNote.textContent()) === "The money was mixed: amounts are estimates.", "“Good to know” says the amounts are shares");
   const lines = page.locator(".story-know > [data-know]");
   check((await lines.evaluateAll((all) => all.every((d) => !d.open && (d.querySelector("summary") ?? d).textContent.length <= 90))) && (await page.locator(".story-know details:not([data-know=document]):not(.story-more)").count()) === 0, "each caution is one short line");
   // The Story has the board's width; the actions are a slim bar under it, the leads one click away.
@@ -512,7 +512,7 @@ try {
   const freezeLine = acct.locator(".story-view .freeze-route .callout");
   await freezeLine.waitFor({ timeout: 10000 }).catch(() => {});
   check(
-    /^The address the traced payment went to \(.+\) holds 21,836\.00 USDT now, and it is not on Tether's freeze list\. Tether can freeze USDT at an address on an official request/.test(
+    /^The address paid \(.+\) holds 21,836\.00 USDT now, not frozen\. Tether can freeze it on an official request/.test(
       (await freezeLine.textContent().catch(() => "")) ?? "",
     ),
     "the Story says the address paid still holds USDT, not frozen, and that Tether can freeze it on an official request",
@@ -697,7 +697,7 @@ try {
   await limited.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=0&dir=forward&hops=3&run=1`);
   await limited.locator(".story-further").waitFor({ timeout: 30000 });
   const go = await limited.locator(".story-todo").innerText();
-  check(/92\.72% stopped at this trace's own limit, after 3 steps/.test(go) && /Follow it further \(up to 12 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
+  check(/92\.72% of the money goes on: the trace stopped after 3 steps/.test(go) && /Follow it further \(up to 12 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
 
   // ---- Whom to tell, where no exchange is named; and what a stop at the trace's limit means -------
   {
@@ -754,7 +754,7 @@ try {
   check((await busy.locator(".callout.busy-start").count()) === 0, "the busy-wallet box does not stand before the freeze route");
   // The answer opens with what to report, as the report's page one does; the shares come second.
   const clause = (await busy.locator(".story-answer .story-headline").textContent()) ?? "";
-  check(/^Report the address (you )?paid first\. It is a busy wallet, and we could not find out whose: a service's, such as an exchange's, or one that whoever (you paid|was paid) collects money in \(inferred\)/.test(clause), `the answer opens with what to report, the busy wallet an inference (${clause})`);
+  check(/^Report the address (you )?paid first\. It is a busy wallet\. The owner is not known\./.test(clause), `the answer opens with what to report, its owner not known (${clause})`);
   const after = (await busy.locator(".story-answer .story-after-busy").textContent()) ?? "";
   check(/^Past that address(, as estimated shares| the trace could not go):/.test(after), `the shares follow as the second sentence (${after.slice(0, 80)})`);
   check(
@@ -907,15 +907,15 @@ try {
       .waitFor({ timeout: 5000 })
       .then(() => true, () => false);
     check(listed, "it is listed with the running work as its own task");
-    const line = p.locator(".story-view .auto-look", { hasText: "Looked one step further" });
+    const line = p.locator(".story-view .auto-look", { hasText: /One step further|Likely run by|emptied into/ });
     await line.waitFor({ timeout: 20000 });
     const said = (await line.textContent()) ?? "";
-    check(/^A lead\s*Looked one step further: /.test(said.trim()), `its outcome is one line under the headline, marked a lead (${said.slice(0, 120)})`);
-    check(/not labelled either|\(a label, not proof\)|too busy/.test(said), "the line says a label as a label, or that nothing is labelled");
+    check(/^Inferred\s*(One step further|Likely run by|It was emptied into)/.test(said.trim()), `its outcome is one line under the headline, marked inferred (${said.slice(0, 120)})`);
+    check(/has no label|wallet labelled |too busy/.test(said), "the line says a label as a label, or that nothing is labelled");
     check((await p.locator(".story-view a", { hasText: "Look one step past the sweep" }).count()) === 0, "the button is not shown a second time at that end");
     check((await p.locator(".story-more .auto-look-read a", { hasText: "Open the short trace" }).count()) === 1, "the short trace itself opens from “Details”");
     const head = (await p.locator(".story-headline").textContent()) ?? "";
-    check(!/Looked one step/.test(head) && /reached unnamed wallets that behave like a service/.test(head), "the trace's own answer is unchanged");
+    check(!/[Oo]ne step further/.test(head) && /reached unnamed wallets that behave like a service/.test(head), "the trace's own answer is unchanged");
     // Saved into a case, the look is still there (before: gone, with the button offering it again).
     await p.getByRole("button", { name: "Save to case…" }).click();
     await p.getByRole("button", { name: "Save", exact: true }).click();
@@ -923,7 +923,7 @@ try {
     await p.waitForSelector(".saved-record", { timeout: 15000 });
     await showView(p, "Story");
     const again = ((await p.locator(".story-view .auto-look").first().textContent({ timeout: 10000 }).catch(() => "")) ?? "").trim();
-    check(again !== "" && again.includes(said.trim().slice(8, 60)), `the saved trace still says what the look found (${again.slice(0, 100)})`);
+    check(again !== "" && again.includes(said.trim().slice(10, 60)), `the saved trace still says what the look found (${again.slice(0, 100)})`);
     check((await p.locator(".story-view a", { hasText: "Look one step past the sweep" }).count()) === 0, "and does not offer the same look again");
     await p.close();
     // Where the answer's end is named, or is a busy wallet, nothing starts.

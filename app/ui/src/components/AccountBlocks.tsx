@@ -351,8 +351,7 @@ export function AccountFreezeBlock({ trace: t, node, leads }: { trace: Trace; no
       )}
       {known && (
         <p className="small">
-          {known.issuer} can freeze balances in the official {known.symbol} contract: a freeze request can go to the issuer as
-          well as to whoever controls the address.
+          {known.issuer} can freeze it on an official request.
         </p>
       )}
       <FreezeLists freezes={freezes} />

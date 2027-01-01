@@ -28,6 +28,8 @@ struct Sign<'a> {
     wallets: BTreeSet<Address>,
     txids: BTreeSet<(u64, &'a str)>,
     both_ways: bool,
+    /// The one that paid, where money went one way.
+    payer: Option<Address>,
     /// As sure as the least sure pair of it.
     level: Confidence,
     /// For wallets emptied together: what else was found to say it of two of them.
@@ -68,6 +70,7 @@ pub(super) fn signs(
             wallets: wallets.into_iter().cloned().collect(),
             txids,
             both_ways: false,
+            payer: None,
             level: if every {
                 Confidence::High
             } else {
@@ -90,6 +93,7 @@ pub(super) fn signs(
             wallets: BTreeSet::from([l.a.clone(), l.b.clone()]),
             txids: l.txids.iter().map(|t| (at(t), t.as_str())).collect(),
             both_ways: l.both_ways,
+            payer: l.payer.clone(),
             level: l.confidence(),
             agrees: BTreeSet::new(),
         });
@@ -119,6 +123,7 @@ pub(super) fn signs(
                 via: Some(via.clone()),
                 txids,
                 both_ways: false,
+                payer: None,
                 level,
                 agrees: links
                     .iter()
@@ -241,6 +246,7 @@ fn view(s: Sign<'_>) -> ConnectLinkView {
         tx_count: s.txids.len() as u32,
         txids: names(s.txids.into_iter().take(MAX_TXIDS).map(|t| t.1)),
         both_ways: s.both_ways,
+        payer: s.payer.map(|p| p.to_string()),
         claim: Claim::Inference {
             heuristic: s.kind.heuristic().into(),
             confidence: s.level,

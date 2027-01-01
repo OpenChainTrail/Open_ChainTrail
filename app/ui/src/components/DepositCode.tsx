@@ -3,6 +3,7 @@
 
 import type { AccountChain, DepositCodeView } from "../api/types";
 import { depositCodeWords } from "../lib/depositCode";
+import { shortCaution } from "../lib/labelBasis";
 import { href } from "../lib/route";
 import { CategoryTag, Id, Meter } from "./bits";
 
@@ -29,8 +30,8 @@ export function DepositCodeNote({ chain, found }: { chain: AccountChain; found: 
           {found.label && `, labelled ${found.label.entity}`}
         </p>
         {found.label?.caution && (
-          <p className="small label-caution" role="note">
-            <span className="basis caution">Caution</span> {found.label.caution}
+          <p className="caution-line" role="note">
+            {shortCaution(found.label.caution)}
           </p>
         )}
       </details>

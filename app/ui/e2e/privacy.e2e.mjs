@@ -142,7 +142,7 @@ try {
   check((await version.getByRole("status").count()) === 0, "Settings shows no version answer before it is asked for");
   await version.getByRole("button", { name: "Check for a newer version" }).click();
   await version.getByText("You have the latest published version").waitFor({ timeout: 5000 });
-  check(((await version.textContent()) ?? "").includes("Its weekly look for new address labels also says whether a newer version is out"), "the version check answers on its button, and Settings says the weekly look names a newer version too");
+  check(((await version.textContent()) ?? "").includes("Looked for once a week"), "the version check answers on its button, and Settings says the weekly look names a newer version too");
   check(((await page.locator('section[aria-labelledby="who-sees"]').textContent()) ?? "").includes("api.github.com"), "its host is listed under Who sees your lookups");
 
   // The weekly look for new address labels (ADR-0130), in the demo's states (`&labels=`).
@@ -173,8 +173,8 @@ try {
   check(!(await weekly.isChecked()) && (await words(panel)).includes("Switched off: it looks only when you ask."), "its link opens the switch in Settings, now off");
   check((await words(version)).includes("The weekly look for new address labels, which also says so, is switched off."), "Version then says nothing is asked without a press");
   await weekly.check();
-  await panel.getByText(/It looks (again|for the first time)/).waitFor({ timeout: 5000 });
-  check((await words(version)).includes("Its weekly look for new address labels"), "switching it on again is said at once, under Version too");
+  await panel.getByText(/(Next|First) look /).waitFor({ timeout: 5000 });
+  check((await words(version)).includes("Looked for once a week"), "switching it on again is said at once, under Version too");
   await page.goto(`${BASE}/?mock=1&labels=first#/`);
   check((await line.count()) === 0, "the start page does not ask again");
   await demo("first", "#/");
@@ -202,7 +202,7 @@ try {
 
   await demo("served", "#/settings/address-labels");
   await look.waitFor({ timeout: 5000 });
-  check((await weekly.count()) === 0 && (await words(panel)).includes("runs in your browser and looks only when you ask"), "a copy in a browser has the button and no switch");
+  check((await weekly.count()) === 0 && (await words(panel)).includes("Looks only when you ask"), "a copy in a browser has the button and no switch");
   await demo("none", "#/settings/address-labels");
   await panel.getByText("fetches no new labels").waitFor({ timeout: 5000 });
   check((await panel.getByRole("button").count()) === 0 && (await weekly.count()) === 0, "a build without the key has neither");

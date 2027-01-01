@@ -26,7 +26,7 @@ import { accountKey, accountPlan } from "../lib/tickStarts";
  * can create a token and send it to any address, so most are spam). `more`: it holds others that
  * are not listed, none of them official. */
 function TokenBalances({ chain, tokens, more, error }: { chain: AccountChain; tokens?: TokenBalanceView[] | null; more?: boolean; error?: string | null }) {
-  if (error) return <p className="small muted">Token balances could not be listed ({error}).</p>;
+  if (error) return <p className="small muted">Token balances could not be read.</p>;
   if (!tokens) return null;
   if (tokens.length === 0 && !more) return <p className="small muted">No token balances.</p>;
   const rank = (t: TokenBalanceView) => ({ official: 0, lookalike: 1, other: 2, native: 3 })[tokenStatus(chain, t.asset)];
@@ -280,7 +280,7 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
                 <span className="muted small">
                   {rows.length === 0
                     ? "No movements found."
-                    : `${rows.length} most recent movement${rows.length === 1 ? "" : "s"}, newest first${rows.length > 1 ? ". Tick payments to trace several together." : ""}`}
+                    : `${rows.length} most recent movement${rows.length === 1 ? "" : "s"}, newest first`}
                 </span>
               </div>
               {rows.length > 0 && (

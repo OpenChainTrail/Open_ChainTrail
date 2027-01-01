@@ -622,7 +622,7 @@ export function plainKind(kind: string, direction: Trace["direction"]): string {
 export function endHeading(end: { kind: string; title: string }): string {
   const title = end.title.toLowerCase();
   // "Not followed: Not traced further back" said it twice.
-  const said = title.startsWith(end.kind.toLowerCase()) || (end.kind === "Not followed" && /^(?:not traced further|we stopped here)/.test(title));
+  const said = title.startsWith(end.kind.toLowerCase()) || (end.kind === "Not followed" && /^(?:not traced further|the trace stopped here)/.test(title));
   return said ? end.title : `${end.kind}: ${end.title}`;
 }
 
@@ -1195,7 +1195,7 @@ export function backwardAddresses(t: Trace): { what: string; address: string }[]
   const furthest = places[0]?.address;
   const way = through.addresses[0];
   return [
-    ...(furthest ? [{ what: places.length === 1 ? "Traced back as far as" : "The largest part, traced back as far as", address: furthest }] : []),
+    ...(furthest ? [{ what: places.length === 1 ? "Traced back to" : "Largest source", address: furthest }] : []),
     ...(way && way !== furthest ? [{ what: "Passed through", address: way }] : []),
   ];
 }

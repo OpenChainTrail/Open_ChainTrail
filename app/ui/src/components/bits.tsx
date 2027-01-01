@@ -15,7 +15,7 @@ import {
   describeClaim,
 } from "../lib/meaning";
 import { categoryGlyph } from "../lib/glyphs";
-import { basisTag, labelCaution, labelTooltip } from "../lib/labelBasis";
+import { basisTag, labelCaution, labelTooltip, shortCaution } from "../lib/labelBasis";
 import { Term } from "./Term";
 import { KeySetup } from "./KeySetup";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
@@ -84,7 +84,8 @@ export function Amount({
 }
 
 /** `term`: the level's name opens what confidence means (not inside a button, link or option). */
-export function Meter({ confidence, term = false }: { confidence: Confidence; term?: boolean }) {
+/** `whole`: "Medium confidence", where it stands alone. */
+export function Meter({ confidence, term = false, whole = false }: { confidence: Confidence; term?: boolean; whole?: boolean }) {
   const rank = CONFIDENCE_RANK[confidence];
   return (
     <span className="meter" title={CONFIDENCE_MEANING[confidence]}>
@@ -95,7 +96,7 @@ export function Meter({ confidence, term = false }: { confidence: Confidence; te
       </i>
       {term ? <Term id="confidence">{CONFIDENCE_NAMES[confidence]}</Term> : CONFIDENCE_NAMES[confidence]}
       {/* Read out as "Medium confidence": a row named by its own words says what the blocks mean. */}
-      <span className="sr-only"> confidence</span>
+      {whole ? " confidence" : <span className="sr-only"> confidence</span>}
     </span>
   );
 }
@@ -162,10 +163,9 @@ export function CautionTag({ label }: { label: Pick<LabelView, "caution"> }) {
   const caution = labelCaution(label);
   if (!caution) return null;
   return (
-    <details className="fold caution-fold">
-      <summary className="basis caution">Caution</summary>
-      <div className="label-caution">{caution}</div>
-    </details>
+    <span className="basis caution" title={caution}>
+      {shortCaution(caution).replace(/\.$/, "")}
+    </span>
   );
 }
 

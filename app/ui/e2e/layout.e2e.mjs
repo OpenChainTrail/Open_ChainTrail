@@ -540,18 +540,10 @@ try {
     return r;
   });
   check(!cut, "a failed save's message is shown whole");
-  // The caution opens in place from its tag, for the keyboard and touch too (ADR-0055).
-  const fold = a11y.locator("details.caution-fold").first();
-  const caution = fold.locator("summary");
-  check(((await caution.textContent()) ?? "").trim() === "Caution", "a label's caution tag shows the word Caution");
-  check((await caution.evaluate((e) => e.getBoundingClientRect().width)) < 120, "the tag is short");
-  check(!(await fold.locator(".label-caution").isVisible()), "the caution is folded at first");
-  await caution.focus();
-  await a11y.keyboard.press("Enter");
-  check(
-    (await fold.locator(".label-caution").isVisible()) && ((await fold.locator(".label-caution").textContent()) ?? "").startsWith("This name has not been confirmed."),
-    "Enter on the tag opens the caution in place",
-  );
+  // A label's caution is one very short line beside it, with the whole of it in its tooltip (ADR-0202).
+  const caution = a11y.locator(".basis.caution").first();
+  check(((await caution.textContent()) ?? "").trim() === "This name has not been confirmed", "a label's caution is said in a few words");
+  check(((await caution.getAttribute("title")) ?? "").startsWith("This name has not been confirmed."), "and whole in its tooltip");
   // A limit in error: its folded section opens, the field is marked invalid,
   // described by the message, and takes the focus; on both trace forms.
   for (const [what, to] of [

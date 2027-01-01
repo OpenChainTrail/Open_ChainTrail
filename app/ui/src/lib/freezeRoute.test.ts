@@ -32,14 +32,14 @@ describe("the freeze route (ADR-0084)", () => {
     expect(h!.state).toBe("not_frozen");
     expect(freezable(h!)).toBe(true);
     expect(freezeRouteLine(h!, "This address")).toBe(
-      "This address holds 21,836.00 USDT now, and it is not on Tether's freeze list. Tether can freeze USDT at an address on an official request: report it quickly, with this address. It may be a service's wallet that holds other people's funds too.",
+      "This address holds 21,836.00 USDT now, not frozen. Tether can freeze it on an official request: report it quickly.",
     );
   });
 
   it("says a frozen address is frozen, and asks for nothing", () => {
     const [h] = heldNow("tron", [usdt("5000000")], [freeze(true)]);
     expect(freezable(h!)).toBe(false);
-    expect(freezeRouteLine(h!, "This address")).toMatch(/is on Tether's freeze list: it cannot send USDT/);
+    expect(freezeRouteLine(h!, "This address")).toMatch(/now, frozen by Tether: it cannot send them\./);
     expect(freezeRouteLine(h!, "This address")).not.toMatch(/official request/);
   });
 
@@ -48,7 +48,7 @@ describe("the freeze route (ADR-0084)", () => {
     expect(unsure!.state).toBe("unsure");
     expect(freezeRouteLine(unsure!, "This address")).toMatch(/is not known \(the sources disagree\)/);
     const [unread] = heldNow("tron", [usdt("5000000")], null);
-    expect(freezeRouteLine(unread!, "This address")).toMatch(/Tether's freeze list was not read/);
+    expect(freezeRouteLine(unread!, "This address")).toMatch(/whether it is frozen was not read/);
   });
 
   it("leaves out look-alike tokens, other tokens and empty balances", () => {

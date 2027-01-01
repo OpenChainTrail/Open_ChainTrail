@@ -136,7 +136,7 @@ export function TraceBoard(props: {
       </div>
       <aside id={side} className="side" aria-label="Results">
         <div className="side-scroll" tabIndex={-1}>
-          <p className="muted small">Results appear here: where the funds went, how much, and how sure we are.</p>
+          <p className="muted small">Results appear here.</p>
         </div>
       </aside>
     </div>

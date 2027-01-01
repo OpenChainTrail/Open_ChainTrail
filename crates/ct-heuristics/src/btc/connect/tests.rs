@@ -456,6 +456,11 @@ fn one_payment_is_a_link_in_money_only() {
     let l = links(&k);
     assert_eq!(l.len(), 1);
     assert!(l[0].kind == LinkKind::Paid && !l[0].both_ways);
+    assert_eq!(l[0].payer, Some(at(1)));
+    // The other way round, whatever the order of the addresses.
+    let back = [tx("b", 0, &[(2, 90_000)], &[(1, 50_000), (2, 39_000)])];
+    let l2 = links(&known(&back, &[1, 2], &[1], &[]));
+    assert_eq!(l2[0].payer, Some(at(2)));
     assert!(groups(&k.addresses, &l).is_empty());
 }
 

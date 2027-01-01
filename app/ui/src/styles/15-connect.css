@@ -30,34 +30,51 @@
 }
 .connect-level {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 6px 18px;
 }
-.connect-level > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
 /* The drawing keeps its size on a narrow window and scrolls in its own box, so its words stay
    readable. */
 .connect-map-scroll {
   position: relative;
   overflow-x: auto;
-  margin-top: 4px;
 }
 .connect-map {
   display: block;
   margin: 0 auto;
 }
+.connect-figure {
+  display: grid;
+  gap: 16px;
+  justify-self: stretch;
+  min-width: 0;
+  margin: 8px 0 0;
+  padding: 28px 20px 18px;
+  background: var(--canvas);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-l);
+}
+.cm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 28px;
+  font-size: var(--text-s);
+}
+.cm-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
 .cm-band {
-  fill: color-mix(in srgb, var(--route) 9%, transparent);
-  stroke: color-mix(in srgb, var(--route) 45%, transparent);
+  fill: color-mix(in srgb, var(--route) 6%, transparent);
+  stroke: color-mix(in srgb, var(--route) 30%, transparent);
 }
 .cm-wallet rect,
 .cm-hub rect {
-  fill: var(--surface);
-  stroke: var(--muted);
+  fill: var(--canvas);
+  stroke: var(--field-border);
 }
 .cm-wallet.between rect {
   stroke-dasharray: 4 3;
@@ -70,36 +87,73 @@
   fill: var(--ink);
   font-family: var(--font);
 }
-.cm-mark {
+.cm-badge {
+  fill: var(--ink);
+}
+.cm-wallet.between .cm-badge {
+  fill: var(--muted);
+}
+.connect-map .cm-mark {
   font-size: var(--text-m);
   font-weight: 700;
   text-anchor: middle;
-}
-.cm-id {
-  font-size: var(--text-s);
+  fill: var(--canvas);
 }
 .connect-map .cm-id {
   font-family: var(--mono);
-}
-.cm-hub-mark {
-  font-weight: 700;
+  font-size: var(--text-m);
 }
 .connect-map .cm-note {
   font-size: var(--text-xs);
   fill: var(--muted);
 }
-.cm-link {
+.connect-map .cm-band-name {
+  font-size: var(--text-m);
+  font-weight: 700;
+  fill: var(--route-text);
+}
+.connect-map .cm-name {
+  font-size: var(--text-s);
+}
+.connect-map .cm-name.both,
+.connect-map .cm-name.joins {
+  font-weight: 700;
+  fill: var(--route-text);
+}
+/* What a line says: a double line, both signed; an arrow, money went there. Violet connects the two. */
+.cm-line path {
   fill: none;
   stroke: var(--muted);
-  stroke-width: 1.3;
-  stroke-dasharray: 5 4;
+  stroke-width: 1.8;
 }
-.cm-link.strong {
+.cm-line.joins path {
   stroke: var(--route);
-  stroke-width: 2.4;
-  stroke-dasharray: none;
+  stroke-width: 2.6;
+}
+.cm-line.both path {
+  stroke: var(--route);
+  stroke-width: 8;
+}
+.cm-line.both .cm-core {
+  stroke: var(--canvas);
+  stroke-width: 3;
+}
+.cm-head path {
+  fill: var(--muted);
+}
+.cm-head.joins path {
+  fill: var(--route);
 }
 
+.connect-more {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.connect-folds {
+  display: grid;
+  gap: 12px;
+}
 .connect-others {
   display: grid;
   gap: 4px;
@@ -109,14 +163,12 @@
   font-size: var(--text-s);
   overflow-wrap: anywhere;
 }
-.connect-limits {
-  display: grid;
-  gap: 6px;
-  max-width: 80ch;
-}
 .connect-result {
   display: grid;
   gap: inherit;
+}
+.connect-result {
+  scroll-margin-top: 24px;
 }
 .connect-result > * {
   min-width: 0;
@@ -128,7 +180,4 @@
 /* Takes the focus when the answer comes, so a screen reader and Tab go on from it. */
 .connect-result:focus {
   outline: none;
-}
-.connect-further details > .callout {
-  margin: 6px 0 10px;
 }

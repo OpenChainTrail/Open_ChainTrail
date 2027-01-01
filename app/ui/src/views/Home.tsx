@@ -90,7 +90,7 @@ const BTC_EXAMPLES = [
   {
     title: "Silk Road “Individual X”",
     when: "Bitcoin, 2020",
-    text: "Trace 69,370 BTC back to the two addresses the forfeiture complaint says received it from Silk Road (¶¶ 15–17).",
+    text: "Trace 69,370 BTC back to Silk Road (forfeiture complaint, ¶¶ 15–17).",
     params: {
       txid: "3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd",
       vout: 0,
@@ -105,7 +105,7 @@ const BTC_EXAMPLES = [
   {
     title: "Lazarus Group exchange hack",
     when: "Bitcoin, 2018",
-    text: "Follow 3,800 BTC down an automated peel chain into the launderers' exchange accounts, which OFAC later listed (forfeiture complaint 1:20-cv-00606, ¶ 44). About a minute the first time.",
+    text: "Follow 3,800 BTC into the launderers' exchange accounts (forfeiture complaint 1:20-cv-00606, ¶ 44).",
     params: {
       txid: "7e5e0fe385dc7d1659b4cb091229ce697efb551faf26a036ea5d2a414617d3a8",
       vout: 1,
@@ -120,7 +120,7 @@ const ACCOUNT_EXAMPLES: { title: string; when: string; text: string; params: Acc
   {
     title: "Exchange 10 hack",
     when: "Ethereum, 2019",
-    text: "Follow 194,591 stolen USDT through Defendant Properties 170 and 171 to a busy wallet the complaint calls an exchange's (forfeiture complaint 1:20-cv-02396, ¶¶ 50, 59).",
+    text: "Follow 194,591 stolen USDT to an exchange (forfeiture complaint 1:20-cv-02396, ¶¶ 50, 59).",
     params: {
       chain: "ethereum",
       hash: "0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b",
@@ -136,7 +136,7 @@ const ACCOUNT_EXAMPLES: { title: string; when: string; text: string; params: Acc
   {
     title: "al-Qassam Brigades donations",
     when: "Tron, 2025",
-    text: "Follow 43,700 USDT from Target Property 36 to the two addresses the affidavit calls Binance deposit addresses, past dust from look-alike addresses (seizure affidavit, ¶ 76). The app names them only where a label does.",
+    text: "Follow 43,700 USDT to two Binance deposit addresses (seizure affidavit, ¶ 76).",
     params: {
       chain: "tron",
       hash: "06c0bbde913f3e24d5ccdf4698c5ed04d6c2949c62badf0eae45523e7c820e23",
@@ -151,7 +151,7 @@ const ACCOUNT_EXAMPLES: { title: string; when: string; text: string; params: Acc
   {
     title: "USDT seized by the SDNY",
     when: "Tron, 2025, traced back",
-    text: "Trace 12.5M USDT in a frozen address back through a pass-through to the “Entity A” address (verified complaint, ¶ 51c). About two minutes the first time.",
+    text: "Trace 12.5M frozen USDT back to “Entity A” (verified complaint, ¶ 51c).",
     params: {
       chain: "tron",
       hash: "80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6",
@@ -361,7 +361,7 @@ export function Home({
                   when={e.when}
                   text={e.text}
                   to={e.route}
-                  note={e.needsKey && evmLocked ? "Needs the free Alchemy key: the trace asks for it when it starts." : null}
+                  note={e.needsKey && evmLocked ? "Needs a free key." : null}
                 />
               ))}
             </div>
@@ -394,7 +394,7 @@ export function Home({
 
         <div className="home-legal muted small">
           <p>
-            Free and open source, provided as is (Apache License 2.0). A label is a lead, not proof. Not legal,
+            Free and open source, provided as is (Apache License 2.0). Not legal,
             financial or investigative advice.
           </p>
           <details className="fold">

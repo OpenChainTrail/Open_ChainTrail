@@ -112,7 +112,7 @@ export function LabelSection({ labels }: { labels: LabelUpdates }) {
               {labelsOf(view)} {view.available ? `${lastLookText(view, now)} ${nextLookText(view, now)}` : NOT_AVAILABLE}
             </p>
             {notRead && <p className="small">{notRead}</p>}
-            {isMock && <p className="muted small">This is the demo: these dates are made up, and nothing is asked of GitHub.</p>}
+            {isMock && <p className="muted small">Demo: made-up dates.</p>}
           </div>
         )}
         {view?.available && (
