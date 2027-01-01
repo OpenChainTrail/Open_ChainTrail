@@ -16,15 +16,16 @@ address on the other chains often shows where the money came out.
    answers used for judging, the bridges' own numbers, are not read by the rule.
 5. **Records come first.** Where a decoded bridge or a swap service's record already shows the payment out, this is not asked.
 6. **Not at exchanges.** There the payer's receipts elsewhere were no more frequent after a payment than before it.
-7. **OP Mainnet is held back** until its own measurement is in: it is read, so that money which may have gone there is not said to be elsewhere, and nothing is said of it.
+7. **OP Mainnet** was held back until its own measurement was in (2026-12-31, below). Money that arrives there is now said like any other. A payment that leaves it is not
+   followed: that direction is not measured.
 
 No new host, no key beyond the one Ethereum needs, no cost.
 
 ## Measured
 See [MEASURED.md](../tracing/MEASURED.md#415-the-payers-own-address). The pass line was fixed before four unseen days were read: "likely" 9,224 right and 18 wrong,
-"possibly" 1,428 right and 50 wrong.
+"possibly" 1,428 right and 50 wrong. OP Mainnet, read for payments whose bridge number leads there: 377 right and 6 wrong at 95%; no right answer elsewhere turned into a wrong one.
 
 ## Not decided here
 - Ether paid by a contract on Arbitrum One and OP Mainnet is in no list, so it is missed; it could be placed by balance (ADR-0026).
 - Taking into account what a contract's other payers show: it finds more and makes more mistakes.
-- Backward; BNB Chain; payments signed by a helper for a smart account, where the sender is not the payer.
+- Backward; payments out of OP Mainnet; BNB Chain; payments signed by a helper for a smart account, where the sender is not the payer.
