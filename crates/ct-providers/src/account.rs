@@ -64,6 +64,7 @@ pub struct Moment {
 /// One of the newest payments of an address, as [`AccountProvider::newest_paid`] lists them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Paid {
+    pub block: u64,
     /// Whom it paid, or who paid it.
     pub other: Address,
     /// The token's contract; `None`: the chain's own coin.
@@ -193,17 +194,30 @@ pub trait AccountProvider: Send + Sync {
 
     /// The newest payments of the chain's own coin and of these tokens `address` made (`out`) or got, newest
     /// first, at most `rows` (1,000 at most): who and how much, and no times, for counting over many
-    /// addresses. Payments a contract makes of the chain's own coin are not among them.
+    /// addresses. Payments a contract makes of the chain's own coin are among them only when `inside` asks for
+    /// them and the source lists them.
     async fn newest_paid(
         &self,
         address: &Address,
         out: bool,
         tokens: &[Address],
         rows: usize,
+        inside: bool,
     ) -> Result<Vec<Paid>> {
-        let _ = (out, tokens, rows);
+        let _ = (out, tokens, rows, inside);
         Err(ProviderError::Unsupported(format!(
             "{} does not list only the payments of {address} one way",
+            self.name()
+        )))
+    }
+
+    /// The contracts `address` called without sending them coins, in its newest `rows` transactions of its
+    /// own (1,000 at most), each once: among them the tokens it moved itself, which a token that only
+    /// seems to leave it is not.
+    async fn contracts_called(&self, address: &Address, rows: usize) -> Result<Vec<Address>> {
+        let _ = rows;
+        Err(ProviderError::Unsupported(format!(
+            "{} does not list the calls of {address}",
             self.name()
         )))
     }
@@ -408,8 +422,15 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
         out: bool,
         tokens: &[Address],
         rows: usize,
+        inside: bool,
     ) -> Result<Vec<Paid>> {
-        (**self).newest_paid(address, out, tokens, rows).await
+        (**self)
+            .newest_paid(address, out, tokens, rows, inside)
+            .await
+    }
+
+    async fn contracts_called(&self, address: &Address, rows: usize) -> Result<Vec<Address>> {
+        (**self).contracts_called(address, rows).await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
@@ -688,8 +709,13 @@ impl AccountProvider for FallbackAccount {
         out: bool,
         tokens: &[Address],
         rows: usize,
+        inside: bool,
     ) -> Result<Vec<Paid>> {
-        try_each_account!(self, |p| p.newest_paid(address, out, tokens, rows))
+        try_each_account!(self, |p| p.newest_paid(address, out, tokens, rows, inside))
+    }
+
+    async fn contracts_called(&self, address: &Address, rows: usize) -> Result<Vec<Address>> {
+        try_each_account!(self, |p| p.contracts_called(address, rows))
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
@@ -862,9 +888,14 @@ impl AccountProvider for Stoppable<'_> {
         out: bool,
         tokens: &[Address],
         rows: usize,
+        inside: bool,
     ) -> Result<Vec<Paid>> {
-        self.guard(self.inner.newest_paid(address, out, tokens, rows))
+        self.guard(self.inner.newest_paid(address, out, tokens, rows, inside))
             .await
+    }
+
+    async fn contracts_called(&self, address: &Address, rows: usize) -> Result<Vec<Address>> {
+        self.guard(self.inner.contracts_called(address, rows)).await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {

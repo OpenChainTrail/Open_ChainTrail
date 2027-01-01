@@ -206,11 +206,17 @@ writes this table from the code and fails when a constant has no row here.
 | The same: payments worth at least | $50 | `OWN_ADDRESS_MIN_DOLLARS` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
 | The same: "likely" from a chance of | 95% | `OWN_ADDRESS_LIKELY` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
 | The same: "possibly" from a chance of | 80% | `OWN_ADDRESS_POSSIBLY` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
-| An account without a name: pages of its movements read, at most | 3 | `WHOSE_PAGES` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| An account without a name: payments read each way, at most | 1000 | `WHOSE_PAYMENTS_READ` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
 | The same: of a coin paid out, to the one service, at least | 99% | `WHOSE_TO_SERVICE_PERCENT` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
 | The same: of what came in, paid on, at least | 90% | `WHOSE_PASSED_ON_PERCENT` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
 | The same: a dollar token never paid on, at most | $100 | `WHOSE_LEFT_DOLLARS` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
 | The same: "likely" from payments on of | 2 | `WHOSE_LIKELY_PAYMENTS` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: a coin may have stayed from payments on | 3 | `WHOSE_PAYMENTS_DESPITE_STUCK` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: payments of other tokens, at least | 2 | `WHOSE_TOKEN_PAYMENTS` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: or, where no other named service is paid, at least | 10 | `WHOSE_TOKEN_PAYMENTS_MANY` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: and of all payments of other tokens then, at least | 40% | `WHOSE_TOKEN_MANY_PERCENT` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: contracts it called, asked as tokens, at most | 50 | `WHOSE_TOKENS_ASKED` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: wallets a customer's deposit address pays, at most | 7 | `WHOSE_WALLETS_PAID_MOST` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
 | The same, a company's own wallet: newest payments read, each way | 1000 | `OWN_PAYMENTS_READ` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
 | The same: addresses that paid it, at least | 10 | `OWN_PAYERS_LEAST` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
 | The same: of them asked what else they paid, at most | 16 | `OWN_PAYERS_ASKED` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
@@ -550,7 +556,7 @@ same worth on another chain at about the same time, the note names it as "likely
 
 ### 4.16 Whose customer's deposit address an account likely is (on its page)
 The page of an account on Ethereum, Arbitrum One or Base no label names asks where its money goes on. Where all of it goes to one service's own wallets, it says
-"Likely a customer's deposit address at X", or "Possibly" after a single payment into a wallet that others than deposit addresses pay too; otherwise the owner is unknown (ADR-0190).
+"Likely a customer's deposit address at X", or "Possibly" after a single payment into a wallet that others than deposit addresses pay too, or where the service's wallet is itself only possibly named; otherwise the owner is unknown (ADR-0190).
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#416-whose-customers-deposit-address-an-account-likely-is-on-its-page).
 
 ### 4.17 Whose own wallet an account likely is (on its page)

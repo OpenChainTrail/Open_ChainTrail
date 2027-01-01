@@ -6,6 +6,16 @@ use ct_trace::account::testing::{MemoryAccount, atx, eth, ether};
 
 /// Two wallets that the built-in names give to different exchanges.
 const KRAKEN: &str = "0x267be1c1d684f78cb4f6a176c4911b741e4ffdc0";
+const KRAKENS: [&str; 8] = [
+    KRAKEN,
+    "0x0a869d79a7052c7f1b55a8ebabbea3420f0d1e13",
+    "0x2910543af39aba0cd09dbb2d50200b3e800a63d2",
+    "0x29728d0efd284d85187362faa2d4d76c2cfc2612",
+    "0x43984d578803891dfa9706bdeee6078d80cfc79e",
+    "0x53d284357ec70ce289d6d64134dfac8e511c8a3d",
+    "0x66c57bf505a85a74609d2c83e94aabb26d691e1f",
+    "0x89e51fa8ca5d66cd220baed62ed01e8951aa7c40",
+];
 const BINANCE: &str = "0x28c6c06298d514db089934071355e5743bf21d60";
 /// "Huobi (HTX)" in one list, "Huobi" with a number in another.
 const HTX: &str = "0x28ffe35688ffffd0659aee2e34778b0ae4e193ad";
@@ -105,6 +115,58 @@ async fn an_address_that_paid_nobody_or_nobody_known_stays_unknown() {
         pays(2, eth(2), at(BRIDGE), 5_000),
     ];
     assert_eq!(said(MemoryAccount::new(bridged)).await, None);
+}
+
+#[tokio::test]
+async fn other_tokens_it_moved_itself_say_it_too_and_a_coin_it_never_called_does_not() {
+    let token = |n, from: Address, to: Address, signer: Address| {
+        let paid = (from, to, ct_trace::account::testing::token(77), 5_000);
+        atx(n, 100 + u64::from(n), 0, &signer, 0, &[paid])
+    };
+    let by = |signer: Address| {
+        vec![
+            token(1, eth(1), eth(2), eth(1)),
+            token(2, eth(2), at(KRAKEN), signer.clone()),
+            token(3, eth(2), at(KRAKEN), signer),
+            // What makes it an account: it signed something.
+            pays(4, eth(2), eth(9), 1),
+        ]
+    };
+    let said_of = async |moves| said(MemoryAccount::new(moves)).await;
+    let kraken = Some(("Kraken".to_string(), Confidence::Medium));
+    assert_eq!(said_of(by(eth(2))).await, kraken);
+    // Somebody else made these: a made-up token may say anything of anyone.
+    assert_eq!(said_of(by(eth(8))).await, None);
+    // More ether went to somebody else than fees leave behind.
+    let mut other = by(eth(2));
+    other.push(pays(5, eth(2), eth(9), 900));
+    assert_eq!(said_of(other).await, None);
+}
+
+/// A customer's deposit address is emptied into few wallets; one that pays many may be the service's own.
+#[tokio::test]
+async fn one_that_pays_many_wallets_of_the_service_is_an_address_of_it() {
+    let kind = async |wallets: usize| {
+        let mut moves = Vec::new();
+        for (n, w) in (0u32..).zip(&KRAKENS[..wallets]) {
+            moves.push(pays(n * 2, eth(1), eth(2), 1_000));
+            moves.push(pays(n * 2 + 1, eth(2), at(w), 1_000));
+        }
+        let asked = AccountPlaceRequest {
+            chain: Chain::Ethereum,
+            address: eth(2).to_string(),
+        };
+        let chain = Box::new(MemoryAccount::new(moves));
+        let s = service().with_account_provider(chain);
+        s.account_whose(asked)
+            .await
+            .unwrap()
+            .map(|w| (w.entity, w.kind))
+    };
+    let kraken = |k| Some(("Kraken".to_string(), k));
+    let most = ct_heuristics::whose::WHOSE_WALLETS_PAID_MOST;
+    assert_eq!(kind(most).await, kraken(WhoseKind::Deposit));
+    assert_eq!(kind(most + 1).await, kraken(WhoseKind::Address));
 }
 
 /// Twelve deposit addresses that are emptied into `eth(2)`, some of them also into Kraken's wallet.

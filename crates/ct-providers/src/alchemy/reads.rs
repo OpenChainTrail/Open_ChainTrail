@@ -521,11 +521,17 @@ impl Alchemy {
         out: bool,
         tokens: &[Address],
         rows: usize,
+        inside: bool,
     ) -> Result<Vec<Paid>> {
         self.need_key()?;
         let tokens: Vec<&str> = tokens.iter().map(Address::as_str).collect();
         let side = if out { "fromAddress" } else { "toAddress" };
-        let mut q = json!({"category": ["external", "erc20"], "contractAddresses": tokens,
+        let wanted: &[&str] = if inside {
+            &["external", "internal", "erc20"]
+        } else {
+            &["external", "erc20"]
+        };
+        let mut q = json!({"category": self.categories(wanted), "contractAddresses": tokens,
                            "excludeZeroValue": true, "fromBlock": "0x0", "toBlock": "latest",
                            "order": "desc", "withMetadata": true,
                            "maxCount": format!("0x{:x}", rows.clamp(1, super::PAGE_ROWS))});
@@ -551,6 +557,7 @@ impl Alchemy {
             // A contract made, or a sum beyond 128 bits: no payment.
             if let (Some(to), Some(raw)) = (row.to, row.raw) {
                 paid.push(Paid {
+                    block: row.block,
                     other: if out { to } else { row.from },
                     contract: row.token,
                     raw,
@@ -558,6 +565,37 @@ impl Alchemy {
             }
         }
         Ok(paid)
+    }
+
+    /// [`AccountProvider::contracts_called`](crate::AccountProvider::contracts_called), one request.
+    pub(super) async fn read_contracts_called(
+        &self,
+        address: &Address,
+        rows: usize,
+    ) -> Result<Vec<Address>> {
+        self.need_key()?;
+        let q = json!({"category": ["external"], "excludeZeroValue": false, "fromAddress": address.as_str(),
+                       "fromBlock": "0x0", "toBlock": "latest", "order": "desc", "withMetadata": true,
+                       "maxCount": format!("0x{:x}", rows.clamp(1, super::PAGE_ROWS))});
+        let v = self.call("alchemy_getAssetTransfers", json!([q])).await?;
+        let list = v["transfers"]
+            .as_array()
+            .ok_or_else(|| self.bad(format!("alchemy_getAssetTransfers: {v}")))?;
+        let mut called: Vec<Address> = Vec::new();
+        for r in list {
+            let row = self.row(r)?;
+            if &row.from != address {
+                return Err(self.bad(format!(
+                    "alchemy_getAssetTransfers: a row not from {address}"
+                )));
+            }
+            if let (Some(to), Some(0)) = (row.to, row.raw)
+                && !called.contains(&to)
+            {
+                called.push(to);
+            }
+        }
+        Ok(called)
     }
 
     /// Facts about an address: contract code (and its hash), ether balance, the name in a

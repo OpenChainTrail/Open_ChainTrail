@@ -9,8 +9,9 @@ use crate::account::SWEEP_RESERVE_MOST;
 
 pub const WHOSE_HEURISTIC: &str = "service.whose_deposit_address";
 
-/// Pages of the address's newest movements read at most.
-pub const WHOSE_PAGES: usize = 3;
+/// Newest payments read each way, of ether and the official dollar tokens: a token anyone made can't
+/// fill the list. Where one way holds more, both are looked at from where the shorter one begins.
+pub const WHOSE_PAYMENTS_READ: usize = 1_000;
 /// Payments on, over all coins, for "likely" (Medium). Fewer give a possibility (Low): a person can
 /// empty a wallet into an exchange once. One is enough into a wallet people do not pay themselves.
 pub const WHOSE_LIKELY_PAYMENTS: usize = 2;
@@ -22,6 +23,22 @@ pub const WHOSE_PASSED_ON_PERCENT: u128 = 90;
 /// much at most, in whole dollars: a deposit too small to be gathered. Of ether,
 /// [`SWEEP_RESERVE_MOST`]: what was sent for fees.
 pub const WHOSE_LEFT_DOLLARS: u128 = 100;
+/// From this many payments to the service on, a coin that came and never left is allowed too: a
+/// deposit of a coin the service does not take stays where it is.
+pub const WHOSE_PAYMENTS_DESPITE_STUCK: usize = 3;
+/// Of payments of other tokens, which have no known worth, at least this many must have gone to the one service's
+/// wallets, with [`WHOSE_TO_SERVICE_PERCENT`] of all.
+pub const WHOSE_TOKEN_PAYMENTS: usize = 2;
+/// Or this many, where no other named service is paid: wallets of a service have no name often enough.
+pub const WHOSE_TOKEN_PAYMENTS_MANY: usize = 10;
+/// At least this share of them all, then.
+pub const WHOSE_TOKEN_MANY_PERCENT: usize = 40;
+/// Contracts the address called that are looked at as tokens, at most.
+pub const WHOSE_TOKENS_ASKED: usize = 50;
+
+/// Wallets of the service a customer's deposit address pays, at most. One that pays more may be the service's own as well
+/// (of 886 named deposit addresses 6 paid more, of 31 own wallets 10): it is said to be an address of the service.
+pub const WHOSE_WALLETS_PAID_MOST: usize = 7;
 
 /// Keccak-256 of the codes of contracts that can only hand on what they get to the one wallet they
 /// were made for: an address of this kind is a deposit address whoever made it, so one payment on
@@ -59,6 +76,8 @@ pub struct Movement<'a> {
     pub amount: u128,
     /// The service whose own wallet the other side is, where labels say one.
     pub service: Option<&'a str>,
+    /// A label of Medium or more says so.
+    pub sure: bool,
     /// The other side is a wallet only customers' deposit addresses pay (counted, ADR-0190).
     pub only_deposits_pay_it: bool,
 }
@@ -70,12 +89,17 @@ pub struct Whose<'a> {
     /// Payments on that were looked at.
     pub payments: usize,
     pub confidence: Confidence,
+    /// Only Low labels name the wallets it paid: other payments of the address may say more.
+    pub by_low_names: bool,
 }
 
 /// The service whose customer's deposit address the movements show. `None`: unknown.
 pub fn whose<'a>(moves: &[Movement<'a>]) -> Option<Whose<'a>> {
     let outs = || moves.iter().filter(|m| m.out && m.amount > 0);
-    let service = outs().find_map(|m| m.service)?;
+    let surely = outs().filter(|m| m.sure).find_map(|m| m.service);
+    let service = surely.or_else(|| outs().find_map(|m| m.service))?;
+    let on = || outs().filter(|m| m.service == Some(service));
+    let payments = on().count();
     // Money came from somebody else than the service.
     moves
         .iter()
@@ -106,7 +130,8 @@ pub fn whose<'a>(moves: &[Movement<'a>]) -> Option<Whose<'a>> {
             *sum = sum.checked_add(m.amount)?;
         }
         if last.is_none() {
-            if came > coin.may_stay() {
+            let stuck = surely.is_some() && payments >= WHOSE_PAYMENTS_DESPITE_STUCK;
+            if came > coin.may_stay() && !stuck {
                 return None;
             }
             continue;
@@ -121,9 +146,8 @@ pub fn whose<'a>(moves: &[Movement<'a>]) -> Option<Whose<'a>> {
             return None;
         }
     }
-    let on = || outs().filter(|m| m.service == Some(service));
-    let payments = on().count();
-    let confidence = if payments >= WHOSE_LIKELY_PAYMENTS || on().any(|m| m.only_deposits_pay_it) {
+    let enough = payments >= WHOSE_LIKELY_PAYMENTS || on().any(|m| m.only_deposits_pay_it);
+    let confidence = if surely.is_some() && enough {
         Confidence::Medium
     } else {
         Confidence::Low
@@ -132,6 +156,43 @@ pub fn whose<'a>(moves: &[Movement<'a>]) -> Option<Whose<'a>> {
         service,
         payments,
         confidence,
+        by_low_names: surely.is_none(),
+    })
+}
+
+/// The same from payments of other tokens the address moved itself, newest 1,000, by number: the service
+/// a label of Medium or more names at each payment's other side. `moves` are its payments of coins whose worth is
+/// known: of those, no more than may stay may have gone elsewhere.
+pub fn whose_by_tokens<'a>(paid: &[Option<&'a str>], moves: &[Movement<'a>]) -> Option<Whose<'a>> {
+    let mut counts: Vec<(&str, usize)> = Vec::new();
+    for name in paid.iter().flatten() {
+        match counts.iter_mut().find(|c| c.0 == *name) {
+            Some(c) => c.1 += 1,
+            None => counts.push((name, 1)),
+        }
+    }
+    let &(service, n) = counts.iter().max_by_key(|c| c.1)?;
+    let nearly_all = n >= WHOSE_TOKEN_PAYMENTS
+        && n as u128 * 100 >= paid.len() as u128 * WHOSE_TO_SERVICE_PERCENT;
+    let many = counts.len() == 1
+        && n >= WHOSE_TOKEN_PAYMENTS_MANY
+        && n * 100 >= paid.len() * WHOSE_TOKEN_MANY_PERCENT;
+    if !(nearly_all || many) {
+        return None;
+    }
+    let elsewhere = |m: &&Movement<'_>| m.out && m.service != Some(service);
+    for m in moves.iter().filter(elsewhere) {
+        let coin = moves.iter().filter(elsewhere).filter(|x| x.coin == m.coin);
+        let sum = coin.fold(0u128, |a, x| a.saturating_add(x.amount));
+        if sum > m.coin.may_stay() {
+            return None;
+        }
+    }
+    Some(Whose {
+        service,
+        payments: n,
+        confidence: Confidence::Medium,
+        by_low_names: false,
     })
 }
 
@@ -148,6 +209,7 @@ mod tests {
             out: false,
             amount,
             service: None,
+            sure: false,
             only_deposits_pay_it: false,
         }
     }
@@ -157,6 +219,7 @@ mod tests {
             out: true,
             amount,
             service,
+            sure: service.is_some(),
             only_deposits_pay_it: false,
         }
     }
@@ -197,14 +260,6 @@ mod tests {
             vec![went(Coin::Native, SWEEP_RESERVE_MOST, None)],
             // Kept: much more came in before the last payment than was paid on.
             vec![came(USDT, 400 * DOLLAR), went(USDT, 5 * DOLLAR, K)],
-            vec![
-                came(Coin::Dollar(1), (WHOSE_LEFT_DOLLARS + 1) * DOLLAR),
-                went(USDT, 5 * DOLLAR, K),
-            ],
-            vec![
-                came(Coin::Native, SWEEP_RESERVE_MOST + 1),
-                went(USDT, 5 * DOLLAR, K),
-            ],
         ] {
             let mut m = twice();
             m.extend(more);
@@ -226,6 +281,68 @@ mod tests {
         assert!(case(9_900, 100, 11_111));
         assert!(!case(9_899, 101, 11_111));
         assert!(!case(9_900, 100, 11_112));
+    }
+
+    #[test]
+    fn a_coin_never_passed_on_is_allowed_after_enough_payments() {
+        let stuck = |coin, sum| {
+            let mut m = twice();
+            m.insert(0, came(coin, sum));
+            m
+        };
+        for (coin, most) in [
+            (Coin::Native, SWEEP_RESERVE_MOST),
+            (Coin::Dollar(1), WHOSE_LEFT_DOLLARS * DOLLAR),
+        ] {
+            assert!(whose(&stuck(coin, most)).is_some());
+            assert_eq!(whose(&stuck(coin, most + 1)), None);
+        }
+        let mut m = stuck(Coin::Dollar(1), 9_000 * DOLLAR);
+        m.push(went(USDT, DOLLAR, K));
+        assert_eq!(whose(&m).unwrap().payments, WHOSE_PAYMENTS_DESPITE_STUCK);
+        // Not by wallets only a Low label names.
+        m.iter_mut().for_each(|x| x.sure = false);
+        assert_eq!(whose(&m), None);
+    }
+
+    #[test]
+    fn wallets_named_low_make_it_possible_only() {
+        let mut m = twice();
+        m.iter_mut().for_each(|x| x.sure = false);
+        let w = whose(&m).unwrap();
+        assert_eq!((w.confidence, w.by_low_names), (Confidence::Low, true));
+        // A surely named one is asked first, and then the other's is elsewhere.
+        m.push(went(USDT, 70 * DOLLAR, Some("Binance")));
+        m.last_mut().unwrap().sure = true;
+        assert_eq!(whose(&m), None);
+    }
+
+    #[test]
+    fn other_tokens_are_counted_by_payment() {
+        let by = |k: usize, b: usize, nameless: usize| {
+            let mut paid = vec![K; k];
+            paid.extend(vec![Some("Binance"); b]);
+            paid.extend(vec![None; nameless]);
+            whose_by_tokens(&paid, &[]).map(|w| w.payments)
+        };
+        assert_eq!(by(2, 0, 0), Some(WHOSE_TOKEN_PAYMENTS));
+        for none in [
+            (1, 0, 0),
+            (2, 0, 1),
+            (0, 0, 5),
+            (10, 1, 0),
+            (9, 0, 1),
+            (10, 0, 16),
+        ] {
+            assert_eq!(by(none.0, none.1, none.2), None, "{none:?}");
+        }
+        assert_eq!(by(99, 1, 0), Some(99));
+        assert_eq!(by(10, 0, 15), Some(WHOSE_TOKEN_PAYMENTS_MANY));
+        // Dollars that went elsewhere speak against it, a little does not.
+        let w = |sum| whose_by_tokens(&[K, K], &[went(USDT, sum, None), went(USDT, 1, None)]);
+        assert!(w(WHOSE_LEFT_DOLLARS * DOLLAR - 1).is_some());
+        assert!(w(WHOSE_LEFT_DOLLARS * DOLLAR).is_none());
+        assert!(whose_by_tokens(&[K, K], &[went(USDT, 9_000 * DOLLAR, K)]).is_some());
     }
 
     #[test]

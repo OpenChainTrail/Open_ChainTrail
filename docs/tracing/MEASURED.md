@@ -344,6 +344,18 @@ The wallets only deposit addresses pay were counted on 14 to 20 December 2026: o
 
 None wrong of 137: at most 2.2% at 95% certainty.
 
+**Third version,** the rule on 1,580 other addresses of 16 and 31 December 2026 (and 15 to 31 December for the private ones):
+
+| Addresses | "likely" | "possibly" | Unknown |
+|---|---|---|---|
+| 232 known deposit addresses of 13 services | 214, all right | 10, all right | 8 |
+| 698 more, of 123 services | 635, all right | 27, all right | 36 |
+| 400 private wallets, 78 of which had paid a company's own wallet directly | 0 | 0 | 400 |
+| 250 random receivers, answer not known | 101 | 3 | 146 |
+
+"Likely" on the 232: none wrong of 214, at most 1.4% at 95% certainty. The 698 were found by whom they pay and confirmed by who pays their fees: partly the same sign, so they are
+counted apart. Of the 99 known deposit addresses the two tests before had left unknown, 84 are named, all right; the rule was made on those.
+
 ## §4.17 Whose own wallet
 
 **Measured** on Ethereum (rule and pass line fixed before any of these 1,317 addresses was read; no label of the address itself is looked at).
