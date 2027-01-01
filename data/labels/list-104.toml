@@ -1302,7 +1302,7 @@ bitcoin = [
 
 [[group]]
 entity = "Quidax"
-role = "wallet that collects customers' deposits; it is the company's own address at Bitget"
+role = "Quidax's account at Bitget; it collects customers' deposits"
 bitcoin = [
     "16mJhtpeyctWvB8Y4oe8taTReWDiQ4KuAw",
 ]

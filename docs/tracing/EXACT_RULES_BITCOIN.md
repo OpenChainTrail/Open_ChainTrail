@@ -11,7 +11,8 @@ Both parts belong to [§2](../TRACING.md#2-endpoints-where-tracing-stops).
 - Branches are followed **largest amount first**, so a limited budget goes to the biggest
   flows; of equal amounts, the one whose key comes first as text: forward the coin
   (`txid:vout`, so output 10 of a transaction comes before its output 2), backward the
-  transaction id. Limits: `--max-hops` (default 8), `--max-txs` (default 100), and a minimum
+  transaction id. Limits: `--max-hops` (default 12, for a trace back 8), `--max-txs` (default
+  150, for a trace back 100; ADR-0178), and a minimum
   branch size (default 0.1% of the traced amount, rounded down, at least 1,000 sats; for
   traces under 100,000 sats the floor is 1% of the amount, rounded down, and never under
   1 sat). A minimum larger than the traced amount, or a continuation share larger than the
@@ -196,7 +197,7 @@ text in the order given, joined by "; "); `seed_amount`, the amount traced; `see
   as from one output or a payment: each seed output is a coin of its own at hop 0 with path
   [its own transaction] and its own transaction's block time, the start addresses are the
   addresses of all seed outputs, and the default minimum branch is taken from the whole
-  amount. Unless `--max-txs` is set, the budget is 100 and `TXS_PER_FURTHER_START` (50) more for
+  amount. Unless `--max-txs` is set, the budget is 150 and `TXS_PER_FURTHER_START` (50) more for
   each start after the first (ADR-0178); the app takes no more than 5,000.
 - Start addresses: from one output or a payment, the seed outputs' addresses; from a whole
   transaction, its input addresses.

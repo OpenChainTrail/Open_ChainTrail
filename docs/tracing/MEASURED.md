@@ -106,12 +106,37 @@ none the wrong one, 4 none. Of four vaults of test networks none was given a nam
 
 **The step limit (8).** The app's own engine and labels, USDT, 158 wallets (124 of them scams or seized), the pass line fixed before they were read: at 5, 8, 12,
 16 and 24 steps a named exchange held 12.5, 12.6, 12.6, 12.6 and 12.6% of the listed wallets' money. Under 1% of it was stopped by the limit, and 120 addresses
-read instead of 60 found nothing more. So 8 stays. Bitcoin and Ethereum were not measured.
+read instead of 60 found nothing more. So 8 stays there. Bitcoin is below; Ethereum is not measured.
 
 **The busy-wallet stop (1,000 payments)** is what ends most traces: four fifths of the scam wallets' money, most of it at wallets with fewer than 10,000. A first look,
 with no pass line: stopping at 10,000 instead raised the money at a named exchange from 13 to 24% (29 wallets) and took up to 20 minutes a trace. But of
 20 known services with 1,000 to 10,000 payments whose own name was taken out, 5 were followed on to another exchange's name. So the limit stays until a
 sign tells a service's wallet from a person's; "Trace onward" goes past one by hand.
+
+## §4 How far a trace goes on Bitcoin
+
+**Measured** (ADR-0178; samples and pass lines fixed before). 200 wallets, 120 of them named in papers on thefts, scams, ransoms and sanctions and 80 ordinary ones, each
+traced forward from the largest payment into it, with the steps and the transactions read as given. Each trace counts the same. "Wrong name": the largest exchange of a
+trace was taken out of the labels (123 traces), and the money counted that then ended at another one.
+
+| Forward | 8 steps, 100 transactions | 12, 150 | 16, 200 | 24, 300 |
+|---|---|---|---|---|
+| Money at a named exchange | 43.7% | 46.4% | 47.3% | 48.3% |
+| the same, the 120 listed wallets | 35.6% | 39.1% | 40.2% | 41.8% |
+| Stopped by the number of steps | 13.1% | 7.2% | 5.2% | 3.2% |
+| Wrong name | 7.4% | 8.1% | 8.3% | 8.4% |
+| Questions asked: median, nine of ten under | 30, 204 | 31, 319 | 31, 408 | 31, 522 |
+
+The limits were taken in order, each against the one before it: a gain of 1 point, or of 5 among the traces a limit stopped, wrong names up by at most a third of the gain,
+ordinary wallets not worse, no more than half again the questions. 12 passed. 16 gained 0.8 points (2.4 among those stopped) and did not. All 149 Bitcoin cases of the
+names test are judged the same at every one of them.
+
+**Back**, 67 of the same wallets: 12 steps instead of 8 brought the money from a named exchange from 37.1 to 39.4%. Over the 37 traces read again without their exchange's
+name that gain was 3.9 points, and wrong names went from 2.8 to 4.3%, more than a third of it. So traces back keep 8 steps and 100 transactions.
+
+**Ethereum, a first look** (the pass lines fixed before): USDT and USDC from 21 wallets named in cases, of the 40 planned, because the reading allowed for it ended there. The 8 steps
+stopped 4 of the traces and 1.4% of the money; at 12 steps nothing was stopped and no more money reached a named exchange (14.5% at both). None met the 60 address
+histories. So the limits stay. In 2 of the 21 an address with more than 2,000 movements of ETH was not followed, 5.1% of the money.
 
 ## §4.7 On Tron and Ethereum
 

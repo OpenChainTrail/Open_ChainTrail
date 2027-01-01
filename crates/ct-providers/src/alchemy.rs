@@ -74,7 +74,7 @@ pub use cctp::cctp_arrival;
 pub use reads::MAX_BALANCE_TOKENS;
 
 /// What the service answers about an address that is no token (seen live on 2026-12-29).
-const NO_TOKEN: &str = "valid token contract address";
+pub(crate) const NO_TOKEN: &str = "valid token contract address";
 
 /// Alchemy's Ethereum mainnet host: the key goes only here (and to the rollups' hosts,
 /// [`Network`]).
@@ -93,6 +93,8 @@ const MAX_FOLLOW: usize = 100;
 const BATCH: usize = 10;
 /// Cursor tag: cursors from other sources are refused as unsupported.
 const CURSOR_TAG: &str = "al1";
+/// The cursor tag of the reader that stands in.
+const STAND_IN_TAG: &str = "bs2";
 /// "Too many compute units" answers waited out before giving up.
 const RETRIES: u32 = 5;
 /// Tokens whose name and decimals are read at once (the pace between requests stays).
@@ -155,6 +157,9 @@ pub struct Alchemy {
     names: Option<Arc<crate::Sourcify>>,
     /// Rows asked for per history request ([`PAGE_ROWS`] unless made smaller).
     page_rows: usize,
+    /// Whether this reader stands in for Alchemy over another service's answers
+    /// ([`crate::blockscout`]).
+    stand_in: bool,
 }
 
 /// The value under `key`, taken out of `v`; null where `v` has none or is no object (indexing
@@ -212,7 +217,32 @@ impl Alchemy {
             cu_rate: CU_PER_SECOND,
             names: None,
             page_rows: PAGE_ROWS,
+            stand_in: false,
         }
+    }
+
+    /// Stand in for Alchemy: without a key it offers nothing (Alchemy's own is the one asked
+    /// for), its cursors are its own, and a history Alchemy began is gone on with (both number
+    /// pages by blocks, and a page ends with a whole one).
+    pub(crate) fn standing_in(mut self) -> Self {
+        self.stand_in = true;
+        self
+    }
+
+    /// The tag of this reader's cursors.
+    fn tag(&self) -> &'static str {
+        if self.stand_in {
+            STAND_IN_TAG
+        } else {
+            CURSOR_TAG
+        }
+    }
+
+    /// The block a cursor names.
+    fn cursor_block(&self, dir: Dir, cursor: Option<&str>) -> Result<Option<u64>> {
+        let began = cursor.is_some_and(|c| c.trim_start().starts_with(CURSOR_TAG));
+        let tag = if began { CURSOR_TAG } else { self.tag() };
+        window::decode_cursor(&self.name, tag, dir, cursor)
     }
 
     /// Smaller history pages (at least 1, at most [`PAGE_ROWS`] rows a request): a trace that
@@ -257,6 +287,9 @@ impl Alchemy {
     }
 
     fn no_key(&self) -> ProviderError {
+        if self.stand_in {
+            return ProviderError::Unsupported(format!("{}: no key", self.name));
+        }
         ProviderError::KeyRequired(KEY_REQUIRED.to_string())
     }
 
@@ -310,6 +343,10 @@ impl Alchemy {
                         status,
                         body: redact(&body),
                     });
+                }
+                // What a stand-in does not offer or hold is its answer, not a failure.
+                Err(e @ (ProviderError::BeforeBackup(_) | ProviderError::Unsupported(_))) => {
+                    return Err(e);
                 }
                 Err(e) => return Err(self.unavailable(redact(&e.to_string()))),
             };
@@ -737,7 +774,7 @@ impl Alchemy {
         token: Option<&Address>,
         cursor: Option<&str>,
     ) -> Result<HistoryPage> {
-        let from = window::decode_cursor(&self.name, CURSOR_TAG, Dir::Asc, cursor)?;
+        let from = self.cursor_block(Dir::Asc, cursor)?;
         match token {
             Some(t) if evm::is_weth(t) && !self.net.lists_internal => {
                 Err(ProviderError::Unsupported(format!(
@@ -827,7 +864,7 @@ impl Alchemy {
             unaddressed: Vec::new(),
             transfers,
             fees: Vec::new(),
-            next: next_of_blocks(Dir::Asc, from, &blocks, h),
+            next: next_of_blocks(Dir::Asc, from, &blocks, h, self.tag()),
             unlisted: Vec::new(),
             complete_to: Some(self.complete_to(tip)),
         })
@@ -1013,7 +1050,7 @@ impl Alchemy {
             unaddressed: Vec::new(),
             transfers,
             fees,
-            next: next_of_blocks(Dir::Asc, from, &blocks, h),
+            next: next_of_blocks(Dir::Asc, from, &blocks, h, self.tag()),
             unlisted,
             complete_to: Some(self.complete_to(tip)),
         })
@@ -1279,6 +1316,7 @@ pub(crate) fn next_of_blocks(
     from: Option<u64>,
     blocks: &[u64],
     h: Reach,
+    tag: &str,
 ) -> Option<String> {
     let on: Vec<u64> = blocks
         .iter()
@@ -1289,7 +1327,7 @@ pub(crate) fn next_of_blocks(
         Dir::Asc => on.iter().copied().max(),
         Dir::Desc => on.iter().copied().min(),
     };
-    window::next_key(dir, from, most, h).map(|k| window::encode_cursor(CURSOR_TAG, dir, k))
+    window::next_key(dir, from, most, h).map(|k| window::encode_cursor(tag, dir, k))
 }
 
 /// Chain order; within a transaction ether transfers by number (the transaction's own, then

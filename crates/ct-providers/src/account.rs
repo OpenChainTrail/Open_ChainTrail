@@ -107,6 +107,18 @@ pub trait AccountProvider: Send + Sync {
         cursor: Option<&str>,
     ) -> Result<HistoryPage>;
 
+    /// [`AccountProvider::history`] with the source that answered: a cache keeps a page only
+    /// under the source that gave it.
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
+        let page = self.history(address, token, cursor).await?;
+        Ok((page, self.history_source()))
+    }
+
     /// A transaction with every value movement in it (native, internal and token transfers).
     async fn tx(&self, hash: &str) -> Result<AccountTx>;
 
@@ -315,6 +327,14 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
     ) -> Result<HistoryPage> {
         (**self).history(address, token, cursor).await
     }
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
+        (**self).history_sourced(address, token, cursor).await
+    }
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
         (**self).tx(hash).await
     }
@@ -478,7 +498,9 @@ impl FallbackAccount {
         // A call the source does not offer, or a thing it does not hold, says nothing about its health.
         if matches!(
             e,
-            ProviderError::Unsupported(_) | ProviderError::NotHeld { .. }
+            ProviderError::Unsupported(_)
+                | ProviderError::NotHeld { .. }
+                | ProviderError::BeforeBackup(_)
         ) {
             return;
         }
@@ -552,6 +574,15 @@ impl AccountProvider for FallbackAccount {
         cursor: Option<&str>,
     ) -> Result<HistoryPage> {
         try_each_account!(self, |p| p.history(address, token, cursor))
+    }
+
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
+        try_each_account!(self, |p| p.history_sourced(address, token, cursor))
     }
 
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
@@ -726,6 +757,16 @@ impl AccountProvider for Stoppable<'_> {
         cursor: Option<&str>,
     ) -> Result<HistoryPage> {
         self.guard(self.inner.history(address, token, cursor)).await
+    }
+
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
+        self.guard(self.inner.history_sourced(address, token, cursor))
+            .await
     }
 
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
@@ -1158,8 +1199,21 @@ mod tests {
                 detail: "x".into(),
             }
         }
+        fn key_refused() -> ProviderError {
+            ProviderError::Rejected {
+                source_name: "a".into(),
+                status: 401,
+                body: "the saved API key was refused".into(),
+            }
+        }
+        fn before_backup() -> ProviderError {
+            ProviderError::BeforeBackup("too old".into())
+        }
         type Fails = fn() -> ProviderError;
-        let cases: [(&[Fails], Fails); 6] = [
+        let cases: [(&[Fails], Fails); 9] = [
+            (&[key_refused, before_backup], key_refused),
+            (&[before_backup, key_refused], key_refused),
+            (&[before_backup, unavailable], before_backup),
             (&[unavailable, unsupported, not_held], unavailable),
             (&[day_used_up, unsupported, unavailable], day_used_up),
             (&[unsupported, not_held, unsupported], not_held),

@@ -19,8 +19,9 @@ pub struct TraceArgs {
     /// More starts of the same trace (ADR-0095): `txid:vout` or `txid=address` each.
     pub also: Vec<String>,
     pub backward: bool,
-    pub max_hops: u32,
-    /// `None`: what is usual for that many starts.
+    /// `None`: what is usual in that direction.
+    pub max_hops: Option<u32>,
+    /// `None`: what is usual in that direction for that many starts.
     pub max_txs: Option<u32>,
     pub min_btc: Option<String>,
     pub no_address_checks: bool,
@@ -82,16 +83,19 @@ pub async fn btc_trace(
         Seed::Several { starts }
     };
     let min_amount = args.min_btc.as_deref().map(parse_btc).transpose()?;
+    let direction = if args.backward {
+        Direction::Backward
+    } else {
+        Direction::Forward
+    };
     let config = TraceConfig {
-        direction: if args.backward {
-            Direction::Backward
-        } else {
-            Direction::Forward
-        },
-        max_hops: args.max_hops,
+        direction,
+        max_hops: args
+            .max_hops
+            .unwrap_or_else(|| TraceConfig::usual_hops(direction)),
         max_txs: args
             .max_txs
-            .unwrap_or_else(|| TraceConfig::usual_txs(1 + args.also.len())),
+            .unwrap_or_else(|| TraceConfig::usual_txs(direction, 1 + args.also.len())),
         min_amount,
         check_addresses: !args.no_address_checks,
         as_of_height: args.as_of,

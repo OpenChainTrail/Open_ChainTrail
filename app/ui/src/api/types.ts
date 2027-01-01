@@ -941,6 +941,10 @@ export interface SettingsView {
   fastnear_key_set: boolean;
   fastnear_key_end: string | null;
   fastnear_check?: string;
+  /** Optional Blockscout key (ADR-0193): Ethereum while Alchemy does not answer. */
+  blockscout_key_set: boolean;
+  blockscout_key_end: string | null;
+  blockscout_check?: string;
   /** The proxy saved in Settings, its password hidden (applies when ChainTrail starts). */
   proxy?: string | null;
   /** The proxy this run uses, its password hidden (null: direct connections, unless proxy_unusable). */
@@ -1193,6 +1197,7 @@ export interface Commands {
   settings_set_infura_key: [{ key: string }, SettingsView];
   settings_set_trongrid_key: [{ key: string }, SettingsView];
   settings_set_fastnear_key: [{ key: string }, SettingsView];
+  settings_set_blockscout_key: [{ key: string }, SettingsView];
   settings_set_proxy: [{ proxy: string }, SettingsView];
   settings_set_aside: [Record<string, never>, SettingsView];
   settings_open_keychain: [Record<string, never>, SettingsView];

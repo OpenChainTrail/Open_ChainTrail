@@ -20,8 +20,8 @@
     "min_amount": 1399,
     "config": {
       "direction": "forward",
-      "max_hops": 8,
-      "max_txs": 100,
+      "max_hops": 12,
+      "max_txs": 150,
       "min_amount": null,
       "check_addresses": true,
       "stop_confidence": "medium",

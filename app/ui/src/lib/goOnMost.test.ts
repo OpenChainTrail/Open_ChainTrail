@@ -57,7 +57,7 @@ describe("Follow further at the hop limit", () => {
           : lead,
       ),
     };
-    expect(goOn(budget, btcRoute(100, 100))?.label).toBe("Follow it further (up to 200 transactions)");
+    expect(goOn(budget, btcRoute(100, 150))?.label).toBe("Follow it further (up to 300 transactions)");
   });
 
   it("offers 100 steps from 99 steps stopped only at hop_limit", () => {
