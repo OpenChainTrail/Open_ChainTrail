@@ -18,7 +18,7 @@ use crate::waits::Waits;
 use crate::{AppService, app_build, app_version, now_secs, off_the_async_workers};
 use crate::{
     answers, busy_start, evidence, fee_payer, label_notes, lookalike, payout_match, pays_into,
-    recent, remake, start_payment, swap_payees, swaps, verify,
+    recent, remake, start_payment, swap_payees, swaps, verify, whose,
 };
 
 /// What a contract's code says of whose deposit address it is (ADR-0127).
@@ -222,6 +222,15 @@ impl AppService {
             first_seen: summary.first_seen,
             last_seen: summary.last_seen,
         })
+    }
+
+    /// Whose customer's deposit address an account likely is, worked out from its own payments
+    /// (ADR-0190); `None`: unknown. Asked for on its own, once those are on screen.
+    pub async fn account_whose(&self, req: AccountPlaceRequest) -> Result<Option<WhoseView>> {
+        let _work = self.work();
+        let p = self.account_provider(req.chain)?;
+        let address = Address::parse(req.chain, req.address.trim())?;
+        whose::read(p, &self.labels().index, &address).await
     }
 
     /// The tokens an address holds now and whether it is on an issuer's freeze list. Either
