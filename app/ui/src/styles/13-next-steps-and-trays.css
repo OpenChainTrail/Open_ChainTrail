@@ -80,27 +80,21 @@
   margin: 0 0 12px;
 }
 
-/* The big search under the home page's headline. */
+/* The big search under the start page's headline: one thick box, its button inside. */
 .hero-search {
-  display: flex;
   gap: 8px;
-  max-width: 760px;
+  padding: 8px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-l);
+  background: var(--surface);
 }
 .hero-search input {
-  flex: 1;
-  min-width: 0;
+  padding: 9px 12px;
   font-size: var(--text-l);
-  padding: 12px 14px;
-  border: 1px solid var(--field-border);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-  color: inherit;
-  font-family: var(--mono);
 }
 .hero-search .btn {
-  font-size: var(--text-l);
-  padding-left: 18px;
-  padding-right: 18px;
+  padding: 10px 24px;
+  font-weight: 700;
 }
 
 /* The Alchemy key steps, drawn: simple panels, not the provider's site. */
@@ -431,7 +425,7 @@ table.ledger td.tick-cell input {
 .busy-start-reading {
   font-weight: 600;
 }
-/* The freeze route (ADR-0084): one line per freezable token still at the address, its fold under it. */
+/* The freeze route (ADR-0084): one line per freezable token still at the address. */
 .freeze-route {
   display: grid;
   gap: 4px;
@@ -441,13 +435,13 @@ table.ledger td.tick-cell input {
   margin: 0;
 }
 /* First in the Story: its place is kept while the address is read, about the height of its line
-   and fold at the Story's width, so the answer below does not jump (ADR-0084 addendum). */
+   at the Story's width, so the answer below does not jump (ADR-0084 addendum). */
 .story-freeze-first > .freeze-route {
   margin: 0 0 12px;
   max-width: 90ch;
 }
 .freeze-route-wait {
-  min-height: 7.5em;
+  min-height: 4.4em;
   align-content: start;
 }
 
@@ -541,27 +535,6 @@ table.ledger td.tick-cell input {
 }
 
 /* Settings' Appearance: light, dark, or as the system. */
-.theme-choice {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.theme-choice label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 4px 12px;
-  border: 1px solid var(--field-border);
-  border-radius: var(--radius-m);
-  cursor: pointer;
-}
-.theme-choice label.chosen {
-  border-color: var(--trail);
-  background: var(--surface-2);
-  font-weight: 600;
-}
-
 /* The main thing to do, and its place in the bar while it is off the screen (MainAction). */
 .main-action {
   display: inline-block;

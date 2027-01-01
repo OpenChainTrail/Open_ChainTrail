@@ -135,6 +135,7 @@
       "tx_count": 1,
       "time": 1725180000,
       "both_ways": false,
+      "payer": null,
       "claim": {
         "kind": "inference",
         "heuristic": "connect.spent_together",
@@ -160,6 +161,7 @@
       "tx_count": 1,
       "time": 1725186000,
       "both_ways": false,
+      "payer": null,
       "claim": {
         "kind": "inference",
         "heuristic": "connect.spent_together",
@@ -185,6 +187,7 @@
       "tx_count": 1,
       "time": 1725192000,
       "both_ways": false,
+      "payer": null,
       "claim": {
         "kind": "inference",
         "heuristic": "connect.spent_together",
@@ -213,6 +216,7 @@
       "tx_count": 3,
       "time": 1725240000,
       "both_ways": false,
+      "payer": null,
       "claim": {
         "kind": "inference",
         "heuristic": "connect.emptied_together",
@@ -238,6 +242,7 @@
       "tx_count": 1,
       "time": 1725156000,
       "both_ways": false,
+      "payer": "12NdBBc8omyAp9JY15quGJVDvKnEXWMPqv",
       "claim": {
         "kind": "inference",
         "heuristic": "connect.paid",
@@ -261,6 +266,7 @@
       "tx_count": 1,
       "time": 1725204000,
       "both_ways": false,
+      "payer": "121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn",
       "claim": {
         "kind": "inference",
         "heuristic": "connect.paid",
@@ -284,6 +290,7 @@
       "tx_count": 1,
       "time": 1725210000,
       "both_ways": false,
+      "payer": "126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J",
       "claim": {
         "kind": "inference",
         "heuristic": "connect.paid",

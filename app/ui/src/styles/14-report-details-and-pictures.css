@@ -38,21 +38,15 @@
 }
 .search-hero {
   display: grid;
-  gap: 8px;
-  max-width: 760px;
+  gap: 12px;
 }
 .search-hero .search-box {
-  max-width: none;
-}
-.hero-search .btn {
-  border-radius: var(--radius-m);
+  display: grid;
+  gap: 20px;
 }
 .search-hero-note {
   margin: 0;
   color: var(--danger);
-}
-.search-hero-hint {
-  margin: 0;
 }
 
 /* A transaction page's id: once, in full, its Copy beside it. */

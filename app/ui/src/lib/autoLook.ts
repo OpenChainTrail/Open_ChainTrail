@@ -70,15 +70,15 @@ export function autoLookLine(result: Trace): { reached: boolean; line: string; t
       // Who that points to, first: the headline above says no label names the address itself.
       line:
         names.length === 1
-          ? `Looked one step further: ${names[0]} likely runs it. It was swept into a wallet labelled ${names[0]} (a label, not proof).`
-          : `Looked one step further: it was swept into a wallet labelled ${names.join(", ")} (a label, not proof).`,
+          ? `Likely run by ${names[0]}: it was emptied into a wallet labelled ${names[0]}.`
+          : `It was emptied into a wallet labelled ${names.join(", ")}.`,
       text: r.text,
     };
   }
   if (r.split)
-    return { reached: false, line: "Looked one step further: it was paid on to several places, which does not show who runs it, so it stays unnamed.", text: r.text };
-  if (r.tooBusy) return { reached: false, line: "Looked one step further: the wallet is too busy for a short look, so it stays unnamed.", text: r.text };
-  return { reached: false, line: "Looked one step further: the wallet it was swept into is not labelled either.", text: r.text };
+    return { reached: false, line: "One step further, the money went to several places. The owner is not known.", text: r.text };
+  if (r.tooBusy) return { reached: false, line: "One step further, the wallet is too busy to read. The owner is not known.", text: r.text };
+  return { reached: false, line: "One step further, the wallet has no label either.", text: r.text };
 }
 
 /** What a finished look found, as kept with a saved trace and printed in a report made from it. */

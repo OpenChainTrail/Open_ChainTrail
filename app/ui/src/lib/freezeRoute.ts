@@ -49,14 +49,14 @@ export function freezable(h: HeldNow): boolean {
  * traced payment went to"). */
 export function freezeRouteLine(h: HeldNow, who: string): string {
   const amount = `${formatUnitsShort(h.amount, h.decimals)} ${h.symbol}`;
-  if (h.state === "frozen") return `${who} holds ${amount} now, and it is on ${h.issuer}'s freeze list: it cannot send ${h.symbol} in the official contract.`;
+  if (h.state === "frozen") return `${who} holds ${amount} now, frozen by ${h.issuer}: it cannot send them.`;
   const state =
     h.state === "not_frozen"
-      ? `, and it is not on ${h.issuer}'s freeze list`
+      ? ", not frozen"
       : h.state === "unsure"
-        ? `; whether it is on ${h.issuer}'s freeze list is not known (the sources disagree)`
-        : `; ${h.issuer}'s freeze list was not read`;
-  return `${who} holds ${amount} now${state}. ${h.issuer} can freeze ${h.symbol} at an address on an official request: report it quickly, with this address. It may be a service's wallet that holds other people's funds too.`;
+        ? "; whether it is frozen is not known (the sources disagree)"
+        : `; whether it is frozen was not read`;
+  return `${who} holds ${amount} now${state}. ${h.issuer} can freeze it on an official request: report it quickly.`;
 }
 
 /** The address a forward trace's freeze route is about: where the traced payment went, when the

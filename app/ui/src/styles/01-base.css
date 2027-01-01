@@ -4,6 +4,8 @@
 
 :root {
   --paper: #eef2f4;
+  /* What the pictures are drawn on. */
+  --canvas: #ffffff;
   --surface: #f9fbfc;
   --surface-2: #e4eaee;
   --rule: #cfd8de;
@@ -72,9 +74,13 @@
   --text-l: 1.0625rem; /* 17 px: subheadings, a panel's title, a sentence that leads */
   --text-xl: 1.25rem; /* 20 px: section headings */
   --text-xxl: 1.625rem; /* 26 px: a page's heading, the Story's answer, the traced amount */
+  /* The three headings larger than the scale: a page's own, the answer, the start page's. */
+  --head: 2.125rem; /* 34 px */
+  --head-start: 3rem; /* 48 px */
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
   --radius-s: 4px;
   --radius-m: 8px;
+  --radius-l: 12px; /* a panel */
   --shadow: 0 1px 2px rgba(20, 40, 58, 0.08), 0 6px 20px rgba(20, 40, 58, 0.06);
   color-scheme: light;
 }
@@ -85,6 +91,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --paper: #0f1b26;
+    --canvas: #0f1b26;
     --surface: #162533;
     --surface-2: #1d2f3f;
     --rule: #2a3e50;
@@ -133,6 +140,7 @@
 
 :root[data-theme="dark"] {
   --paper: #0f1b26;
+  --canvas: #0f1b26;
   --surface: #162533;
   --surface-2: #1d2f3f;
   --rule: #2a3e50;

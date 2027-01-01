@@ -126,13 +126,13 @@ describe("a label's record with the trace (ADR-0083)", () => {
     expect(sheet.header.slice(-2)).toEqual(["label_says", "caution"]);
     const row = sheet.rows.find((r) => r[0] === BITFINEX);
     expect(row?.[3]).toBe("stopped here");
-    expect(String(row?.[6])).toContain("This address is labelled as Bitfinex");
+    expect(String(row?.[6])).toContain("Labelled as Bitfinex");
     const dark = labelsTable(colonialWith).rows.find((r) => r[0] === DARKSIDE);
     expect(dark?.[7]).toBe(CAUTION);
     const leads = leadsTable(backwardWith);
     const at = leads.header.indexOf("label_says");
     expect(leads.header[at + 1]).toBe("label_caution");
     const lead = leads.rows.find((r) => r[leads.header.indexOf("address")] === BITFINEX);
-    expect(String(lead?.[at])).toContain("This address is labelled as Bitfinex");
+    expect(String(lead?.[at])).toContain("Labelled as Bitfinex");
   });
 });

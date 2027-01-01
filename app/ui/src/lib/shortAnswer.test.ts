@@ -78,11 +78,11 @@ describe("the answer at a glance (ADR-0167)", () => {
   it("says each caution in a line, its whole words behind it", () => {
     const t = demo("btc_trace_payout_chain");
     const n = nameCaution(t, storyAnswer(t).outcomes[0]!.leads[0])!;
-    expect(n.line).toBe("Changelly has not confirmed this address is its own.");
+    expect(n.line).toBe("Not confirmed by Changelly.");
     expect(n.text).toContain("Ask the service to confirm the address is its own.");
-    expect(sharesCaution(sharesNote(t))!.line).toBe("The money was mixed, so amounts are estimates.");
-    expect(sharesCaution(sharesNote(demo("btc_trace_colonial")))!.line).toBe("The amounts are almost exact.");
-    expect(sharesCaution(sharesNote(demo("synthetic-eth_trace_forward_poison")))!.line).toBe("The money was mixed, so each amount is the most it can be.");
+    expect(sharesCaution(sharesNote(t))!.line).toBe("The money was mixed: amounts are estimates.");
+    expect(sharesCaution(sharesNote(demo("btc_trace_colonial")))).toBeNull();
+    expect(sharesCaution(sharesNote(demo("synthetic-eth_trace_forward_poison")))!.line).toBe("The money was mixed: each amount is the most it can be.");
     expect(nameCaution(demo("eth_trace_bridge"), storyAnswer(demo("eth_trace_bridge")).outcomes[0]!.leads[0])).toBeNull();
     expect(senderCaution("Sent from an address labelled “Wannacry” (Ransomware, a label of medium confidence). A lead, not proof of who holds it.")).toBe("It was sent from an address labelled “Wannacry”.");
   });
@@ -155,9 +155,9 @@ describe("the answer at a glance (ADR-0167)", () => {
     expect(rows(said).find((r) => r.leads[0] === i)!.sub).toBe("an address at Binance (possibly)");
   });
 
-  it("says of a labelled address a trace stopped at that its name is a label", () => {
+  it("leaves a labelled address a trace stopped at to the mark beside its name", () => {
     const t = demo("btc_trace_silkroad");
-    expect(nameCaution(t, storyAnswer(t).outcomes[0]!.leads[0])!.line).toBe("“Silk Road 2012 (per a complaint)” is a label: a lead, not proof.");
+    expect(nameCaution(t, storyAnswer(t).outcomes[0]!.leads[0])).toBeNull();
   });
 
   it("says to tell the company the payment was sent from, where no exchange is named", () => {
@@ -174,19 +174,8 @@ describe("the answer at a glance (ADR-0167)", () => {
     expect(shortSteps(t, swapped, nextSteps(t, l, null), null).join(" ")).not.toContain("The money is still there");
   });
 
-  it("says how sure a name is in the words of its confidence, a weak one never as a sure one", () => {
-    const said = (confidence: "high" | "medium" | "low") => {
-      const t = { ...demo("tron_trace_hamas") };
-      t.leads = t.leads.map((l, i) => (i === 0 && l.claim.kind === "attribution" ? { ...l, claim: { ...l.claim, confidence } } : l));
-      return nameCaution(t, 0)!.text;
-    };
-    expect(said("high")).toMatch(/^We are quite sure of it \(high confidence\)\./);
-    expect(said("medium")).toMatch(/^We are fairly sure of it \(medium confidence\)\./);
-    expect(said("low")).toMatch(/^We are not very sure of it \(low confidence\)\./);
-  });
-
   it("says a company has not confirmed the address by the label's own words, and for a name of a group", () => {
-    const line = "Gemini has not confirmed this address is its own.";
+    const line = "Not confirmed by Gemini.";
     const own = demo("btc_trace_colonial_backward");
     expect(groupName(own, own.leads[0]!)).toBe(false);
     expect(nameCaution(own, 0)!.line).toBe(line);
@@ -194,9 +183,9 @@ describe("the answer at a glance (ADR-0167)", () => {
     const [, m] = Object.entries(files).find(([f]) => f.endsWith("/tron_trace_hamas.json"))!;
     const t = toTrace(structuredClone(m.default) as AnyTrace);
     t.leads[0] = { ...t.leads[0]!, equiv: 1n };
-    expect(nameCaution(t, 0)!.line).toBe("The name Binance is a label: a lead, not proof.");
+    expect(nameCaution(t, 0)).toBeNull();
     nameRecord(t, t.leads[0])!.label.named_by = GROUPED;
-    expect(nameCaution(t, 0)).toMatchObject({ line: "Binance has not confirmed this address is its own.", text: expect.not.stringContaining("not confirmed") as string });
+    expect(nameCaution(t, 0)).toMatchObject({ line: "Not confirmed by Binance.", text: expect.not.stringContaining("not confirmed") as string });
   });
 
   it("opens the caution on a name with how sure the name is", () => {

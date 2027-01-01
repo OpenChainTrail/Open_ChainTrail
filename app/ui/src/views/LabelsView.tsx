@@ -8,7 +8,8 @@ import { CHAIN_NAMES } from "../lib/assets";
 import { formatInt } from "../lib/format";
 import { chainFor, chainsForAddress, needsChainChoice } from "../lib/labelChain";
 import { useLabelUpdates } from "../components/LabelUpdate";
-import { ADDRESS_LABELS, inUseText } from "../lib/labelUpdate";
+import { ADDRESS_LABELS, labelsOf } from "../lib/labelUpdate";
+import { useAdvanced } from "../lib/level";
 import { href } from "../lib/route";
 import { CATEGORY_NAMES, CATEGORY_ORDER } from "../lib/meaning";
 import { LabelList } from "./AddressView";
@@ -32,6 +33,13 @@ function ChainChoice({ address, chain, onChange, hint }: { address: string; chai
   );
 }
 
+/** The choices of "How sure are you?". */
+const HOW_SURE: [AddLabelRequest["confidence"], string, string][] = [
+  ["high", "High", "Confirmed"],
+  ["medium", "Medium", "Strong evidence"],
+  ["low", "Low", "A hint"],
+];
+
 /** `withdrawal`: the page was opened from the end of a trace to label an exchange from the person's own
  * withdrawal on that chain (ADR-0086); the form is shown with it chosen. */
 export function LabelsView({
@@ -48,6 +56,7 @@ export function LabelsView({
   const [looked, setLooked] = useState<{ address: string; chain: Chain; labels: LabelView[] } | null>(null);
   const [lookupError, setLookupError] = useState<unknown>(null);
   const status = useLoad(() => call("status", {}), []).data;
+  const advanced = useAdvanced();
   const updates = useLabelUpdates().view;
   const lookup = async (a: string, c: Chain) => {
     setLookupError(null);
@@ -85,7 +94,7 @@ export function LabelsView({
     setAddError(null);
     setAdded(null);
     if (!form.category || !form.confidence) {
-      setAddError(new Error("Choose a category and how sure you are."));
+      setAddError(new Error("Choose what it is and how sure you are."));
       return;
     }
     const chain = chainFor(form.address, form.chain);
@@ -122,46 +131,36 @@ export function LabelsView({
 
   return (
     <div className="page">
-      <div className="page-inner">
-        <header style={{ display: "grid", gap: 8 }}>
-          <h1>Labels</h1>
-          <p className="muted" style={{ maxWidth: "70ch" }}>
-            Labels say who an address is thought to belong to, and how sure that is. None is treated as proof.
-          </p>
-          {updates && (
-            <p className="small">
-              {inUseText(updates)} <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Address labels in Settings</a>
-            </p>
-          )}
-        </header>
-
-        <section className="panel" style={{ display: "grid", gap: 12 }}>
-          <h2>Look up an address</h2>
+      <div className="page-inner labels-page">
+        <section className="whose" aria-labelledby="whose">
+          <h1 id="whose">Whose address is it?</h1>
           <form
-            className="search"
-            style={{ maxWidth: "none" }}
+            className="whose-box"
             onSubmit={(e) => {
               e.preventDefault();
               if (query.trim()) void lookup(query.trim(), chainFor(query, queryChain));
             }}
           >
-            <input aria-label="Address to look up" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bitcoin, Ethereum, rollup or Tron address" spellCheck={false} />
+            <input aria-label="Address to look up" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bitcoin, Ethereum or Tron address" spellCheck={false} />
             <button className="btn primary" type="submit">
               Look up
             </button>
           </form>
-          <div style={{ maxWidth: 360 }}>
-            <ChainChoice
-              address={query}
-              chain={chainFor(query, queryChain)}
-              onChange={setQueryChain}
-              hint="Labels are kept per chain: the same 0x address can belong to someone else on each."
-            />
-          </div>
+          <ChainChoice
+            address={query}
+            chain={chainFor(query, queryChain)}
+            onChange={setQueryChain}
+            hint="The owner can differ on each chain."
+          />
+          <p className="muted">
+            {updates && labelsOf(updates)}{" "}
+            {advanced && status && `${formatInt(status.labelled_addresses)} labelled addresses. `}
+            <a href={href({ page: "settings", section: ADDRESS_LABELS })}>Get newer labels</a>
+          </p>
           <ErrorBox error={lookupError} />
           {looked && (
-            <div>
-              <p className="mono small" style={{ marginBottom: 4 }}>
+            <div className="panel whose-answer">
+              <p className="mono small">
                 {looked.address} <span className="muted">on {CHAIN_NAMES[looked.chain]}</span>
               </p>
               <LabelList labels={looked.labels} address={looked.address} />
@@ -176,110 +175,107 @@ export function LabelsView({
           )}
         </section>
 
-        <section className="panel" style={{ display: "grid", gap: 12 }}>
-          <h2>Add your own label</h2>
-          <p className="muted small">
-            Saved on this computer only, in your labels folder; look the address up above to remove one again. Your
-            labels win ties with built-in ones. A service label
-            (exchange, mixer, payment service…) at Medium or High stops every later trace at this address; perpetrators'
-            and individuals' wallets are followed through.
-          </p>
-          <form onSubmit={add} style={{ display: "grid", gap: 12 }}>
-            <div className="form-grid">
-              <label className="field" style={{ gridColumn: "1 / -1" }}>
-                <span>Address</span>
-                <input className="mono" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} spellCheck={false} required />
-              </label>
-              <ChainChoice
-                address={form.address}
-                chain={chainFor(form.address, form.chain)}
-                onChange={(c) => setForm({ ...form, chain: c })}
-                hint="The label is kept for this chain only."
-              />
-              <label className="field">
-                <span>Who owns it</span>
-                <input value={form.entity} onChange={(e) => setForm({ ...form, entity: e.target.value })} placeholder="e.g. Example Exchange" required />
-              </label>
-              <label className="field">
-                <span>Category</span>
-                <select
-                  required
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value as EntityCategory })}
-                >
-                  <option value="" disabled>
-                    Choose…
-                  </option>
-                  {CATEGORY_ORDER.map((c) => (
-                    <option key={c} value={c}>
-                      {CATEGORY_NAMES[c]}
+        <div className="labels-columns">
+          <section aria-labelledby="add-label">
+            <h2 id="add-label">Add your own label</h2>
+            <form onSubmit={add} className="label-form">
+              <div className="form-grid">
+                <label className="field" style={{ gridColumn: "1 / -1" }}>
+                  <span>Address</span>
+                  <input className="mono" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} spellCheck={false} required />
+                </label>
+                <ChainChoice
+                  address={form.address}
+                  chain={chainFor(form.address, form.chain)}
+                  onChange={(c) => setForm({ ...form, chain: c })}
+                  hint="For this chain only."
+                />
+                <label className="field">
+                  <span>Who owns it</span>
+                  <input value={form.entity} onChange={(e) => setForm({ ...form, entity: e.target.value })} placeholder="Example Exchange" required />
+                </label>
+                <label className="field">
+                  <span>What it is</span>
+                  <select
+                    required
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value as EntityCategory })}
+                  >
+                    <option value="" disabled>
+                      Exchange, mixer, scam…
                     </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span>How sure are you?</span>
-                <select
-                  required
-                  value={form.confidence}
-                  onChange={(e) => setForm({ ...form, confidence: e.target.value as AddLabelRequest["confidence"] })}
-                >
-                  <option value="" disabled>
-                    Choose…
-                  </option>
-                  <option value="high">High: confirmed by the owner or an official record</option>
-                  <option value="medium">Medium: strong evidence</option>
-                  <option value="low">Low: a hint only (never stops a trace)</option>
-                </select>
-              </label>
-              <label className="field">
-                <span>Source (link or reference)</span>
-                <input value={form.source ?? ""} onChange={(e) => setForm({ ...form, source: e.target.value })} placeholder="optional" />
-              </label>
-              <label className="field" style={{ gridColumn: "1 / -1" }}>
-                <span>Note</span>
-                <input value={form.note ?? ""} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="optional" />
-              </label>
-            </div>
-            <div className="actions">
-              <button className="btn primary" type="submit">
-                Save label
-              </button>
-            </div>
-            {added && <p className="small">{added}</p>}
-            <ErrorBox error={addError} />
-          </form>
-        </section>
+                    {CATEGORY_ORDER.map((c) => (
+                      <option key={c} value={c}>
+                        {CATEGORY_NAMES[c]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <fieldset className="how-sure">
+                <legend>How sure are you?</legend>
+                {HOW_SURE.map(([value, name, what]) => (
+                  <label key={value} className={form.confidence === value ? "chosen" : undefined}>
+                    <input type="radio" name="confidence" value={value} required checked={form.confidence === value} onChange={() => setForm({ ...form, confidence: value })} />
+                    <strong>{name}</strong>
+                    <span className="small muted">{what}</span>
+                  </label>
+                ))}
+              </fieldset>
+              <p className="small muted">A service at Medium or High ends every later trace here.</p>
+              <details className="fold">
+                <summary>Add a link or a note</summary>
+                <div className="form-grid">
+                  <label className="field">
+                    <span>Link or reference</span>
+                    <input value={form.source ?? ""} onChange={(e) => setForm({ ...form, source: e.target.value })} />
+                  </label>
+                  <label className="field">
+                    <span>Note</span>
+                    <input value={form.note ?? ""} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+                  </label>
+                </div>
+              </details>
+              <div className="actions">
+                <button className="btn primary" type="submit">
+                  Save label
+                </button>
+                <span className="muted">Kept on this computer only.</span>
+              </div>
+              {added && (
+                <p className="small" role="status">
+                  {added}
+                </p>
+              )}
+              <ErrorBox error={addError} />
+            </form>
+          </section>
 
-        <WithdrawalSeed chain={withdrawal} />
+          <div className="labels-aside">
+            <WithdrawalSeed chain={withdrawal} />
 
-        <section className="panel" style={{ display: "grid", gap: 12 }}>
-          <div className="panel-head" style={{ marginBottom: 0 }}>
-            <h2>Sanctions list</h2>
-            <button className="btn" type="button" onClick={updateOfac} disabled={ofacBusy}>
-              {ofacBusy ? "Updating…" : "Update the OFAC list now"}
-            </button>
+            <section>
+              <h2>US sanctions list</h2>
+              <p>
+                <button className="linklike" type="button" onClick={updateOfac} disabled={ofacBusy}>
+                  {ofacBusy ? "Updating…" : "Get the newest list now"}
+                </button>
+              </p>
+              {ofac && (
+                <p className="small" role="status">
+                  Updated: {formatInt(ofac.addresses)} addresses from {ofac.entries} sanctioned entries, list dated {ofac.as_of}.
+                </p>
+              )}
+              <ErrorBox error={ofacError} />
+            </section>
+
+            <section>
+              <h2>A label is wrong?</h2>
+              <p>Open the address and report it there.</p>
+            </section>
           </div>
-          <p className="muted small">Downloads the current US Treasury OFAC SDN list. Of that one and OpenChainTrail's own copy, the newer counts.</p>
-          {ofac && (
-            <p className="small">
-              Updated: {formatInt(ofac.addresses)} addresses from {ofac.entries} sanctioned entries, list dated {ofac.as_of}.
-            </p>
-          )}
-          <ErrorBox error={ofacError} />
-        </section>
-
-        <section className="panel">
-          <div className="panel-head">
-            <h2>About the labels</h2>
-            {status && <span className="muted small">{formatInt(status.labelled_addresses)} labelled addresses</span>}
-          </div>
-          <p className="small muted" style={{ maxWidth: "80ch" }}>
-            A label is a name an address is known by, with how sure it is. It is a lead, not proof. If one is wrong, open the
-            address and use “Report this label as wrong”. The licences and credits of the data in OpenChainTrail are in the
-            file THIRD_PARTY_NOTICES.md that comes with it.
-          </p>
-        </section>
+        </div>
+        <p className="small muted">Licences and credits: THIRD_PARTY_NOTICES.md, in the app's folder.</p>
       </div>
     </div>
   );

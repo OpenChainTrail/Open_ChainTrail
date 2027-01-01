@@ -10,7 +10,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4191);
@@ -175,7 +175,7 @@ try {
   await page.waitForFunction(() => /Added transaction .* to finding f1/.test(document.querySelector(".tray-note")?.textContent ?? ""), null, { timeout: 5000 });
   check(true, "a transfer of the route table is added to the finding");
   // The same lead again: nothing is added twice.
-  await page.getByRole("tab", { name: "Graph" }).click();
+  await showView(page, "Graph");
   await dragOnto(page.locator(".lead[draggable=true]").first(), '.tray-target[data-drop-finding="f1"]');
   await page.waitForTimeout(500);
 

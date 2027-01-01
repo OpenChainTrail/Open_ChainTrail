@@ -5,8 +5,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
-  border: 1px solid var(--rule);
+  padding: 7px 16px;
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-m);
   background: var(--surface);
   cursor: pointer;
@@ -97,7 +97,7 @@
 
 .segmented {
   display: inline-flex;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-m);
   overflow: hidden;
 }
@@ -130,8 +130,8 @@
 .panel {
   background: var(--surface);
   border: 1px solid var(--rule);
-  border-radius: var(--radius-m);
-  padding: 18px 20px;
+  border-radius: var(--radius-l);
+  padding: 20px 24px;
 }
 
 .panel-head {
@@ -277,43 +277,6 @@ table.ledger tr.clickable:hover td {
   background: var(--amber-wash);
   color: var(--amber-text);
   cursor: help;
-}
-
-.label-caution {
-  border-left: 3px solid var(--amber);
-  padding-left: 8px;
-}
-
-/* A label's caution beside it, opened in place: the tag is the summary; open,
-   the warning takes its own line under the label. */
-details.caution-fold > summary.basis.caution {
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-/* Says the tag opens: a small arrow, turned when open. */
-details.caution-fold > summary.basis.caution::after {
-  content: "▸";
-  content: "▸" / "";
-}
-
-details.caution-fold[open] > summary.basis.caution::after {
-  content: "▾";
-  content: "▾" / "";
-}
-
-details.caution-fold[open] {
-  flex-basis: 100%;
-}
-
-details.caution-fold[open] > summary {
-  margin-bottom: 4px;
-}
-
-details.caution-fold > .label-caution {
-  color: var(--ink);
-  max-width: 75ch;
-  white-space: normal;
 }
 
 .basis.attribution {

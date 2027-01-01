@@ -40,8 +40,8 @@ describe("who sent a payment", () => {
     expect(sent("bridge")).toContain("takes in one coin and pays out another");
     expect(sent("swap_service", "bridge")).toContain("not straight from your own wallet");
     expect(sent("exchange")).toContain("a withdrawal from an account there");
-    expect(sent("exchange", "bridge")).toMatch(/not proof of who holds it\.$/);
-    expect(sent("hack")).toMatch(/not proof of who holds it\.$/);
+    expect(sent("exchange", "bridge")).toMatch(/^Sent from an address labelled “[^”]+” \([^)]+\)(; and from one [^.]+)?\.$/);
+    expect(sent("hack")).toMatch(/^Sent from an address labelled “[^”]+” \([^)]+\)(; and from one [^.]+)?\.$/);
   });
 });
 
@@ -182,7 +182,7 @@ describe("a backward trace's start is named by its label", () => {
     expect([start.label, start.entity, start.category, start.confidence]).toEqual(["Example Mixer: 100 ETH", "Example Mixer: 100 ETH", "mixer", "high"]);
     // Said as a label, never as a finding.
     expect(startLabelText(t)).toBe(
-      `${RECIPIENT}: labelled “Example Mixer: 100 ETH” (Mixer, a label of high confidence): a lead, not proof of who holds it`,
+      `${RECIPIENT}: labelled “Example Mixer: 100 ETH” (Mixer, a label of high confidence)`,
     );
     const lead = t.leads.findIndex((l) => l.address === SOURCE);
     const steps = routeSteps(t, lead)!.steps;

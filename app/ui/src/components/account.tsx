@@ -135,14 +135,13 @@ export function OtherEvmChains({ chain, address, hash }: { chain: AccountChain; 
   const others = (["ethereum", "arbitrum", "optimism", "base"] as const).filter((c) => c !== chain);
   return (
     <p className="muted small">
-      {address ? "The same address on " : "Look for this hash on "}
+      {address ? "Same address on " : "Same hash on "}
       {others.map((c, i) => (
         <span key={c}>
           {i > 0 && (i === others.length - 1 ? " or " : ", ")}
           <a href={href(address ? { page: "aaddress", chain: c, address } : { page: "atx", chain: c, hash: hash ?? "" })}>{CHAIN_NAMES[c]}</a>
         </span>
       ))}
-      {address ? " (the same key may control it there; nothing here says it does)." : "."}
     </p>
   );
 }

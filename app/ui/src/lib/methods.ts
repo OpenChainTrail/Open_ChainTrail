@@ -39,14 +39,14 @@ export function calledText(chain: AccountChain, tx: Pick<AccountTxView, "to" | "
   const known = knownToken(chain, tx.to);
   const own = tx.transfers.find((t) => t.asset.contract !== null && tx.to !== null && t.asset.contract.toLowerCase() === tx.to.toLowerCase());
   const what = known
-    ? `This is ${known.issuer}'s own ${known.symbol} contract (known by its address). `
+    ? `${known.issuer}'s own ${known.symbol} contract. `
     : own
-      ? `This is the contract of the token that calls itself ${tokenSymbol(own.asset.symbol)} (a name any token can take). `
+      ? `The contract of a token that calls itself ${tokenSymbol(own.asset.symbol)}. `
       : "";
   // The transfers below are the chain's own record: where the token called moved in one, "probably" would doubt it.
   const guess = advanced ? standardMethod(tx.method ?? "") : (PLAIN_METHODS[(tx.method ?? "").toLowerCase()] ?? null);
   const standard = guess && own && /token transfer|sent tokens/.test(guess) ? guess.replace("probably ", "") : guess;
   const how = named ?? (standard && advanced ? `${standard} (read from the call's first bytes, ${tx.method})` : standard) ?? (advanced ? (tx.method ?? "a function") : "a function");
-  return `${what}What it did: ${how}; the value moved is in the transfers below.`;
+  return `${what}What it did: ${how}.`;
 }
 

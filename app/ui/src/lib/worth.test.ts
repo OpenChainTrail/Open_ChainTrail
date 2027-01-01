@@ -55,7 +55,7 @@ describe("dollars", () => {
 describe("what a payment was worth", () => {
   it("is an estimate, with its source and the price's own time", () => {
     const t = priced("bitcoin", HOUR);
-    expect(worthLine(t)).toMatch(/^The payment was worth about \$[\d,.]+( million)? when it was made, an estimate\.$/);
+    expect(worthLine(t)).toMatch(/^Worth about \$[\d,.]+( million)? at the time\.$/);
     expect(worthSource(t)).toContain("the price mempool.space keeps for 2021-05-08 17:00");
     const row = paymentLines(t).find((l) => l.startsWith("Worth when paid"))!;
     expect(row).toMatch(/^Worth when paid: about \$.* \(estimate\)$/);
@@ -64,16 +64,15 @@ describe("what a payment was worth", () => {
 
   it("between two weekly prices is rougher, and says between which", () => {
     const t = priced("colonial", WEEKS);
-    expect(worthLine(t)).toMatch(/^The payment was worth roughly \$/);
+    expect(worthLine(t)).toMatch(/^Worth roughly \$.* at the time\.$/);
     expect(worthSource(t)).toContain("for 2021-05-06 and 2021-05-13");
     expect(worthSource(t)).toContain("can be about 10% off");
     expect(JSON.stringify(paymentLines(t))).toContain("(estimate)");
-    expect(worthLine(t)).toMatch(/an estimate that can be about 10% off\.$/);
   });
 
   it("between two daily prices is said as that", () => {
     const t = priced("colonial", { ...WEEKS, how: { kind: "between", from: 1_660_521_600, to: 1_660_608_000 } });
-    expect(worthLine(t)).toMatch(/^The payment was worth roughly \$.*that can be a few percent off\.$/);
+    expect(worthLine(t)).toMatch(/^Worth roughly \$.* at the time\.$/);
     expect(worthSource(t)).toContain("for 2022-08-15 and 2022-08-16: can be a few percent off");
   });
 

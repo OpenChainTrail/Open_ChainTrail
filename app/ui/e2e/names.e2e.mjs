@@ -10,7 +10,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4201); // its own port: none of the other scripts uses it
@@ -70,7 +70,7 @@ try {
 
   /** What the end's own panel says it means: the Story says the name and that it is inferred, this says by what. */
   const means = async () => {
-    await page.getByRole("tab", { name: "Graph", exact: true }).click();
+    await showView(page, "Graph");
     await page.waitForFunction(() => window.__chaintrailCy?.nodes(".lead").length > 0, null, { timeout: 15000 });
     // `void`: what `emit` gives back is the whole graph, and sending it took gigabytes.
     await page.evaluate(() => void window.__chaintrailCy.nodes(".lead")[0].emit("tap"));

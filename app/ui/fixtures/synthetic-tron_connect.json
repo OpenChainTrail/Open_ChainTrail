@@ -60,6 +60,7 @@
       "tx_count": 2,
       "time": 1700000012,
       "both_ways": true,
+      "payer": null,
       "claim": {
         "kind": "inference",
         "heuristic": "connect.paid",
@@ -84,6 +85,7 @@
       "tx_count": 2,
       "time": 1700000036,
       "both_ways": false,
+      "payer": null,
       "claim": {
         "kind": "inference",
         "heuristic": "connect.shared_receiver",

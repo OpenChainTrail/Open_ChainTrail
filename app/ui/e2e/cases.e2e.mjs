@@ -614,7 +614,7 @@ try {
   tampered.traces[0].view = JSON.parse(`${viewText.slice(0, labelAt)}\u202E${viewText.slice(labelAt)}`);
   await writeFile(bundlePath, JSON.stringify(tampered));
   await page.getByRole("link", { name: "Cases", exact: true }).first().click();
-  const rows = page.locator("table.ledger tbody tr");
+  const rows = page.locator(".case-list > li");
   await rows.first().waitFor({ timeout: 5000 });
   const before = await rows.count();
   await page.getByLabel("Case file (.json)").setInputFiles(bundlePath);
@@ -718,7 +718,7 @@ try {
     const slow = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await slow.goto(`${BASE}/?mock=1&delay=3000#/trace?${TRACE}&run=1`);
     await slow.waitForSelector(".story-headline", { timeout: 30000 });
-    await slow.locator(".story-todo [data-handover-report]").click();
+    await slow.locator("[data-handover-report]:visible").first().click();
     const asked = await slow.locator("aside.side [data-handover-waiting]").waitFor({ timeout: 5000 }).then(() => true, () => false);
     check(asked, "while the form for page one is open, the place of the check's progress says it waits for the answer");
     await skipAbout(slow);
@@ -825,7 +825,7 @@ try {
   );
   await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings", exact: true }).click();
-  await page.waitForSelector("text=Alchemy key", { timeout: 10000 });
+  await page.waitForSelector('details[aria-labelledby="alchemy-key"]', { timeout: 10000 });
   for (const k of [
     { id: "alchemy-key", label: "Alchemy API key", shape: "20 to 64 letters", good: "alch_ABCDEFGHIJKLMNOPQRSTUV9876", end: "76", name: "Alchemy" },
     { id: "infura-key", label: "Infura API key", shape: "32 letters a-f", good: "0123456789abcdef0123456789ab5678", end: "78", name: "Infura" },
@@ -976,8 +976,9 @@ try {
     const p = await ctx.newPage();
     p.on("pageerror", (e) => errors.push(String(e)));
     await p.goto(`${BASE}/?mock=1#/cases`);
-    await p.getByLabel(/title|name/i).first().fill("Stolen savings");
-    await p.getByRole("button", { name: /^(Create|New|Start).*case/i }).first().click();
+    await p.getByRole("button", { name: "Start a case", exact: true }).click();
+    await p.getByLabel("Name of the case").fill("Stolen savings");
+    await p.getByRole("button", { name: "Start case", exact: true }).click();
     await p.getByRole("button", { name: "New finding" }).waitFor();
     const casePage = p.url();
     const editor = p.locator(".finding-editor");
@@ -1040,7 +1041,7 @@ try {
     check(["A. Person", "R-77", "Stolen savings", "Paid to a fake exchange"].every((x) => html.includes(x)), "a report made on the page the trace was saved from names the person and the case");
     // What the payment was worth (ADR-0164) is in the report, and the saved trace shows the same value again.
     const worth = (await p.locator(".story-worth").textContent()) ?? "";
-    check(/worth (about|roughly) \$[\d,.]+/.test(worth), `the Story says what the payment was worth (${worth})`);
+    check(/^Worth (about|roughly) \$[\d,.]+/.test(worth), `the Story says what the payment was worth (${worth})`);
     check(html.includes("Worth when paid"), "the report says what the payment was worth");
     await p.getByRole("link", { name: /Open the saved trace/ }).click();
     await p.locator(".saved-record").waitFor();

@@ -14,7 +14,7 @@ const here = (maxHops?: number): Route => ({ page: "trace", params: { txid: "fc7
 describe("follow it further", () => {
   it("is offered where a real part stopped at the trace's own limit, with the limit it had and the one it gets", () => {
     const g = goOn(fromBtc(colonial as unknown as TraceView), here(3))!;
-    expect(g.line).toBe("15.00% stopped at this trace's own limit, after 3 steps, not at an end.");
+    expect(g.line).toBe("15.00% of the money goes on: the trace stopped after 3 steps.");
     expect(g.label).toBe("Follow it further (up to 12 steps)");
     // The same trace, asked again deeper, in a link that keeps it.
     const r = parseRoute(href(g.route));
@@ -64,7 +64,7 @@ describe("follow it further", () => {
   it("is offered at exactly a tenth of the traced amount, and not one unit under it", () => {
     const c = fromBtc(colonial as unknown as TraceView);
     const stopped = limitLeads(c).reduce((sum, i) => sum + c.leads[i]!.equiv, 0n);
-    expect(goOn({ ...c, shareBase: stopped * 10n }, here(3))?.line).toContain("10.00% stopped at this trace's own limit");
+    expect(goOn({ ...c, shareBase: stopped * 10n }, here(3))?.line).toContain("10.00% of the money goes on");
     expect(goOn({ ...c, shareBase: stopped * 10n + 1n }, here(3))).toBeNull();
   });
 });

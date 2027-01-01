@@ -58,6 +58,9 @@ export const CRIME_CATEGORIES: ReadonlySet<EntityCategory> = new Set([
   "darknet",
   "terrorist_financing",
 ]);
+/** Whether a label on the route makes it a "flagged wallet": one of crime, or of a sanctions list. */
+export const flagged = (c: EntityCategory | null | undefined): boolean => !!c && (c === "sanctioned" || CRIME_CATEGORIES.has(c));
+
 
 export function categoryName(c: EntityCategory | null | undefined): string {
   return c ? CATEGORY_NAMES[c] : "";

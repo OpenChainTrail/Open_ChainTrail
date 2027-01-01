@@ -1328,6 +1328,8 @@ export interface ConnectLinkView {
   tx_count: number;
   time: number;
   both_ways: boolean;
+  /** For a payment or a first ether that went one way: the one of `wallets` it came from. */
+  payer: string | null;
   claim: Claim;
 }
 

@@ -7,7 +7,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, openSteps } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4231); // its own port: none of the other scripts uses it
@@ -57,17 +57,22 @@ try {
       [level, chosen],
     );
     await page.goto(`${BASE}/?mock=1&debug=1#/trace?${TRACE}&run=1`);
-    await page.getByRole("tab").first().waitFor({ timeout: 20000 });
+    await page.locator("[role=tab], [data-view-switch]").first().waitFor({ timeout: 20000 });
     return page;
   };
   const names = (page) => page.getByRole("tab").allTextContents();
-  const on = (page) => page.locator("[role=tab][aria-selected=true]").textContent();
+  /** The view on screen: the chosen tab, or without tabs the one the button does not lead to (ADR-0202). */
+  const on = (page) =>
+    page.evaluate(() => {
+      const tab = document.querySelector("[role=tab][aria-selected=true]");
+      return tab ? tab.textContent : document.querySelector("[data-view-switch]")?.dataset.viewSwitch === "graph" ? "Story" : "Graph";
+    });
 
-  for (const [level, want] of [["standard", "Story,Graph"], ["advanced", "Story,Graph,Timeline"]]) {
+  for (const [level, want] of [["standard", ""], ["advanced", "Story,Graph,Timeline"]]) {
     for (const was of ["route", "river", "space"]) {
       const page = await open(level, 1440, was);
       const tabs = (await names(page)).join(",");
-      check(tabs === want, `${level}: the tabs are ${want} (${tabs})`);
+      check(tabs === want, `${level}: ${want ? `the tabs are ${want}` : "the answer and the graph alone have no tabs"} (${tabs})`);
       const opened = level === "standard" ? "Story" : "Graph";
       check((await on(page)) === opened, `${level}: a browser that had ${was} chosen opens on the ${opened}`);
       check(!/River|3D|Route map|More views/.test(await page.locator(".workspace").innerText()), `${level}: nothing on the board names a parked view`);
@@ -78,6 +83,7 @@ try {
   for (const width of [1440, 360]) {
     const page = await open("standard", width, null);
     const link = page.getByRole("button", { name: "Every transfer on this route" });
+    await openSteps(page);
     await link.click();
     const list = page.locator(".story-transfers");
     await list.locator(".route-table tbody tr").first().waitFor();
@@ -87,6 +93,7 @@ try {
     check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${width} px: it does not widen the page`);
     await page.getByRole("button", { name: "Close the list of transfers" }).click();
     check((await list.count()) === 0, `${width} px: the same button closes it`);
+    await openSteps(page);
     await link.click();
     const edge = await list.locator(".route-table tr[data-edge]").first().getAttribute("data-edge");
     await list.locator(".route-pick").first().click();

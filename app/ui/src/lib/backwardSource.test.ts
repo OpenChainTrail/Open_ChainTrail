@@ -32,6 +32,6 @@ describe("a backward answer names its source, whatever lay on the way", () => {
 
   it.each(cases)("$name: in the report's answer", (c) => {
     const text = JSON.stringify(traceBlocks(c.view, {}), (_, v) => (typeof v === "bigint" ? String(v) : v));
-    opensRight(text.slice(text.indexOf(c.first === "source" ? c.share : "passed through")), c);
+    opensRight(text.slice(text.indexOf(c.first === "source" ? c.share : "went through")), c);
   });
 });

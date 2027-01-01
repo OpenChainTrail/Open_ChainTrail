@@ -24,8 +24,14 @@ function hostCount(area: PrivacyArea): string {
  * `weekly`: this copy fetches new address labels by itself (ADR-0130). */
 export function WhoSees({ weekly = false }: { weekly?: boolean }) {
   return (
-    <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="who-sees">
-      <h2 id="who-sees">Who sees your lookups</h2>
+    <section aria-labelledby="who-sees">
+      <details className="set-row">
+        <summary>
+          <h3 id="who-sees">Who sees your lookups</h3>
+          <span className="muted">Public data services see the address and your internet address.</span>
+          <span className="set-act set-link">See the list</span>
+        </summary>
+        <div className="set-body">
       <p className="small" style={{ maxWidth: "75ch" }}>
         OpenChainTrail has no server of its own and sends no usage data anywhere. To read a chain it asks the public
         services below. Each one sees the addresses and transactions it is asked about and your internet address (or
@@ -65,7 +71,7 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
         // One line each until opened; a link to a part opens it (views/SettingsView.tsx).
         <details key={area} id={privacyAnchor(area)} className="fold">
           <summary>
-            <h3>{AREA_NAMES[area]}</h3> <span className="muted small">{hostCount(area)}</span>
+            <h4>{AREA_NAMES[area]}</h4> <span className="muted small">{hostCount(area)}</span>
           </summary>
           <table className="ledger">
             <thead>
@@ -98,6 +104,8 @@ export function WhoSees({ weekly = false }: { weekly?: boolean }) {
         Case files, the cache and the log stay in your OpenChainTrail data folder on this computer; full-disk encryption
         (FileVault, BitLocker, LUKS) protects them if the computer is lost. The same list is in PRIVACY.md.
       </p>
+        </div>
+      </details>
     </section>
   );
 }
@@ -126,9 +134,20 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
   };
   const saved = settings?.proxy ?? null;
   const inUse = settings?.proxy_in_use ?? null;
+  const stopped = Boolean(settings?.proxy_pending || settings?.proxy_unusable);
+  const [open, setOpen] = useState(false);
   return (
-    <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="proxy">
-      <h2 id="proxy">Proxy</h2>
+    <section aria-labelledby="proxy">
+      <details className="set-row" open={open || stopped} onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary>
+          <h3 id="proxy">Proxy</h3>
+          <span className={stopped ? "caution-text" : "muted"}>
+            {stopped ? "Nothing is sent for now." : inUse ? "In use." : saved ? "Saved for the next start." : "None set here."} Hides your internet address, not what you
+            look up.
+          </span>
+          <span className="set-act set-link">{saved ? "Change" : "Set a proxy"}</span>
+        </summary>
+        <div className="set-body">
       <p className="small" style={{ maxWidth: "75ch" }}>
         Send every request through a proxy, so the services above see the proxy's internet address instead of yours.
         HTTP, HTTPS and SOCKS5 proxies work; for Tor, use <span className="mono">socks5h://127.0.0.1:9050</span>. The proxy
@@ -187,6 +206,8 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
       <p className="muted small" style={{ maxWidth: "75ch" }}>
         Kept in the settings file with the keys; a password in it is never shown again.
       </p>
+        </div>
+      </details>
     </section>
   );
 }
@@ -219,21 +240,26 @@ export function ForgetSection() {
     }
   };
   return (
-    <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="forget">
-      <h2 id="forget">Forget my data</h2>
-      <p className="small" style={{ maxWidth: "75ch" }}>
+    <section aria-labelledby="forget" className="set-row">
+      <div className="set-head">
+        <h3 id="forget">Forget my data</h3>
+        <span className="muted">Clears lookups and finished traces. Keeps your keys, cases and own labels.</span>
+        {!asking && (
+          <button className="linklike danger set-act" type="button" aria-label="Forget my data…" onClick={() => (setDone(null), setAsking(true))}>
+            Forget
+          </button>
+        )}
+      </div>
+      <div className="set-body">
+      <details className="fold">
+        <summary>Everything it clears and keeps</summary>
+        <p className="small" style={{ maxWidth: "75ch" }}>
         Deletes what OpenChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
         last finished traces it keeps to show again, a damaged settings file it set aside, the list of recent lookups, the wallets you watch, text you typed and did not save, and which case you were working in. A trace or check still running is stopped and not kept. In a web browser, the pages you
         opened stay in the browser's own history: clear that there, or use a private window. Your API keys, the proxy, your case files and your own labels are kept,
         and so are the address labels fetched from this project, which say nothing about you.
-      </p>
-      {!asking && (
-        <div>
-          <button className="btn" type="button" onClick={() => (setDone(null), setAsking(true))}>
-            Forget my data…
-          </button>
-        </div>
-      )}
+        </p>
+      </details>
       {asking && (
         <div role="group" aria-label="Confirm forgetting" style={{ display: "grid", gap: 8 }}>
           <p className="small">
@@ -266,6 +292,7 @@ export function ForgetSection() {
           : delete a case from its page, or that folder yourself. Your own labels are kept too: remove one on the Labels page.
         </p>
       )}
+      </div>
     </section>
   );
 }

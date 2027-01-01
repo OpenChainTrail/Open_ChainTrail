@@ -62,13 +62,12 @@ try {
   const recentBefore = await page.evaluate(() => localStorage.getItem("chaintrail-recent"));
   check(!!recentBefore, "an opened transaction is in the recent list");
 
-  // Each chain links to its part of the list.
-  const links = page.getByRole("link", { name: "Who sees these lookups" });
-  check((await links.count()) === 3, "Bitcoin, Tron and Ethereum each link to who sees their lookups");
-  // Each link names its chain, so the links are told apart by name.
-  await page.getByRole("link", { name: "Who sees these lookups: Tron" }).click();
-  await page.waitForSelector("#privacy-tron");
-  check(page.url().endsWith("#/settings/privacy-tron"), "the Tron link opens its part of Settings");
+  // The start page links to the list, opened; a link to one chain opens its part.
+  await page.locator(".readiness").getByRole("link", { name: "Who sees your lookups" }).click();
+  await page.locator("#privacy-tron").waitFor({ timeout: 5000 });
+  check(page.url().endsWith("#/settings/who-sees") && !(await page.locator("#privacy-tron table").isVisible()), "the start page's link opens the list, a line for each chain");
+  await page.evaluate(() => (location.hash = "#/settings/privacy-tron"));
+  await page.locator("#privacy-tron table").waitFor({ timeout: 5000 });
   const tron = await page.innerText("#privacy-tron");
   // Host names as words of the text, compared whole (never as substrings of a longer name).
   const hostsIn = (text) => new Set(text.match(/[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi) ?? []);
@@ -86,6 +85,7 @@ try {
 
   // The proxy: checked, saved, applied from the next start.
   const proxy = page.locator('section[aria-labelledby="proxy"]');
+  await proxy.locator("summary").first().click();
   await proxy.getByLabel("Proxy address").fill("ftp://somewhere");
   await proxy.getByRole("button", { name: "Save", exact: true }).click();
   await proxy.locator(".error").waitFor({ timeout: 5000 });
@@ -107,7 +107,7 @@ try {
   // A saved proxy that could not be used at start: nothing is sent, never "connects directly".
   await page.goto(`${BASE}/?mock=1&proxyunusable=1#/settings`);
   const unusable = page.locator('section[aria-labelledby="proxy"]');
-  await unusable.getByText("Nothing is sent").waitFor({ timeout: 5000 });
+  await unusable.getByText("Nothing is sent").first().waitFor({ timeout: 5000 });
   const unusableText = (await unusable.textContent()) ?? "";
   check(
     unusableText.includes("Nothing is sent: the proxy in Settings cannot be used.") && !unusableText.includes("connects directly"),
@@ -142,7 +142,7 @@ try {
   check((await version.getByRole("status").count()) === 0, "Settings shows no version answer before it is asked for");
   await version.getByRole("button", { name: "Check for a newer version" }).click();
   await version.getByText("You have the latest published version").waitFor({ timeout: 5000 });
-  check(((await version.textContent()) ?? "").includes("Its weekly look for new address labels also says whether a newer version is out"), "the version check answers on its button, and Settings says the weekly look names a newer version too");
+  check(((await version.textContent()) ?? "").includes("Looked for once a week"), "the version check answers on its button, and Settings says the weekly look names a newer version too");
   check(((await page.locator('section[aria-labelledby="who-sees"]').textContent()) ?? "").includes("api.github.com"), "its host is listed under Who sees your lookups");
 
   // The weekly look for new address labels (ADR-0130), in the demo's states (`&labels=`).
@@ -173,8 +173,8 @@ try {
   check(!(await weekly.isChecked()) && (await words(panel)).includes("Switched off: it looks only when you ask."), "its link opens the switch in Settings, now off");
   check((await words(version)).includes("The weekly look for new address labels, which also says so, is switched off."), "Version then says nothing is asked without a press");
   await weekly.check();
-  await panel.getByText(/It looks (again|for the first time)/).waitFor({ timeout: 5000 });
-  check((await words(version)).includes("Its weekly look for new address labels"), "switching it on again is said at once, under Version too");
+  await panel.getByText(/(Next|First) look /).waitFor({ timeout: 5000 });
+  check((await words(version)).includes("Looked for once a week"), "switching it on again is said at once, under Version too");
   await page.goto(`${BASE}/?mock=1&labels=first#/`);
   check((await line.count()) === 0, "the start page does not ask again");
   await demo("first", "#/");
@@ -202,7 +202,7 @@ try {
 
   await demo("served", "#/settings/address-labels");
   await look.waitFor({ timeout: 5000 });
-  check((await weekly.count()) === 0 && (await words(panel)).includes("runs in your browser and looks only when you ask"), "a copy in a browser has the button and no switch");
+  check((await weekly.count()) === 0 && (await words(panel)).includes("Looks only when you ask"), "a copy in a browser has the button and no switch");
   await demo("none", "#/settings/address-labels");
   await panel.getByText("fetches no new labels").waitFor({ timeout: 5000 });
   check((await panel.getByRole("button").count()) === 0 && (await weekly.count()) === 0, "a build without the key has neither");
@@ -222,7 +222,7 @@ try {
   await page.locator(".river.night").waitFor();
   const night = () => page.evaluate(() => getComputedStyle(document.querySelector(".river.night")).getPropertyValue("--night").trim());
   check((await night()) === "1", "River is drawn as night in the dark theme");
-  check((await page.locator("aside.side .keep-actions").getByRole("button", { name: "Save to case…" }).count()) === 1 && (await page.locator("aside.side .keep-actions").getByRole("button", { name: "Report to hand over (PDF)" }).count()) === 1, "Save to case and the report to hand over are first in the results panel (ADR-0089)");
+  check((await page.locator("[data-save-case]:visible, button:visible", { hasText: /^Save to case…$/ }).count()) === 1 && (await page.locator("[data-handover-report]:visible").count()) === 1, "Save to case and the report to hand over are each on the page once (ADR-0202)");
   check((await page.getByRole("button", { name: "Check secondary source" }).count()) === 0, "the second source is not offered at Standard (ADR-0189)");
   await page.goto(`${BASE}/?mock=1#/settings`);
   await page.getByRole("radio", { name: "Light", exact: true }).check();

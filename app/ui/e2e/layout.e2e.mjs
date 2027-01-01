@@ -11,7 +11,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4182);
@@ -47,6 +47,7 @@ const near = (a, b, by = 2) => Math.abs(a - b) <= by;
 try {
   await waitForServer();
   const browser = await launchBrowser({ parked: true });
+  const real = await launchBrowser();
   const errors = [];
   const watch = (page) => {
     page.on("pageerror", (e) => errors.push(String(e)));
@@ -125,17 +126,17 @@ try {
   check(!moved(whole, await graph()), "and a view the app made (F: the whole graph) is kept too");
 
   const bar = page.getByRole("separator", { name: "Width of the results panel" });
-  check((await width("aside.side")) === 460, "the results panel opens at its default width");
-  check((await bar.getAttribute("aria-valuenow")) === "460" && (await bar.getAttribute("aria-controls")) === (await page.getAttribute("aside.side", "id")), "its bar says the width and what it sizes");
+  check((await width("aside.side")) === 400, "the results panel opens at its default width");
+  check((await bar.getAttribute("aria-valuenow")) === "400" && (await bar.getAttribute("aria-controls")) === (await page.getAttribute("aside.side", "id")), "its bar says the width and what it sizes");
   check((await stored()) === null, "nothing is stored before a choice is made");
 
   const b = await bar.boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + 200);
   await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2 - 150, b.y + 210, { steps: 5 });
-  check(near(await width("aside.side"), 610), "dragging the bar resizes the panel as it moves");
+  check(near(await width("aside.side"), 550), "dragging the bar resizes the panel as it moves");
   await page.mouse.up();
-  check(near(await width("aside.side"), 610) && near((await stored())?.side, 610), "and the width is kept when it is let go");
+  check(near(await width("aside.side"), 550) && near((await stored())?.side, 550), "and the width is kept when it is let go");
   const canvasNow = await width(".canvas");
   check(near((await graph()).width, canvasNow), "the graph is redrawn for its new width");
 
@@ -154,7 +155,7 @@ try {
   check((await width("aside.side")) === 300, "the width is remembered after the page is opened again");
   await bar.focus();
   await page.keyboard.press("Enter");
-  check((await width("aside.side")) === 460 && (await stored())?.side === null, "Enter on the bar goes back to the default width");
+  check((await width("aside.side")) === 400 && (await stored())?.side === null, "Enter on the bar goes back to the default width");
 
   // A window too narrow for a wide panel keeps the graph its room, without forgetting the width.
   await bar.focus();
@@ -235,12 +236,19 @@ try {
   // 200% zoom on a laptop: the picture keeps most of the window, the bars above it scrolled away.
   await page.setViewportSize({ width: 720, height: 450 });
   await page.getByRole("tab", { name: "Route", exact: true }).click();
-  await page.getByRole("tab", { name: "Graph", exact: true }).click();
+  await showView(page, "Graph");
   await settled();
-  const seen = await page.evaluate(() => {
+  // As people have it, without the parked views' row of tabs.
+  const zoomed = watch(await real.newPage({ viewport: { width: 720, height: 450 } }));
+  await zoomed.goto(page.url());
+  await showView(zoomed, "Graph");
+  await zoomed.locator(".canvas canvas").first().waitFor();
+  await zoomed.waitForTimeout(600);
+  const seen = await zoomed.evaluate(() => {
     const r = document.querySelector(".canvas").getBoundingClientRect();
     return (Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0)) / window.innerHeight;
   });
+  await zoomed.close();
   check(seen >= 0.6, `in a 720 x 450 window the graph has ${Math.round(seen * 100)}% of the height`);
   await page.setViewportSize({ width: 1440, height: 900 });
   check(await page.locator("aside.side").isVisible(), "with room for both the panel is beside the graph");
@@ -358,7 +366,7 @@ try {
 
   // In a narrow, low window a check's result, opened, can be scrolled to its end.
   {
-    const low = watch(await browser.newPage({ viewport: { width: 720, height: 450 } }));
+    const low = watch(await real.newPage({ viewport: { width: 720, height: 450 } }));
     await low.goto(`${BASE}/?mock=1${trace()}`);
     await low.locator("[data-handover-report]:visible").first().click({ timeout: 15000 });
     await low.locator("[data-about-skip]").click({ timeout: 15000 });
@@ -382,7 +390,7 @@ try {
   await nav("Labels").click();
   await page.waitForSelector(".page-inner");
   // The Labels page says how many addresses are labelled, never which packs or where they come from (ADR-0170).
-  const about = page.locator(".page-inner section", { has: page.getByRole("heading", { name: "About the labels" }) });
+  const about = page.locator(".labels-page .whose");
   await about.getByText("labelled addresses").waitFor({ timeout: 10000 });
   check(/[\d,]+ labelled addresses/.test(await about.textContent()) && (await page.locator(".pack-fold, .pack").count()) === 0, "the Labels page counts the labelled addresses and lists no pack");
   check(/^Second source Facts of forward from /.test(await page.locator(".task-what").textContent()), "a check of a trace's facts is listed too, by what it checks");
@@ -484,7 +492,7 @@ try {
     if (to === trace()) {
       // At the Standard level a lead's details open once it is chosen (ADR-0067 point 4): choose
       // one, so its headings are checked too. Beside the Story the leads are in a fold (ADR-0089).
-      await a11y.locator("aside.side details.side-leads > summary").click();
+      await a11y.locator("[data-show-list]").click();
       await a11y.locator("li[data-lead]").first().click();
       await a11y.locator(".details h2").first().waitFor();
     }
@@ -516,7 +524,7 @@ try {
   // read with its tag; neither shows.
   await a11y.goto(`${BASE}/?mock=1#/tx/fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264`);
   await a11y.locator("table.ledger").first().waitFor();
-  check((await a11y.getByRole("columnheader").count()) === 4, "the transaction's inputs and outputs tables have column headers");
+  check(await a11y.locator("table").evaluateAll((all) => all.length > 0 && all.every((t) => t.querySelectorAll("thead th").length > 1)), "the transaction's tables have column headers");
   check(
     await a11y.locator("table.ledger thead").evaluateAll((els) => els.every((e) => e.getBoundingClientRect().height <= 1)),
     "and the headers take no room",
@@ -532,18 +540,10 @@ try {
     return r;
   });
   check(!cut, "a failed save's message is shown whole");
-  // The caution opens in place from its tag, for the keyboard and touch too (ADR-0055).
-  const fold = a11y.locator("details.caution-fold").first();
-  const caution = fold.locator("summary");
-  check(((await caution.textContent()) ?? "").trim() === "Caution", "a label's caution tag shows the word Caution");
-  check((await caution.evaluate((e) => e.getBoundingClientRect().width)) < 120, "the tag is short");
-  check(!(await fold.locator(".label-caution").isVisible()), "the caution is folded at first");
-  await caution.focus();
-  await a11y.keyboard.press("Enter");
-  check(
-    (await fold.locator(".label-caution").isVisible()) && ((await fold.locator(".label-caution").textContent()) ?? "").startsWith("This name has not been confirmed."),
-    "Enter on the tag opens the caution in place",
-  );
+  // A label's caution is one very short line beside it, with the whole of it in its tooltip (ADR-0202).
+  const caution = a11y.locator(".basis.caution").first();
+  check(((await caution.textContent()) ?? "").trim() === "This name has not been confirmed", "a label's caution is said in a few words");
+  check(((await caution.getAttribute("title")) ?? "").startsWith("This name has not been confirmed."), "and whole in its tooltip");
   // A limit in error: its folded section opens, the field is marked invalid,
   // described by the message, and takes the focus; on both trace forms.
   for (const [what, to] of [
@@ -627,7 +627,7 @@ try {
     const zoom = watch(await browser.newPage({ viewport: { width: 512, height: 768 } }));
     await zoom.addInitScript(() => localStorage.setItem("chaintrail-board-view", "graph"));
     await zoom.goto(`${BASE}/?mock=1${trace(3)}`);
-    await zoom.getByRole("tab", { name: "Graph", exact: true }).click();
+    await showView(zoom, "Graph");
     await zoom.locator(".canvas").waitFor({ timeout: 20000 });
     const size = await zoom.evaluate(() => {
       const canvas = document.querySelector(".canvas");
@@ -679,7 +679,7 @@ try {
     const big = watch(await browser.newPage({ viewport: { width: 1920, height: 1080 } }));
     await big.goto(`${BASE}/?mock=1&debug=1#/`);
     await big.getByRole("link", { name: /Colonial Pipeline/ }).first().click();
-    await big.getByRole("tab", { name: "Graph", exact: true }).click();
+    await showView(big, "Graph");
     await big.waitForFunction(() => window.__chaintrailCy?.nodes(".lead").length > 0);
     await big.getByRole("button", { name: "Full screen", exact: true }).click();
     await big.locator(".board.full").waitFor();
@@ -700,24 +700,24 @@ try {
   {
     const box = (pg, sel) => pg.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; });
     for (const [w, h] of [[1280, 800], [1024, 768]]) {
-      const low = watch(await browser.newPage({ viewport: { width: w, height: h } }));
+      const low = watch(await real.newPage({ viewport: { width: w, height: h } }));
       await low.goto(`${BASE}/?mock=1#/`);
       await low.getByRole("link", { name: /USDT seized/ }).first().click();
       await low.locator(".story-headline").waitFor({ timeout: 30000 });
       await low.locator(".story-outcome").first().waitFor();
       check((await low.locator("[data-verify-facts], .check-time").count()) === 0, `${w}x${h}: at Standard the second source is not on the page (ADR-0189)`);
       const bar = await box(low, "aside.side");
-      const first = await box(low, ".story-outcome");
+      const first = await box(low, ".story-route h2");
       check(bar.height <= 120, `${w}x${h}: the bar under the Story is slim (${Math.round(bar.height)} px)`);
-      check(first.bottom <= bar.top, `${w}x${h}: the answer's first bar is on the first screen, above the bar (${Math.round(first.bottom)} against ${Math.round(bar.top)})`);
+      check(first.bottom <= bar.top, `${w}x${h}: the answer and the picture of its route begin on the first screen, above the bar (${Math.round(first.bottom)} against ${Math.round(bar.top)})`);
       // The list opened stands beside the Story, which keeps its height.
       const before = await box(low, ".story-layer");
-      await low.locator("aside.side details.side-leads > summary").click();
+      await low.locator("[data-show-list]").click();
       await low.locator("li[data-lead]").first().waitFor();
       await low.locator(".board.list-beside").waitFor();
       const after = await box(low, ".story-layer");
       check(after.height >= before.height - 40, `${w}x${h}: opening the list leaves the Story its height (${Math.round(before.height)} to ${Math.round(after.height)} px)`);
-      await low.locator("aside.side details.side-leads > summary").click();
+      await low.locator("[data-show-list]").click();
       await low.locator(".board:not(.list-beside)").waitFor();
       // The main button leaves the bar a frame after the Story has its width back and shows it (`MainAction`).
       const slim = await low.waitForFunction(() => document.querySelector("aside.side").getBoundingClientRect().height <= 120, null, { timeout: 3000 }).then(() => true, () => false);
@@ -733,15 +733,15 @@ try {
         // the second source among them at Advanced. At Standard they share the tabs' row (the parked views' tabs,
         // ADR-0186, which only the suite shows, taken out).
         const oneRow = ".view-tabs .tab-more, .view-tabs .tabs-more-label { display: none !important; }";
-        await low.getByRole("tab", { name: "Graph" }).click();
+        await showView(low, "Graph");
         await low.addStyleTag({ content: oneRow });
         const row = await box(low, ".view-bar");
         check(row.height <= 60, `1024 px, Graph: they share the tabs' row (${Math.round(row.height)} px)`);
-        await low.getByRole("tab", { name: "Story" }).click();
+        await showView(low, "Story");
         await low.evaluate(() => localStorage.setItem("chaintrail-level", "advanced"));
         await low.reload();
         await low.locator("[role=tab]").first().waitFor();
-        await low.getByRole("tab", { name: "Graph" }).click();
+        await showView(low, "Graph");
         const acts = low.locator(".view-bar .bar-actions");
         check(
           !(await low.locator("aside.side").isVisible()) &&
@@ -775,7 +775,7 @@ try {
     check((await aside.isVisible()) === !folded, `${w} px, Route: the results panel is ${folded ? "folded, the table has the width" : "beside the table"}`);
     if (folded) {
       await route.locator(".rail-toggle").click();
-      await route.getByRole("tab", { name: "Graph", exact: true }).click();
+      await showView(route, "Graph");
       await route.getByRole("tab", { name: "Route", exact: true }).click();
       check(await aside.isVisible(), `${w} px, Route: opened by the person, it stays open`);
     }
@@ -800,7 +800,7 @@ try {
   {
     const p = watch(await browser.newPage({ viewport: { width: 1024, height: 720 } }));
     await p.goto(`${BASE}/?mock=1${trace()}`);
-    await p.getByRole("tab", { name: "Graph", exact: true }).click();
+    await showView(p, "Graph");
     await p.locator(".export-menu summary").first().click();
     const saving = p.waitForEvent("download", { timeout: 30000 });
     await p.locator(".export-menu").getByRole("button", { name: /CSV/ }).first().click();
@@ -813,6 +813,7 @@ try {
   }
 
   await browser.close();
+  await real.close();
 } finally {
   server.kill();
   // The preview server holds its port until it has exited: wait for that (at most 10 s), so a

@@ -125,7 +125,7 @@ form.trace-form > details[open] > summary {
    the bar) or the default; it gives way before the graph has less than 320px. */
 .board {
   display: grid;
-  grid-template-columns: minmax(320px, 1fr) auto minmax(300px, var(--side, 460px));
+  grid-template-columns: minmax(320px, 1fr) auto minmax(300px, var(--side, 400px));
   min-height: 0;
 }
 .board > .canvas-wrap {
@@ -262,9 +262,7 @@ form.trace-form > details[open] > summary {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background-color: var(--paper);
-  background-image: radial-gradient(var(--rule) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background: var(--canvas);
 }
 
 .canvas {
@@ -593,10 +591,6 @@ form.trace-form > details[open] > summary {
 .which-paid > .other-ways {
   padding-top: 12px;
   border-top: 1px solid var(--rule);
-}
-.looks-like {
-  display: grid;
-  gap: 10px;
 }
 .which-paid > h2,
 .which-paid > p {

@@ -57,6 +57,7 @@ fn weak(
     via: Option<&Address>,
     txs: &BTreeSet<&(u64, String)>,
     both_ways: bool,
+    payer: Option<&Address>,
 ) -> ConnectLinkView {
     ConnectLinkView {
         kind,
@@ -67,6 +68,7 @@ fn weak(
         tx_count: txs.len() as u32,
         txids: txs.iter().take(MAX_TXIDS).map(|t| t.1.clone()).collect(),
         both_ways,
+        payer: payer.map(|p| p.to_string()),
         claim: Claim::Inference {
             heuristic: kind.heuristic().into(),
             confidence: Confidence::Low,
@@ -85,7 +87,15 @@ fn payments(met: &Dealings) -> Vec<ConnectLinkView> {
         }
         let all = txs.iter().chain(back.into_iter().flatten()).collect();
         let pair = BTreeSet::from([from, to]);
-        out.push(weak(LinkKind::Paid, &pair, None, &all, back.is_some()));
+        let payer = back.is_none().then_some(from);
+        out.push(weak(
+            LinkKind::Paid,
+            &pair,
+            None,
+            &all,
+            back.is_some(),
+            payer,
+        ));
     }
     out
 }
@@ -124,6 +134,7 @@ fn key_links(signers: &[Signer]) -> Vec<ConnectLinkView> {
                 tx_count: accounts.values().map(|t| t.len() as u32).sum(),
                 txids: newest.iter().map(|t| t.1.clone()).collect(),
                 both_ways: false,
+                payer: None,
                 claim: Claim::Inference {
                     heuristic: LinkKind::OneKey.heuristic().into(),
                     confidence: LinkKind::OneKey.confidence(),
@@ -201,7 +212,14 @@ async fn first_ethers(
         let tx = (first.time, first.tx_hash.clone());
         let pair = BTreeSet::from([a, g]);
         let txs = BTreeSet::from([&tx]);
-        out.push(weak(LinkKind::FirstEther, &pair, None, &txs, false));
+        out.push(weak(
+            LinkKind::FirstEther,
+            &pair,
+            None,
+            &txs,
+            false,
+            Some(g),
+        ));
     }
     Ok(out)
 }
@@ -263,6 +281,7 @@ async fn between(
                 Some(a),
                 &txs,
                 false,
+                None,
             ));
         }
         if let Some(of) = met.paid_by.get(a).filter(|of| of.len() > 1) {

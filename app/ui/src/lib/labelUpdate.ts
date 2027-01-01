@@ -61,6 +61,12 @@ export function afterAnswer(v: LabelUpdateView): string {
 
 // ---- Settings and the Labels page --------------------------------------------------------
 
+/** The same in three words, for the Labels page. */
+export function labelsOf(v: LabelUpdateView): string {
+  const at = v.in_use?.labels_of ?? v.labels_of;
+  return at === null ? "" : `Labels of ${formatUtcDate(at)}.`;
+}
+
 /** Which labels are in use, and when they are of. */
 export function inUseText(v: LabelUpdateView): string {
   if (v.in_use) return `The labels in use are of ${formatUtcDate(v.in_use.labels_of)}, fetched after this version was built.`;
@@ -78,26 +84,24 @@ export function notReadText(v: LabelUpdateView): string | null {
 /** What the last look came to, and when. */
 export function lastLookText(v: LabelUpdateView, now: number): string {
   const look = v.last_look;
-  if (!look) return "OpenChainTrail has not looked for newer ones yet.";
+  if (!look) return "Not looked yet.";
   const ago = formatAgo(look.at * 1000, now * 1000);
   const cameTo = {
     new: "newer labels were fetched.",
     no_newer: "there was nothing newer.",
     failed: `it did not work this time. The labels in use stay.${look.detail ? ` Reason: ${look.detail.replace(/\.$/, "")}.` : ""}`,
-    needs_newer_version: "there are newer labels, but only a newer version of OpenChainTrail can read them. The labels in use stay.",
+    needs_newer_version: "newer labels need a newer version of OpenChainTrail.",
   }[look.outcome];
   return `Last looked ${/^\d{4}-/.test(ago) ? `on ${ago}` : ago}: ${cameTo}`;
 }
 
 /** When it looks next, or that it looks only when asked. */
 export function nextLookText(v: LabelUpdateView, now: number): string {
-  if (!v.by_itself) return "This copy runs in your browser and looks only when you ask.";
+  if (!v.by_itself) return "Looks only when you ask.";
   if (v.next_look === null) return "Switched off: it looks only when you ask.";
   const left = v.next_look - now;
   const when = left > DAY ? `on ${formatUtcDate(v.next_look)}` : inAbout(v.next_look, now);
-  // Nothing runs while the app is closed.
-  const later = left >= HOUR / 2 ? ", or when you next open OpenChainTrail after that" : "";
-  return `It looks ${v.last_look ? "again" : "for the first time"} ${when}${later}.`;
+  return `${v.last_look ? "Next" : "First"} look ${when}.`;
 }
 
 /** A build without the key that checks a label file: there is nothing to set and nothing to press. */
@@ -115,7 +119,7 @@ export const WHAT_IT_SENDS: readonly string[] = [
 /** Settings' "Version": who says whether a newer one is out, and when that is asked. */
 export function versionLookText(v: LabelUpdateView | null): string {
   if (!v) return "";
-  if (looksByItself(v)) return "Its weekly look for new address labels also says whether a newer version is out. It never installs one by itself.";
+  if (looksByItself(v)) return "Looked for once a week. Never installed by itself.";
   const onPress = "It asks whether a newer version is out only when you press the button.";
   if (!v.available) return onPress;
   if (!v.by_itself) return `${onPress} “Look for new labels now”, above, says so too.`;

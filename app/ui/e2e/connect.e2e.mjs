@@ -53,7 +53,7 @@ try {
   const first = await page.locator(".examples > *").first().boundingBox();
   check(first !== null && first.y + first.height <= 900, "the start page's first documented case is on the first screen at 1440 x 900");
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByRole("link", { name: "Several wallets? See if they are connected" }).click();
+  await page.locator(".home").getByRole("link", { name: /wallets/i }).click();
   await page.waitForFunction(() => document.querySelector(".connect-form textarea")?.value.includes("\n"));
   check((await page.locator(".connect-answer").count()) === 0, "nothing is compared before the button is pressed");
   await page.locator(".connect-form textarea").fill("121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn");
@@ -81,16 +81,17 @@ try {
   await page.locator('[data-task="compare"][data-state="finished"]').waitFor({ timeout: 10000 });
   await page.locator('[data-task="compare"] a').first().click();
   await page.locator(".connect-answer").waitFor();
-  check((await text(".connect-answer h2")) === "4 of the 5 wallets probably have one owner.", "the answer comes first, as probable");
-  check(/not a fact/.test(await text(".connect-answer")) && /Medium/.test(await text(".connect-level")), "it says it is a conclusion, with its confidence");
-  check(/How this can be wrong\. Two people who build one transaction together/.test(await text(".connect-answer .callout")), "the answer itself says how it can be wrong");
+  check((await text(".connect-answer h2")) === "4 of the 5 wallets are connected.", "the answer comes first");
+  check(/^Likely one owner.*Medium.*confidence/.test(await text(".connect-level")), "with who holds them as likely, and how sure that is");
   if (process.env.CT_E2E_SHOTS) await page.locator(".connect-answer").screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect-answer.png") });
-  check(/9 wallets were emptied into one address/.test(await text(".connect-signs")) && !/More wallets, probably/.test(await text(".connect-answer, .connect-result")), "the wave is counted, its other wallets are not offered as the same owner's");
   check((await page.locator(".connect-map .cm-wallet").count()) === 7 && (await page.locator(".connect-map .cm-hub").count()) === 1, "the drawing has every wallet, the two between them and the address they were emptied into");
-  check(/Inferred, medium confidence/.test(await text(".connect-result .sr-only, .connect .sr-only")), "a screen reader hears that the answer is inferred, with its confidence");
-  check(/also read \d+ wallets you did not paste/.test(await text(".connect-further")), "it says how far it looked");
-  await page.locator(".connect-further summary").first().click();
-  check(/Wallet 5: 1 other wallet, probably of the same holder, who can be a service.*Medium.*How this can be wrong/.test(await text(".connect-further")) && (await page.locator(".connect-further .connect-others li").count()) === 1, "a wallet joined to none of them shows its own other wallet");
+  check((await page.locator(".cm-line.both").count()) === 4 && (await page.locator('.cm-line.both path[marker-end], .cm-line.both path[marker-start]').count()) === 0, "wallets spent together are joined by a double line without an arrow");
+  check((await page.locator(".connect-map .cm-line.joins path[marker-end]").count()) === 3, "money has an arrow to where it went");
+  check(/Spent together · 2024-09-01/.test(await text(".connect-map")) && /with 6 more/.test(await text(".connect-map")), "each line says what happened and when");
+  check(/inferred, medium confidence/.test(await text(".connect p.sr-only")), "a screen reader hears that the answer is inferred, with its confidence");
+  check(/Wallet 5 is connected to 1 more wallet.*Medium/.test(await text(".connect-further")) && (await page.locator(".connect-further .connect-others li").count()) === 1, "a wallet joined to none of them shows its own other wallet");
+  await page.locator(".connect-payments > summary").click();
+  check(/Emptied into one wallet.*Wallets 1, 2 and 3.*Sent money.*No/.test(await text(".connect-payments table")), "each link is listed with its wallets and whether it connects them");
   if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect.png") });
   const again = page.locator(".connect-further").getByRole("button", { name: /compare again/ }).first();
   await again.click();
@@ -101,8 +102,11 @@ try {
   await page.locator(".connect-answer").waitFor({ timeout: 1000 });
   check(true, "Back shows the earlier answer at once");
 
+  check(!(await page.locator(".connect-form").isVisible()), "with an answer on screen the box waits behind \"Edit the list\"");
+  await page.getByRole("button", { name: "Edit the list" }).click();
+  check(await page.locator(".connect-form textarea").evaluate((t) => document.activeElement === t), "which opens it with the focus in it");
   await page.locator(".connect-form textarea").fill("121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn");
-  check(/not about the addresses now in the box/.test(await text(".callout[role=status]")) && (await page.locator(".connect-result.stale").count()) === 1, "other addresses typed: the answer says it is about the earlier ones");
+  check(/The list has changed/.test(await text(".callout[role=status]")) && (await page.locator(".connect-result.stale").count()) === 1, "other addresses typed: the answer says it is about the earlier ones");
 
   // Ethereum: the chain is told by the addresses, and nobody is joined.
   const evm = ["0x00000000219ab540356cbb839cbe05303d7705fa", "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"];
@@ -110,11 +114,11 @@ try {
   check((await compare.isDisabled()) && /different chains/.test(await text(".connect-form")), "addresses of two chains are not compared, and the page says why");
   await page.locator(".connect-form textarea").fill(evm.join("\n"));
   await page.locator('[data-field="chain"]').selectOption("base");
-  check(/On Base OpenChainTrail has no tested sign that proves one owner/.test(await text(".connect-form")), "an 0x address is meant on the chain the person chooses");
+  check((await compare.isEnabled()) && (await page.locator('[data-field="chain"]').inputValue()) === "base", "an 0x address is meant on the chain the person chooses");
   await page.locator('[data-field="chain"]').selectOption("ethereum");
   await compare.click();
-  await page.getByRole("heading", { name: "Only weak links: nothing here shows one owner." }).waitFor({ timeout: 10000 });
-  check(/no tested sign that proves one owner/.test(await text(".connect-answer")) && /chain=ethereum/.test(page.url()), "on Ethereum it lists dealings and joins nobody");
+  await page.getByRole("heading", { name: "Only weak links between these wallets." }).waitFor({ timeout: 10000 });
+  check(/One owner is not shown/.test(await text(".connect-answer")) && /chain=ethereum/.test(page.url()), "on Ethereum it lists dealings and joins nobody");
   if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect-eth.png"), fullPage: true });
   // A link to another chain, opened in the same window: the choice is the link's, and Back sets it back.
   const meant = page.locator('[data-field="chain"]');
@@ -125,13 +129,14 @@ try {
   check(onBase === "base" && (await meant.inputValue()) === "ethereum", `the chain chosen is the one the link names (${onBase})`);
 
   // Tron wallets are answered about Tron wallets, in the demo too.
+  await page.getByRole("button", { name: "Edit the list" }).click();
   await page.locator(".connect-form textarea").fill("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t\nTXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf");
   await compare.click();
   await page.waitForFunction(() => /T9yD/.test(document.querySelector(".connect")?.textContent ?? ""), null, { timeout: 10000 }).catch(() => {});
   const about = await text(".connect-result");
   check(/T9yD14/.test(about) && !/0x[0-9a-f]/.test(about), "Tron wallets are answered about Tron wallets");
   check(/Wallet 1 has full control over wallet 3\./.test(about) && !/No link found/.test(about), "one Tron account's full control over another opens the answer");
-  check((await page.locator(".connect-map title", { hasText: "Full control" }).count()) > 0, "the drawing shows full control");
+  check((await page.locator(".connect-map .cm-name", { hasText: "Full control" }).count()) > 0, "the drawing shows full control");
   if (process.env.CT_E2E_SHOTS) await page.screenshot({ path: join(process.env.CT_E2E_SHOTS, "connect-tron.png"), fullPage: true });
 
   // A phone: only the drawing may be wider than the window, in its own box.

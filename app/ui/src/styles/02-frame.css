@@ -38,8 +38,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 20px;
-  padding: 10px 20px;
+  gap: 8px 24px;
+  padding: 12px 32px;
+  min-height: 64px;
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
 }
@@ -54,6 +55,7 @@
 
 @media (max-height: 820px) {
   .topbar {
+    min-height: 0;
     padding-top: 6px;
     padding-bottom: 6px;
   }
@@ -71,8 +73,7 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 700;
+  gap: 12px;
   font-size: var(--text-l);
   color: var(--ink);
   text-decoration: none;
@@ -80,8 +81,8 @@
 }
 
 .brand svg {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
 }
 
 .search {
@@ -89,19 +90,30 @@
   /* Without this the input's own width keeps the form wider than its box at 1024 px. */
   min-width: 0;
   display: flex;
-  max-width: 760px;
+  align-items: center;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  background: var(--paper);
+}
+
+/* The ring is the box's, which the field fills. */
+.search:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 
 .search input {
   flex: 1;
   min-width: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--field-border);
-  border-right: 0;
-  border-radius: var(--radius-m) 0 0 var(--radius-m);
-  background: var(--paper);
+  padding: 8px 4px;
+  border: 0;
+  background: none;
   font-family: var(--mono);
   font-size: var(--text-m);
+}
+
+.search input:focus-visible {
+  outline: none;
 }
 
 .search input::placeholder {
@@ -110,8 +122,33 @@
   opacity: 1;
 }
 
-.search button {
-  border-radius: 0 var(--radius-m) var(--radius-m) 0;
+/* The top bar's: the magnifier before the text looks it up, the shortcut stands at the end. */
+.search-go {
+  order: -1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.search-go:hover {
+  color: var(--ink);
+}
+
+.search > kbd {
+  margin: 0 12px 0 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
 /* Search results (ADR-0036 stage 3): under the box, over the page. */
@@ -120,7 +157,6 @@
   position: relative;
   display: flex;
   min-width: min(300px, 100%);
-  max-width: 760px;
 }
 
 @media (max-width: 1280px) {
@@ -267,11 +303,14 @@
   white-space: nowrap;
 }
 
+.nav a:hover {
+  color: var(--ink);
+}
+
+/* The current page by its weight, not its shade alone. */
 .nav a[aria-current="page"] {
   color: var(--ink);
-  background: var(--surface-2);
-  /* A bar under the current page: the shade alone is too faint. */
-  box-shadow: inset 0 -3px 0 var(--select);
+  font-weight: 700;
 }
 
 .status {
@@ -289,6 +328,7 @@
   }
   .topbar {
     gap: 8px 12px;
+    padding-inline: 20px;
   }
   .nav {
     gap: 0;
@@ -306,9 +346,9 @@
 }
 
 .page-inner {
-  max-width: 1080px;
+  max-width: 1264px;
   margin: 0 auto;
-  padding: 28px 24px 48px;
+  padding: 32px 32px 64px;
   display: grid;
   gap: 24px;
 }

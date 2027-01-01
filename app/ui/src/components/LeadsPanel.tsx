@@ -9,8 +9,8 @@ import { type LeadGroup, groupLeads, groupedLead } from "../lib/leadGroups";
 import type { AccountChain } from "../api/types";
 import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
-import { formatInt, formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
-import { categoryName, hopsBeyond } from "../lib/meaning";
+import { formatInt, formatShare, formatUnits, formatUnitsShort, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
+import { categoryName, flagged, hopsBeyond } from "../lib/meaning";
 import { isPlainContract, isBusyOnly, leadCategory } from "../lib/leadNames";
 import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, stepsText } from "../lib/panelWords";
 import { stepOf,
@@ -359,8 +359,13 @@ function bucketKeys(t: Trace): Map<number, string> {
   return m;
 }
 
-function buckets(t: Trace): Bucket[] {
+/** `plain`: what was too small to follow and the fees are one line (the Standard level, ADR-0202). */
+function buckets(t: Trace, plain = false): Bucket[] {
   const list: Bucket[] = storyAnswer(t).outcomes.map((o) => ({ key: o.key, name: o.label, colour: outcomeColour(t, o), amount: o.equiv, leads: o.leads }));
+  if (plain) {
+    if (t.belowThreshold + t.fees > 0n) list.push({ key: "small", name: t.belowThreshold === 0n ? "Fees" : t.fees === 0n ? "Too small to follow" : "Too small to follow, and fees", colour: "var(--rule)", amount: t.belowThreshold + t.fees, leads: [] });
+    return list;
+  }
   if (t.belowThreshold > 0n)
     list.push({
       key: "small",
@@ -407,7 +412,8 @@ function Exposure({
   onLowerMinimum?: () => void;
 }) {
   const total = trace.shareBase;
-  const list = buckets(trace);
+  const advanced = useAdvanced();
+  const list = buckets(trace, !advanced);
   // The address the answer opens with has the first row here too; the bar itself adds up the ends.
   const way = useMemo(() => storyAnswer(trace).way, [trace]);
   return (
@@ -442,19 +448,21 @@ function Exposure({
                 b.key === "fees"
                   ? "Paid as transaction fees (and, on Bitcoin, the few satoshis rounding leaves)"
                   : b.key === "small"
-                    ? `Branches under the minimum of ${exactText(trace, trace.minAmount, trace.seedAsset)} were not followed`
-                    : "Show only these"
+                    ? `${exactText(trace, b.amount, trace.seedAsset)}. Branches under the minimum of ${exactText(trace, trace.minAmount, trace.seedAsset)} were not followed`
+                    : `${exactText(trace, b.amount, trace.seedAsset)}. Show only these`
               }
               onClick={() => onFilter(filter === b.key ? null : b.key)}
             >
               <span className="swatch" style={{ background: b.colour }} />
               <span className="exposure-name">
                 {b.name}
-                {b.leads.length > 0 && <span className="muted small"> · {barCount(trace, b.leads)}</span>}
+                {advanced && b.leads.length > 0 && <span className="muted small"> · {barCount(trace, b.leads)}</span>}
               </span>
-              <span className="exposure-amount">
-                <Amount units={b.amount} asset={trace.seedAsset} />
-              </span>
+              {advanced && (
+                <span className="exposure-amount">
+                  <Amount units={b.amount} asset={trace.seedAsset} />
+                </span>
+              )}
               <span className="muted small exposure-share">{formatShare(b.amount, total)}</span>
             </button>
           </li>
@@ -506,20 +514,25 @@ function PassedThrough({ trace }: { trace: Trace }) {
   const sanctionedEnd = all.filter((x) => x.place === "end" && x.l.category === "sanctioned");
   const sanctioned = [...sanctionedPast, ...sanctionedEnd];
   if (rows.length === 0 && sanctioned.length === 0) return null;
+  const bad = rows.filter((x) => flagged(x.l.category)).length;
+  const onRoute =
+    bad === rows.length
+      ? `${bad === 1 ? "Flagged wallet" : `${bad} flagged wallets`} on the route`
+      : `${plural(rows.length, "labelled address", "labelled addresses")} on the route${bad > 0 ? `, ${bad} flagged` : ""}`;
   return (
     <div className="passed-through">
       {sanctionedPast.length > 0 && (
         <p className="callout small" role="note">
-          Sanctions exposure: the funds {forward ? "passed through" : "came through"}{" "}
-          {sanctionedPast.length === 1 ? "an address" : `${sanctionedPast.length} addresses`} on a sanctions list ({list(sanctionedPast)}). The
-          trace followed the funds on through them; dealing with these addresses may be prohibited.
+          Sanctions exposure: the funds {forward ? "went through" : "came through"}{" "}
+          {sanctionedPast.length === 1 ? "an address" : `${sanctionedPast.length} addresses`} on a sanctions list ({list(sanctionedPast)}). Dealing
+          with {sanctionedPast.length === 1 ? "it" : "them"} can be prohibited.
         </p>
       )}
       {sanctionedEnd.length > 0 && (
         <p className="callout small" role="note">
           Sanctions exposure: the funds {forward ? "reached" : "came from"}{" "}
-          {sanctionedEnd.length === 1 ? "an address" : `${sanctionedEnd.length} addresses`} on a sanctions list ({list(sanctionedEnd)}). The
-          trace stopped there; dealing with these addresses may be prohibited.
+          {sanctionedEnd.length === 1 ? "an address" : `${sanctionedEnd.length} addresses`} on a sanctions list ({list(sanctionedEnd)}). Dealing
+          with {sanctionedEnd.length === 1 ? "it" : "them"} can be prohibited.
         </p>
       )}
       {sanctioned.length > 0 && <ListingNotice trace={trace} addresses={sanctioned.map((x) => x.l.address)} />}
@@ -527,7 +540,7 @@ function PassedThrough({ trace }: { trace: Trace }) {
       {rows.length > 0 && (
       <details className="fold">
       <summary>
-        {trace.direction === "forward" ? "Passed through" : "Came through"} {rows.length === 1 ? "1 labelled address" : `${rows.length} labelled addresses`}
+        {onRoute}
       </summary>
       <ul className="exposure-list">
         {rows.map(({ l, amount }) => (
@@ -809,12 +822,20 @@ export function LeadsPanel({
   return (
     <>
       <section aria-label="Traced amount">
-        <p className="muted small">
-          <Term id="direction">{forward ? "Traced forward" : "Traced back"}</Term> from
-        </p>
-        <p className="summary-amount">
-          <Amount units={t.seedAmount} asset={t.seedAsset} />
-        </p>
+        {advanced ? (
+          <>
+            <p className="muted small">
+              <Term id="direction">{forward ? "Traced forward" : "Traced back"}</Term> from
+            </p>
+            <p className="summary-amount">
+              <Amount units={t.seedAmount} asset={t.seedAsset} />
+            </p>
+          </>
+        ) : (
+          <h2 className="summary-all" title={exactText(t, t.seedAmount, t.seedAsset)}>
+            All {formatUnitsShort(t.seedAmount, t.seedAsset.decimals)} {t.seedAsset.symbol}
+          </h2>
+        )}
         {t.config.seedShare !== null &&
           (btc ? (
             <p className="small">
@@ -967,8 +988,7 @@ export function LeadsPanel({
           {/* No button inside the line that opens the fold: the word's meaning is inside. */}
           <summary>Labelled addresses the trace met ({met.length})</summary>
           <p className="muted small" style={{ marginBottom: 6 }}>
-            Each says where the trace met it. <Term id="passed-through">Passed through</Term>: the trace went on past these. Wallets of
-            perpetrators and individuals are followed through, and other labels here were too weak to stop it.
+            <Term id="passed-through">On the route</Term>: the trace went on past these.
           </p>
           <ul className="leads">
             {met.map((l) => {

@@ -11,7 +11,6 @@ import { WatchedList } from "../components/Watch";
 import { isEvm } from "../lib/assets";
 import { useKeys } from "../components/useKeys";
 import { labelsComeApart } from "../lib/labelUpdate";
-import { type PrivacyArea, privacyAnchor, whoSeesName } from "../lib/privacy";
 import { CHAIN_NAMES } from "../lib/assets";
 import { shortId } from "../lib/format";
 import { type RecentKind, clearRecent, formatAgo, useRecent } from "../lib/recent";
@@ -76,7 +75,8 @@ function useAccountDemos(): { title: string; text: string; route: Route }[] {
 /** Cases documented in US court filings; the traces reproduce them (docs/TRACING.md §7). */
 const BTC_EXAMPLES = [
   {
-    title: "Colonial Pipeline ransom, May 2021",
+    title: "Colonial Pipeline ransom",
+    when: "Bitcoin, 2021",
     text: "Follow the ransom to the address the FBI seized 63.7 BTC from (seizure affidavit, ¶¶ 30–33).",
     params: {
       txid: "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264",
@@ -88,8 +88,9 @@ const BTC_EXAMPLES = [
     },
   },
   {
-    title: "Silk Road “Individual X”, seized November 2020",
-    text: "Trace 69,370 BTC back to the two addresses the forfeiture complaint says received it from Silk Road (¶¶ 15–17).",
+    title: "Silk Road “Individual X”",
+    when: "Bitcoin, 2020",
+    text: "Trace 69,370 BTC back to Silk Road (forfeiture complaint, ¶¶ 15–17).",
     params: {
       txid: "3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd",
       vout: 0,
@@ -102,8 +103,9 @@ const BTC_EXAMPLES = [
     },
   },
   {
-    title: "Lazarus Group exchange hack, July 2018",
-    text: "Follow 3,800 BTC down an automated peel chain into the launderers' exchange accounts, which OFAC later listed (forfeiture complaint 1:20-cv-00606, ¶ 44). About a minute the first time.",
+    title: "Lazarus Group exchange hack",
+    when: "Bitcoin, 2018",
+    text: "Follow 3,800 BTC into the launderers' exchange accounts (forfeiture complaint 1:20-cv-00606, ¶ 44).",
     params: {
       txid: "7e5e0fe385dc7d1659b4cb091229ce697efb551faf26a036ea5d2a414617d3a8",
       vout: 1,
@@ -114,10 +116,11 @@ const BTC_EXAMPLES = [
 ];
 
 /** Ethereum and Tron cases from US court filings (docs/TRACING.md §7). */
-const ACCOUNT_EXAMPLES: { title: string; text: string; params: AccountTraceParams }[] = [
+const ACCOUNT_EXAMPLES: { title: string; when: string; text: string; params: AccountTraceParams }[] = [
   {
-    title: "Exchange 10 hack, September 2019 (Ethereum USDT)",
-    text: "Follow 194,591 stolen USDT through Defendant Properties 170 and 171 to a busy wallet the complaint calls an exchange's (forfeiture complaint 1:20-cv-02396, ¶¶ 50, 59).",
+    title: "Exchange 10 hack",
+    when: "Ethereum, 2019",
+    text: "Follow 194,591 stolen USDT to an exchange (forfeiture complaint 1:20-cv-02396, ¶¶ 50, 59).",
     params: {
       chain: "ethereum",
       hash: "0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b",
@@ -131,8 +134,9 @@ const ACCOUNT_EXAMPLES: { title: string; text: string; params: AccountTraceParam
     },
   },
   {
-    title: "al-Qassam Brigades donations, April 2025 (Tron USDT)",
-    text: "Follow 43,700 USDT from Target Property 36 to the two addresses the affidavit calls Binance deposit addresses, past dust from look-alike addresses (seizure affidavit, ¶ 76). The app names them only where a label does.",
+    title: "al-Qassam Brigades donations",
+    when: "Tron, 2025",
+    text: "Follow 43,700 USDT to two Binance deposit addresses (seizure affidavit, ¶ 76).",
     params: {
       chain: "tron",
       hash: "06c0bbde913f3e24d5ccdf4698c5ed04d6c2949c62badf0eae45523e7c820e23",
@@ -145,8 +149,9 @@ const ACCOUNT_EXAMPLES: { title: string; text: string; params: AccountTraceParam
     },
   },
   {
-    title: "USDT seized by the SDNY, 2025 (Tron, traced back)",
-    text: "Trace 12.5M USDT in a frozen address back through a pass-through to the “Entity A” address (verified complaint, ¶ 51c). About two minutes the first time.",
+    title: "USDT seized by the SDNY",
+    when: "Tron, 2025, traced back",
+    text: "Trace 12.5M frozen USDT back to “Entity A” (verified complaint, ¶ 51c).",
     params: {
       chain: "tron",
       hash: "80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6",
@@ -170,15 +175,17 @@ const DEMO_RECORDED = new Set([
   "80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6",
 ]);
 
-const EXAMPLES: { title: string; text: string; route: Route; needsKey?: boolean; demo: boolean }[] = [
+const EXAMPLES: { title: string; when: string; text: string; route: Route; needsKey?: boolean; demo: boolean }[] = [
   ...BTC_EXAMPLES.map((e) => ({
     title: e.title,
+    when: e.when,
     text: e.text,
     route: { page: "trace", params: e.params } as Route,
     demo: DEMO_RECORDED.has(e.params.txid),
   })),
   ...ACCOUNT_EXAMPLES.map((e) => ({
     title: e.title,
+    when: e.when,
     text: e.text,
     demo: DEMO_RECORDED.has(e.params.hash),
     route: { page: "atrace", chain: e.params.chain, params: e.params } as Route,
@@ -205,7 +212,6 @@ function Readiness({ keys }: { keys: SettingsView }) {
         <li className="readiness-ready" title="No key or account needed.">
           <strong>Bitcoin</strong>
           <span className="readiness-state">Ready</span>
-          <WhoSeesLink area="bitcoin" />
         </li>
         <li
           className="readiness-ready"
@@ -213,7 +219,6 @@ function Readiness({ keys }: { keys: SettingsView }) {
         >
           <strong>Tron</strong>
           <span className="readiness-state">Ready</span>
-          <WhoSeesLink area="tron" />
         </li>
         <li
           className={evmReady ? "readiness-ready" : "readiness-needs"}
@@ -222,11 +227,13 @@ function Readiness({ keys }: { keys: SettingsView }) {
           <strong>Ethereum, Arbitrum, OP Mainnet, Base</strong>
           <span className="readiness-state">{evmReady ? "Ready" : "Needs one free key"}</span>
           {!evmReady && !open && (
-            <button type="button" className="btn small" onClick={() => setOpen(true)}>
+            <button type="button" className="linklike" onClick={() => setOpen(true)}>
               Set it up now
             </button>
           )}
-          <WhoSeesLink area="ethereum" />
+        </li>
+        <li>
+          <a href={href({ page: "settings", section: "who-sees" })}>Who sees your lookups</a>
         </li>
       </ul>
       {open && !evmReady && (
@@ -235,23 +242,6 @@ function Readiness({ keys }: { keys: SettingsView }) {
         </div>
       )}
     </section>
-  );
-}
-
-/** Each chain's line in Settings' "Who sees your lookups". */
-function WhoSeesLink({ area }: { area: PrivacyArea }) {
-  return (
-    <a
-      className="readiness-who"
-      href={href({ page: "settings", section: privacyAnchor(area) })}
-      aria-label={whoSeesName(area)}
-      title="Who sees these lookups"
-    >
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M1.5 8 C3.5 4 12.5 4 14.5 8 C12.5 12 3.5 12 1.5 8 Z" fill="none" stroke="currentColor" strokeWidth="1.4" />
-        <circle cx="8" cy="8" r="2.2" fill="currentColor" />
-      </svg>
-    </a>
   );
 }
 
@@ -324,74 +314,72 @@ export function Home({
   return (
     <div className="page">
       <div className="home">
-        <header style={{ display: "grid", gap: 14 }}>
-          {unknownLink && (
-            <p className="muted" role="status">
-              That link does not lead to a page of OpenChainTrail, so this is the start page. Paste the address or transaction below.
-            </p>
-          )}
-          <h1>Where did the money go?</h1>
-          <p className="lede">
-            Paste a Bitcoin, Ethereum or Tron transaction or address. OpenChainTrail follows the money and shows how sure it
-            is of each step. {/* A sentence, not a card: a card pushed the documented cases off the first screen. */}
-            <a href={href({ page: "connect" })}>Several wallets? See if they are connected</a>
-          </p>
-          {onLookup && (
-            // Right above the box, the stop before it by keyboard: under it the list of
-            // suggestions covered it as soon as an id was typed.
-            // The Story offers the same beside its answer.
-            <label className="check home-own">
-              <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} />
-              <span>This is my own payment (the answer then says “your payment”)</span>
-            </label>
-          )}
-          {onLookup && <Search hero onLookup={(q) => onLookup(q, own)} error={lookupError} onRetry={onRetry} looking={looking} onStop={onStop} />}
-        </header>
+        <div className="home-top">
+          <header>
+            {unknownLink && (
+              <p className="muted" role="status">
+                That link does not lead to a page of OpenChainTrail, so this is the start page. Paste the address or transaction below.
+              </p>
+            )}
+            <h1>Where did the money go?</h1>
+            <p className="lede">Paste a Bitcoin, Ethereum or Tron transaction or address.</p>
+            {onLookup && (
+              <Search hero onLookup={(q) => onLookup(q, own)} error={lookupError} onRetry={onRetry} looking={looking} onStop={onStop}>
+                {/* Right under the box, its suggestions below it: they never cover it. */}
+                <label className="check home-own" title="The answer then says “your payment”">
+                  <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} />
+                  <span>This is my own payment</span>
+                </label>
+              </Search>
+            )}
+            {keys && <Readiness keys={keys} />}
+          </header>
+          <RouteArt />
+        </div>
 
         <WatchedList />
 
-        {keys && <Readiness keys={keys} />}
-
         <LabelLine labels={labels} />
 
-        <ScamStart />
+        <div className="home-more">
+          <ScamStart />
+          <section aria-labelledby={`${cardId}-several`}>
+            <h2 id={`${cardId}-several`}>Several wallets?</h2>
+            <p>Paste 2 to 20 addresses and see if they are connected.</p>
+            <p>
+              <a href={href({ page: "connect" })}>Compare wallets</a>
+            </p>
+          </section>
+          <section aria-labelledby={`${cardId}-real`}>
+            <h2 id={`${cardId}-real`}>Try a real case</h2>
+            <div className="examples">
+              {EXAMPLES.filter((e) => !isMock || e.demo).map((e, i) => (
+                <Example
+                  key={e.title}
+                  id={`${cardId}-ex${i}`}
+                  title={e.title}
+                  when={e.when}
+                  text={e.text}
+                  to={e.route}
+                  note={e.needsKey && evmLocked ? "Needs a free key." : null}
+                />
+              ))}
+            </div>
+            {isMock && EXAMPLES.some((e) => !e.demo) && (
+              <p className="muted small">Not recorded in this demo: {EXAMPLES.filter((e) => !e.demo).map((e) => e.title).join("; ")}.</p>
+            )}
+          </section>
+        </div>
 
         <RecentSection />
 
-        <section style={{ display: "grid", gap: 10 }}>
-          <h2>Or try a documented case</h2>
-          <div className="examples">
-            {EXAMPLES.filter((e) => !isMock || e.demo).map((e, i) => (
-              <ExampleCard
-                key={e.title}
-                id={`${cardId}-ex${i}`}
-                title={e.title}
-                text={e.text}
-                to={e.route}
-                action="Run trace"
-                short
-                note={e.needsKey && evmLocked ? "Needs the free Alchemy key: the trace asks for it when it starts." : null}
-              />
-            ))}
-          </div>
-          {isMock && EXAMPLES.some((e) => !e.demo) && (
-            <p className="muted small">
-              Not in this demo, which has no recording of them: {EXAMPLES.filter((e) => !e.demo).map((e) => e.title).join("; ")}.
-              These examples run in the app itself.
-            </p>
-          )}
-        </section>
-
         {demos.length > 0 && (
-          <section style={{ display: "grid", gap: 10 }}>
+          <section className="home-demos">
             <h2>Ethereum and Tron (made-up demo data)</h2>
-            <p className="muted small">
-              These run the real trace engine on invented transactions and labels, to show the pages. They are not real
-              cases.
-            </p>
+            <p className="muted small">Invented transactions and labels, to show the pages. Not real cases.</p>
             <div className="examples">
               {demos.map((e, i) => (
-                <ExampleCard key={e.title} id={`${cardId}-demo${i}`} title={e.title} text={e.text} to={e.route} action="Open" />
+                <Example key={e.title} id={`${cardId}-demo${i}`} title={e.title} text={e.text} to={e.route} />
               ))}
             </div>
           </section>
@@ -406,7 +394,7 @@ export function Home({
 
         <div className="home-legal muted small">
           <p>
-            Free and open source, provided as is (Apache License 2.0). A label is a lead, not proof. Not legal,
+            Free and open source, provided as is (Apache License 2.0). Not legal,
             financial or investigative advice.
           </p>
           <details className="fold">
@@ -426,28 +414,45 @@ export function Home({
   );
 }
 
-/** A documented case or a demo: one link, its title, that takes the whole card (ADR-0085). The
- * link's name is exactly the words shown (WCAG 2.5.3); the sentences describe it, and what looks
- * like a button is a look, not a second control. */
-function ExampleCard({ id, title, text, to, action, short, note }: { id: string; title: string; text: string; to: Route; action: string; short?: boolean; note?: string | null }) {
+/** A documented case or a demo: one link, its name, with its chain and year beside it. What happened is
+ * its description, for the pointer and for a screen reader. */
+function Example({ id, title, when, text, to, note }: { id: string; title: string; when?: string; text: string; to: Route; note?: string | null }) {
   return (
     <div className="example">
-      <div className="example-words">
-        <a className="example-link" href={href(to)} aria-describedby={note ? `${id} ${id}-key` : id}>
-          {title}
-        </a>
-        <span id={id} className={`muted small${short ? " example-text" : ""}`} title={short ? text : undefined}>
-          {text}
-        </span>
-        {note && (
-          <span id={`${id}-key`} className="small example-note">
-            {note}
-          </span>
-        )}
-      </div>
-      <span className="btn" aria-hidden="true">
-        {action}
+      <a className="example-link" href={href(to)} title={text} aria-describedby={note ? `${id} ${id}-key` : id}>
+        {title}
+      </a>
+      {when && <span className="muted small">{when}</span>}
+      <span id={id} className="sr-only">
+        {text}
       </span>
+      {note && (
+        <span id={`${id}-key`} className="small example-note">
+          {note}
+        </span>
+      )}
     </div>
+  );
+}
+
+/** What the app does, as a drawing: a payment, the way it went, the exchange it reached. */
+function RouteArt() {
+  return (
+    <svg className="home-art" viewBox="0 0 410 280" aria-hidden="true" focusable="false">
+      <g fill="none" strokeWidth="5" stroke="var(--rule)">
+        <path d="M150 74H284Q314 74 314 52T340 24H378" />
+        <path d="M166 150V218Q166 254 138 254H100" />
+      </g>
+      <path d="M26 74H140Q166 74 166 104V136Q166 164 196 164H280Q308 164 308 194V206Q308 234 338 234H378" fill="none" strokeWidth="6" stroke="var(--route)" />
+      <circle cx="378" cy="24" r="12" fill="var(--n-unexplored)" />
+      <circle cx="96" cy="254" r="12" fill="var(--n-unexplored)" />
+      <circle cx="26" cy="74" r="22" fill="var(--trail)" />
+      <circle cx="166" cy="104" r="13" fill="var(--surface)" stroke="var(--route)" strokeWidth="6" />
+      <circle cx="236" cy="164" r="13" fill="var(--surface)" stroke="var(--route)" strokeWidth="6" />
+      <circle cx="378" cy="234" r="28" fill="var(--n-exchange)" />
+      <g fill="none" stroke="var(--surface)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M366 230 378 222 390 230M368 236V244M378 236V244M388 236V244M365 249H391" />
+      </g>
+    </svg>
   );
 }

@@ -43,25 +43,17 @@ export function UpdateSection({ version, labels }: { version: string | null; lab
   const age = ageText(CODE_DATE, new Date(), labelsComeApart(labels));
   const newer = labels?.newer_version ?? null;
   return (
-    <section className="panel" style={{ display: "grid", gap: 10 }} aria-labelledby={title} id="version">
-      <h2 id={title}>Version</h2>
-      <p className="small">
-        {version ? (
-          <>
-            This is OpenChainTrail <strong>{version}</strong>.
-          </>
-        ) : (
-          "OpenChainTrail"
-        )}{" "}
-        {versionLookText(labels)}
-      </p>
-      {/* The button's answer is the later one: it stands alone. */}
-      {!found && (newer ? <NewerVersion newer={newer} /> : age && <p className="small update-newer">{age}</p>)}
-      <div className="actions">
-        <button type="button" className="btn" onClick={() => void check()} disabled={busy}>
+    <section className="set-row" aria-labelledby={title} id="version">
+      <div className="set-head">
+        <h3 id={title}>OpenChainTrail {version}</h3>
+        <span className="muted">{versionLookText(labels)}</span>
+        <button type="button" className="linklike set-act" onClick={() => void check()} disabled={busy}>
           {busy ? "Asking…" : "Check for a newer version"}
         </button>
       </div>
+      <div className="set-body">
+      {/* The button's answer is the later one: it stands alone. */}
+      {!found && (newer ? <NewerVersion newer={newer} /> : age && <p className="small update-newer">{age}</p>)}
       {found && (
         <p className={`small${found.newer ? " update-newer" : ""}`} role="status">
           {updateText(found)}{" "}
@@ -81,6 +73,7 @@ export function UpdateSection({ version, labels }: { version: string | null; lab
           version is fetched by you, from the releases page.
         </p>
       </details>
+      </div>
     </section>
   );
 }

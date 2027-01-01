@@ -102,7 +102,7 @@ export function TimelineView({
                         ? `${l.title}${ln.arrive !== null ? ` since ${formatUtc(ln.arrive)}` : ""}`
                         : held
                           ? `The funds sat here ${held}`
-                          : "Passed through"}
+                          : "On the route"}
                     </title>
                   </rect>
                   {held && ln.x1 - ln.x0 > 70 && (

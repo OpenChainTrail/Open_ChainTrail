@@ -13,10 +13,11 @@
 .story-view {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 22px 32px;
+  gap: 28px 40px;
   align-items: start;
-  padding: 24px 24px 28px;
-  max-width: 900px;
+  padding: 20px 32px 40px;
+  max-width: 1264px;
+  margin-inline: auto;
 }
 
 .story-answer,
@@ -31,10 +32,10 @@
 }
 
 .story-headline {
-  font-size: var(--text-xxl);
+  font-size: var(--head);
   font-weight: 700;
   line-height: 1.25;
-  max-width: 34ch;
+  max-width: 880px;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -54,9 +55,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 14px;
-  margin-top: -6px;
   font-size: var(--text-l);
-  color: var(--muted);
 }
 
 .story-part {
@@ -157,17 +156,13 @@ details.fold > :not(summary) {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-  overflow: hidden;
 }
 
 .story-outcomes > li + li {
   border-top: 1px solid var(--rule);
 }
 
-.story-outcomes > li.on {
+.story-outcomes > li.on:not(:only-child) {
   background: var(--select-wash);
 }
 
@@ -177,7 +172,7 @@ details.fold > :not(summary) {
   align-items: center;
   gap: 4px 10px;
   width: 100%;
-  padding: 10px 14px;
+  padding: 14px 8px;
   border: 0;
   background: none;
   color: var(--ink);
@@ -195,7 +190,7 @@ details.fold > :not(summary) {
 }
 
 /* The chosen row, told apart without its colour too. */
-.story-outcomes > li.on {
+.story-outcomes > li.on:not(:only-child) {
   box-shadow: inset 3px 0 0 var(--select);
 }
 
@@ -306,21 +301,19 @@ details[open] > .story-line .story-line-text::after {
 /* ---- good to know --------------------------------------------------------------------------- */
 
 .story-know {
-  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
 }
 
 .story-know > p {
   margin: 0;
-  padding: 8px 0;
-  border-top: 1px solid var(--rule);
-}
-
-.story-know > details {
-  border-top: 1px solid var(--rule);
+  padding: 5px 0;
+  color: var(--muted);
 }
 
 .story-know > details > summary {
-  padding: 8px 0;
+  padding: 5px 0;
+  color: var(--trail);
   cursor: pointer;
 }
 
@@ -355,18 +348,17 @@ details[open] > .story-line .story-line-text::after {
 
 /* ---- what to do now ------------------------------------------------------------------------- */
 
-.story-todo {
-  padding: 16px 18px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-m);
-  background: var(--surface);
-}
-
 .story-todo > ol {
   margin: 0 0 14px;
   padding-left: 20px;
   display: grid;
   gap: 6px;
+}
+
+/* One thing to do is no list. */
+.story-todo > ol:has(> :only-child) {
+  padding-left: 0;
+  list-style: none;
 }
 
 .story-todo > .main-action {
@@ -474,6 +466,7 @@ details[open] > .story-line .story-line-text::after {
 
 .story-step-body[open] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   font-size: var(--text-m);
 }
@@ -504,7 +497,7 @@ details[open] > .story-line .story-line-text::after {
 }
 
 .story-text {
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* A step's one line; its sentence, basis and transaction open under it. */
@@ -583,9 +576,10 @@ details[open] > .story-line .story-line-text::after {
 /* A wide board: the answer on the left, what to do and the way there on the right. */
 @container (min-width: 1000px) {
   .story-view {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    max-width: 1560px;
-    margin-inline: auto;
+    grid-template-columns: minmax(0, 1.64fr) minmax(0, 1fr);
+  }
+  .story-view > :not(.story-places, .story-side) {
+    grid-column: 1 / -1;
   }
 }
 

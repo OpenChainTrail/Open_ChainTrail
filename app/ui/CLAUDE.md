@@ -5,7 +5,7 @@ mirrors `crates/ct-service/src/views.rs`. The why is in the decision record of t
 row here; CI fails when a named file is gone.
 
 At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- /tabs -->, at Advanced <!-- tabs:advanced -->Story, Graph and Timeline<!-- /tabs -->
-(`lib/boardView.ts`; the lists here are written by `tools/check_architecture.py --write`). Route, River and 3D are **parked**
+(Standard has no row of tabs: a button leads from the one to the other, `components/board/Tabs.tsx`, ADR-0202; `lib/boardView.ts`; the lists here are written by `tools/check_architecture.py --write`). Route, River and 3D are **parked**
 (ADR-0186): `localStorage["chaintrail-parked-views"] = "1"` shows them, and `launchBrowser({ parked: true })` in a browser check.
 
 ## Rules for a screen
@@ -20,6 +20,7 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
   them all, ADR-0170).
 - What only decorates (motion, lights, positions, icons) states nothing. Amber is a caution only, the route `--route`, a
   choice `--select` (`lib/colours.test.ts`, ADR-0082). Marks that carry meaning are 3:1 or more.
+- The layout all pages share (width, headings, rows, one main button) is `styles/16-screens.css` (ADR-0202).
 - Sizes are the steps `--text-xs` to `--text-xxl`. The parts of `styles.css` are `src/styles/NN-*.css`, in cascade order.
 - The app never scrolls as a whole; a panel that scrolls is `position: relative` (ADR-0082).
 - A mark that opens nothing is flat. A key handler gets its line in `lib/shortcuts.ts`; no bare character key outside
@@ -35,6 +36,7 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
 | One model for Bitcoin and account traces | `lib/model.ts` | |
 | The board and its parts | `components/TraceBoard.tsx`, `components/board/` (`viewState.ts` what is kept, `exports.ts` what each export saves, `fullScreen.ts`) | 0036 |
 | The answer: headline, money, steps, short words, what is unknown | `lib/story.ts`, `lib/storyMoney.ts`, `lib/shortAnswer.ts`, `lib/onTheWay.ts`, `components/StoryView.tsx`, `components/story/` | 0041, 0064, 0141, 0163, 0167 |
+| The picture of the route in the answer, upright where it has no room | `lib/routePicture.ts`, `components/story/Picture.tsx` | 0202 |
 | What to do now, and what to copy (a new kind of end needs its words here) | `lib/nextSteps.ts`, `components/NextSteps.tsx`, `components/MainAction.tsx` | 0048, 0153 |
 | Going on: further, to another chain, past a sweep, from a carried share | `lib/goOn.ts`, `lib/goesOn.ts`, `lib/carryOn.ts`, `lib/autoLook.ts`, `lib/carriedShare.test.ts` | 0077, 0089, 0104 |
 | Several starts; which address was paid | `lib/starts.ts`, `lib/tickStarts.ts`, `components/MorePayments.tsx`, `components/ChangeWarning.tsx` | 0095, 0081 |
@@ -78,7 +80,7 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
   kept until it is saved), `lib/imported.ts` (the mark on an imported trace), `lib/savedTitle.ts`.
 - "Are these wallets connected?": `views/ConnectView.tsx`, `lib/connect.ts` (ADR-0115).
 - Address and transaction pages: `views/AddressView.tsx` with `lib/addressPage.ts`, `views/TxView.tsx`, `views/AccountTxView.tsx` with
-  `lib/txStarts.ts`. A look-up: `lib/lookingUp.ts`, `lib/pasteHint.ts`, `lib/otherChains.ts`, `lib/secretWords.ts` (a recovery
+  `lib/txStarts.ts`; the head of an address `components/AddressHead.tsx`, a transaction drawn `components/PaymentFlow.tsx`. A look-up: `lib/lookingUp.ts`, `lib/pasteHint.ts`, `lib/otherChains.ts`, `lib/secretWords.ts` (a recovery
   phrase is taken out at once).
 - Watched wallets (button, start page, notice): `lib/watch.ts`, `components/Watch.tsx`, `components/WatchedWallets.tsx` (ADR-0199).
 - Settings: `lib/privacy.ts` is the one list of hosts per action; `components/KeySetup.tsx`, `components/Keychain.tsx`,

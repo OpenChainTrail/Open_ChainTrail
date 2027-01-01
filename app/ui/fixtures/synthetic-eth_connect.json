@@ -53,6 +53,7 @@
       "tx_count": 1,
       "time": 1700000012,
       "both_ways": false,
+      "payer": "0x00000000c3910c8d016b07d1be885a459c90b372",
       "claim": {
         "kind": "inference",
         "heuristic": "connect.first_ether",
@@ -77,6 +78,7 @@
       "tx_count": 2,
       "time": 1700000012,
       "both_ways": true,
+      "payer": null,
       "claim": {
         "kind": "inference",
         "heuristic": "connect.paid",
@@ -101,6 +103,7 @@
       "tx_count": 2,
       "time": 1700000036,
       "both_ways": false,
+      "payer": null,
       "claim": {
         "kind": "inference",
         "heuristic": "connect.shared_receiver",

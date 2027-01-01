@@ -636,8 +636,8 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
           : `The funds came from ${what}`,
         reportIt,
         isBatchPayer(l)
-          ? "It may still be possible to find out whose it is: commercial analytics firms hold names we do not have. If a company runs it, its own records say whose account was credited."
-          : "It may still be possible to find out which service this is: commercial analytics firms hold names we do not have, and the service's own records say whose account was credited.",
+          ? "Commercial analytics firms can know whose it is. If a company runs it, its records show whose account was credited."
+          : "Commercial analytics firms can know which service this is. Its records show whose account was credited.",
       );
       if (!past && offersLookPast(t, l))
         steps.push(LOOK_STEP);
@@ -936,7 +936,7 @@ export function backwardSummary(t: Trace): BackwardSummary | null {
   const list = (cs: Carrier[]) => cs.map((c) => `${c.name}, ${c.share}`).join("; ");
   const parts: string[] = [];
   if (sources.length > 0) parts.push(`The largest sources found: ${list(sources)}.`);
-  if (through.length > 0) parts.push(`Most of the funds passed through: ${list(through)}.`);
+  if (through.length > 0) parts.push(`Most of the funds went through: ${list(through)}.`);
   if (parts.length === 0) return null;
   return { sources, through, text: parts.join(" ") };
 }

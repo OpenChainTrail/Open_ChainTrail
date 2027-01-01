@@ -67,7 +67,7 @@ try {
       .map((id) => document.getElementById(id)?.textContent ?? "")
       .join(" "),
   );
-  check((await card.count()) === 1 && /Needs the free Alchemy key/.test(described), "a documented case's card has a short name and its sentences as description");
+  check((await card.count()) === 1 && /Needs a free key/.test(described), "a documented case's card has a short name and its sentences as description");
   await page.getByRole("button", { name: "Set it up now" }).click();
   check((await page.locator("#ready-setup .key-setup").count()) === 1, "the key's setup opens on the start page");
   await page.waitForTimeout(800);
@@ -107,10 +107,10 @@ try {
   await page.waitForFunction(() => !document.querySelector(".key-setup input"), null, { timeout: 15000 }).catch(() => null);
   const stillAsks = await page.locator(".key-setup input").count();
   check(stillAsks === 0, "a pasted endpoint address is taken and the setup closes");
-  await page.waitForFunction(() => document.querySelector(".side-scroll .lead") !== null, null, {
+  await page.waitForFunction(() => document.querySelector(".story-headline") !== null, null, {
     timeout: 15000,
   }).catch(() => null);
-  check((await page.locator(".side-scroll .lead").count()) > 0, "the trace ran by itself once the key was saved");
+  check((await page.locator(".story-headline").count()) > 0, "the trace ran by itself once the key was saved");
 
   // A recovery phrase never stays in a box, pasted or typed, on the start page or on "connected?".
   const PHRASE = "abandon ability able about above absent absorb abstract absurd abuse access accident";

@@ -81,23 +81,23 @@ describe("Settings' panel", () => {
   });
 
   it("says what the last look came to, and when", () => {
-    expect(lastLookText(first, now)).toBe("OpenChainTrail has not looked for newer ones yet.");
+    expect(lastLookText(first, now)).toBe("Not looked yet.");
     expect(lastLookText(usual, now)).toBe("Last looked on 2026-12-22: newer labels were fetched.");
     expect(lastLookText(looked("no_newer"), now)).toBe("Last looked 2 h ago: there was nothing newer.");
     expect(lastLookText(looked("failed", "GitHub has no file labels.json there"), now)).toBe(
       "Last looked 2 h ago: it did not work this time. The labels in use stay. Reason: GitHub has no file labels.json there.",
     );
     expect(lastLookText(looked("failed"), now)).not.toContain("Reason");
-    expect(lastLookText(looked("needs_newer_version"), now)).toContain("only a newer version of OpenChainTrail can read them. The labels in use stay.");
+    expect(lastLookText(looked("needs_newer_version"), now)).toContain("newer labels need a newer version of OpenChainTrail.");
   });
 
   it("says when it looks next, or that it looks only when asked", () => {
-    expect(nextLookText(usual, now)).toBe("It looks again on 2026-12-29, or when you next open OpenChainTrail after that.");
-    expect(nextLookText(first, now)).toBe("It looks for the first time in about an hour, or when you next open OpenChainTrail after that.");
-    expect(nextLookText({ ...usual, next_look: now + 4 * 3_600 }, now)).toContain("again in about 4 hours, or");
-    expect(nextLookText({ ...usual, next_look: now - 60 }, now)).toBe("It looks again in a few minutes.");
+    expect(nextLookText(usual, now)).toBe("Next look on 2026-12-29.");
+    expect(nextLookText(first, now)).toBe("First look in about an hour.");
+    expect(nextLookText({ ...usual, next_look: now + 4 * 3_600 }, now)).toContain("Next look in about 4 hours.");
+    expect(nextLookText({ ...usual, next_look: now - 60 }, now)).toBe("Next look in a few minutes.");
     expect(nextLookText(off, now)).toBe("Switched off: it looks only when you ask.");
-    expect(nextLookText(served, now)).toBe("This copy runs in your browser and looks only when you ask.");
+    expect(nextLookText(served, now)).toBe("Looks only when you ask.");
   });
 
   it("says what is sent, without the name of a cipher", () => {
@@ -110,7 +110,7 @@ describe("Settings' panel", () => {
 describe("the version", () => {
   it("is said truthfully in each state", () => {
     expect(versionLookText(null)).toBe("");
-    expect(versionLookText(usual)).toBe("Its weekly look for new address labels also says whether a newer version is out. It never installs one by itself.");
+    expect(versionLookText(usual)).toBe("Looked for once a week. Never installed by itself.");
     expect(versionLookText(off)).toBe(
       "It asks whether a newer version is out only when you press the button. The weekly look for new address labels, which also says so, is switched off.",
     );

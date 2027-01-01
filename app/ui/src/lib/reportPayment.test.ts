@@ -236,7 +236,7 @@ describe("a busy address that was paid is what to report", () => {
     // Where the label data names it, it is not said to have no name.
     const claim = { kind: "attribution", source: "a-pack", confidence: "medium" } as never;
     const named = { ...t, startLabels: [{ address: n.found.address, entity: "Example Exchange", category: "exchange", claim }] } as typeof t;
-    expect(busyReportLines(named, n).at(-1)).toMatch(/^A label names it: labelled “Example Exchange” .*a lead, not proof/);
+    expect(busyReportLines(named, n).at(-1)).toMatch(/^A label names it: labelled “Example Exchange” /);
   });
   it("the report's answer box says so before any share, in the full and the short report", () => {
     const past = { ...tron, busy_start: stoppedAtStart.busy_start } as AccountTraceView;

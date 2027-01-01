@@ -29,7 +29,7 @@ import { busyReportLines, paymentLines } from "../lib/reportPayment";
 import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { REPORT, REPORT_AND_TELL, confidenceOf, headRow, holds, nameCaution, placeRows, senderCaution, sharesCaution, shortSteps } from "../lib/shortAnswer";
 import { STARTS_SHOWN, startText } from "../lib/starts";
-import { answerDocumentNote, backwardAddresses, namesNobody, sharesNote, storyAnswer, storyRoute, wayLeads } from "../lib/story";
+import { answerDocumentNote, backwardAddresses, listWords, namesNobody, sharesNote, storyAnswer, storyRoute, wayLeads } from "../lib/story";
 import { aboutUnits, moneyAnswer } from "../lib/storyMoney";
 import { swapPayeeNotes, swapPayeesLine } from "../lib/swapPayees";
 import { swapAt, swapNotes } from "../lib/swaps";
@@ -54,6 +54,7 @@ import { type Act, StoryTodo } from "./story/Todo";
 import { SwapPayeesPart } from "./SwapPayees";
 import { SwapNotice } from "./Swaps";
 import { useKeys } from "./useKeys";
+import { ViewSwitch } from "./board/Tabs";
 
 export function StoryView({
   trace: t,
@@ -62,7 +63,9 @@ export function StoryView({
   onShowRoute,
   transfers = null,
   own = false,
-  report,
+  toGraph,
+  onShowList,
+  listOpen = false,
 }: {
   trace: Trace;
   /** The lead whose route is told (null: the first of the short answer). */
@@ -74,10 +77,14 @@ export function StoryView({
   transfers?: ReactNode;
   /** The person said this is their own payment (display only). */
   own?: boolean;
-  /** "Report to hand over", where the page has no other place for it (the Standard level). */
-  report?: (className: string) => ReactNode;
+  /** Opens the graph, where no tab leads there (the Standard level, ADR-0202). */
+  toGraph?: () => void;
+  /** Opens or closes every place, one by one, beside the Story. */
+  onShowList?: () => void;
+  listOpen?: boolean;
 }) {
   const answerHead = useId();
+  const placesHead = useId();
   const advanced = useAdvanced();
   const forward = t.direction === "forward";
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
@@ -169,7 +176,7 @@ export function StoryView({
     const document = answerDocumentNote(t, answer);
     const name = known && !atStart && !answer.way ? nameCaution(t, answer.outcomes[0]?.leads[0]) : null;
     if (name) items.push({ key: "name", line: name.line });
-    else if (document) items.push({ key: "document-name", line: "This name and the payment rest on one record, not two." });
+    else if (document) items.push({ key: "document-name", line: "The name and the payment rest on one record." });
     if (known && !atStart)
       for (const x of linkedNotes(t))
         items.push({
@@ -367,7 +374,7 @@ export function StoryView({
       {past === null && <CarryOnLines trace={t} />}
       {/* The look one step past a swept deposit address, made when the trace finished (ADR-0077 addendum). */}
       {past === null && <AutoLookLine trace={t} />}
-      {back && <BackwardSummaryBox summary={back} />}
+      {back && advanced && <BackwardSummaryBox summary={back} />}
     </>
   );
 
@@ -413,6 +420,8 @@ export function StoryView({
     t.startLabels.length > 0 ||
     listingNotes(t).length > 0;
 
+  const routed = story && lead && (!quiet || after);
+  const graph = toGraph && <ViewSwitch to="graph" onShow={toGraph} />;
   return (
     <div className="story-view">
       <section className="story-answer" aria-labelledby={answerHead}>
@@ -433,7 +442,7 @@ export function StoryView({
             {answer.starts.twice ? ` ${answer.starts.twice}` : ""}
           </p>
         )}
-        <p className="story-headline">
+        <p className={headline.length > 90 ? "story-headline long" : "story-headline"}>
           <StoryText text={headline} />
         </p>
         {ledByBusy ? (
@@ -472,6 +481,16 @@ export function StoryView({
             {x.what}: <Id value={x.address} />
           </p>
         ))}
+      </section>
+
+      {routed && (
+        <StoryRoute trace={t} story={story} lead={lead} largest={!picked && row?.leads[0] === leadIndex} among={row?.leads ?? []} rows={rows} toGraph={graph} onChooseLead={onChooseLead} onShowRoute={onShowRoute} routeOpen={transfers !== null} />
+      )}
+
+      <section className="story-places" aria-labelledby={placesHead}>
+        <h2 id={placesHead} className={atStart ? "sr-only" : "story-part"}>
+          {forward ? "Where the money is" : "Where the money came from"}
+        </h2>
         {quiet ? (
           <details className="fold story-after" open={after} onToggle={(e) => setAfter(e.currentTarget.open)}>
             <summary>Where the money may have gone next, as estimated shares</summary>
@@ -480,16 +499,24 @@ export function StoryView({
         ) : (
           !atStart && places
         )}
-        <StoryKnow items={items} more={hasMore ? more : null} moreRef={moreRef} />
+        {(onShowList || (!routed && graph)) && (
+          <p className="story-places-more">
+            {!routed && graph}
+            {onShowList && (
+              <button type="button" className="linklike" aria-expanded={listOpen} data-show-list onClick={onShowList}>
+                {listWords(t)}
+              </button>
+            )}
+          </p>
+        )}
       </section>
 
-      {story && lead && (
-        <aside className="story-side" aria-label="What to do, and the route">
+      <aside className="story-side" aria-label="What to do">
+      {story && lead ? (
           <StoryTodo
             steps={said}
             acts={acts}
             leads={leads}
-            report={report}
             about={
               picked && row ? (
                 <p className="small story-about">
@@ -535,16 +562,12 @@ export function StoryView({
               </>
             )}
           </StoryTodo>
-          {(!quiet || after) && <StoryRoute trace={t} story={story} lead={lead} largest={!picked && row?.leads[0] === leadIndex} among={row?.leads ?? []} onChooseLead={onChooseLead} onShowRoute={onShowRoute} routeOpen={transfers !== null} />}
-        </aside>
-      )}
-      {!lead && (
+      ) : (
         // "The trace found no end": there is no route to tell, and still something to do.
-        <aside className="story-side" aria-label="What to do">
-          <StoryTodo steps={forward && known ? [tell ? REPORT_AND_TELL : REPORT] : []} acts={furtherAct ? [furtherAct] : []} leads={false} report={report} about={null} scam={warnsOfRecovery(t, past) ? RECOVERY_SCAM : null}>
-          </StoryTodo>
-        </aside>
+          <StoryTodo steps={forward && known ? [tell ? REPORT_AND_TELL : REPORT] : []} acts={furtherAct ? [furtherAct] : []} leads={false} about={null} scam={warnsOfRecovery(t, past) ? RECOVERY_SCAM : null} />
       )}
+        <StoryKnow items={items} more={hasMore ? more : null} moreRef={moreRef} />
+      </aside>
       {transfers}
     </div>
   );

@@ -12,7 +12,7 @@ import {
   WHAT_IT_SENDS,
   afterAnswer,
   beforeFirstLook,
-  inUseText,
+  labelsOf,
   lastLookText,
   nextLookText,
   notReadText,
@@ -97,55 +97,53 @@ export function LabelSection({ labels }: { labels: LabelUpdates }) {
   const now = nowSeconds();
   const notRead = view && notReadText(view);
   return (
-    <section className="panel" style={{ display: "grid", gap: 10 }} aria-labelledby={title} id={ADDRESS_LABELS}>
-      <h2 id={title}>Address labels</h2>
-      {view && (
-        <>
-          <p className="small">{inUseText(view)}</p>
-          {notRead && <p className="small">{notRead}</p>}
-          {!view.available ? (
-            <p className="small">{NOT_AVAILABLE}</p>
-          ) : (
-            <>
-              {view.by_itself && (
-                <label className="check">
-                  <input type="checkbox" checked={view.automatic} onChange={(e) => void labels.setAutomatic(e.target.checked)} />
-                  <span>Look for new labels once a week</span>
-                </label>
-              )}
-              <p className="small">
-                {lastLookText(view, now)} {nextLookText(view, now)}
-              </p>
-              <Announce text={pressed && !busy && !error ? lastLookText(view, now) : ""} />
-              <div className="actions">
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={busy}
-                  onClick={() => {
-                    setPressed(true);
-                    void labels.lookNow();
-                  }}
-                >
-                  {busy ? "Looking…" : "Look for new labels now"}
-                </button>
-              </div>
-            </>
-          )}
-          {isMock && <p className="muted small">This is the demo: these dates are made up, and nothing is asked of GitHub.</p>}
-        </>
-      )}
-      <ErrorBox error={error} />
-      {view?.available && (
-        <details className="fold">
-          <summary>What this sends</summary>
-          <ul className="small" style={{ display: "grid", gap: 4, margin: 0, paddingLeft: 20, maxWidth: "75ch" }}>
-            {WHAT_IT_SENDS.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-        </details>
-      )}
+    <section className="set-row" aria-labelledby={title} id={ADDRESS_LABELS}>
+      <div className="set-head">
+        <h3 id={title}>Address labels</h3>
+        {view && (
+          <div className="set-words">
+            {view.available && view.by_itself && (
+              <label className="check">
+                <input type="checkbox" checked={view.automatic} onChange={(e) => void labels.setAutomatic(e.target.checked)} />
+                <span>Look for new labels once a week</span>
+              </label>
+            )}
+            <p className="muted">
+              {labelsOf(view)} {view.available ? `${lastLookText(view, now)} ${nextLookText(view, now)}` : NOT_AVAILABLE}
+            </p>
+            {notRead && <p className="small">{notRead}</p>}
+            {isMock && <p className="muted small">Demo: made-up dates.</p>}
+          </div>
+        )}
+        {view?.available && (
+          <button
+            type="button"
+            className="linklike set-act"
+            aria-label="Look for new labels now"
+            disabled={busy}
+            onClick={() => {
+              setPressed(true);
+              void labels.lookNow();
+            }}
+          >
+            {busy ? "Looking…" : "Look now"}
+          </button>
+        )}
+      </div>
+      <div className="set-body">
+        <Announce text={pressed && !busy && !error && view ? lastLookText(view, now) : ""} />
+        <ErrorBox error={error} />
+        {view?.available && (
+          <details className="fold">
+            <summary>What this sends</summary>
+            <ul className="small" style={{ display: "grid", gap: 4, margin: 0, paddingLeft: 20, maxWidth: "75ch" }}>
+              {WHAT_IT_SENDS.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
     </section>
   );
 }

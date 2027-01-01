@@ -7,7 +7,7 @@ export function ThemeSection() {
   const [choice, setChoice] = useThemeChoice();
   const title = useId();
   return (
-    <section className="panel" style={{ display: "grid", gap: 10 }} aria-labelledby={title} id="appearance">
+    <section className="set-part appearance" aria-labelledby={title} id="appearance">
       <h2 id={title}>Appearance</h2>
       <div className="theme-choice" role="radiogroup" aria-labelledby={title}>
         {THEME_CHOICES.map((c) => (

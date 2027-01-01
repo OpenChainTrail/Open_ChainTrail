@@ -1,10 +1,11 @@
 // An Ethereum or Tron transaction: who sent it, whether it succeeded, its fee and method, and
 // every value movement in it (native, internal and token transfers), each traceable.
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { AccountChain, AccountTxView as View, TransferView } from "../api/types";
 import { AccountWho, AssetTag, OtherEvmChains, transferKindHelp, transferKindName } from "../components/account";
+import { FLOW_SHOWN, PaymentFlow } from "../components/PaymentFlow";
 import { SourceLine } from "../components/Advanced";
 import { Amount, CopyButton, ErrorBox, Loading, useLoad } from "../components/bits";
 import { CHAIN_NAMES, sameAsset } from "../lib/assets";
@@ -69,6 +70,63 @@ function TraceButtons({ chain, tx, t, own }: { chain: AccountChain; tx: View; t:
   );
 }
 
+/** "Follow it" and "Where it came from" for one payment; the first one's takes the focus. */
+const buttonsOf = (chain: AccountChain, tx: View, own: boolean, primary: RefObject<HTMLAnchorElement | null>) =>
+  function Buttons(s: TxStart, first: boolean) {
+    return (
+    <span className="follow-actions">
+      <a ref={first ? primary : undefined} className={first ? "btn primary" : "btn"} data-act="follow" href={href(ownRoute(startRoute(chain, tx, s, "forward"), own))} title={`Follow the ${s.asset.symbol} this transaction paid to ${s.to}`}>
+        Follow it
+      </a>
+      <a className="btn" data-act="came-from" href={href(ownRoute(startRoute(chain, tx, s, "backward"), own))} title={`Trace back where the ${s.asset.symbol} paid to ${s.to} came from`}>
+        Where it came from
+      </a>
+    </span>
+  );
+  };
+
+/** A transaction with one payment, drawn: who paid, and whom (ADR-0202). */
+function OnePayment({ chain, tx, s, buttons }: { chain: AccountChain; tx: View; s: TxStart; buttons: ReactNode }) {
+  const moved = tx.transfers.filter((t) => t.to === s.to && t.from !== t.to && sameAsset(t.asset, s.asset));
+  const payers = [...new Map(moved.map((t) => [t.from, t])).values()];
+  const amount = (
+    <strong className="flow-sum" title={formatAmount(s.amount, s.asset)}>
+      {formatUnitsShort(s.amount, s.asset.decimals)} {s.asset.symbol}
+    </strong>
+  );
+  return (
+    <PaymentFlow
+      from={
+        <>
+          <h2 className="flow-word">From</h2>
+          {amount}
+          {payers.slice(0, FLOW_SHOWN).map((t) => (
+            <AccountWho key={t.from} chain={chain} address={t.from} label={t.from_label} />
+          ))}
+          {payers.length > FLOW_SHOWN && <p className="small muted">and {formatInt(payers.length - FLOW_SHOWN)} more, in the transfers below</p>}
+        </>
+      }
+      to={[
+        {
+          key: s.key,
+          part: 1,
+          main: true,
+          body: (
+            <>
+              <div className="flow-top">
+                <strong className="flow-main-word">The payment{s.transfers > 1 ? `, in ${formatInt(s.transfers)} transfers` : ""}</strong>
+                {amount}
+              </div>
+              <AccountWho chain={chain} address={s.to} label={moved[0]?.to_label ?? null} />
+              {buttons}
+            </>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
 /** The box that opens the page (as the Bitcoin page's "Which address did you pay?", ADR-0081):
  * what the transaction paid, with "Follow it" as the main action. One start: said in a
  * sentence. Several: a row each, and the ticked ones together as one trace (ADR-0095). */
@@ -84,6 +142,8 @@ function FollowBox({ chain, tx, own }: { chain: AccountChain; tx: View; own: boo
     if (one && (!at || at === document.body || at.id === "main" || !at.closest(".page"))) primary.current?.focus({ preventScroll: true });
   }, [one, tx.hash]);
   if (starts.length === 0) return null;
+  if (one) return <OnePayment chain={chain} tx={tx} s={starts[0]!} buttons={buttonsOf(chain, tx, own, primary)(starts[0]!, true)} />;
+  const buttons = buttonsOf(chain, tx, own, primary);
   const plan = togetherPlan(chain, tx, starts, ticked);
   const tick = (key: string, on: boolean) => {
     const next = new Set(ticked);
@@ -91,16 +151,6 @@ function FollowBox({ chain, tx, own }: { chain: AccountChain; tx: View; own: boo
     else next.delete(key);
     setTicked(next);
   };
-  const buttons = (s: TxStart, first: boolean) => (
-    <span className="follow-actions">
-      <a ref={first ? primary : undefined} className={first ? "btn primary" : "btn"} data-act="follow" href={href(ownRoute(startRoute(chain, tx, s, "forward"), own))} title={`Follow the ${s.asset.symbol} this transaction paid to ${s.to}`}>
-        Follow it
-      </a>
-      <a className="btn" data-act="came-from" href={href(ownRoute(startRoute(chain, tx, s, "backward"), own))} title={`Trace back where the ${s.asset.symbol} paid to ${s.to} came from`}>
-        Where it came from
-      </a>
-    </span>
-  );
   const paid = (s: TxStart) => (
     <>
       <strong>
@@ -114,18 +164,9 @@ function FollowBox({ chain, tx, own }: { chain: AccountChain; tx: View; own: boo
     </>
   );
   return (
-    <section className="panel which-paid follow-box" aria-labelledby="follow-head">
-      {one ? (
-        <>
-          <h2 id="follow-head">Follow this payment</h2>
-          <p className="follow-one">This transaction paid {paid(starts[0]!)}.</p>
-          <div className="actions">{buttons(starts[0]!, true)}</div>
-        </>
-      ) : (
-        <>
-          <h2 id="follow-head">Which payment do you want to follow?</h2>
-          <p className="small">
-            This transaction made {formatInt(starts.length)} payments. Follow the one you made; tick two or more of one asset to follow them
+    <section className="panel which-paid follow-box" aria-label="The payments">
+          <p>
+            Follow the one you made; tick two or more of one asset to follow them
             together as one trace.
           </p>
           <ul className="follow-rows">
@@ -159,15 +200,6 @@ function FollowBox({ chain, tx, own }: { chain: AccountChain; tx: View; own: boo
               </button>
             </div>
           )}
-        </>
-      )}
-      <details className="fold">
-        <summary>What following does</summary>
-        <p className="small muted">
-          “Follow it” traces where that money went next, step by step; “Where it came from” traces the sender's funds back. The transfers are
-          on-chain facts; names on addresses are labels, leads and not proof. Nothing is sent until you press one.
-        </p>
-      </details>
     </section>
   );
 }
@@ -179,16 +211,16 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
   const got = sender.filter((r) => r.net > 0n);
   const method = tx?.method_name ? describeMethod(tx.method_name) : null;
   const advanced = useAdvanced();
+  const starts = tx ? txStarts(chain, tx).length : 0;
   return (
     <div className="page">
       <div className="page-inner">
-        <header style={{ display: "grid", gap: 6 }}>
-          <p className="muted small">{CHAIN_NAMES[chain]} transaction</p>
-          {/* The id once, in full, with its Copy beside it (before: it was printed three times). */}
+        <header className="tx-head">
+          <h1>{starts === 0 ? `${CHAIN_NAMES[chain]} transaction` : starts === 1 ? "Follow this payment" : "Which payment do you want to follow?"}</h1>
+          {starts > 1 && <p className="tx-lede">This transaction made {formatInt(starts)} payments.</p>}
           <div className="page-id">
-            <h1 className="mono" style={{ fontSize: "var(--text-l)", overflowWrap: "anywhere" }}>
-              {hash}
-            </h1>
+            {starts > 0 && <span className="muted">{CHAIN_NAMES[chain]} transaction</span>}
+            <p className="mono">{hash}</p>
             <CopyButton text={hash} />
           </div>
           <OtherEvmChains chain={chain} hash={hash} />
@@ -198,11 +230,11 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
         {tx && (
           <>
             <FollowBox chain={chain} tx={tx} own={own} />
-            <section className="panel">
+            <section className="facts-strip" aria-label="In figures">
               <dl className="facts">
                 <div className="fact">
                   <dt>Confirmed</dt>
-                  <dd>{tx.block ? `${formatUtc(tx.block.time)}, block ${formatInt(tx.block.height)}` : "Not yet"}</dd>
+                  <dd>{tx.block ? `${formatUtc(tx.block.time)}${advanced ? `, block ${formatInt(tx.block.height)}` : ""}` : "Not yet"}</dd>
                 </div>
                 <div className="fact">
                   <dt>Result</dt>
@@ -270,14 +302,14 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
                 )
               )}
             </section>
-            <div className="io">
-              <section className="panel">
+            <div className="io plain-parts">
+              <section>
                 <div className="panel-head">
                   <h2>Sent by</h2>
                 </div>
                 <AccountWho chain={chain} address={tx.from} label={tx.from_label} />
               </section>
-              <section className="panel">
+              <section>
                 <div className="panel-head">
                   <h2>{tx.method ? "The contract it used" : "To"}</h2>
                 </div>
@@ -292,7 +324,7 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
                 another (a swap, when made through a DEX contract). A trace follows the value into the asset received.
               </p>
             )}
-            <section className="panel">
+            <section className="payments">
               <div className="panel-head">
                 <h2>Transfers</h2>
                 <span className="muted small">
@@ -319,7 +351,7 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
               )}
               {tx.transfers.length > 0 && (
                 <div className="table-scroll">
-                  <table className="ledger transfers stack">
+                  <table className="ledger transfers stack payments-list">
                     <thead>
                       <tr>
                         <th>#</th>
@@ -368,18 +400,8 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
                   </table>
                 </div>
               )}
-              {tx.transfers.length > 0 && (
-                <details className="fold" style={{ marginTop: 8 }}>
-                  <summary>How to trace from here</summary>
-                  <p className="small muted">
-                    A trace starts from what this transaction paid one address in one asset: “Where it went” follows it
-                    onward, “Where it came from” traces the sender's funds back. Transfers are on-chain facts; names are labels,
-                    leads and not proof.
-                  </p>
-                </details>
-              )}
             </section>
-            {tx.block?.hash && <p className="small muted">Block hash {shortId(tx.block.hash)}</p>}
+            {advanced && tx.block?.hash && <p className="small muted">Block hash {shortId(tx.block.hash)}</p>}
             <SourceLine chain={chain} loaded={tx} />
           </>
         )}

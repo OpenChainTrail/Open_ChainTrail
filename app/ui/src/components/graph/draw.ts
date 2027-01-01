@@ -34,7 +34,7 @@ export function readPalette(): Palette {
   return {
     ink: v("--ink"),
     muted: v("--muted"),
-    surface: v("--surface"),
+    surface: v("--canvas"),
     trail: v("--trail"),
     route: v("--route"),
     select: v("--select"),

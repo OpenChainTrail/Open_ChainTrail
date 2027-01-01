@@ -39,7 +39,7 @@ export function AutoLookLine({ trace }: { trace: Trace }) {
     if (look.state === "running")
       return (
         <p className="story-note auto-look" role="status" key={key}>
-          {atPlace(place, "Looking one step past the deposit address, at the wallet it was swept into…")}{" "}
+          {atPlace(place, "Looking one step past the deposit address…")}{" "}
           <button type="button" className="linklike" onClick={look.stop}>
             Stop
           </button>
@@ -56,7 +56,7 @@ export function AutoLookLine({ trace }: { trace: Trace }) {
     return (
       <div className="auto-look" role="status" key={key}>
         <p className="story-note">
-          <span className="basis inference">A lead</span> {atPlace(place, said.line)}
+          <span className="basis inference">Inferred</span> {atPlace(place, said.line)}
         </p>
       </div>
     );

@@ -6,7 +6,8 @@ import { call } from "../api/client";
 import type { AccountChain, AccountSummaryView, AddressTransferView, AssetView, TokenBalanceView } from "../api/types";
 import { AccountWho, AssetTag, OtherEvmChains, transferKindHelp, transferKindName } from "../components/account";
 import { SourceLine } from "../components/Advanced";
-import { Amount, CopyButton, ErrorBox, Loading, useLoad } from "../components/bits";
+import { AddressHead } from "../components/AddressHead";
+import { Amount, ErrorBox, Loading, useLoad } from "../components/bits";
 import { DepositCodeNote } from "../components/DepositCode";
 import { FreezeLists } from "../components/FreezeLists";
 import { FreezeRouteNote } from "../components/FreezeRoute";
@@ -20,13 +21,12 @@ import { lookalikeMarks } from "../lib/lookalike";
 import { href } from "../lib/route";
 import { TickBar } from "../components/TickBar";
 import { accountKey, accountPlan } from "../lib/tickStarts";
-import { LabelList } from "./AddressView";
 
 /** Current token balances: official tokens first; look-alikes flagged; the rest folded (anyone
  * can create a token and send it to any address, so most are spam). `more`: it holds others that
  * are not listed, none of them official. */
 function TokenBalances({ chain, tokens, more, error }: { chain: AccountChain; tokens?: TokenBalanceView[] | null; more?: boolean; error?: string | null }) {
-  if (error) return <p className="small muted">Token balances could not be listed ({error}).</p>;
+  if (error) return <p className="small muted">Token balances could not be read.</p>;
   if (!tokens) return null;
   if (tokens.length === 0 && !more) return <p className="small muted">No token balances.</p>;
   const rank = (t: TokenBalanceView) => ({ official: 0, lookalike: 1, other: 2, native: 3 })[tokenStatus(chain, t.asset)];
@@ -119,7 +119,7 @@ function AddressFacts({
   const { data: held, error: heldError, loading: reading } = useLoad(() => call("account_holdings", { chain, address }), [chain, address]);
   return (
     // Room kept while it reads, so the payments under it move little when it arrives.
-    <section className="panel" style={reading ? { minHeight: 220, display: "grid", gap: 14, alignContent: "start" } : undefined}>
+    <section className="facts-strip" style={reading ? { minHeight: 220, display: "grid", gap: 14, alignContent: "start" } : undefined}>
       {loading && <Loading what="Reading its balance and how much it has moved…" />}
       <ErrorBox error={error} onRetry={again} />
       {facts && (
@@ -241,38 +241,27 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
   return (
     <div className="page">
       <div className="page-inner">
-        <header style={{ display: "grid", gap: 6 }}>
-          <p className="muted small">{CHAIN_NAMES[chain]} address</p>
-          <div className="page-id">
-            <h1 className="mono" style={{ fontSize: "var(--text-xl)", overflowWrap: "anywhere" }}>
-              {shown}
-            </h1>
-            <CopyButton text={shown} />
-          </div>
-          <OtherEvmChains chain={chain} address={shown} />
-          <WatchButton chain={chain} address={shown} />
-        </header>
-        {/* From the label data in the program: there at once, before anything is asked of the chain. */}
-        {labels && (
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Who owns it</h2>
+        <AddressHead
+          what={`${CHAIN_NAMES[chain]} address`}
+          address={shown}
+          // "No labels: unknown" does not stand beside what its code or its key says, or where the explorer is asked.
+          labels={labels && (labels.length > 0 || (!WHOSE_CHAINS.includes(chain) && !byCode && !byKey)) ? labels : null}
+          actions={
+            <>
               <a className="btn subtle" href={href({ page: "labels", address: shown, chain })}>
                 Add a label
               </a>
-            </div>
-            {/* "No labels: unknown" does not stand beside what its code or its key says. */}
-            {labels.length > 0 || !WHOSE_CHAINS.includes(chain) ? (
-              (labels.length > 0 || !(byCode || byKey)) && <LabelList labels={labels} address={shown} />
-            ) : (
-              // Asked once its payments are on screen, and not where its code or its key names it.
-              data && !byCode && !byKey && <Whose chain={chain} address={shown} />
-            )}
-            {byCode && <DepositCodeNote chain={chain} found={byCode} />}
-            {byKey && <KeyNameNote found={byKey} />}
-            <SameKeyNote chain={chain} found={facts?.same_key} />
-          </section>
-        )}
+              <WatchButton chain={chain} address={shown} />
+            </>
+          }
+        >
+          {/* Asked once its payments are on screen, and not where its code or its key names it. */}
+          {labels?.length === 0 && WHOSE_CHAINS.includes(chain) && data && !byCode && !byKey && <Whose chain={chain} address={shown} />}
+          {byCode && <DepositCodeNote chain={chain} found={byCode} />}
+          {byKey && <KeyNameNote found={byKey} />}
+          <SameKeyNote chain={chain} found={facts?.same_key} />
+          <OtherEvmChains chain={chain} address={shown} />
+        </AddressHead>
         {loading && <Loading what="Reading its latest payments…" />}
         <ErrorBox error={error} onRetry={again} />
         {data && (
@@ -285,17 +274,17 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
                 found={l}
               />
             ))}
-            <section className="panel">
+            <section className="payments">
               <div className="panel-head">
-                <h2>Activity</h2>
+                <h2>Payments</h2>
                 <span className="muted small">
                   {rows.length === 0
                     ? "No movements found."
-                    : `${rows.length} most recent movement${rows.length === 1 ? "" : "s"}, newest first${rows.length > 1 ? ". Tick payments to trace several together." : ""}`}
+                    : `${rows.length} most recent movement${rows.length === 1 ? "" : "s"}, newest first`}
                 </span>
               </div>
               {rows.length > 0 && (
-                <table className="ledger activity stack">
+                <table className="ledger activity stack payments-list">
                   <thead>
                     <tr>
                       <th className="tick-cell">

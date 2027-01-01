@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import suggestForm from "../../../../.github/ISSUE_TEMPLATE/suggest-a-name.yml?raw";
 import type { LabelView } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
-import { basisTag, groupLabels, labelCaution, labelStatement, labelTooltip, reportLabelHref, suggestNameHref } from "./labelBasis";
+import { basisTag, groupLabels, labelCaution, labelStatement, labelTooltip, reportLabelHref, suggestNameHref, shortCaution } from "./labelBasis";
 import { leadKindExplanation } from "./meaning";
 
 const base = { entity: "OKX", pack: "some-list", basis: "entity_published" as const, role: "reserve wallet", listed_from: "2026-10-31", listed_to: null };
@@ -10,11 +10,11 @@ const base = { entity: "OKX", pack: "some-list", basis: "entity_published" as co
 describe("label basis wording", () => {
   it("says a company's account at another company once", () => {
     const said = labelStatement({ ...base, entity: "Nexo's account at Kraken", role: "Nexo's account at Kraken; it collects customers' deposits" });
-    expect(said).toContain("labelled as Nexo's account at Kraken (it collects customers' deposits)");
+    expect(said).toContain("Labelled as Nexo's account at Kraken (it collects customers' deposits)");
   });
 
   it("says what the address is thought to be and since when, never who says so", () => {
-    const said = "This address is labelled as OKX (reserve wallet): a lead, not proof.";
+    const said = "Labelled as OKX (reserve wallet).";
     // Whoever the name is from, it reads the same.
     for (const basis of ["entity_published", "research", "third_party", "official_act", null] as const) {
       expect(labelStatement({ ...base, basis })).toBe(said);
@@ -25,31 +25,50 @@ describe("label basis wording", () => {
   it("says when a label ended and what that means for later transfers", () => {
     const ended = { ...base, listed_to: "2026-11-30" };
     expect(labelStatement(ended)).toContain("from 2026-10-31 until 2026-11-30.");
-    expect(labelStatement(ended)).toContain("later ones may belong to someone else");
+    expect(labelStatement(ended)).toContain("Later transfers can be someone else's");
     expect(basisTag(ended)).toBe("Past label");
   });
 
   it("words the app's own match as an inference", () => {
     const ours = { ...base, entity: "Gemini", basis: "derived" as const, role: "sending wallet of a Gemini withdrawal" };
-    expect(basisTag(ours)).toBe("Our match");
+    expect(basisTag(ours)).toBe("Matched");
     expect(labelStatement(ours)).toBe(
-      "OpenChainTrail matched this address to Gemini (sending wallet of a Gemini withdrawal). It is the app's own inference: a lead, not proof.",
+      "Matched to Gemini (sending wallet of a Gemini withdrawal).",
     );
   });
 
   it("gives a label's caution, in the tooltip too", () => {
     const court = { ...base, basis: "official_act" as const, role: null, caution: " An allegation, not a judgment. " };
     expect(labelCaution(court)).toBe("An allegation, not a judgment.");
-    expect(labelTooltip(court)).toMatch(/a lead, not proof\. Caution: An allegation, not a judgment\.$/);
+    expect(labelTooltip(court)).toMatch(/^Labelled as OKX\. Caution: An allegation, not a judgment\.$/);
     expect(labelCaution({ caution: null })).toBeNull();
     expect(labelCaution({} as never)).toBeNull();
     expect(labelTooltip({ ...base })).not.toContain("Caution");
   });
 
+  it("puts every caution in the label data in one very short line", () => {
+    const files = import.meta.glob("../../../../data/labels/**/*.{toml,json}", { query: "?raw", eager: true, import: "default" }) as Record<string, string>;
+    const all = new Set(Object.values(files).flatMap((t) => [...t.matchAll(/^\s*"?caution"?\s*[=:]\s*"((?:[^"\\]|\\.)*)"/gm)].map((m) => m[1]!)));
+    expect(all.size).toBeGreaterThan(50);
+    for (const c of all) expect(shortCaution(c).length, c).toBeLessThanOrEqual(60);
+  });
+
+  it("keeps the weightiest point of a caution in its short line", () => {
+    const own = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it.";
+    expect(shortCaution(own)).toBe("Not confirmed by the company.");
+    expect(shortCaution(`${own} The address was given to one of its customers.`)).toBe("Likely a customer's deposit address.");
+    expect(shortCaution(`${own} The exchange's own storage, not a customer's address.`)).toBe("Not confirmed by the company.");
+    expect(shortCaution("A criminal judgment names it as the address of a fraud platform: that is the customer's role, not the exchange's.")).toBe("A customer's address, not the exchange itself.");
+    expect(shortCaution("The United States listed Tornado Cash on 2022-08-08 and took it off the sanctions list on 2025-03-21.")).toBe("Not sanctioned now.");
+    expect(shortCaution("That is an allegation, not a judgment.")).toBe("An allegation, not a judgment.");
+    expect(shortCaution("It has not been verified, and it says nothing about who controls the address.")).toBe("Not verified.");
+    expect(shortCaution("A long sentence nobody has met before, which goes on for far more than one short line.")).toBe("Check before relying on it.");
+  });
+
   it("says a sanctions listing as the finding it is: the list, and since when", () => {
     const listed = { ...base, pack: "ofac-sdn", entity: "Garantex", basis: "official_act" as const, role: null, listed_from: "2022-04-14" };
     expect(basisTag(listed)).toBe("Sanctions list");
-    expect(labelStatement(listed)).toBe("This address is on the US sanctions list as Garantex, listed since 2022-04-14. A listing is not proof of who holds the keys.");
+    expect(labelStatement(listed)).toBe("This address is on the US sanctions list as Garantex, since 2022-04-14.");
     expect(labelStatement({ ...listed, listed_from: null })).not.toContain("listed since");
     // A match of ours to a listed company is not on a list itself.
     expect(labelStatement({ ...listed, pack: "matched", basis: "derived" })).not.toContain("sanctions list");
@@ -58,7 +77,7 @@ describe("label basis wording", () => {
   it("says a listing that was taken off with both dates, never as one in force", () => {
     const removed = { ...base, pack: "ofac-sdn", entity: "Tornado Cash", basis: "official_act" as const, role: null, listed_from: "2022-08-08", listed_to: "2025-03-21" };
     expect(labelStatement(removed)).toBe(
-      "This address was on the US sanctions list as Tornado Cash from 2022-08-08 until 2025-03-21, when it was taken off. A listing is not proof of who holds the keys.",
+      "This address was on the US sanctions list as Tornado Cash from 2022-08-08 until 2025-03-21.",
     );
     expect(basisTag(removed)).toBe("Sanctions list, removed");
   });

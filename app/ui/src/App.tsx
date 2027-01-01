@@ -21,18 +21,22 @@ import { go, href, pageKey, pageTitle, useRoute } from "./lib/route";
 import { useSaveStatus } from "./lib/saveStatus";
 import { tasks } from "./lib/tasks";
 import { keepWatching } from "./lib/watch";
-import { AccountAddressView } from "./views/AccountAddressView";
+import type { AccountAddressView } from "./views/AccountAddressView";
 import { AccountTraceView } from "./views/AccountTraceView";
 import type { AccountTxView } from "./views/AccountTxView";
-import { AddressView } from "./views/AddressView";
-import { CaseTraceView } from "./views/CaseTraceView";
+import type { AddressView } from "./views/AddressView";
+import type { CaseTraceView } from "./views/CaseTraceView";
 import { Home } from "./views/Home";
 import { TraceView } from "./views/TraceView";
-import { TxView } from "./views/TxView";
+import type { TxView } from "./views/TxView";
 
-// Pages of their own that few open: read apart from the app's own code, so that it starts sooner,
+// Every page but the first and a trace: read apart from the app's own code, so that it starts sooner,
 // and fetched while the window has nothing to do.
 const AccountTx = laterPage<Parameters<typeof AccountTxView>[0]>(() => import("./views/AccountTxView").then((m) => m.AccountTxView));
+const Tx = laterPage<Parameters<typeof TxView>[0]>(() => import("./views/TxView").then((m) => m.TxView));
+const Address = laterPage<Parameters<typeof AddressView>[0]>(() => import("./views/AddressView").then((m) => m.AddressView));
+const AccountAddress = laterPage<Parameters<typeof AccountAddressView>[0]>(() => import("./views/AccountAddressView").then((m) => m.AccountAddressView));
+const SavedTrace = laterPage<Parameters<typeof CaseTraceView>[0]>(() => import("./views/CaseTraceView").then((m) => m.CaseTraceView));
 const Accuracy = laterPage(() => import("./views/AccuracyView").then((m) => m.AccuracyView));
 const Labels = laterPage(() => import("./views/LabelsView").then((m) => m.LabelsView));
 const Connect = laterPage(() => import("./views/ConnectView").then((m) => m.ConnectView));
@@ -40,7 +44,7 @@ const Settings = laterPage<{ section?: string; version: string | null }>(() => i
 const Glossary = laterPage<{ term?: string }>(() => import("./views/GlossaryView").then((m) => m.GlossaryView));
 const Cases = laterPage(() => import("./views/CasesView").then((m) => m.CasesView));
 const Case = laterPage<{ id: string }>(() => import("./views/CaseView").then((m) => m.CaseView));
-const LATER = [AccountTx, Labels, Settings, Accuracy, Connect, Glossary, Cases, Case];
+const LATER = [Tx, AccountTx, Address, AccountAddress, SavedTrace, Labels, Settings, Accuracy, Connect, Glossary, Cases, Case];
 
 function Logo() {
   return (
@@ -258,10 +262,10 @@ export function App() {
       page = <Home unknownLink={route.unknown === true} onLookup={(q, own) => void lookup(q, "home", own)} lookupError={searchError?.from === "home" ? searchError.error : null} onRetry={searchError?.again} looking={looking?.from === "home" ? looking.query : null} onStop={stopLooking} />;
       break;
     case "address":
-      page = <AddressView key={route.address} address={route.address} own={route.own === true} />;
+      page = <Address.Page key={route.address} address={route.address} own={route.own === true} />;
       break;
     case "tx":
-      page = <TxView key={route.txid} txid={route.txid} own={route.own === true} />;
+      page = <Tx.Page key={route.txid} txid={route.txid} own={route.own === true} />;
       break;
     case "trace":
       page = <TraceView params={route.params} />;
@@ -273,7 +277,7 @@ export function App() {
       page = <AccountTraceView key={route.chain} chain={route.chain} params={route.params} />;
       break;
     case "aaddress":
-      page = <AccountAddressView key={`${route.chain}:${route.address}`} chain={route.chain} address={route.address} own={route.own === true} />;
+      page = <AccountAddress.Page key={`${route.chain}:${route.address}`} chain={route.chain} address={route.address} own={route.own === true} />;
       break;
     case "labels":
       page = (
@@ -304,7 +308,7 @@ export function App() {
       page = <Case.Page key={route.id} id={route.id} />;
       break;
     case "ctrace":
-      page = <CaseTraceView key={`${route.id}/${route.trace}/${route.lead ?? ""}`} id={route.id} trace={route.trace} lead={route.lead} />;
+      page = <SavedTrace.Page key={`${route.id}/${route.trace}/${route.lead ?? ""}`} id={route.id} trace={route.trace} lead={route.lead} />;
       break;
   }
   const casePage = route.page === "cases" || route.page === "case" || route.page === "ctrace";

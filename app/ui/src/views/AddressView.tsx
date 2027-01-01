@@ -2,78 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { LabelView, TxBrief } from "../api/types";
 import { SourceLine } from "../components/Advanced";
-import { Btc, CategoryTag, CopyButton, ErrorBox, LinkedCompanies, Loading, Meter, labelKind, useLoad } from "../components/bits";
+import { AddressHead, LabelGroups, NO_LABELS } from "../components/AddressHead";
+import { Btc, ErrorBox, Loading, useLoad } from "../components/bits";
 import { KeyNameNote, SameKeyNote, VaultNote } from "../components/KeyName";
 import { WatchButton } from "../components/Watch";
 import { findOlderPayments, listNote, mergeRows, shownRows } from "../lib/addressPage";
 import { TickBar } from "../components/TickBar";
 import { bitcoinPlan, bitcoinTickable } from "../lib/tickStarts";
 import { formatInt, formatUtc, shortId } from "../lib/format";
-import { basisTag, groupLabels, labelStatement, reportLabelHref } from "../lib/labelBasis";
+import { groupLabels } from "../lib/labelBasis";
 import { href } from "../lib/route";
 
+/** Every label of an address, those that read the same as one line. */
 export function LabelList({ labels, address }: { labels: LabelView[]; address?: string }) {
-  if (labels.length === 0) {
-    return <p className="muted">No labels for this address. That means unknown, not innocent.</p>;
-  }
-  // Labels that read the same are one line.
-  return (
-    <ul className="leads">
-      {groupLabels(labels).map((g) => {
-        const l = g.head;
-        return (
-          <li key={`${l.pack}|${l.entity}|${l.category}|${l.confidence}`} style={{ display: "grid", gap: 4, padding: "8px 0" }}>
-            <div className="lead-meta" style={{ color: "var(--ink)", fontSize: "var(--text-m)" }}>
-              <strong>{l.entity}</strong>
-              <CategoryTag category={l.category} words={labelKind(l.category)} />
-              <Meter confidence={l.confidence} />
-              <span className="basis attribution">{basisTag(l)}</span>
-            </div>
-            {g.cautions.map((c) => (
-              <p key={c} className="small label-caution" role="note">
-                <span className="basis caution">Caution</span> {c}
-              </p>
-            ))}
-            {/* Name, category, confidence and the caution stay on the screen; the rest opens in place (ADR-0055). */}
-            <details className="fold">
-              <summary>More about this label</summary>
-              {g.labels.length > 1 ? (
-                <ul className="label-source-list">
-                  {g.labels.map((x, i) => (
-                    <li key={i}>
-                      <LabelMore l={x} address={i === 0 ? address : undefined} />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <LabelMore l={l} address={address} />
-              )}
-            </details>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** What one label says of the address, and where to say that it is wrong. */
-function LabelMore({ l, address }: { l: LabelView; address?: string }) {
-  return (
-    <>
-      <p className="small">{labelStatement(l)}</p>
-      <LinkedCompanies links={l.links} />
-      {l.note && <p className="small">{l.note}</p>}
-      {address && l.basis !== "user" && (
-        <p className="small muted">
-          <a href={reportLabelHref(l, address)} target="_blank" rel="noreferrer noopener">
-            Report this label as wrong
-          </a>{" "}
-          (opens an issue form on github.com: the link tells GitHub this address, and the issue is public
-          under your GitHub account once you send it)
-        </p>
-      )}
-    </>
-  );
+  return labels.length === 0 ? <p className="muted">{NO_LABELS}</p> : <LabelGroups groups={groupLabels(labels)} address={address} />;
 }
 
 export function AddressView({ address, own = false }: { address: string; own?: boolean }) {
@@ -158,39 +100,34 @@ export function AddressView({ address, own = false }: { address: string; own?: b
   return (
     <div className="page">
       <div className="page-inner">
-        <header style={{ display: "grid", gap: 6 }}>
-          <p className="muted small">Bitcoin address</p>
-          <div className="page-id">
-            <h1 className="mono" style={{ fontSize: "var(--text-xl)" }}>
-              {address}
-            </h1>
-            <CopyButton text={address} />
-          </div>
-          <p className="small">
-            <a href={href({ page: "connect", addresses: [address] })}>Compare with other wallets</a>
-          </p>
-          <WatchButton chain="bitcoin" address={address} />
-        </header>
+        <AddressHead
+          what="Bitcoin address"
+          address={address}
+          labels={data && !((data.by_key || data.swap_vault) && data.labels.length === 0) ? data.labels : null}
+          actions={
+            <>
+              <a className="btn subtle" href={href({ page: "labels", address })}>
+                Add a label
+              </a>
+              <a className="btn" href={href({ page: "connect", addresses: [address] })}>
+                Compare with other wallets
+              </a>
+              <WatchButton chain="bitcoin" address={address} />
+            </>
+          }
+        >
+          {data?.by_key && <KeyNameNote found={data.by_key} />}
+          {data?.swap_vault && !data.by_key && <VaultNote found={data.swap_vault} />}
+          <SameKeyNote chain="bitcoin" found={data?.same_key} />
+        </AddressHead>
         {loading && <Loading what="Loading address…" />}
         <ErrorBox error={error} onRetry={again} />
         {data && (
           <>
-            <section className="panel">
-              <div className="panel-head">
-                <h2>Who owns it</h2>
-                <a className="btn subtle" href={href({ page: "labels", address })}>
-                  Add a label
-                </a>
-              </div>
-              {!((data.by_key || data.swap_vault) && data.labels.length === 0) && <LabelList labels={data.labels} address={address} />}
-              {data.by_key && <KeyNameNote found={data.by_key} />}
-              {data.swap_vault && !data.by_key && <VaultNote found={data.swap_vault} />}
-              <SameKeyNote chain="bitcoin" found={data.same_key} />
-            </section>
-            <section className="panel">
+            <section className="facts-strip" aria-label="In figures">
               <dl className="facts">
                 <div className="fact">
-                  <dt>Balance</dt>
+                  <dt>Holds now</dt>
                   <dd>
                     <Btc sats={data.balance} />
                   </dd>
@@ -213,17 +150,13 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                 </div>
               </dl>
             </section>
-            <section className="panel">
+            <section className="payments">
               <div className="panel-head">
-                <h2>Transactions</h2>
+                <h2>Payments</h2>
                 <label className="small check-inline">
                   <input type="checkbox" checked={outOnly} onChange={(e) => setOutOnly(e.target.checked)} /> Only payments out
                 </label>
               </div>
-              <p className="muted small" role="status">
-                {listNote(rows.length, data.summary.tx_count, more, outOnly, shown.length)}
-                {rows.some(bitcoinTickable) ? " Tick payments to trace several together." : ""}
-              </p>
               {outOnly && more && shown.length === 0 && (
                 <div className="actions" style={{ marginTop: 8 }}>
                   {findingPayments ? (
@@ -249,15 +182,16 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                     : `Searched ${formatInt(searchedPages)} older page${searchedPages === 1 ? "" : "s"}; no payment out found.`}
                 </p>
               )}
-              <table className="ledger stack">
-                <thead>
+              <table className="ledger stack payments-list">
+                <thead className="sr-only">
                   <tr>
                     <th className="tick-cell">
                       <span className="sr-only">Trace together</span>
                     </th>
                     <th>Date</th>
+                    <th>Received or sent</th>
+                    <th className="num">Amount</th>
                     <th>Transaction</th>
-                    <th className="num">Change for this address</th>
                     <th>
                       <span className="sr-only">Actions</span>
                     </th>
@@ -276,14 +210,17 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                           />
                         )}
                       </td>
-                      <td className="small when">{formatUtc(t.time, "unconfirmed")}</td>
+                      <td className="small when">{formatUtc(t.time, "unconfirmed").replace(/ UTC$/, "")}</td>
+                      <td>
+                        <span className={t.net > 0 ? "came" : t.net < 0 ? "went" : "muted"}>{t.net > 0 ? "Received" : t.net < 0 ? "Sent" : "No change"}</span>
+                      </td>
+                      <td className="num">
+                        <Btc sats={Math.abs(t.net)} />
+                      </td>
                       <td>
                         <a className="mono small nowrap" href={href({ page: "tx", txid: t.txid })} title={t.txid}>
                           {shortId(t.txid, 12, 8)}
                         </a>
-                      </td>
-                      <td className="num">
-                        <Btc sats={t.net} signed />
                       </td>
                       <td className="num">
                         {/* Both directions on every row: a payment in can be followed on or
@@ -330,17 +267,15 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                   ))}
                 </tbody>
               </table>
+              <p className="muted small" role="status">
+                {listNote(rows.length, data.summary.tx_count, more, outOnly, shown.length)} Times in UTC.
+              </p>
               <TickBar plan={plan} own={own} onClear={() => setTicked(new Set())} />
               <ErrorBox error={moreError} />
               {more && (
                 <button type="button" className="btn" onClick={() => void loadOlder()} disabled={loadingMore} style={{ marginTop: 10 }}>
                   {loadingMore ? "Loading…" : "Show older transactions"}
                 </button>
-              )}
-              {!more && rows.length > 0 && (
-                <p className="small muted" style={{ marginTop: 8 }}>
-                  That is all of its transactions.
-                </p>
               )}
             </section>
             <SourceLine chain="bitcoin" loaded={data} />

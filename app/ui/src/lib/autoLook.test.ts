@@ -82,26 +82,26 @@ describe("the look past a sweep made by itself (ADR-0077 addendum)", () => {
     const one = { ...t, leads: t.leads.map((l, i) => (i === ex ? { ...l, hops: 1, equiv: t.shareBase } : l)) };
     const said = autoLookLine(one);
     expect(said.reached).toBe(true);
-    expect(said.line).toMatch(/^Looked one step further: (.+) likely runs it\. It was swept into a wallet labelled \1 \(a label, not proof\)\.$/);
+    expect(said.line).toMatch(/^Likely run by (.+): it was emptied into a wallet labelled \1\.$/);
     expect(said.line).toContain(t.leads[ex]!.title);
     expect(said.text).toContain("likely runs the deposit address");
     // Paid on to several places: no holder is named.
     const part = { ...t, leads: t.leads.map((l, i) => (i === ex ? { ...l, hops: 1, equiv: t.shareBase / 3n } : l)) };
-    expect(autoLookLine(part)).toMatchObject({ reached: false, line: "Looked one step further: it was paid on to several places, which does not show who runs it, so it stays unnamed." });
+    expect(autoLookLine(part)).toMatchObject({ reached: false, line: "One step further, the money went to several places. The owner is not known." });
     // Past the sweep's own wallet nothing is named.
     const two = { ...t, leads: t.leads.map((l, i) => (i === ex ? { ...l, hops: 2 } : l)) };
-    expect(autoLookLine(two)).toMatchObject({ reached: false, line: "Looked one step further: the wallet it was swept into is not labelled either." });
+    expect(autoLookLine(two)).toMatchObject({ reached: false, line: "One step further, the wallet has no label either." });
   });
 
   it("says a wallet too busy for the look, and nothing labelled, plainly", () => {
     const t = fromBtc(btcBackward as unknown as TraceView);
     const none = { ...t, leads: t.leads.filter((l) => l.category !== "exchange") };
-    expect(autoLookLine(none).line).toBe("Looked one step further: the wallet it was swept into is not labelled either.");
+    expect(autoLookLine(none).line).toBe("One step further, the wallet has no label either.");
     const a = account(ethExchange);
     const stop = { reason: "data_error" as const, message: "busy: address has more movements than the trace reads" };
     const busy = { ...a, leads: [{ ...a.leads[0]!, kind: { kind: "unexplored" as const, stop } }] };
     const said = autoLookLine(busy as unknown as Trace);
-    if (said.text.includes("too busy")) expect(said.line).toContain("too busy for a short look");
+    if (said.text.includes("too busy")) expect(said.line).toContain("too busy to read");
   });
 });
 
@@ -123,7 +123,7 @@ describe("starting the look", () => {
     await settle();
     expect(follow.start).not.toHaveBeenCalled();
     expect(lookOf(of)).toMatchObject({ state: "done" });
-    expect(lookLine(lookOf(of))?.line).toMatch(/^Looked one step further: /);
+    expect(lookLine(lookOf(of))?.line).toMatch(/^One step further, /);
   });
 
   it("starts the same short trace as its own task, once, and can be stopped", async () => {

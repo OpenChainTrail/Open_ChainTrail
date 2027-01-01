@@ -2,7 +2,7 @@
 // money went, how much and when. A line opens its sentence, how it is known and its transaction. A long
 // route shows its first and last steps, the rest behind one line.
 
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useMemo } from "react";
 import { formatUnits, formatUnitsShort, formatUtcDate, plural, shortId } from "../../lib/format";
 import { type MLead, type Trace, saysConfidence, txHref } from "../../lib/model";
 import { shortAddressPieces } from "../../lib/names";
@@ -11,7 +11,10 @@ import { endShort, stepShort } from "../../lib/shortAnswer";
 import { type StepBasis, type StoryRoute as Route, type StoryStep, basisText, endHeading, ofWhole, plainKind, routeChoices, stepDates, stepNumbers } from "../../lib/story";
 import { busySize } from "../../lib/leadNames";
 import { endWorth, useWorth } from "../../lib/worth";
+import { routePicture } from "../../lib/routePicture";
+import type { PlaceRow } from "../../lib/shortAnswer";
 import { Amount, Basis, Id, Meter } from "../bits";
+import { StoryPicture } from "./Picture";
 
 /** A route of more steps than this shows its first and last `ENDS_SHOWN`. */
 const STEPS_SHOWN = 8;
@@ -203,7 +206,19 @@ function EndMore({ trace: t, story, lead }: { trace: Trace; story: Route; lead: 
   );
 }
 
-export function StoryRoute({ trace: t, story, lead, largest, among, onChooseLead, onShowRoute, routeOpen = false }: { trace: Trace; story: Route; lead: MLead; /** Whether this is the largest part of the answer's own end. */ largest: boolean; /** The leads of the answer's row this end is in: another of its places can be told. */ among: readonly number[]; onChooseLead: (lead: number) => void; onShowRoute?: () => void; /** The list of transfers is open under the Story. */ routeOpen?: boolean }) {
+/** The steps in words: behind a line where the picture tells them already. */
+function Steps({ folded, children }: { folded: boolean; children: ReactNode }) {
+  return folded ? (
+    <details className="fold story-by-step">
+      <summary>Step by step</summary>
+      {children}
+    </details>
+  ) : (
+    children
+  );
+}
+
+export function StoryRoute({ trace: t, story, lead, largest, among, rows, toGraph, onChooseLead, onShowRoute, routeOpen = false }: { trace: Trace; story: Route; lead: MLead; /** Whether this is the largest part of the answer's own end. */ largest: boolean; /** The leads of the answer's row this end is in: another of its places can be told. */ among: readonly number[]; /** Every place the money went: the picture draws the largest beside the route. */ rows: readonly PlaceRow[]; /** The button to the graph, where no tab leads there. */ toGraph?: ReactNode; onChooseLead: (lead: number) => void; onShowRoute?: () => void; /** The list of transfers is open under the Story. */ routeOpen?: boolean }) {
   const head = useId();
   const choices = routeChoices(t, story.end.lead, PLACES_SHOWN, among);
   const forward = t.direction === "forward";
@@ -237,8 +252,10 @@ export function StoryRoute({ trace: t, story, lead, largest, among, onChooseLead
   // What the row says of this address, all its coins together; the steps under it may follow one of them.
   const whole = end.place ?? { share: end.share, amount: end.amount };
   const share = whole.share;
+  const picture = useMemo(() => routePicture(t, story, rows), [t, story, rows]);
   return (
     <section className="story-route" aria-labelledby={head}>
+      <div className="story-route-head">
       <h2 id={head} className="story-part">
         {forward ? "How it got there" : "Where it came from"}
         {share !== null && !/^(?:100\.00|>99\.99)%$/.test(share) && <span className="muted"> {largest ? `The largest part, ${share}` : `This part, ${share}`}</span>}
@@ -258,12 +275,16 @@ export function StoryRoute({ trace: t, story, lead, largest, among, onChooseLead
           </select>
         </label>
       )}
+      {toGraph}
+      </div>
       {end.place && (
         <p className="small muted story-one-of">
           In {end.place.count} {t.chain === "bitcoin" ? "coins" : "payments"} at this address; the steps follow one of them
           {end.share !== null && ` (${end.share})`}.
         </p>
       )}
+      {picture && <StoryPicture picture={picture} />}
+      <Steps folded={picture !== null}>
       <ol className="story-steps">
         {!forward && (
           <Line className=" story-end story-origin" mark="⚑" text={name} at={lead.address} amount={`${formatUnitsShort(whole.amount, end.asset.decimals)} ${end.asset.symbol}`} dates="" word={word}>
@@ -340,6 +361,7 @@ export function StoryRoute({ trace: t, story, lead, largest, among, onChooseLead
           </button>
         )}
       </div>
+      </Steps>
     </section>
   );
 }

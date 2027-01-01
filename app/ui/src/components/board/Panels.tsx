@@ -58,12 +58,15 @@ export function ViewPanels({
   tabs,
   trace,
   own,
-  report,
+  tabbed,
+  onShow,
   bt,
   lead,
   onChooseLead,
   onShowRoute,
   routeOpen,
+  onShowList,
+  listOpen,
   onOpenTransfer,
   selectedEdges,
   onSelectEdge,
@@ -81,8 +84,9 @@ export function ViewPanels({
   trace: Trace;
   /** The person marked this as their own payment (display only). */
   own: boolean;
-  /** "Report to hand over" for the Story's own card; absent where the results panel shows it. */
-  report?: (className: string) => ReactNode;
+  /** The views have tabs, which name their panels; else each names itself. */
+  tabbed: boolean;
+  onShow: (v: BoardView) => void;
   /** The trace on the board, with the traces followed on from it: the graph and the 3D view draw it. */
   bt: Trace;
   /** The chosen lead as this trace's own views know it. */
@@ -91,6 +95,9 @@ export function ViewPanels({
   /** Opens or closes the list of the route's transfers under the Story. */
   onShowRoute: () => void;
   routeOpen: boolean;
+  /** Opens or closes every place, one by one, beside the Story (the Standard level). */
+  onShowList?: () => void;
+  listOpen: boolean;
   /** A transfer of that list was chosen: its line on the graph. */
   onOpenTransfer: (edge: string) => void;
   selectedEdges: Set<string>;
@@ -103,15 +110,15 @@ export function ViewPanels({
     document.getElementById(`${tabs}-${view}-panel`)?.focus();
     onDrawSmall();
   };
+  const panel = (v: "story" | "graph") => (tabbed ? { role: "tabpanel", "aria-labelledby": `${tabs}-${v}` } : { role: "region", "aria-label": v === "story" ? "The answer" : "The graph" });
   return (
     <div className="canvas-stage">
       {/* The graph stays in place behind the route table (hidden, not removed), so its
           layout, zoom and selection are as they were on coming back to it. */}
       <div
         className="graph-layer"
-        role="tabpanel"
+        {...panel("graph")}
         id={`${tabs}-graph-panel`}
-        aria-labelledby={`${tabs}-graph`}
         aria-hidden={view !== "graph"}
         data-off={view !== "graph" ? "" : undefined}
       >
@@ -126,8 +133,8 @@ export function ViewPanels({
         <Legend display={graph.display} chain={bt.chain} lit={graph.path !== null} chosen={graph.selected !== null} />
       </div>
       {view === "story" && (
-        <div className="route-layer story-layer" role="tabpanel" id={`${tabs}-story-panel`} aria-labelledby={`${tabs}-story`} tabIndex={-1}>
-          <StoryView trace={trace} lead={lead} onChooseLead={onChooseLead} onShowRoute={onShowRoute} own={own} report={report}
+        <div className="route-layer story-layer" {...panel("story")} id={`${tabs}-story-panel`} tabIndex={-1}>
+          <StoryView trace={trace} lead={lead} onChooseLead={onChooseLead} onShowRoute={onShowRoute} own={own} toGraph={tabbed ? undefined : () => onShow("graph")} onShowList={onShowList} listOpen={listOpen}
             transfers={routeOpen && lead !== null ? <StoryTransfers lead={lead}><RouteView trace={trace} lead={lead} selected={selectedEdges} onSelect={onOpenTransfer} /></StoryTransfers> : null}
           />
         </div>

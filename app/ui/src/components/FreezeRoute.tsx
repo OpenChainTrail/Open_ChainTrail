@@ -6,12 +6,10 @@ import { useContext, useEffect, useState } from "react";
 import type { AccountChain, AccountHoldingsView } from "../api/types";
 import { knownToken } from "../lib/assets";
 import { shortId } from "../lib/format";
-import { FREEZE_CAVEAT } from "../lib/freezes";
 import { alreadyRead, readAddress } from "../lib/freezeRead";
 import { freezable, freezeRouteLine, heldNow } from "../lib/freezeRoute";
 import type { Trace } from "../lib/model";
 import { SavedTraceContext } from "./CaseMemory";
-import { Term } from "./Term";
 
 /** The lines for one address, from its page's tokens and freeze lists; nothing when it holds no
  * freezable official token. */
@@ -25,14 +23,6 @@ export function FreezeRouteNote({ chain, view, who }: { chain: AccountChain; vie
           {freezeRouteLine(h, who)}
         </p>
       ))}
-      <details className="fold">
-        <summary>What a freeze does</summary>
-        <p className="small muted">
-          The issuer of an official token can stop an address from sending it in the token's contract. It does so on an
-          official request or a court order, not when a person asks. {FREEZE_CAVEAT} The balance and the <Term id="freeze-list">freeze list</Term> are read now,
-          and either can change at any time.
-        </p>
-      </details>
     </div>
   );
 }
@@ -86,5 +76,5 @@ export function StoryFreezeRoute({ trace: t }: { trace: Trace }) {
         <p className="small muted">Reading what the address paid holds now…</p>
       </div>
     );
-  return <FreezeRouteNote chain={chain} view={view} who={`The address ${t.starts.length > 1 ? "one of the traced payments" : "the traced payment"} went to (${shortId(address, 8, 6)})`} />;
+  return <FreezeRouteNote chain={chain} view={view} who={`The address paid (${shortId(address, 8, 6)})`} />;
 }

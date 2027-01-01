@@ -195,6 +195,9 @@ pub struct ConnectLinkView {
     /// Block time of the first (Unix seconds).
     pub time: u64,
     pub both_ways: bool,
+    /// For a payment or a first ether that went one way: the one of `wallets` it came from.
+    #[serde(default)]
+    pub payer: Option<String>,
     pub claim: Claim,
 }
 

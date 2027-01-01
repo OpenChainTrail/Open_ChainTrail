@@ -4,7 +4,7 @@
 // the colours in force, not from the stylesheet's names.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const PORT = e2ePort(4187);
 const BASE = `http://localhost:${PORT}`;
@@ -22,7 +22,7 @@ const PAGES = {
   "trace form": ["/trace", "form"],
   "account trace": [`/trace?${TX}`, ".story-headline"],
   settings: ["/settings", "table"],
-  labels: ["/labels", ".panel"],
+  labels: ["/labels", ".label-form"],
   accuracy: ["/accuracy", "h1"],
   glossary: ["/glossary", "h1"],
   "wallets compared": ["/connect?a=121PfQFAbJWbGEpfCfMPrtVRwa776jvoWn,126hYM5ueRNjeiSdQGUXDEzNwG2PSfR98J&run=1", ".connect-answer"],
@@ -139,10 +139,10 @@ try {
   await early.goto(`${BASE}/?mock=1&late=1#/ethereum/address/0x742b115424ccda93d9228ca9aa56ec2442b94ca9`);
   await early.locator("table.activity:visible").first().waitFor({ timeout: 15000 });
   check(
-    (await early.getByText("Reading its balance").count()) === 1 && (await early.getByRole("heading", { name: "Who owns it" }).count()) === 1,
+    (await early.getByText("Reading its balance").count()) === 1 && (await early.locator(".address-who h1").count()) === 1,
     "an Ethereum address shows its label and payments while its balance and freeze lists are still read",
   );
-  await early.getByText("Issuer freeze lists now").waitFor({ timeout: 15000 });
+  await early.getByRole("group", { name: "Issuer freeze lists" }).waitFor({ timeout: 15000 });
   check((await early.getByText("ETH balance").count()) === 1 && (await early.locator(".page .progress").count()) === 0, "and the rest when it comes");
   await early.close();
 
@@ -153,7 +153,7 @@ try {
   await page.goto(`${BASE}/?mock=1#/trace?txid=f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16&dir=forward&run=1`);
   await page.locator(".story-headline").first().waitFor({ timeout: 30000 });
   const answer = Date.now() - from;
-  await page.getByRole("tab", { name: "Graph", exact: true }).click();
+  await showView(page, "Graph");
   await page.locator(".graph-layer canvas").first().waitFor({ state: "attached", timeout: 30000 });
   // The layout runs on the page's own thread: once two frames pass, it is done and drawn.
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));

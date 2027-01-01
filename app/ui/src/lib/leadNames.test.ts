@@ -39,8 +39,8 @@ describe("one name for one end (lib/leadNames.ts)", () => {
   });
 
   it("says a limit in plain words at the Standard level only for the hop limit", () => {
-    expect(plainStopTitle("forward", { kind: "unexplored", stop: { reason: "hop_limit" } }, 8)).toBe("We stopped here after 8 steps; the money may have moved on");
-    expect(plainStopTitle("backward", { kind: "unexplored", stop: { reason: "hop_limit" } }, 1)).toBe("We stopped here after 1 step; the money came from further back");
+    expect(plainStopTitle("forward", { kind: "unexplored", stop: { reason: "hop_limit" } }, 8)).toBe("The trace stopped here after 8 steps; the money may have moved on");
+    expect(plainStopTitle("backward", { kind: "unexplored", stop: { reason: "hop_limit" } }, 1)).toBe("The trace stopped here after 1 step; the money came from further back");
     expect(plainStopTitle("forward", { kind: "unexplored", stop: { reason: "budget" } }, 8)).toBeNull();
     expect(plainStopTitle("forward", { kind: "at_rest" }, 8)).toBeNull();
     expect(stopWords({ reason: "hop_limit" })).toBe("step limit reached");
@@ -51,7 +51,7 @@ describe("one name for one end (lib/leadNames.ts)", () => {
     expect(possiblyWords(label("Coinbase"), null)).toBe("a low-confidence label calls it Coinbase");
     expect(possiblyWords(label("Coinbase"), { basis: "research" })).toBe("a low-confidence label calls it Coinbase");
     expect(possiblyTitle("Likely service (busy wallet)", label("Upbit"), { basis: "derived" })).toBe(
-      "Likely service (busy wallet); a low-confidence label (OpenChainTrail's own match) calls it Upbit",
+      "Likely service (busy wallet); a low-confidence label (matched) calls it Upbit",
     );
   });
 
@@ -97,7 +97,7 @@ describe("the Colonial trace: one name in every place", () => {
   it("names the other stop in plain words, and files keep the exact term", () => {
     const other = t.leads.find((l) => !l.stopLabel)!;
     expect(other.title).toBe("Not followed: step limit reached");
-    expect(leadName(other)).toBe("We stopped here after 3 steps; the money may have moved on");
+    expect(leadName(other)).toBe("The trace stopped here after 3 steps; the money may have moved on");
   });
 });
 

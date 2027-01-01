@@ -13,7 +13,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4192); // its own port: none of the other scripts uses it
@@ -402,7 +402,7 @@ try {
   ]) {
     const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await p.goto(`${BASE}/?mock=1&debug=1#/trace?${trace}&run=1`);
-    await p.getByRole("tab", { name: "Graph" }).click();
+    await showView(p, "Graph");
     await p.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
     await p.waitForTimeout(1500);
     /** The first point after the start on the lit route, and where every point stands on screen. */
