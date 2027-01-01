@@ -11,6 +11,7 @@ import { Search } from "./components/Search";
 import { Shortcuts } from "./components/Shortcuts";
 import { TaskCount, TaskStrip } from "./components/TaskStrip";
 import { laterPage, whenIdle } from "./components/LaterPage";
+import { WatchNotice } from "./components/Watch";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useCurrentCase } from "./lib/cases";
 import { extractId, formatInt, formatUtcTime } from "./lib/format";
@@ -19,6 +20,7 @@ import { addRecent, recentEntry } from "./lib/recent";
 import { go, href, pageKey, pageTitle, useRoute } from "./lib/route";
 import { useSaveStatus } from "./lib/saveStatus";
 import { tasks } from "./lib/tasks";
+import { keepWatching } from "./lib/watch";
 import { AccountAddressView } from "./views/AccountAddressView";
 import { AccountTraceView } from "./views/AccountTraceView";
 import type { AccountTxView } from "./views/AccountTxView";
@@ -169,6 +171,8 @@ export function App() {
   useEffect(() => {
     call("status", {}).then(setStatus, () => setStatus(null));
   }, []);
+
+  useEffect(() => keepWatching(), []);
 
   useEffect(() => whenIdle(() => LATER.forEach((x) => x.fetch())), []);
 
@@ -327,6 +331,7 @@ export function App() {
             ))}
           </div>
         )}
+        <WatchNotice home={route.page === "home"} />
         <div className="topbar">
           <a className="brand" href={href({ page: "home" })}>
             <Logo />

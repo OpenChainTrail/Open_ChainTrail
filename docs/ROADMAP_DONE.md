@@ -80,6 +80,7 @@ Every finished item of the [roadmap](ROADMAP.md), one line each, under the headi
 - The graph workspace (0073), snips (0075), main route straight across (0116), "Find and filter" (0146)
 - Reports: opening with the answer (0047), design (0058), two pages to hand over (0061, 0089), evidence bundle (0060, 0072), tags for screen
   readers (0014), numbered transactions and a case's first page (0167)
+- Wallets watched for money leaving, while the app is open (0199)
 - Said beside a trace: busy starts (0066), look-alikes (0059), cautions of labels (0083), the freeze route (0084), how to find a name (0086)
 - Accuracy page (0040); the certain part of a Bitcoin amount (0046)
 - Safety: the local server, saved files, pictures and imported text (0070, 0090); privacy list, proxy, "Forget my data"; SECURITY.md

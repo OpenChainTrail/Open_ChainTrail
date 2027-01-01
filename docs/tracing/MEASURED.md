@@ -358,6 +358,24 @@ The wallets only deposit addresses pay were counted on 14 to 20 December 2026: o
 
 None wrong of 137: at most 2.2% at 95% certainty.
 
+**Third version,** the rule on 1,580 other addresses of 16 and 31 December 2026 (and 15 to 31 December for the private ones):
+
+| Addresses | "likely" | "possibly" | Unknown |
+|---|---|---|---|
+| 232 known deposit addresses of 13 services | 214, all right | 10, all right | 8 |
+| 698 more, of 123 services | 635, all right | 27, all right | 36 |
+| 400 private wallets, 78 of which had paid a company's own wallet directly | 0 | 0 | 400 |
+| 250 random receivers, answer not known | 101 | 3 | 146 |
+
+"Likely" on the 232: none wrong of 214, at most 1.4% at 95% certainty. The 698 were found by whom they pay and confirmed by who pays their fees: partly the same sign, so they are
+counted apart. Of the 99 known deposit addresses the two tests before had left unknown, 84 are named, all right; the rule was made on those.
+
+On Tron (728 addresses of 2026): 206 of 247 known deposit addresses named, 204 "likely" and 2 "possibly", none wrong; none of 269 private wallets; 43 of 212 addresses drawn at random got a name. The silent ones pay a
+collecting wallet without a name (20) or pay others too (19). In the app's own code 106 of 124 known ones named, none wrong, and none of 110 private wallets; half within 1.3 seconds, 95% within 1.8.
+
+The third version in the app's own code on Ethereum, 407 addresses: 220 of 249 known ones named, one under the name of a payment firm that may hold the address there; none of 158 private wallets. Five were silent
+because no ether or dollars had left them at all, only other tokens: put right. Half within 1.9 seconds, 95% within 8.6.
+
 ## §4.17 Whose own wallet
 
 **Measured** on Ethereum (rule and pass line fixed before any of these 1,317 addresses was read; no label of the address itself is looked at).
@@ -384,3 +402,5 @@ named different companies. The one wrong has only a label that leaves the compan
 
 **In the app's own code,** the wallets either test had named, those of its first run, 186 private ones and some other firms', 467 in all, read again: 189 named (36 of them as a customer's deposit address
 by §4.16, though 32 are the company's own: the company is right, the role is not), none with another company's name, none of the private ones. Half the answers came within 3 seconds, 95% within 11.
+
+On Arbitrum One 25 of 73 named, all right, 13 companies, none of 200 private wallets. On Base 14 of 46, all right, where the test had asked for 15: not switched on there.

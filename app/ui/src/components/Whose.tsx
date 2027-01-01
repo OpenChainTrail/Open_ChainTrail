@@ -7,7 +7,7 @@ import { LabelList } from "../views/AddressView";
 import { CategoryTag, Loading, Meter, useLoad } from "./bits";
 
 /** The chains it was measured on: on the others nothing is asked. */
-export const WHOSE_CHAINS: readonly AccountChain[] = ["ethereum", "arbitrum", "base"];
+export const WHOSE_CHAINS: readonly AccountChain[] = ["ethereum", "arbitrum", "base", "tron"];
 
 const IS = { deposit: "a customer's deposit address at", wallet: "a wallet of", address: "an address of" } as const;
 

@@ -11,6 +11,7 @@ Some companies collect their customers' deposits in an account at an exchange: N
 2. The label data says it in the role, which begins "<company>'s account at <other company>". The label's `entity` stays the company. Every rule
    compares `entity`; only what a person reads is `Label::shown` (`ct_core::entity`).
 3. An address emptied into such an account is a deposit address of the company, not of the other one, and is titled so.
+4. Of two equally sure labels of one address, the one that says so is shown: it says more than the company's bare name.
 
 ## Consequences
 - A trace saved before this keeps the name it was saved with.

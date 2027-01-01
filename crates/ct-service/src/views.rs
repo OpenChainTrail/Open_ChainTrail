@@ -1659,6 +1659,64 @@ pub enum WorthHow {
     Pool { time: u64 },
 }
 
+/// A wallet to watch, or to watch no more (ADR-0199).
+#[derive(Debug, Clone, Deserialize)]
+pub struct WatchPlace {
+    pub chain: Chain,
+    pub address: String,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct WatchCheckRequest {
+    /// Every wallet, also one checked a moment ago.
+    #[serde(default)]
+    pub now: bool,
+}
+
+/// A payment a watched wallet made after it was put on the list.
+#[derive(Debug, Clone, Serialize)]
+pub struct WatchedMove {
+    pub tx_hash: String,
+    pub time: u64,
+    /// `None` where a Bitcoin payment has several receivers.
+    pub to: Option<String>,
+    pub to_label: Option<LabelView>,
+    pub receivers: u32,
+    pub asset: AssetView,
+    #[serde(with = "ct_trace::account::report::units")]
+    pub amount: u128,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct WatchedView {
+    pub chain: Chain,
+    pub address: String,
+    pub label: Option<LabelView>,
+    /// The coins whose payments are read.
+    pub coins: Vec<String>,
+    pub since: u64,
+    /// The last check that got an answer.
+    pub checked: Option<u64>,
+    /// Why the last check got none.
+    pub problem: Option<String>,
+    /// It pays out more often than one check reads: payments are missing.
+    pub busy: bool,
+    /// Payments out since it was put on the list, and how many of them are not seen yet.
+    pub moved: u64,
+    pub new: u64,
+    /// The newest of them, newest first.
+    pub moves: Vec<WatchedMove>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct WatchView {
+    pub wallets: Vec<WatchedView>,
+    /// Payments this check found that no check had found before.
+    pub new: u64,
+    /// Wallets there can be at most.
+    pub most: usize,
+}
+
 /// An address on an account chain.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AccountPlaceRequest {

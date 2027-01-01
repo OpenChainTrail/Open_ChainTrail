@@ -25536,7 +25536,7 @@ ethereum = [
 [[group]]
 entity = "Aeroswap"
 category = "swap_service"
-role = "wallet that collects customers' deposits"
+role = "Aeroswap's account at Binance; it collects customers' deposits"
 ethereum = [
     "0x0e8d02ae96b229f112f37502c2a26d66bdbcff1f",
 ]
@@ -45429,4 +45429,269 @@ caution = "OpenChainTrail's own reading of the ledger, not a court's finding. Re
 ethereum = [
     "0xe3e665626c8826df31128d9a6db07350435c7e4d",
     "0xe8d5f06f3b48468ce40a28b352c62bf925c311a6",
+]
+
+[[group]]
+entity = "Beepo"
+category = "unknown_service"
+role = "Beepo's account at Binance"
+ethereum = [
+    "0xf5b9ccfa8fe3d7416c785271c3e862689bb9f756",
+]
+
+[[group]]
+entity = "Bitcointry"
+category = "exchange"
+role = "Bitcointry's account at Binance"
+ethereum = [
+    "0xeb4b2ecaa3e732da97d5fa922634138b9c2be6b9",
+]
+
+[[group]]
+entity = "Bitkan"
+category = "exchange"
+role = "Bitkan's account at Binance"
+ethereum = [
+    "0x8c00dda00f9e2aabde88a4d17f9ef9fce265592f",
+]
+
+[[group]]
+entity = "Electronic Frontier Foundation"
+category = "unknown_service"
+role = "Electronic Frontier Foundation's account at Coinbase"
+ethereum = [
+    "0x640c28441f9e73537c63576a0d6f44643a577e32",
+]
+
+[[group]]
+entity = "MultiBank Group"
+category = "exchange"
+role = "MultiBank Group's account at Binance"
+ethereum = [
+    "0xc21ae7af41c4dfeeb7eca07df573288523076b60",
+]
+
+[[group]]
+entity = "Orionx"
+category = "exchange"
+role = "Orionx's account at Binance"
+ethereum = [
+    "0xafda8eba0ac933661f45b41a438840dc07df1761",
+]
+
+[[group]]
+entity = "PrivX"
+category = "unknown_service"
+role = "PrivX's account at Binance"
+ethereum = [
+    "0x56bb0402b550bc1083e227982fcc1ff90354f628",
+]
+
+[[group]]
+entity = "SimpleSwap"
+category = "swap_service"
+role = "SimpleSwap's account at Binance"
+ethereum = [
+    "0xbb3fd383d1c5540e52ef0a7bcb9433375793aeaf",
+]
+
+[[group]]
+entity = "Wintermute"
+category = "unknown_service"
+role = "Wintermute's account at Binance"
+ethereum = [
+    "0xb3f923eabaf178fc1bd8e13902fc5c61d3ddef5b",
+]
+
+[[group]]
+entity = "Crypto.com"
+role = "wallet that collects customers' deposits, since November 2026"
+ethereum = [
+    "0x1a446a47aed68ef4f9b1536c5f8f27f9dc03f508",
+    "0x6218ae5eeaa7260b848f16d14cfa20f3c011f511",
+]
+
+[[group]]
+entity = "BC.Game"
+category = "gambling"
+role = "payout wallet, March to July 2024"
+ethereum = [
+    "0x8aaf720bbbcac82c592ac8f6c628bbac1590e079",
+]
+
+[[group]]
+entity = "BitMart"
+role = "wallet, 2025 and 2026"
+ethereum = [
+    "0x566a00ee7b48b39eafc6de905dad87cc83afa4d2",
+]
+
+[[group]]
+entity = "CoinW"
+role = "payout wallet, April to June 2024"
+ethereum = [
+    "0x4876e2dcf561a57c471057db16ecfe093b308300",
+]
+
+[[group]]
+entity = "CoinW"
+role = "wallet that collects customers' deposits, December 2023 to February 2024"
+ethereum = [
+    "0x3cc6db8cfe5d01a27eca4f3e4d505f55fda1be35",
+]
+
+[[group]]
+entity = "1xBet"
+category = "gambling"
+role = "payout wallet, March to June 2024"
+ethereum = [
+    "0x9dfd543bc87a6e15d1fc126efdf201ac5cc8355c",
+]
+
+[[group]]
+entity = "Fairdesk"
+role = "wallet, April to November 2024"
+ethereum = [
+    "0xacceb5abc52ea34076d4af6db08d9a98d2c4d52c",
+]
+
+[[group]]
+entity = "Newton"
+role = "wallet that collects customers' deposits, since August 2025"
+ethereum = [
+    "0xb02d20b5f8b2e13e895472dd1f7886f9f6fc433b",
+]
+
+[[group]]
+entity = "SimpleSwap"
+category = "swap_service"
+role = "wallet that collects customers' deposits, December 2025"
+ethereum = [
+    "0x981b79553942d4aebc220d8392a836f87545769a",
+]
+
+[[group]]
+entity = "BitoPro"
+role = "wallet, 2024 and 2025"
+ethereum = [
+    "0xdf2e12aee3a2cce3bca8e2a0260abd8caf297785",
+]
+
+[[group]]
+entity = "EXMO"
+role = "wallet that collects customers' deposits, since April 2025"
+ethereum = [
+    "0xd61c4429a5e5fa1e8a55d99e8d5a1c0ee7e3ddff",
+]
+
+[[group]]
+entity = "BTSE"
+role = "wallet, 2024 to 2026"
+ethereum = [
+    "0x5c960c1d7c86e39bc446c144074d19528acbc56a",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "wallet, 2024 and 2025"
+ethereum = [
+    "0xb229ca5a60b1d49ba578a175dc0427fd92aa91f4",
+]
+
+[[group]]
+entity = "Duelbits"
+category = "gambling"
+role = "payout wallet since February 2024"
+ethereum = [
+    "0x014435b1e39945cf4f5f0c3cbb5833195a95cc9b",
+]
+
+[[group]]
+entity = "Duelbits"
+category = "gambling"
+role = "wallet that collected customers' deposits, February 2024"
+ethereum = [
+    "0x5e55547583b8920c069fed2398a8f2baee53c61f",
+]
+
+[[group]]
+entity = "Gamdom"
+category = "gambling"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x0e14dfcdd11dec94de7f8c217e3126ab2fe328c7",
+]
+
+[[group]]
+entity = "Mercado Bitcoin"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xe485e7a70b1131216cb47ca4555c4bbb2c742478",
+]
+
+[[group]]
+entity = "Klever Exchange"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x24d4b5db788d7fd9d5be50e05a752dfcdc0760b3",
+]
+
+[[group]]
+entity = "AlphaPo"
+category = "payment_processor"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x030c4bcead43d15995a102028c41c42c310f404e",
+]
+
+[[group]]
+entity = "1xBet"
+category = "gambling"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xa844ba5ea2e4fd08b9877f4398859d272fe3a1d6",
+]
+
+[[group]]
+entity = "BTSE"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xd194af61ef54d7d2be8c9f6938a16e5d67662a62",
+]
+
+[[group]]
+entity = "Delta Exchange"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xfe40be1cc011179f3e1282514e840f65ee19f665",
+]
+
+[[group]]
+entity = "Nobitex"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x0dd6cde582dc7c73f27ec14f079ee5f49746f8f2",
+    "0x1061153637ce0408106def817fdee101216f005d",
+    "0x29dc8909f16e826cd3cc66a007ad202905af2876",
+    "0x3296bc8de11f7524741c97804f3ed1f6db4a08b9",
+    "0x72acf63b496bac60f93a858939d4959b1caa43c4",
+    "0xa073f28090f032ffa1f466ed5ae58046a8c71013",
+    "0xdc985c0aade4622f110ef7a1ad53e8dfa78833d4",
+    "0xe60342777ac8970cf45e0f39ffa8f5f0ee04f87a",
 ]

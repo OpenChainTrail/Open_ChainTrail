@@ -4,24 +4,29 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use ct_core::{Address, Asset, Chain, Confidence, EntityCategory, Transfer};
+use ct_core::{Address, Asset, Chain, Confidence, EntityCategory};
 use ct_heuristics::own_wallet::{
     Flow, OWN_PAYER_PAYMENTS, OWN_PAYMENTS_READ, Payer, counts_as_payer, payers_to_ask,
     rough_worth, whose_own,
 };
 use ct_heuristics::pays_into::{DEPOSIT_ROLE_WORDS, without_wallet_number};
-use ct_heuristics::whose::{Coin, Movement, WHOSE_FORWARDERS, WHOSE_PAGES, whose};
+use ct_heuristics::whose::{
+    Coin, Movement, WHOSE_FORWARDERS, WHOSE_PAYMENTS_READ, WHOSE_PAYMENTS_READ_TRON,
+    WHOSE_TOKENS_ASKED, WHOSE_WALLETS_PAID_MOST, whose, whose_by_tokens,
+};
 use ct_labels::{LabelIndex, only_deposit_addresses_pay};
 use ct_providers::{AccountProvider, Paid};
-use futures_util::future::try_join_all;
+use futures_util::future::{try_join, try_join_all};
 
 use crate::error::Result;
 use crate::views::{WhoseKind, WhoseView};
 
-/// The chains the deposit addresses were measured on: on any other nothing is read or said. Companies'
-/// own wallets were on Ethereum only.
+/// The chains this was measured on: on any other nothing is read or said.
 fn measured(chain: Chain) -> bool {
-    matches!(chain, Chain::Ethereum | Chain::Arbitrum | Chain::Base)
+    matches!(
+        chain,
+        Chain::Ethereum | Chain::Arbitrum | Chain::Base | Chain::Tron
+    )
 }
 
 /// Tether's token on Arbitrum One, which is not among the tokens the traces know.
@@ -48,6 +53,8 @@ struct Service {
     /// A label of Medium or more says it. Else it counts only beside a wallet of the same name
     /// that one does.
     sure: bool,
+    /// Its label says customers' deposits are collected in it.
+    collects: bool,
 }
 
 /// A name without what lists add to it: "Huobi (HTX)", "Huobi 12" and "Huobi" are one service, and
@@ -77,6 +84,7 @@ fn own_wallet(labels: &LabelIndex, address: &Address) -> Option<Service> {
     let all = labels.all(address);
     let sure = all.iter().any(|l| l.confidence >= Confidence::Medium);
     let mut found: Option<(Service, Confidence)> = None;
+    let mut collects = false;
     for l in all {
         if sure && l.confidence < Confidence::Medium {
             continue;
@@ -92,16 +100,32 @@ fn own_wallet(labels: &LabelIndex, address: &Address) -> Option<Service> {
         {
             return None;
         }
+        collects |= role.contains(COLLECTS_WORDS);
         if found.as_ref().is_none_or(|(_, c)| *c < l.confidence) {
             let service = Service {
                 name: without_wallet_number(&l.entity).to_string(),
                 category: l.category,
                 sure,
+                collects: false,
             };
             found = Some((service, l.confidence));
         }
     }
-    found.map(|f| f.0)
+    found.map(|f| Service { collects, ..f.0 })
+}
+
+/// How a role says that customers' deposits are collected in a wallet.
+const COLLECTS_WORDS: &str = "collects customers' dep";
+
+/// The service a payment of a deposit address into `address` speaks for. People pay a swap service's
+/// wallet, or one that is one of two companies', from their own wallets too: such a wallet counts only
+/// where deposit addresses alone pay it.
+fn collected_by(labels: &LabelIndex, address: &Address) -> Option<Service> {
+    own_wallet(labels, address).filter(|s| {
+        (s.category != EntityCategory::SwapService && !s.name.contains(" or "))
+            || s.collects
+            || only_deposit_addresses_pay(address)
+    })
 }
 
 /// The company whose own wallet an address surely is, by its labels. Swap services are left out: they
@@ -133,32 +157,24 @@ pub(crate) async fn read(
     if !measured(p.chain()) {
         return Ok(None);
     }
+    let tron = p.chain() == Chain::Tron;
     let mut dollars: Vec<Asset> = Asset::well_known_tokens()
         .into_iter()
-        .filter(|a| a.chain == p.chain())
+        .filter(|a| a.chain == p.chain() && (!tron || a.symbol == "USDT"))
         .collect();
     if let (Chain::Arbitrum, Ok(c)) = (p.chain(), Address::parse(Chain::Arbitrum, ARBITRUM_USDT)) {
         dollars.push(Asset::token(Chain::Arbitrum, c, "USDT", 6));
     }
-    let mut newest: Vec<Transfer> = Vec::new();
-    let mut cursor: Option<String> = None;
-    for _ in 0..WHOSE_PAGES {
-        let page = p.recent(address, cursor.as_deref()).await?;
-        newest.extend(page.transfers);
-        cursor = page.next;
-        // A page that rules it out is enough; one that allows it is not.
-        if cursor.is_none() || judge(labels, address, &newest, &dollars).is_none() {
-            break;
-        }
-    }
-    let found = judge(labels, address, &newest, &dollars);
+    let found = deposit(p, labels, address, &dollars).await?;
     // A contract speaks for itself, by its code (ADR-0127): only an account signs for itself. It is
     // one request, where the facts that say the same take several seconds. The one kind of contract
     // that is named here can do nothing but hand on.
+    // On Tron a service moves coins out of deposit addresses with its own keys or a contract's: it was measured
+    // without that question, and a company's own wallet was not measured.
+    if tron {
+        return Ok(found);
+    }
     let Some(mut found) = found else {
-        if p.chain() != Chain::Ethereum {
-            return Ok(None);
-        }
         return company_wallet(p, labels, address, &dollars).await;
     };
     if p.own_signature(address).await?.is_none() {
@@ -181,9 +197,12 @@ async fn company_wallet(
     address: &Address,
     dollars: &[Asset],
 ) -> Result<Option<WhoseView>> {
+    if !matches!(p.chain(), Chain::Ethereum | Chain::Arbitrum) {
+        return Ok(None); // not measured, or too few answers to tell (test 109 on Base)
+    }
     let tokens: Vec<Address> = dollars.iter().filter_map(|d| d.contract.clone()).collect();
     let read = async |of: &Address, out: bool, rows: usize| -> Result<Vec<Seen>> {
-        let paid = p.newest_paid(of, out, &tokens, rows).await?;
+        let paid = p.newest_paid(of, out, &tokens, rows, false).await?;
         Ok(paid
             .into_iter()
             .filter(|x: &Paid| x.other != *of)
@@ -257,49 +276,109 @@ async fn company_wallet(
     }))
 }
 
-fn judge(
+/// The service whose customer's deposit address `address` likely is (§4.16). `None`: unknown.
+async fn deposit(
+    p: &dyn AccountProvider,
     labels: &LabelIndex,
     address: &Address,
-    newest: &[Transfer],
     dollars: &[Asset],
-) -> Option<WhoseView> {
-    let mut seen: Vec<(Coin, bool, u128, Option<Service>, bool)> = Vec::new();
-    for t in newest.iter().rev().filter(|t| t.from != t.to) {
-        let out = &t.from == address;
-        if let Some(coin) = coin(t.asset.contract.as_ref(), dollars) {
-            let other = if out { &t.to } else { &t.from };
-            let alone = out && only_deposit_addresses_pay(other);
-            seen.push((coin, out, t.amount.raw, own_wallet(labels, other), alone));
+) -> Result<Option<WhoseView>> {
+    let tokens: Vec<Address> = dollars.iter().filter_map(|d| d.contract.clone()).collect();
+    let tron = p.chain() == Chain::Tron;
+    let rows = if tron {
+        WHOSE_PAYMENTS_READ_TRON
+    } else {
+        WHOSE_PAYMENTS_READ
+    };
+    let read = |out| p.newest_paid(address, out, &tokens, rows, true);
+    let (come, out) = try_join(read(false), read(true)).await?;
+    // A list cut short says nothing of the time before it: the block it ends in may be cut too.
+    let from = [&come, &out]
+        .into_iter()
+        .filter(|l| l.len() >= rows)
+        .filter_map(|l| l.last().map(|x| x.when + 1))
+        .max()
+        .unwrap_or(0);
+    let mut seen: Vec<(u64, bool, Coin, &Paid)> = Vec::new();
+    for (out, list) in [(false, &come), (true, &out)] {
+        for x in list.iter().rev() {
+            if x.when >= from
+                && x.other != *address
+                && let Some(coin) = coin(x.contract.as_ref(), dollars)
+            {
+                seen.push((x.when, out, coin, x));
+            }
         }
     }
-    // Labels spell one service in several ways; the payments are compared by its plain name.
-    let sure: Vec<String> = seen
-        .iter()
-        .filter_map(|m| m.3.as_ref().filter(|s| s.sure))
-        .map(|s| plain_name(&s.name).to_string())
-        .collect();
+    // What came in a block came before what left in it: money can't be handed on before.
+    seen.sort_by_key(|m| (m.0, m.1));
+    let mut names: HashMap<&Address, Option<Service>> = HashMap::new();
+    for (.., x) in &seen {
+        names
+            .entry(&x.other)
+            .or_insert_with(|| collected_by(labels, &x.other));
+    }
     let moves: Vec<Movement<'_>> = seen
         .iter()
-        .map(|(coin, out, amount, service, alone)| Movement {
-            coin: *coin,
-            out: *out,
-            amount: *amount,
-            service: service
-                .as_ref()
-                .map(|s| plain_name(&s.name))
-                .filter(|n| sure.iter().any(|s| s == n)),
-            only_deposits_pay_it: *alone,
+        .map(|&(_, out, coin, x)| {
+            let service = names[&x.other].as_ref();
+            Movement {
+                coin,
+                out,
+                amount: x.raw,
+                service: service.map(|s| plain_name(&s.name)),
+                sure: service.is_some_and(|s| s.sure),
+                only_deposits_pay_it: out && only_deposit_addresses_pay(&x.other),
+            }
         })
         .collect();
-    let found = whose(&moves)?;
-    let service = seen
-        .iter()
-        .filter_map(|m| m.3.as_ref())
-        .find(|s| s.sure && plain_name(&s.name) == found.service)?;
-    Some(WhoseView {
-        entity: service.name.clone(),
-        kind: WhoseKind::Deposit,
-        category: service.category,
-        confidence: found.confidence,
-    })
+    let of_coins = whose(&moves);
+    let paid: BTreeSet<&Address> = (seen.iter().filter(|m| m.1)).map(|m| &m.3.other).collect();
+    let kind = if paid.len() > WHOSE_WALLETS_PAID_MOST {
+        WhoseKind::Address
+    } else {
+        WhoseKind::Deposit
+    };
+    let said = |service: &str, confidence| {
+        let s = (names.values().flatten())
+            .filter(|s| plain_name(&s.name) == service)
+            .max_by_key(|s| s.sure)?;
+        Some(view(s, kind, confidence))
+    };
+    if let Some(w) = of_coins.as_ref().filter(|w| !w.by_low_names) {
+        return Ok(said(w.service, w.confidence));
+    }
+    if tron {
+        return Ok(of_coins.and_then(|w| said(w.service, w.confidence)));
+    }
+    // Nothing known of its ether and dollars: the other tokens it moved itself.
+    let mut called = p.contracts_called(address, WHOSE_PAYMENTS_READ).await?;
+    called.retain(|c| !tokens.contains(c));
+    called.truncate(WHOSE_TOKENS_ASKED);
+    if !called.is_empty() {
+        let paid = p
+            .newest_paid(address, true, &called, WHOSE_PAYMENTS_READ, false)
+            .await?;
+        let to: Vec<Option<Service>> = (paid.iter())
+            .filter(|x| x.contract.is_some() && x.other != *address)
+            .map(|x| collected_by(labels, &x.other).filter(|s| s.sure))
+            .collect();
+        let by: Vec<Option<&str>> = (to.iter())
+            .map(|s| s.as_ref().map(|s| plain_name(&s.name)))
+            .collect();
+        if let Some(w) = whose_by_tokens(&by, &moves) {
+            let s = (to.iter().flatten()).find(|s| plain_name(&s.name) == w.service);
+            return Ok(s.map(|s| view(s, kind, w.confidence)));
+        }
+    }
+    Ok(of_coins.and_then(|w| said(w.service, w.confidence)))
+}
+
+fn view(s: &Service, kind: WhoseKind, confidence: Confidence) -> WhoseView {
+    WhoseView {
+        entity: s.name.clone(),
+        kind,
+        category: s.category,
+        confidence,
+    }
 }

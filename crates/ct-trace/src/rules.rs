@@ -1368,23 +1368,33 @@ fn whose_deposit_address() -> Rule {
         name: "Whose customer's deposit address it likely is",
         chains: &["account"],
         section: "4.16",
-        detects: "The page of an account on Ethereum, Arbitrum One or Base no label names. All that came in went on to one service's own \
+        detects: "The page of an account on Ethereum, Arbitrum One, Base or Tron no label names. All that came in went on to one service's own \
                   wallets, as at a deposit address the service gives a customer."
             .into(),
         thresholds: vec![
             format!(
-                "Read are its newest movements in ether, USDT and USDC, {WHOSE_PAGES} pages at most. Of each coin paid \
+                "Read are its newest {WHOSE_PAYMENTS_READ} payments each way in ether, USDT and USDC (on Tron {WHOSE_PAYMENTS_READ_TRON}, in USDT). Of each coin paid \
                  out, at least {WHOSE_TO_SERVICE_PERCENT}% went to wallets labelled as that one service's own, and at least \
                  {WHOSE_PASSED_ON_PERCENT}% of what had come in was paid on."
             ),
             format!(
-                "A coin never paid on may be {WHOSE_LEFT_DOLLARS} dollars at most, or {} ether, which pays fees.",
+                "A coin never paid on may be {WHOSE_LEFT_DOLLARS} dollars at most, or {} ether, which pays fees; or any sum, \
+                 once {WHOSE_PAYMENTS_DESPITE_STUCK} payments went to the service.",
                 SWEEP_RESERVE_MOST as f64 / 1e18
             ),
             format!(
+                "Where that names none, but on Tron: payments of other tokens whose contract it called itself. {WHOSE_TOKEN_PAYMENTS} or more, \
+                 {WHOSE_TO_SERVICE_PERCENT}% of all, went to the one service; or {WHOSE_TOKEN_PAYMENTS_MANY} or more, {WHOSE_TOKEN_MANY_PERCENT}% of \
+                 all, and none to another named one."
+            ),
+            format!(
                 "\"Likely\" (Medium) from {WHOSE_LIKELY_PAYMENTS} payments on, or with one into a wallet only deposit addresses \
-                 pay (counted over a week); \"possibly\" (Low) with fewer. Never surer: it reads less than the deposit \
+                 pay (counted over a week); \"possibly\" (Low) with fewer, or where the wallets' own names are only Low. Never surer: it reads less than the deposit \
                  check of a trace."
+            ),
+            format!(
+                "One that pays more than {WHOSE_WALLETS_PAID_MOST} wallets of the service may be the service's own: it is said to be \
+                 \"an address of\" it."
             ),
         ],
         limits: "Whose account it is; only the service can say. A company that sends all it earns to its own account at \
@@ -1401,7 +1411,7 @@ fn whose_own_wallet() -> Rule {
         name: "Whose own wallet it likely is",
         chains: &["account"],
         section: "4.17",
-        detects: "The page of an Ethereum account no label names. Deposit addresses that pay it also paid one company's \
+        detects: "The page of an account on Ethereum or Arbitrum One no label names. Deposit addresses that pay it also paid one company's \
                   own wallets, or it moves money to and from one exchange's own wallets itself."
             .into(),
         thresholds: vec![

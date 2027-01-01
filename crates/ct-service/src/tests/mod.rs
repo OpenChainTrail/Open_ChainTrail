@@ -11,6 +11,7 @@ mod recall;
 mod same_key;
 mod several;
 mod swap_vault;
+mod watch;
 mod whose;
 
 use super::*;

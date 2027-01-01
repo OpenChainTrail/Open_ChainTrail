@@ -385,6 +385,7 @@ impl AccountProvider for MemoryAccount {
         out: bool,
         tokens: &[Address],
         rows: usize,
+        inside: bool,
     ) -> Result<Vec<Paid>, ProviderError> {
         self.count("newest_paid");
         self.fail(address)?;
@@ -392,7 +393,7 @@ impl AccountProvider for MemoryAccount {
             .filter(|t| t.success)
             .flat_map(|t| &t.transfers)
             .filter(|x| if out { &x.from } else { &x.to } == address)
-            .filter(|x| x.kind != TransferKind::Internal)
+            .filter(|x| inside || x.kind != TransferKind::Internal)
             .filter(|x| x.asset.contract.as_ref().is_none_or(|c| tokens.contains(c)))
             .collect();
         items.sort_by_key(|t| std::cmp::Reverse(t.position()));
@@ -400,10 +401,27 @@ impl AccountProvider for MemoryAccount {
             .into_iter()
             .take(rows)
             .map(|x| Paid {
+                when: x.block_height,
                 other: if out { &x.to } else { &x.from }.clone(),
                 contract: x.asset.contract.clone(),
                 raw: x.amount.raw,
             })
+            .collect())
+    }
+
+    async fn contracts_called(
+        &self,
+        address: &Address,
+        rows: usize,
+    ) -> Result<Vec<Address>, ProviderError> {
+        self.count("contracts_called");
+        self.fail(address)?;
+        let mine = self.txs.iter().rev().filter(|t| t.from == *address);
+        Ok(mine
+            .take(rows)
+            .flat_map(|t| &t.transfers)
+            .filter(|x| x.from == *address)
+            .filter_map(|x| x.asset.contract.clone())
             .collect())
     }
 
