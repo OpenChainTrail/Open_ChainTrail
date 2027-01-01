@@ -294,6 +294,8 @@ struct St<'a> {
     data: &'a dyn Data,
     /// Empty with labels off.
     labels: &'a Labels,
+    /// The same, as they speak of whoever spends the coins there.
+    spenders: &'a Labels,
     labels_seen: BTreeMap<Address, Label>,
     m: &'a Muts,
     cov: Coverage,
@@ -386,9 +388,11 @@ pub fn trace(
     labels: &Labels,
     m: &Muts,
 ) -> (Result<TraceReport, Refused>, Coverage) {
+    let spenders = &label_rules::spenders(labels, m);
     let mut st = St {
         data,
         labels,
+        spenders,
         labels_seen: BTreeMap::new(),
         m,
         cov: Coverage::new(),
@@ -959,7 +963,7 @@ impl St<'_> {
     /// §3.3b "The wallet that spent the coin": the level at which it stops and the label that
     /// names it, `None` where it does not; `Err` where an address it needs could not be read.
     fn own_wallet(&mut self, tx: &UtxoTx) -> Result<OwnWallet, String> {
-        let (labels, stop, m) = (self.labels, self.stop, self.m);
+        let (labels, stop, m) = (self.spenders, self.stop, self.m);
         let spent: BTreeSet<&Address> = tx
             .inputs
             .iter()
@@ -1099,11 +1103,11 @@ impl St<'_> {
 
     /// The title, category and claim of §3.3b's lead.
     fn own_end(&mut self, level: Confidence, l: Option<Label>) -> (String, EntityCategory, Claim) {
-        match l {
+        match l.map(|l| self.spenders.get(&l.address).cloned().unwrap_or(l)) {
             Some(l) => (
                 format!(
                     "Likely {}: spent from the same wallet",
-                    label_rules::title(&l)
+                    label_rules::shown(&l)
                 ),
                 l.category,
                 inference("label.same_wallet", level),
@@ -1262,7 +1266,7 @@ impl St<'_> {
                 || rules::built_by_several(t, m).is_some()
                 || rules::gets_back_more(t);
             (!several)
-                .then(|| label_rules::spent_with(t, a, starts, labels, stop, past, m))
+                .then(|| label_rules::spent_with(t, a, starts, self.spenders, stop, past, m))
                 .flatten()
         };
         let l = label_rules::deposit_beside(a, swept, beside, labels, stop, m)?;
@@ -1346,7 +1350,7 @@ impl St<'_> {
             &at,
             amount,
             LeadKind::Endpoint,
-            label_rules::title(l),
+            label_rules::shown(l),
             Some(l.category),
             label_rules::attribution(l),
         );
@@ -2693,7 +2697,7 @@ impl St<'_> {
         let Some(own) = at.address.as_ref() else {
             return false;
         };
-        let (labels, stop, m) = (self.labels, self.stop, self.m);
+        let (labels, stop, m) = (self.spenders, self.stop, self.m);
         let starts = |a: &Address| self.start_addrs.contains(a);
         let Some((label, level)) =
             label_rules::spent_with(tx, own, starts, labels, stop, self.past, m)
@@ -2757,7 +2761,7 @@ impl St<'_> {
         let level = l.claim.confidence().min(Confidence::Medium);
         let title = format!(
             "Likely {}: the change went to its wallet",
-            label_rules::title(&l)
+            label_rules::shown(&l)
         );
         let claim = inference("label.change_home", level);
         self.spent_lead(c, at, f, title, l.category, claim);
@@ -3003,7 +3007,7 @@ impl St<'_> {
         left: &mut u32,
     ) -> Result<Option<Label>, String> {
         use EntityCategory::{MiningPool, Mixer, Sanctioned};
-        let (m, labels, stop) = (self.m, self.labels, self.stop);
+        let (m, labels, stop) = (self.m, self.spenders, self.stop);
         let a = c.address.as_ref().expect("has one");
         let own = |x: &Address| from.contains(x) || x == a;
         let theirs = |x: &Address| {
@@ -3117,7 +3121,7 @@ impl St<'_> {
             Some(l) => {
                 self.hit("lead batches named");
                 let level = l.claim.confidence().min(Confidence::Medium);
-                let title = format!("Likely {}: {what}", label_rules::title(&l));
+                let title = format!("Likely {}: {what}", label_rules::shown(&l));
                 (title, l.category, inference("label.batch_run", level))
             }
             None => {
@@ -3162,7 +3166,7 @@ impl St<'_> {
         }
         // Nobody named yet: the next payments of the run are read for a name alone.
         loop {
-            let named = label_rules::run_name(&run, self.labels, self.stop, m);
+            let named = label_rules::run_name(&run, self.spenders, self.stop, m);
             if named.is_some() || m.batches_name_near {
                 return Ok(Some(named.flatten()));
             }
@@ -3182,7 +3186,7 @@ impl St<'_> {
                     return Ok(Some(None));
                 }
                 self.hit("batches: the end is asked for a name");
-                let named = label_rules::run_name(&[next], self.labels, self.stop, m);
+                let named = label_rules::run_name(&[next], self.spenders, self.stop, m);
                 return Ok(Some(named.flatten()));
             }
             self.hit("batches: read on for a name");
@@ -3638,7 +3642,7 @@ impl St<'_> {
                 let held = at.address.as_ref().and_then(|a| self.labels.get(a));
                 let whose = held
                     .filter(|l| label_rules::holder(l, self.stop, self.m))
-                    .map(|l| format!(" of {}", label_rules::title(l)))
+                    .map(|l| format!(" of {}", label_rules::shown(l)))
                     .unwrap_or_default();
                 if !whose.is_empty() {
                     self.hit("lead a listed holder's deposit at a service");
@@ -3681,7 +3685,7 @@ impl St<'_> {
         sh: Shape,
         exempt: bool,
     ) -> Result<Option<Service>, Fail> {
-        let (labels, stop, start_addrs) = (self.labels, self.stop, self.start_addrs.clone());
+        let (labels, stop, start_addrs) = (self.spenders, self.stop, self.start_addrs.clone());
         let past = self.past;
         let starts = |a: &Address| start_addrs.contains(a);
         let has_start = tx
@@ -3769,7 +3773,8 @@ impl St<'_> {
     /// Who a service by shape is named after, and at which level.
     fn service(&mut self, tx: &UtxoTx, sweep: bool, level: Confidence) -> Service {
         let payees = sweep && (self.dir == Direction::Forward || self.m.label_payees_backward);
-        let name = label_rules::shape_name(tx, payees, self.labels, self.stop, self.m);
+        let name =
+            label_rules::shape_name(tx, payees, self.spenders, self.labels, self.stop, self.m);
         for (flip, key) in [
             (0, "service by shape: equally certain names"),
             (1, "service by shape: a payee's label without a name"),
@@ -3779,9 +3784,10 @@ impl St<'_> {
                 0 => m.label_tie_first ^= true,
                 _ => m.label_nameless_none ^= true,
             }
-            let other = label_rules::shape_name(tx, payees, self.labels, self.stop, &m);
-            if other.map(|(l, _)| label_rules::title(&l))
-                != name.as_ref().map(|(l, _)| label_rules::title(l))
+            let other =
+                label_rules::shape_name(tx, payees, self.spenders, self.labels, self.stop, &m);
+            if other.map(|(l, _)| label_rules::shown(&l))
+                != name.as_ref().map(|(l, _)| label_rules::shown(l))
             {
                 self.hit(key);
             }
@@ -3795,7 +3801,7 @@ impl St<'_> {
             Some((l, level)) => {
                 self.hit("service by shape named by a label");
                 (
-                    format!("Likely {}: {what}", label_rules::title(&l)),
+                    format!("Likely {}: {what}", label_rules::shown(&l)),
                     l.category,
                     inference("label.same_wallet", s.level.min(level)),
                 )
@@ -3813,7 +3819,7 @@ impl St<'_> {
             .values()
             .map(|l| ct_trace::LabelSeen {
                 address: l.address.clone(),
-                entity: l.entity.clone(),
+                entity: label_rules::company(l),
                 category: l.category,
                 claim: l.claim.clone(),
             })
@@ -4715,7 +4721,7 @@ impl St<'_> {
         }
         let whose = named
             .filter(|_| !self.m.label_mining_plain)
-            .map(|(l, _)| format!(" ({})", label_rules::title(&l)))
+            .map(|(l, _)| format!(" ({})", label_rules::shown(&l)))
             .unwrap_or_default();
         format!("Likely mining pool payout{whose}: newly mined coins")
     }

@@ -4,13 +4,12 @@
 use ct_core::{Address, Claim, Confidence, Label, UtxoTx};
 use ct_heuristics::btc::deposit::{HANDED_ON_TO_ACCOUNT, could_hand_on, handed_on};
 
-use super::{Endpoint, Tracer, label_evidence, label_title, stop_reason, surer};
+use super::{Endpoint, Tracer, company_title, label_evidence, stop_reason, surer};
 use crate::report::StopReason;
 
-/// Whether the label says so: a part of its note, its role, begins "‹company›'s account at ".
+/// Whether the label is the company's account at another company (ADR-0196).
 fn account_elsewhere(label: &Label) -> bool {
-    let begins = format!("{}'s account at ", label.entity);
-    (label.note.as_deref()).is_some_and(|n| n.split(';').any(|p| p.trim().starts_with(&begins)))
+    label.shown() != label.entity
 }
 
 impl Tracer<'_> {
@@ -64,7 +63,7 @@ impl Tracer<'_> {
             return None;
         }
         Some((
-            format!("Likely {}: deposit address", label_title(&l)),
+            format!("Likely {}: deposit address", company_title(&l)),
             l.category,
             Claim::Inference {
                 heuristic: "service.deposit_address".into(),

@@ -41,6 +41,41 @@ fn category_name(c: EntityCategory) -> &'static str {
     }
 }
 
+/// §2 "An account at another company": what the labels say of a payment that spends coins at the
+/// addresses. The other company holds the keys, so the address is spent as one of its own.
+pub fn spenders(labels: &Labels, m: &Muts) -> Labels {
+    let mut all = labels.clone();
+    for l in all.values_mut().filter(|_| !m.label_account_spent) {
+        let of = format!("{}'s account at ", l.entity);
+        let holder = (l.note.iter().flat_map(|n| n.split(';')))
+            .filter(|_| !l.entity.is_empty())
+            .find_map(|part| part.trim().strip_prefix(&of))
+            .map(str::to_string);
+        if let Some(holder) = holder {
+            (l.entity, l.category, l.note) = (holder, EntityCategory::Exchange, None);
+        }
+    }
+    all
+}
+
+/// ADR-0196: a company's account at another one is said as such; otherwise the entity.
+pub fn company(l: &Label) -> String {
+    let of = format!("{}'s account at ", l.entity);
+    (l.note.as_deref().unwrap_or_default().split(';'))
+        .map(str::trim)
+        .find(|part| !l.entity.is_empty() && part.starts_with(&of))
+        .unwrap_or(&l.entity)
+        .to_string()
+}
+
+/// §4.5 rule 19: as [`title`], of the name [`company`] gives.
+pub fn shown(l: &Label) -> String {
+    match company(l) {
+        name if name.is_empty() => title(l),
+        name => format!("{name} ({})", category_name(l.category)),
+    }
+}
+
 /// §4.5 rule 19: "*entity* (*category*)", or "*category*" when the entity is empty.
 pub fn title(l: &Label) -> String {
     if l.entity.is_empty() {
@@ -182,6 +217,7 @@ fn stopping<'a>(tx: &UtxoTx, labels: &'a Labels, stop: Confidence, m: &Muts) -> 
 pub fn shape_name(
     tx: &UtxoTx,
     consolidation: bool,
+    spenders: &Labels,
     labels: &Labels,
     stop: Confidence,
     m: &Muts,
@@ -193,7 +229,7 @@ pub fn shape_name(
         let listed = l.category == EntityCategory::Sanctioned && !m.label_sanction_first;
         (!listed, l.claim.confidence())
     };
-    for l in stopping(tx, labels, stop, m) {
+    for l in stopping(tx, spenders, stop, m) {
         if best.is_none_or(|b| rank(l) > rank(b) || (!m.label_tie_first && rank(l) == rank(b))) {
             best = Some(l);
         }

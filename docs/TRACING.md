@@ -399,7 +399,8 @@ A service nobody named is told by what it does. The trace stops at a gathering o
 gathering is one owner's instead, so it is followed: coins that lay still for more than 90 days, coins that came out of CoinJoins, and coins one
 address had funded. A deposit address is told from one page of its own history: many payers, each payment swept on
 within 14 days together with other addresses, never with change back. A busy address that hands every payment on, whole and alone, to a
-company's own account at another exchange is that company's deposit address too (ADR-0195).
+company's own account at another exchange is that company's deposit address too (ADR-0195). Coins spent together with such an account are the other
+exchange's, which holds its keys.
 [Exactly](tracing/HEURISTICS_BITCOIN.md#33a-service-detection-by-behaviour).
 
 ### 3.3b The wallet that spent the coin

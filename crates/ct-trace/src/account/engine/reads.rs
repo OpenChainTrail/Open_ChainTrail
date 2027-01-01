@@ -492,8 +492,8 @@ impl AccountTracer<'_> {
     pub(super) fn saw_label(&mut self, label: Label) {
         if !self.labels_seen.iter().any(|l| l.address == label.address) {
             self.labels_seen.push(LabelSeen {
+                entity: label.shown().to_string(),
                 address: label.address,
-                entity: label.entity,
                 category: label.category,
                 claim: label.claim,
             });

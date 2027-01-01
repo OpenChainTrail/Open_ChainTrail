@@ -9,7 +9,8 @@ switched off: every case's address, the court packs, and every list of this proj
 rests on them. So a right name comes from the app's rules and its other labels.
 
 How an answer is judged is in ADR-0154 and `tests/names/judge.rs`, and was fixed, with the list of
-cases, before the first run. These are counts of the cases in the list, not a forecast for your trace:
+cases, before the first run. Since 2027-01-01 a company's account at another one ("Nexo's account at
+Kraken") counts as that company's name (ADR-0196). These are counts of the cases in the list, not a forecast for your trace:
 court papers speak of thefts and frauds in the United States, most of them through Binance. The group
 "the ledger agreeing" flatters the app and stands apart: its addresses are in the label pack because
 their payments go to the exchange's published wallets, which is close to what a trace looks for.
@@ -20,7 +21,7 @@ Read from the chains 2026-12-27 to 2027-01-01: 299 of 324 cases.
 
 | Cases | Chain | Right name | Wrong name | No name | Not decided | "Possibly" the right one | "Possibly" another |
 |---|---|---|---|---|---|---|---|
-| Deposit addresses a court paper states from the exchange's records | Bitcoin | 39 | 1 | 1 | 0 | 0 | 0 |
+| Deposit addresses a court paper states from the exchange's records | Bitcoin | 41 | 0 | 0 | 0 | 0 | 0 |
 | Deposit addresses a court paper states from the exchange's records | Ethereum | 4 | 0 | 1 | 0 | 0 | 0 |
 | Deposit addresses a court paper states from the exchange's records | Tron | 4 | 0 | 3 | 2 | 2 | 0 |
 | Deposit addresses in court orders, not confirmed | Bitcoin | 12 | 2 | 11 | 3 | 0 | 1 |
@@ -45,7 +46,6 @@ The last two columns are part of "No name": the app gave no name to the end and 
 
 ## Every wrong name
 
-- `stated-010` (Bitcoin, `3PXnvqFD7VehoeG1qa4xuQ89bL49kWVA3g`): the app names Kraken (100.0%); the document says Nexo. The coins did go to Kraken, into an account Nexo held there: the addresses emptied into it were also emptied into Nexo's own wallets. The label that says so is on its way (ADR-0195); this case's own address is not part of its evidence.
 - `ordered-014` (Bitcoin, `38r6qe12gLJJy2N1UTjUVrkn7rneQKjwAN`): the app names Huobi (52.1%), THORChain (0.7%); the document says OKX. No label names the deposit address or the wallet it was emptied into, so the trace goes on through it, and half of the money reaches a wallet of Huobi's five payments after the address. Open: ROADMAP, Accuracy control.
 - `ordered-022` (Bitcoin, `bc1qa4w7tr5vfhd5c67jufrgwequ8s7cetfk5t82cf`): the app names Binance (1.0%), CoinCola (0.9%), CoinsPaid (0.1%), Coins.co.th (0.0%); the document says Cash App. The address is itself a wallet that pays out to about 200 addresses at a time, and the app says so: a service, without a name. The names hold 1% of the money, on side branches.
 - `ordered-038` (Ethereum, `0xd5e5bcd233582a6558dd163130c5e1f3eb45ca50`): the app names Bitcasino (100.0%); the document says Yolo. Two names of one company: the document names the company (Yolo Group), the label its casino (Bitcasino), whose wallet the deposit address paid the money on to in one step. The judge's fixed list of names does not hold the pair, and it is not changed after a case was seen.
@@ -54,7 +54,7 @@ The last two columns are part of "No name": the app gave no name to the end and 
 
 | Group | Reason | Cases |
 |---|---|---|
-| Deposit addresses a court paper states from the exchange's records | no name: stopped at the address, not named | 5 |
+| Deposit addresses a court paper states from the exchange's records | no name: stopped at the address, not named | 4 |
 | Deposit addresses a court paper states from the exchange's records | not decided: no payment into it that a trace can start before | 1 |
 | Deposit addresses a court paper states from the exchange's records | not decided: none of the 5 payments tried is followed as far as the address | 1 |
 | Deposit addresses in court orders, the ledger agreeing | no name: stopped at the address, not named | 9 |

@@ -111,7 +111,7 @@ impl AccountTracer<'_> {
         let (title, category, confidence) = match label.filter(|_| labelled) {
             Some(l) => {
                 evidence.push(label_evidence(&l));
-                let t = format!("Likely {}: deposit address", label_title(&l));
+                let t = format!("Likely {}: deposit address", company_title(&l));
                 let c = l.category;
                 let conf = p.confidence.min(l.claim.confidence());
                 self.saw_label(l);
@@ -293,7 +293,7 @@ impl AccountTracer<'_> {
             confidence = confidence.min(Confidence::Medium);
         }
         let first = labelled.first().expect("one labelled").clone();
-        let title = format!("Likely {}: deposit address", label_title(&first));
+        let title = format!("Likely {}: deposit address", company_title(&first));
         let category = first.category;
         for l in labelled {
             self.saw_label(l);
@@ -323,7 +323,7 @@ impl AccountTracer<'_> {
         let (title, category) = match code.label {
             Some(l) if sure => {
                 let end = (
-                    format!("Likely {}: deposit address", label_title(&l)),
+                    format!("Likely {}: deposit address", company_title(&l)),
                     l.category,
                 );
                 self.saw_label(l);

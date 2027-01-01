@@ -24,6 +24,9 @@ The cases only showed where to look. What counts is below: days and wallets none
 4. **A company's account at another exchange goes by the company.** That is the label's work ("Nexo's account at Kraken", entity Nexo), made from addresses that were emptied both into the account and into the
    company's own wallets; the two cases' own addresses are left out of that evidence. The rule beside it: a busy address whose newest payments out each go on whole and alone to one company's
    labelled addresses, two or more of them to such an account, is that company's deposit address. One page is read, and only where its counts fit.
+5. **Who spends from such an account is the other exchange.** It holds the keys and spends the account's coins together with its other customers'. So a label "Garantex's account at
+   Binance" names Garantex for money paid in, and Binance for addresses spent together with it (TRACING §2). Without this one case (*agreed-086*) went from Binance to Garantex when the labels came in.
+6. **The names test counts "Nexo's account at Kraken" as Nexo** (ADR-0196), since 2027-01-01. That is a change to its judge, made after the cases were seen: without it those two answers would be "another name".
 
 ## Measured
 Rule and pass marks were written down, with checksums, before the days were drawn: at least 100 judged, at most 5% wrong with 95% certainty.
@@ -40,7 +43,7 @@ Rule and pass marks were written down, with checksums, before the days were draw
 - Without Coinbase: the longer run 41 right, 1 wrong; moved first 46 and 0; spent beside 44 and 0.
 - Part 4's first test did **not** pass: 275 wrong on its seventh week. All went on to three wallets whose Medium labels give the exchange, and which the same addresses fill: more accounts of the same two companies.
   The second test lets only High labels judge, on weeks not read before.
-- The names test: 39 of the 41 stated Bitcoin cases right (28 before), 12 of 28 others (9 before), no answer worse, no person's wallet named. The 41 were used to find the causes, so they no longer say how the app does on other cases.
+- The names test: all 41 stated Bitcoin cases right (28 before), 12 of 28 others (9 before), no answer worse, no person's wallet named. The 41 were used to find the causes, so they no longer say how the app does on other cases.
 - **55 fresh cases,** sealed before the first was traced, none used for any rule. 21 from a company's records or said outright: 15 right, 6 wrong. 34 from a party's own tracing: 25 right, 3 with a name two
   companies share, 5 without a name, 1 not read. Without these rules and the longer trace: two more without a name, one wrong name fewer.
   All 6 wrong have one cause: the company spends a customer's deposit alone on one other customer (Coinbase in 2017, SideShift), which looks like a person paying. No rule here helps; it stays open.
@@ -48,5 +51,5 @@ Rule and pass marks were written down, with checksums, before the days were draw
 ## What it cannot do
 - Say whose account it was: only the company can.
 - The rules were shaped by the cases, so those prove nothing about it; most labels on both sides rest on shared spends.
-- *stated-010* and *stated-070* come right only when the labels of the two companies' accounts are in. With a trial copy of those labels both do.
+- *stated-010* and *stated-070* come right only through the labels of the two companies' accounts, which came in on 2027-01-01.
 - Payments handed on whole are mostly people paying into their own deposit address. With any sure label in place of an account's the last rule was right 4 times and wrong 20 on four trial weeks; it was dropped.

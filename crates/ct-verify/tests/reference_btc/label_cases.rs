@@ -181,7 +181,9 @@ const OWN_PLANS: &[Own] = &[
         other: Some(ALPHA_CASE),
         ..OWN
     },
+    // Its account at another company: that one spends the coins, so two names.
     Own {
+        hot: Some(ACCOUNT),
         other: Some(ALPHA_CASE),
         back: false,
         ..OWN
@@ -1866,6 +1868,13 @@ fn random_put(r: &mut Rng) -> Put {
     }
 }
 
+/// Of Alpha's addresses every fourth or so is its account at another company.
+fn now_and_then(a: &Address, l: Put) -> Put {
+    let account =
+        l.0 == ALPHA.0 && l.1 == ALPHA.1 && a.as_str().bytes().last().is_some_and(|b| b % 4 == 0);
+    if account { ACCOUNT } else { l }
+}
+
 fn strew(r: &mut Rng, c: &mut Case) {
     let pct = r.pick(&[2u64, 8, 20]);
     for t in c.txs.values() {
@@ -1878,12 +1887,12 @@ fn strew(r: &mut Rng, c: &mut Case) {
             if let Some(l) = one
                 && r.chance(share)
             {
-                c.labels.insert(a.clone(), label(a, l));
+                c.labels.insert(a.clone(), label(a, now_and_then(a, l)));
             }
         }
         for a in outs {
             if r.chance(pct) && !c.labels.contains_key(a) {
-                let l = random_put(r);
+                let l = now_and_then(a, random_put(r));
                 c.labels.insert(a.clone(), label(a, l));
             }
         }

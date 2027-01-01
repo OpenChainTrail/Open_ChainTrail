@@ -311,7 +311,7 @@ impl Tracer<'_> {
             let Some(a) = i.address.as_ref().filter(|a| !own.contains(*a)) else {
                 continue;
             };
-            let Some(l) = self.label_of(a).filter(|l| self.names_a_service(l)) else {
+            let Some(l) = self.spender_label(a).filter(|l| self.names_a_service(l)) else {
                 continue;
             };
             on_its_type |= i.script_type.as_ref() == Some(deposit);
@@ -343,7 +343,7 @@ impl Tracer<'_> {
         label: &Label,
     ) -> bool {
         (addresses.into_iter())
-            .filter_map(|a| self.label_of(a))
+            .filter_map(|a| self.spender_label(a))
             .any(|l| !l.entity.eq_ignore_ascii_case(&label.entity))
     }
 

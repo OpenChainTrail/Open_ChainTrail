@@ -437,6 +437,8 @@ mutations! {
     batches_end_none => "label: a run's wallet not named by the payment that ends the run",
     /// §3.4b: it is asked though the change held less than nine tenths.
     batches_end_small => "label: a run's wallet named by its end though the change was small",
+    /// §2.
+    label_account_spent => "label: a company's account at another one names the company where its coins are spent",
     /// §3.4b: it is asked however late it comes.
     batches_end_late => "label: a run's wallet named by its end after more than three days",
     /// §3.4b: it is asked though it is put together otherwise.

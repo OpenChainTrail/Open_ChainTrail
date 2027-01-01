@@ -195,7 +195,7 @@ impl Tracer<'_> {
     fn payer_named(&self, payments: &[UtxoTx]) -> Named {
         let mut best: Option<Label> = None;
         for a in payments.iter().flat_map(|t| t.input_addresses()) {
-            let Some(l) = self.label_of(a).filter(|l| self.stops_at(l)) else {
+            let Some(l) = self.spender_label(a).filter(|l| self.stops_at(l)) else {
                 continue;
             };
             if matches!(

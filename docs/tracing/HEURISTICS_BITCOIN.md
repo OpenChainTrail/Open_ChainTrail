@@ -64,6 +64,10 @@
 - An address spent together with a labelled address in a payment that is **not** a service's by shape is
   in that service's wallet (forward, ADR-0140): the trace ends there, Medium at most, also where the payment
   pays nothing back to an address it spends from. When, exactly, is in [§3.3b](#33b-the-wallet-that-spent-the-coin).
+- **An account at another company** (ADR-0196): a label whose note has a part "‹its name›'s account at ‹other company›" names
+  the company where money is paid *to* the address, and the **other company**, as an exchange, wherever the label speaks of who
+  *spends* there: on an input address, or as the wallet a run of payments or the change belongs to. The other company holds the keys and
+  spends the address's coins together with its other customers' (`Label::of_the_wallet`).
 - A CoinJoin is named when a labelled mixer address (e.g. a coordinator fee address)
   appears in it.
 - When several labels exist for an address, the strongest wins; at equal confidence a

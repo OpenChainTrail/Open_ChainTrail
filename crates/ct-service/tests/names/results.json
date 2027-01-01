@@ -1857,10 +1857,10 @@
     },
     "stated-010": {
       "read": "2027-01-01",
-      "verdict": "wrong",
+      "verdict": "right",
       "named": [
         [
-          "Kraken",
+          "Nexo",
           1000
         ]
       ]
@@ -2273,8 +2273,13 @@
     },
     "stated-070": {
       "read": "2027-01-01",
-      "verdict": "no_name",
-      "why": "stopped at the address, not named"
+      "verdict": "right",
+      "named": [
+        [
+          "Garantex",
+          1000
+        ]
+      ]
     },
     "stated-071": {
       "read": "2027-01-01",

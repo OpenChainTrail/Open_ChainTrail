@@ -46,7 +46,9 @@ pub fn same_service(a: &str, b: &str) -> bool {
 }
 
 /// The service a lead's title names: "Likely Binance (exchange): deposit address" gives
-/// "Binance", "Likely service (busy wallet)" nothing.
+/// "Binance", "Likely service (busy wallet)" nothing. A company's account at another one is the
+/// company's: "Nexo's account at Kraken" gives "Nexo", so it is right only where the document says Nexo
+/// (ADR-0196).
 pub fn name_in(title: &str, category: Option<EntityCategory>) -> Option<String> {
     let category = category.filter(|c| *c != EntityCategory::UnknownService)?;
     let kind = format!(" ({})", category.as_str());
@@ -55,6 +57,7 @@ pub fn name_in(title: &str, category: Option<EntityCategory>) -> Option<String> 
         .or_else(|| title.strip_prefix("Possibly "))
         .unwrap_or(title);
     let name = &t[..t.find(&kind)?];
+    let name = name.split_once("'s account at ").map_or(name, |n| n.0);
     (!name.is_empty()).then(|| name.to_string())
 }
 
@@ -356,6 +359,10 @@ mod tests {
             ),
             ("Likely Huobi (HTX) (exchange)", Some("Huobi (HTX)")),
             ("exchange", None),
+            (
+                "Likely Nexo's account at Kraken (exchange): deposit address",
+                Some("Nexo"),
+            ),
         ] {
             assert_eq!(name_in(title, ex).as_deref(), name, "{title}");
         }

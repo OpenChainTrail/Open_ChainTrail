@@ -4566,6 +4566,44 @@ async fn a_sweep_is_not_named_after_one_of_its_payees() {
     assert!(title(&r).starts_with("Likely Exchange A"), "{}", title(&r));
 }
 
+/// The exchange holds the keys of a company's account with it: what is spent together with the
+/// account is the exchange's, and no second name beside the exchange's own addresses.
+#[tokio::test]
+async fn spent_with_a_companys_account_is_the_other_companys() {
+    let account = Label {
+        note: Some("Company N's account at Exchange K".into()),
+        ..label(50, "Company N", EntityCategory::Mixer, Confidence::High)
+    };
+    let own = label(51, "Exchange K", EntityCategory::Exchange, Confidence::High);
+    for labels in [vec![account.clone()], vec![account, own]] {
+        let t2 = tx(
+            &txid(2),
+            101,
+            &[(&txid(1), 0, &addr(2), BTC)],
+            &[(&addr(9), BTC - 1_000)],
+        );
+        let t3 = tx(
+            &txid(3),
+            102,
+            &[
+                (&txid(2), 0, &addr(9), BTC - 1_000),
+                (&txid(700), 0, &addr(50), BTC),
+                (&txid(701), 0, &addr(51), 5_000_000),
+            ],
+            &[(&addr(60), 60_000_000), (&addr(50), 144_990_000)],
+        );
+        let p = MemoryBitcoin::new(with_funding([victim_payment(), t2, t3]));
+        let r = run_with_labels(&p, &MemoryLabels::new(labels), of(1), forward()).await;
+        let lead = &r.leads[0];
+        assert!(
+            lead.title.starts_with("Likely Exchange K"),
+            "{}",
+            lead.title
+        );
+        assert_eq!(lead.category, Some(EntityCategory::Exchange));
+    }
+}
+
 /// A sanctions list's label can be the listed company's account at an exchange: it does not
 /// cancel the exchange's name, and gives the exchange's wallet none of its own.
 #[tokio::test]

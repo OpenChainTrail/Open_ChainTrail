@@ -911,10 +911,20 @@ fn left_over(tx: &UtxoTx, sats: u64) -> bool {
 }
 
 pub(crate) fn label_title(label: &Label) -> String {
-    if label.entity.is_empty() {
-        label.category.as_str().to_string()
+    titled(label.shown(), label.category)
+}
+
+/// The company alone, for a deposit address emptied into its wallet: one emptied into Nexo's
+/// account at Kraken is a deposit address of Nexo's (ADR-0196).
+pub(crate) fn company_title(label: &Label) -> String {
+    titled(&label.entity, label.category)
+}
+
+fn titled(name: &str, category: EntityCategory) -> String {
+    if name.is_empty() {
+        category.as_str().to_string()
     } else {
-        format!("{} ({})", label.entity, label.category.as_str())
+        format!("{name} ({})", category.as_str())
     }
 }
 
@@ -947,7 +957,7 @@ pub(crate) fn label_evidence(label: &Label) -> String {
     let who = if label.entity.is_empty() {
         String::new()
     } else {
-        format!(" {}", label.entity)
+        format!(" {}", label.shown())
     };
     match &label.claim {
         Claim::Attribution {
@@ -1158,6 +1168,12 @@ impl<'a> Tracer<'a> {
     /// The label of `address`: a source's, or the one its public keys give it.
     fn label_of(&self, address: &Address) -> Option<Label> {
         self.keys.label_of(self.labels, address)
+    }
+
+    /// What the label of an address a payment spends says of the wallet that made the payment
+    /// ([`Label::of_the_wallet`]).
+    fn spender_label(&self, address: &Address) -> Option<Label> {
+        self.label_of(address).map(Label::of_the_wallet)
     }
 
     /// [`Self::label_of`] where the name comes from the address's keys.
@@ -1389,7 +1405,7 @@ impl<'a> Tracer<'a> {
                 evidence.push(why);
                 evidence.push(label_evidence(&l));
                 (
-                    format!("Likely {}: deposit address", label_title(&l)),
+                    format!("Likely {}: deposit address", company_title(&l)),
                     l.category,
                     l.claim.confidence().min(Confidence::Medium),
                 )
@@ -1760,7 +1776,7 @@ impl<'a> Tracer<'a> {
             }
         }
         let mut named: Option<String> = None;
-        for l in inputs.iter().filter_map(|a| self.label_of(a)) {
+        for l in inputs.iter().filter_map(|a| self.spender_label(a)) {
             if l.category == EntityCategory::Sanctioned || !self.stops_at(&l) {
                 continue;
             }
@@ -1803,7 +1819,7 @@ impl<'a> Tracer<'a> {
             "inputs spent together (outside CoinJoins) usually belong to one wallet".into(),
         ];
         let label = self
-            .label_of(address)
+            .spender_label(address)
             .filter(|l| self.stops_at(l) && l.category != EntityCategory::Sanctioned);
         let (title, heuristic) = match &label {
             Some(l) => {
@@ -1825,7 +1841,7 @@ impl<'a> Tracer<'a> {
         };
         Some((
             title,
-            *category,
+            label.as_ref().map_or(*category, |l| l.category),
             Claim::Inference {
                 heuristic: heuristic.into(),
                 confidence: conf,
@@ -2161,8 +2177,8 @@ impl<'a> Tracer<'a> {
     fn saw_label(&mut self, label: Label) {
         if !self.labels_seen.iter().any(|l| l.address == label.address) {
             self.labels_seen.push(LabelSeen {
+                entity: label.shown().to_string(),
                 address: label.address,
-                entity: label.entity,
                 category: label.category,
                 claim: label.claim,
             });
@@ -2187,7 +2203,7 @@ impl<'a> Tracer<'a> {
             if self.start_addresses.contains(a) {
                 continue;
             }
-            let Some(l) = self.label_of(a).filter(|l| self.stops_at(l)) else {
+            let Some(l) = self.spender_label(a).filter(|l| self.stops_at(l)) else {
                 continue;
             };
             others += 1;
@@ -2218,7 +2234,7 @@ impl<'a> Tracer<'a> {
             if self.start_addresses.contains(a) {
                 continue;
             }
-            let label = self.label_of(a);
+            let label = self.spender_label(a);
             let Some(l) = label.filter(|l| l.claim.confidence() >= self.config.stop_confidence)
             else {
                 continue;
@@ -2267,7 +2283,7 @@ impl<'a> Tracer<'a> {
                 && left_over(tx, o.value)
                 && joint_but_for_price(tx).is_none()
                 && !(tx.input_addresses().into_iter())
-                    .filter_map(|a| self.labels.lookup(a))
+                    .filter_map(|a| self.labels.lookup(a).map(Label::of_the_wallet))
                     .any(|i| self.stops_at(&i) && !i.entity.eq_ignore_ascii_case(&l.entity))
         };
         for l in tx
@@ -2334,7 +2350,7 @@ impl<'a> Tracer<'a> {
         let best_input = at_start.or_else(|| {
             tx.input_addresses()
                 .into_iter()
-                .filter_map(|a| self.label_of(a))
+                .filter_map(|a| self.spender_label(a))
                 .filter(|l| self.stops_at(l))
                 // A sanctioned customer's deposit address does not name the service it is swept by.
                 .max_by_key(|l| {
@@ -2666,6 +2682,10 @@ mod tests {
             label_evidence(&l),
             "labelled X by pack (as of 2026-01-01): https://example.org"
         );
+        l.note = Some("X's account at Y; it collects customers' deposits".into());
+        assert_eq!(label_title(&l), "X's account at Y (exchange)");
+        assert_eq!(company_title(&l), "X (exchange)");
+        assert!(label_evidence(&l).starts_with("labelled X's account at Y by pack"));
     }
 
     #[test]
