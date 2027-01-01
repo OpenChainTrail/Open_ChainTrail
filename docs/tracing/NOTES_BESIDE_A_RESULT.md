@@ -363,3 +363,25 @@ the address paid is not known. No lead, amount or end changes; the trace carries
 again from the second source on each chain.
 
 **Measured:** 17,345 payments with a payment out on another chain, never two for one. The counts are in [MEASURED.md](MEASURED.md#414-relay).
+
+### 4.15 Likely moved on to the payer's own address on another chain (a note, never a step)
+
+Ethereum, Arbitrum One, OP Mainnet and Base, forward traces (ADR-0184). One key holds the same address on all four.
+
+1. **Which ends.** An endpoint without a label, or labelled as a bridge, exchange contract (DEX), DeFi contract, swap service, payment processor or unknown service; not where
+   the bridge's own record was decoded, nor where another note already shows the payment out. At most four, the largest first, each by its largest payment in.
+2. **The payment** is what the sender of that transaction gave away for good: one coin of known worth, at most 2% of it back, and nothing else gained. Ether beside a token is
+   the fee. It must be the coin the trace followed and worth `OWN_ADDRESS_MIN_DOLLARS` ($50) or more. Coins of known worth are ether, bitcoin and dollar coins, each by its
+   contract on a fixed list (`ct_heuristics::own_address`).
+3. **The receipts** are what the sender's own address got in those coins on the other three chains, `OWN_ADDRESS_AROUND` (3,660 seconds) either side, where the
+   worth is `OWN_ADDRESS_LEAST` to `OWN_ADDRESS_MOST` (80% to 110%) of the payment's: in coins where both are the same kind, else at the prices of that time. One brought by the
+   address's own transaction is left out. With more than 12 on a chain, nothing is said.
+4. **The chance.** Each receipt from `OWN_ADDRESS_BEFORE` (30 seconds) before to `OWN_ADDRESS_AFTER` (one hour) after the payment has odds from a built-in table, by whether it is the same kind
+   of coin, the part that arrived, the time, the sum, and how many other such receipts there are. The chance of the best is its odds over one plus the odds of all.
+5. **What is said.** From `OWN_ADDRESS_LIKELY` (95%) "likely" (Medium), from `OWN_ADDRESS_POSSIBLY` (80%) "possibly" (Low), with the chance; below it nothing. A receipt
+   that answers two payments of the trace is named for neither. A chain that could not be read is said in the note.
+
+No lead, amount or end changes. A "likely" one carries on there by itself as a trace of its own (ADR-0104), a "possibly" only when asked. It is not among the facts
+"Verify facts" checks.
+
+**Measured:** "likely" 9,224 right and 18 wrong on four unseen days. The counts are in [MEASURED.md](MEASURED.md#415-the-payers-own-address).

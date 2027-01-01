@@ -246,3 +246,19 @@ before its block, 50% within 3 seconds after it, 90% within 28, 95% within 35.
 **The app itself**, live, on 36 payments of 7 and 29 November, 28 of them paid out on those chains, mostly to somebody else's address: the right
 transaction for 27, and none for the last, which came after 38 seconds. The eight others have no payout there; the first try took one of them for its own payout, which
 was put right before the second. 2 to 26 seconds each, and about 4,000 of the free month's 30 million units.
+
+## §4.15 The payer's own address
+
+**Measured** (linking study; rule, odds and pass line fixed before four days were read: 18 May 2025, 17 June, 30 July and 23 September 2026; Ethereum, Arbitrum One and Base).
+Judged by the bridges' own numbers (Across, LayerZero), which the rule never reads; a payment whose number leads elsewhere counts as wrong.
+
+| Said | Right | Wrong | At most wrong, at 95% certainty |
+|---|---|---|---|
+| "likely" (95% or more) | 9,224 | 18 | 0.3% |
+| "possibly" (80% to 95%) | 1,428 | 50 | 4.3% |
+
+"Likely" found 76% of the payments that did arrive at the payer's own address. The odds were learned on four other days (5 March, 12 August, 19 November and 15 December 2026).
+Reading the payer's other payments as well gave 8,776 right and 13 wrong and found 73%: not worth the longer reading.
+
+**The app itself**, live, on 30 payments of 30 July and 23 September with a known answer: 22 right, 20 of them as "likely", none wrong, nothing said for 8. 2 to 8 seconds each, and about 1,600
+of the free month's 30 million units.

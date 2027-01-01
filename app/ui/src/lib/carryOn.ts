@@ -26,8 +26,9 @@ export interface CarryOn {
   /** The chain it goes on on. */
   chain: Chain;
   /** How the link across is known: the bridge's deposit and its delivery, both read from the
-   * ledgers, or the swap service's own record with the payment out read from the other chain. */
-  by: "bridge" | "swap";
+   * ledgers, the swap service's own record with the payment out read from the other chain, or what
+   * the payer's own address got there, which is likely the same money (ADR-0184). */
+  by: "bridge" | "swap" | "own_address";
   /** A swap: what its record is called where it is not the network's own, and whether the payment
    * out is one that fits the record, not one the record names (ADR-0125). */
   record?: string;
@@ -67,7 +68,8 @@ export function carryOns(t: Trace, past = false): CarryOn[] {
     if (lead === undefined) continue;
     const record = n.found.service === "THORChain" ? {} : { record: n.basis };
     // A payment the service gave back went to its sender: offered as a button, never started unasked.
-    for (const o of n.outs) if (o.next && !o.out.refund) add(lead, "swap", o.next.route, BigInt(n.found.traced), o.inferred ? { ...record, inferred: true } : record);
+    const by = n.found.record.status === "own_address" ? "own_address" : "swap";
+    for (const o of n.outs) if (o.next && !o.out.refund && !o.possible) add(lead, by, o.next.route, BigInt(n.found.traced), o.inferred ? { ...record, inferred: true } : record);
   }
   return found
     .sort((a, b) => (a.equiv === b.equiv ? a.lead - b.lead : a.equiv > b.equiv ? -1 : 1))
@@ -78,7 +80,7 @@ export function carryOns(t: Trace, past = false): CarryOn[] {
 export function carryRunning(c: Pick<CarryOn, "chain" | "by" | "record" | "inferred">): string {
   const record = c.record ?? "the swap network's record";
   const swapped = c.inferred ? `${record} states the payment out, and that chain shows one that fits` : `${record} names the payment out, and that chain shows it`;
-  const how = c.by === "bridge" ? "the bridge delivered it there" : swapped;
+  const how = c.by === "bridge" ? "the bridge delivered it there" : c.by === "own_address" ? "the payer's own address likely got the money there" : swapped;
   return `Carrying on on ${CHAIN_NAMES[c.chain]}: ${how}…`;
 }
 
@@ -86,8 +88,9 @@ export function carryRunning(c: Pick<CarryOn, "chain" | "by" | "record" | "infer
  * trace's. `first`: the trace it was carried on from. */
 export function carryLine(first: Trace, c: Pick<CarryOn, "chain" | "by" | "equiv" | "record" | "inferred">, result: Trace): string {
   const share = `${formatShare(c.equiv, first.shareBase)} of this`;
-  const how = c.by === "bridge" ? "through a bridge" : `through a swap (${c.inferred ? "which payment there is this one's is inferred" : c.record ? `named by ${c.record}` : "the network's own record, not a ledger fact"})`;
-  return `${share} went on to ${CHAIN_NAMES[c.chain]} ${how}. Traced on there, as a trace of its own: ${listedFirst(result)}${storyAnswer(result).short}`;
+  const own = "to the payer's own address (inferred)";
+  const how = c.by === "bridge" ? "through a bridge" : c.by === "own_address" ? own : `through a swap (${c.inferred ? "which payment there is this one's is inferred" : c.record ? `named by ${c.record}` : "the network's own record, not a ledger fact"})`;
+  return `${share} ${c.by === "own_address" ? "likely " : ""}went on to ${CHAIN_NAMES[c.chain]} ${how}. Traced on there, as a trace of its own: ${listedFirst(result)}${storyAnswer(result).short}`;
 }
 
 // Which results have just finished in this window: the board starts a carry-on only for those,

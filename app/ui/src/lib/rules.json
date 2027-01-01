@@ -532,6 +532,23 @@
     },
     {
       "chains": [
+        "account"
+      ],
+      "detects": "A trace ends at a bridge, a swap service or a contract whose records OpenChainTrail cannot read. At about the same time the address that sent the payment got nearly the same worth on another chain.",
+      "id": "service.own_address",
+      "limits": "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be taken for the payment's. Ether paid by a contract on Arbitrum One and OP Mainnet is in no list and is missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \"Verify facts\" checks.",
+      "name": "Likely moved on to the payer's own address on another chain",
+      "section": "4.15",
+      "thresholds": [
+        "Ethereum, Arbitrum One, OP Mainnet and Base, where one key holds the same address. Compared are ether, bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange.",
+        "What arrived is worth 80% to 110% of what was paid, at the day's prices, and came at most 30 seconds before the payment or 60 minutes after it. What the address's own transactions brought does not count.",
+        "Its chance comes from how much oftener such a receipt follows a payment than precedes one, by the part that arrived, the time, the sum and the coin. Every other such receipt within 61 minutes either side counts against it.",
+        "\"Likely\" from a chance of 95% on (Medium), \"possibly\" from 80% (Low), below it nothing. Payments worth less than $50 are not looked at.",
+        "It changes no amount and no end. Only a \"likely\" one is followed on by itself, as a trace of its own."
+      ]
+    },
+    {
+      "chains": [
         "bitcoin",
         "account"
       ],

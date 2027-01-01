@@ -159,6 +159,7 @@ source and confidence, and each has its decision record.
 | A wallet that pays many people in batches | `ct-heuristics/src/btc/batch_chain.rs` | `ct-trace/src/btc/batches.rs` | ADR-0156 |
 | A wallet named by the company its change goes home to | `ct-heuristics/src/btc/change_home.rs` | `ct-trace/src/btc/change_home.rs` | ADR-0181 |
 | A swap network's vault known by its own notes | `ct-heuristics/src/btc/swap_vault.rs` | `ct-service/src/swap_vault.rs` | ADR-0148 |
+| Where the money likely went behind a bridge nobody reads: the payer's own address | `ct-heuristics/src/own_address.rs` | `ct-service/src/swaps/own_address.rs` | ADR-0184 |
 | Swaps through THORChain, NEAR Intents, Bridgers and Relay, from their public records | `ct-core/src/{swap,intents,bridgers,relay}.rs`, `ct-heuristics/src/{bridgers,relay}.rs` | `ct-service/src/swaps.rs`, `swaps/` | ADR-0104, 0125, 0147, 0177, 0180 |
 | Whose deposit address an unnamed end on Tron possibly is, by who pays its fees | `ct-heuristics/src/fee_payer.rs` | `ct-service/src/fee_payer.rs` | ADR-0150 |
 | The payout FixedFloat or SideShift possibly made for a payment | `ct-heuristics/src/{payout_match,listed_swap}.rs` | `ct-service/src/payout_match.rs` | ADR-0134, 0143 |

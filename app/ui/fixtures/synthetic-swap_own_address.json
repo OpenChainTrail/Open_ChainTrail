@@ -1,0 +1,56 @@
+[
+  {
+    "service": "the payer's own address",
+    "leads": [
+      0
+    ],
+    "address": "0x0707070707070707070707070707070707070707",
+    "deposit_tx": "0x0000000000000000000000000000000000000000000000000000000000000029",
+    "asset": {
+      "symbol": "USDC",
+      "decimals": 6,
+      "contract": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+    },
+    "amount": "4000000000",
+    "traced": "4000000000",
+    "record": {
+      "status": "own_address",
+      "percent": 99,
+      "out": {
+        "chain": "base",
+        "chain_name": "Base",
+        "recipient": "0x0202020202020202020202020202020202020202",
+        "tx": "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "refund": false,
+        "symbol": "",
+        "recorded": "",
+        "decimals": null,
+        "shown": {
+          "seen": "paid",
+          "asset": {
+            "symbol": "USDC",
+            "decimals": 6,
+            "contract": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+          },
+          "amount": "3996000000",
+          "traced": "3996000000",
+          "time": 1988000012,
+          "confirmed": true,
+          "names_deposit": null
+        }
+      },
+      "claim": {
+        "kind": "inference",
+        "heuristic": "service.own_address",
+        "confidence": "medium",
+        "evidence": [
+          "the address that sent the payment got 99.9% of its worth on Base, 12 seconds after it",
+          "one person holds the same address on all these chains, and most people move money across chains to themselves",
+          "the address did not send the transaction that brought it",
+          "no ledger joins the two payments: the chance is how often such a receipt comes after a payment and not before one",
+          "this note changes no amount and no end"
+        ]
+      }
+    }
+  }
+]
