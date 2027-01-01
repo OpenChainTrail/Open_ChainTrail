@@ -366,7 +366,8 @@ again from the second source on each chain.
 
 ### 4.15 Likely moved on to the payer's own address on another chain (a note, never a step)
 
-Ethereum, Arbitrum One, OP Mainnet and Base, forward traces (ADR-0184). One key holds the same address on all four.
+Ethereum, Arbitrum One and Base, forward traces (ADR-0184). One key holds the same address on all of them and on OP Mainnet, where the rule is not measured yet: that chain is
+read, its receipts count against the others, and nothing is said where the best one is there or it could not be read.
 
 1. **Which ends.** An endpoint without a label, or labelled as a bridge, exchange contract (DEX), DeFi contract, swap service, payment processor or unknown service; not where
    the bridge's own record was decoded, nor where another note already shows the payment out. At most four, the largest first, each by its largest payment in.

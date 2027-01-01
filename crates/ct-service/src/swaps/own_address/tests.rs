@@ -35,19 +35,23 @@ fn usdc(chain: Chain) -> Asset {
     Asset::token(chain, Address::parse(chain, contract).unwrap(), "USDC", 6)
 }
 
-/// A transaction on Base that `sender` sent and in which 0x5e… pays `to`, `after` seconds after the payment.
+/// A transaction on Base, or another rollup, that `sender` sent and in which 0x5e… pays `to`, `after` seconds after the payment.
 fn on_base(n: u32, sender: u8, to: u8, raw: u128, after: i64) -> AccountTx {
-    let who = |n| on(Chain::Base, n);
+    paid_on(Chain::Base, n, sender, to, raw, after)
+}
+
+fn paid_on(chain: Chain, n: u32, sender: u8, to: u8, raw: u128, after: i64) -> AccountTx {
+    let who = |n| on(chain, n);
     let mut t = atx(
         n,
         HEIGHT,
         0,
         &who(sender),
         1,
-        &[(who(0x5e), who(to), usdc(Chain::Base), raw)],
+        &[(who(0x5e), who(to), usdc(chain), raw)],
     );
     let time = AT.checked_add_signed(after).unwrap();
-    t.chain = Chain::Base;
+    t.chain = chain;
     t.block.as_mut().unwrap().time = time;
     for x in &mut t.transfers {
         x.time = time;
@@ -58,6 +62,16 @@ fn on_base(n: u32, sender: u8, to: u8, raw: u128, after: i64) -> AccountTx {
 /// The notes of a trace that ends where address 2 paid 4,000 USDC to a labelled address of this category, with
 /// these transactions on Base.
 async fn said(category: &str, more: Option<(u8, u128)>, base: Vec<AccountTx>) -> Vec<SwapView> {
+    said_with(category, more, base, Vec::new()).await
+}
+
+/// The same with transactions on OP Mainnet too.
+async fn said_with(
+    category: &str,
+    more: Option<(u8, u128)>,
+    base: Vec<AccountTx>,
+    optimism: Vec<AccountTx>,
+) -> Vec<SwapView> {
     let who = |n| on(Chain::Ethereum, n);
     let coin = usdc(Chain::Ethereum);
     let mut paid = vec![(who(2), who(7), coin.clone(), WHOLE)];
@@ -101,7 +115,9 @@ async fn said(category: &str, more: Option<(u8, u128)>, base: Vec<AccountTx>) ->
         ct_trace::account::trace_account(&ethereum, &labels, seed, config, &mut |_| {}).await;
     let found = endings(&report.unwrap(), &[]);
     let base = MemoryAccount::new(base).with_chain(Chain::Base);
-    let accounts: Vec<Box<dyn AccountProvider>> = vec![Box::new(ethereum), Box::new(base)];
+    let optimism = MemoryAccount::new(optimism).with_chain(Chain::Optimism);
+    let accounts: Vec<Box<dyn AccountProvider>> =
+        vec![Box::new(ethereum), Box::new(base), Box::new(optimism)];
     let near = NearLedger::with_transport(Arc::new(NoOne));
     let thor = ThorNode::with_transport(Arc::new(NoOne));
     let bitcoin = MemoryBitcoin::new([]);
@@ -163,6 +179,22 @@ async fn nothing_is_said_where_nothing_shows_it() {
     // At an exchange, and where the payment bought another coin.
     none(said("exchange", None, vec![fits()]).await);
     none(said("dex", Some((0xaa, 5_000)), vec![fits()]).await);
+}
+
+#[tokio::test]
+async fn nothing_is_said_where_it_may_have_gone_to_the_chain_not_measured() {
+    let there = || paid_on(Chain::Optimism, 3, 9, 2, 3_996_000_000, 12);
+    assert!(
+        said_with("bridge", None, vec![], vec![there()])
+            .await
+            .is_empty()
+    );
+    let both = vec![on_base(1, 9, 2, 3_996_000_000, 12)];
+    assert!(
+        said_with("bridge", None, both, vec![there()])
+            .await
+            .is_empty()
+    );
 }
 
 #[test]

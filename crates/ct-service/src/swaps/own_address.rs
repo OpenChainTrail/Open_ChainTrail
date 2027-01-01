@@ -33,6 +33,10 @@ const MAX_RECEIPTS: usize = 12;
 /// too much, not a swap.
 const BACK_PART: f64 = 0.02;
 
+/// The chain the rule is not measured on yet: it is read, so that money which may have gone there is not said to
+/// be elsewhere, and nothing is said of it (ADR-0184).
+const NOT_MEASURED: Chain = Chain::Optimism;
+
 /// The transaction by which a lead's money left its payer.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Ending {
@@ -87,7 +91,7 @@ pub(crate) fn endings(report: &AccountTraceReport, known: &[SwapView]) -> Vec<En
         else {
             continue;
         };
-        if !lead.asset.chain.is_evm() {
+        if !lead.asset.chain.is_evm() || lead.asset.chain == NOT_MEASURED {
             continue;
         }
         let into = payments_in(report, &lead.asset)
@@ -369,6 +373,9 @@ async fn note(readers: &Readers<'_>, of: &Ending) -> Result<Option<SwapView>, Pr
                     "what the payer's address got on {} not read: {why}",
                     chain.display_name()
                 );
+                if chain == NOT_MEASURED {
+                    return Ok(None);
+                }
                 unread.push(chain);
             }
         }
@@ -376,6 +383,7 @@ async fn note(readers: &Readers<'_>, of: &Ending) -> Result<Option<SwapView>, Pr
     let receipts: Vec<Receipt> = all.iter().map(|g| g.is).collect();
     let dollars = p.dollars(&p.asset, p.whole).unwrap_or(0.0);
     let best = own_address(dollars, &receipts);
+    let best = best.filter(|(i, _)| all[*i].asset.chain != NOT_MEASURED);
     Ok(best.and_then(|(i, chance)| said(&p, &all[i], chance, &unread)))
 }
 

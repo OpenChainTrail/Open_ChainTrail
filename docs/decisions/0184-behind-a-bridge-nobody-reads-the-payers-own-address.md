@@ -16,6 +16,7 @@ address on the other chains often shows where the money came out.
    answers used for judging, the bridges' own numbers, are not read by the rule.
 5. **Records come first.** Where a decoded bridge or a swap service's record already shows the payment out, this is not asked.
 6. **Not at exchanges.** There the payer's receipts elsewhere were no more frequent after a payment than before it.
+7. **OP Mainnet is held back** until its own measurement is in: it is read, so that money which may have gone there is not said to be elsewhere, and nothing is said of it.
 
 No new host, no key beyond the one Ethereum needs, no cost.
 
