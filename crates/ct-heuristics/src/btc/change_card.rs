@@ -328,6 +328,261 @@ pub fn facts(tx: &UtxoTx, n: usize, new: bool, spender: Option<&TxHabits>) -> Fa
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ct_core::{Address, BlockRef, Chain, TxInput, TxOutput};
+
+    fn address(n: u8) -> Address {
+        Address::bitcoin_p2pkh([n; 20])
+    }
+
+    fn output(index: u32, address_n: u8, value: u64) -> TxOutput {
+        TxOutput {
+            index,
+            address: Some(address(address_n)),
+            value,
+            script_type: ScriptType::P2pkh,
+            script_pubkey: String::new(),
+        }
+    }
+
+    fn input(address_n: Option<u8>, signature: Option<SignatureKind>) -> TxInput {
+        TxInput {
+            prev_txid: Some("funding".into()),
+            prev_vout: 0,
+            address: address_n.map(address),
+            value: 100,
+            script_type: Some(ScriptType::P2pkh),
+            is_coinbase: false,
+            sequence: u32::MAX,
+            witness_script: None,
+            signed_alone: None,
+            signature,
+            keys: None,
+        }
+    }
+
+    fn payment() -> UtxoTx {
+        UtxoTx {
+            chain: Chain::Bitcoin,
+            txid: "payment".into(),
+            block: Some(BlockRef {
+                height: 100,
+                hash: "block".into(),
+                time: 1_700_000_000,
+            }),
+            version: 2,
+            locktime: 0,
+            inputs: vec![input(Some(1), None)],
+            outputs: vec![output(0, 2, 40), output(1, 3, 50)],
+            fee: 10,
+            vsize: 100,
+        }
+    }
+
+    #[test]
+    fn readable_requires_a_confirmed_two_output_payment_to_distinct_non_input_addresses() {
+        let good = payment();
+        assert!(readable(&good));
+
+        let mut tx = good.clone();
+        tx.outputs.clear();
+        assert!(!readable(&tx));
+
+        let mut tx = good.clone();
+        tx.outputs.pop();
+        assert!(!readable(&tx));
+
+        let mut tx = good.clone();
+        tx.outputs.push(output(2, 4, 1));
+        assert!(!readable(&tx));
+
+        let mut tx = good.clone();
+        tx.outputs[1].address = None;
+        assert!(!readable(&tx));
+
+        let mut tx = good.clone();
+        tx.outputs[1].address = tx.outputs[0].address.clone();
+        assert!(!readable(&tx));
+
+        for address_n in [2, 3] {
+            let mut tx = good.clone();
+            tx.inputs[0].address = Some(address(address_n));
+            assert!(!readable(&tx));
+        }
+
+        let mut tx = good.clone();
+        tx.inputs[0].address = None;
+        assert!(!readable(&tx));
+
+        let mut tx = good.clone();
+        tx.block = None;
+        assert!(!readable(&tx));
+
+        let mut tx = good;
+        tx.inputs[0].is_coinbase = true;
+        assert!(!readable(&tx));
+    }
+
+    #[test]
+    fn ways_contains_every_combination_of_the_four_differences_once() {
+        use std::collections::HashSet;
+
+        let all: Vec<_> = ways().collect();
+        assert_eq!(all.len(), 16);
+        let mut combinations = HashSet::new();
+        let mut counts = [0; 4];
+        for d in all {
+            let flags = [d.version, d.lock_time, d.sequence, d.signatures];
+            let mask = flags.iter().enumerate().fold(0_u8, |mask, (n, set)| {
+                counts[n] += usize::from(*set);
+                mask | (u8::from(*set) << n)
+            });
+            assert!(combinations.insert(mask), "duplicate combination {mask}");
+        }
+        assert_eq!(combinations.len(), 16);
+        assert_eq!(counts, [8; 4]);
+    }
+
+    #[test]
+    fn start_waits_for_enough_signatures_to_establish_a_habit() {
+        let cases = [
+            (vec![None], false),
+            (
+                vec![Some(SignatureKind::Der); SIGNATURES_FOR_HABIT - 1],
+                false,
+            ),
+            (vec![Some(SignatureKind::Der); SIGNATURES_FOR_HABIT], true),
+            (vec![Some(SignatureKind::DerLong)], true),
+        ];
+        for (signatures, signed) in cases {
+            let mut tx = payment();
+            tx.inputs = signatures
+                .into_iter()
+                .map(|signature| input(Some(1), signature))
+                .collect();
+            let read = Read::start(&tx, 0);
+            assert_eq!(read.signed, signed);
+            assert!(!read.new);
+            assert!(!read.spent);
+            assert!(!read.facts.new);
+            assert_eq!(read.facts.spent, None);
+        }
+
+        for (value, zeros) in [(0, 0), (1, 0), (ct_core::MAX_SATS, 14)] {
+            let mut tx = payment();
+            tx.outputs[0].value = value;
+            assert_eq!(Read::start(&tx, 0).facts.zeros, zeros);
+        }
+    }
+
+    #[test]
+    fn decide_requires_the_full_lead_and_a_new_address_for_either_output() {
+        let output_one_under = [
+            Facts {
+                same_type: true,
+                zeros: 4,
+                ..Facts::default()
+            },
+            Facts {
+                last: true,
+                new: true,
+                spent: Some(Differs {
+                    sequence: true,
+                    ..Differs::default()
+                }),
+                ..Facts::default()
+            },
+        ];
+        assert_eq!(
+            output_one_under[1].points() - output_one_under[0].points(),
+            CARD_MIN_LEAD - 1
+        );
+        assert_eq!(decide(output_one_under), None);
+
+        let output_one_at = [
+            Facts {
+                same_type: true,
+                spent: Some(Differs {
+                    version: true,
+                    sequence: true,
+                    ..Differs::default()
+                }),
+                ..Facts::default()
+            },
+            Facts {
+                last: true,
+                new: true,
+                spent: Some(Differs {
+                    signatures: true,
+                    ..Differs::default()
+                }),
+                ..Facts::default()
+            },
+        ];
+        assert_eq!(
+            output_one_at[1].points() - output_one_at[0].points(),
+            CARD_MIN_LEAD
+        );
+        assert_eq!(decide(output_one_at), Some(1));
+
+        let output_zero_under = [
+            Facts {
+                new: true,
+                ..Facts::default()
+            },
+            Facts {
+                same_type: true,
+                zeros: 4,
+                below_smallest: true,
+                last: true,
+                new: false,
+                spent: Some(Differs {
+                    signatures: true,
+                    ..Differs::default()
+                }),
+            },
+        ];
+        assert_eq!(
+            output_zero_under[0].points() - output_zero_under[1].points(),
+            CARD_MIN_LEAD - 1
+        );
+        assert_eq!(decide(output_zero_under), None);
+
+        let output_zero_at = [
+            Facts {
+                new: true,
+                ..Facts::default()
+            },
+            Facts {
+                last: true,
+                spent: Some(Differs {
+                    lock_time: true,
+                    ..Differs::default()
+                }),
+                ..Facts::default()
+            },
+        ];
+        assert_eq!(
+            output_zero_at[0].points() - output_zero_at[1].points(),
+            CARD_MIN_LEAD
+        );
+        assert_eq!(decide(output_zero_at), Some(0));
+
+        let tie = [Facts::default(), Facts::default()];
+        assert_eq!(decide(tie), None);
+
+        let previously_used = [
+            Facts::default(),
+            Facts {
+                same_type: true,
+                below_smallest: true,
+                last: true,
+                ..Facts::default()
+            },
+        ];
+        assert!(previously_used[1].points() >= CARD_MIN_LEAD);
+        assert!(!previously_used[1].new);
+        assert_eq!(decide(previously_used), None);
+    }
 
     /// TRACING.md §3.2's table of the card beside the signals.
     #[test]
