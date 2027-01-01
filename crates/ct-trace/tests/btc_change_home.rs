@@ -1,4 +1,4 @@
-//! The change comes home (TRACING.md §3.4c, ADR-0181): whom it names, and all it asks before.
+//! The change comes home (TRACING.md §3.4c, ADR-0181, ADR-0195): whom it names, and all it asks before.
 
 use ct_core::{Address, Claim, Confidence, EntityCategory, Label, ScriptType, UtxoTx};
 use ct_providers::BitcoinProvider;
@@ -102,8 +102,8 @@ fn wallet(steps: u8) -> Vec<UtxoTx> {
                 (&addr(20 + 2 * k), 90_000),
                 (&change, next),
                 (&addr(21 + 2 * k), 110_000),
-                (&addr(40 + 2 * k), 60_000),
-                (&addr(41 + 2 * k), 60_000),
+                (&addr(110 + 2 * k), 60_000),
+                (&addr(111 + 2 * k), 60_000),
             ],
         ));
         (from, left, at) = ((id, 1), next, change);
@@ -184,7 +184,7 @@ const HOME: usize = 4;
 
 #[tokio::test]
 async fn the_change_names_the_wallet_that_spent_the_deposit() {
-    for steps in [0, 1, 8] {
+    for steps in [0, 1, 12] {
         let p = MemoryBitcoin::new(with_funding(wallet(steps)));
         let r = trace(&p, &company(), on()).await;
         assert_eq!(r.leads.len(), 1, "{:#?}", r.leads);
@@ -202,7 +202,7 @@ async fn the_change_names_the_wallet_that_spent_the_deposit() {
         assert!(said.contains(&txid(50)), "{said}");
         assert_eq!(said.contains(&format!("{steps} payments later")), steps > 0);
     }
-    assert!(!names(wallet(9), &company()).await);
+    assert!(!names(wallet(13), &company()).await);
 
     // Off, as in every trace recorded before the rule, or where a stop is wanted only at High.
     let p = MemoryBitcoin::new(with_funding(wallet(0)));
@@ -249,6 +249,111 @@ async fn the_payment_that_spent_the_deposit() {
     let hours = |h: u64| move |t: &mut UtxoTx| t.block.as_mut().unwrap().time = 1_700_072_000 + h;
     assert!(after(HOME, hours(48 * 3_600)).await);
     assert!(!after(HOME, hours(48 * 3_600 + 1)).await);
+}
+
+/// The deposit is moved whole into one new address first, with a coin of another customer.
+fn moved() -> Vec<UtxoTx> {
+    let mut txs = wallet(1);
+    let (spends, pays) = (txs[FIRST].clone(), DEPOSIT + 700_000);
+    txs[FIRST] = typed(tx(
+        &txid(70),
+        118,
+        &[
+            (&txid(2), 0, &addr(D), DEPOSIT),
+            (&txid(93), 0, &addr(106), 701_000),
+        ],
+        &[(&addr(90), pays)],
+    ));
+    let mut p = spends;
+    p.inputs = typed(tx(
+        &txid(70),
+        118,
+        &[(&txid(70), 0, &addr(90), pays)],
+        &[(&addr(1), 1)],
+    ))
+    .inputs;
+    txs.push(p);
+    txs
+}
+
+#[tokio::test]
+async fn the_coin_moved_whole_is_named_by_the_next_payment() {
+    let txs = moved();
+    let p = MemoryBitcoin::new(with_funding(txs.clone()));
+    let r = trace(&p, &company(), on()).await;
+    let lead = found(&r).expect("named");
+    assert_eq!(lead.address, Some(addr(D)));
+    assert_eq!(lead.amount, DEPOSIT);
+    let said = serde_json::to_string(&lead.claim).unwrap();
+    assert!(said.contains("moves everything to"), "{said}");
+    let change = async |at: usize, f: &dyn Fn(&mut UtxoTx)| {
+        let mut txs = txs.clone();
+        f(&mut txs[at]);
+        names(txs, &company()).await
+    };
+    let pays = txs.len() - 1;
+    assert!(change(pays, &|_| ()).await);
+    // The address is of a newer type and new; its coin is spent alone, on five or more, and alike.
+    assert!(!change(FIRST, &|t| t.outputs[0].script_type = ScriptType::P2sh).await);
+    assert!(!change(FIRST, &|t| t.version = 1).await);
+    assert!(
+        !change(pays, &|t| t.outputs[4].address =
+            t.outputs[3].address.clone())
+        .await
+    );
+    let p = MemoryBitcoin::new(with_funding(txs.clone())).with_summary(&addr(90), 2, 1);
+    assert!(found(&trace(&p, &company(), on()).await).is_none());
+}
+
+/// The deposit is spent on one person, beside the change of a payment to five that spent another.
+fn beside() -> Vec<UtxoTx> {
+    let mut txs = wallet(0);
+    txs.push(typed(tx(
+        &txid(71),
+        118,
+        &[(&txid(94), 0, &addr(107), 900_000)],
+        &[
+            (&addr(31), 90_000),
+            (&addr(91), 500_000),
+            (&addr(32), 91_000),
+            (&addr(33), 92_000),
+            (&addr(34), 93_000),
+        ],
+    )));
+    let mut other = typed(tx(
+        &txid(72),
+        119,
+        &[(&txid(71), 1, &addr(91), 500_000)],
+        &[(&addr(1), 1)],
+    ));
+    txs[FIRST].inputs.append(&mut other.inputs);
+    for at in [3, 4] {
+        txs[FIRST].outputs[at].address = None;
+    }
+    txs
+}
+
+#[tokio::test]
+async fn the_coin_spent_beside_a_change_is_named() {
+    let txs = beside();
+    let p = MemoryBitcoin::new(with_funding(txs.clone()));
+    let r = trace(&p, &company(), on()).await;
+    let said = serde_json::to_string(&found(&r).expect("named").claim).unwrap();
+    assert!(
+        said.contains("this payment also spends the coin at"),
+        "{said}"
+    );
+    let change = async |f: &dyn Fn(&mut UtxoTx)| {
+        let mut txs = txs.clone();
+        f(txs.last_mut().unwrap());
+        names(txs, &company()).await
+    };
+    assert!(change(&|_| ()).await);
+    assert!(!change(&|t| t.version = 1).await);
+    assert!(!change(&|t| t.outputs[4].address = None).await);
+    assert!(!change(&|t| t.inputs[0].script_type = Some(ScriptType::P2sh)).await);
+    let p = MemoryBitcoin::new(with_funding(txs.clone())).with_summary(&addr(91), 2, 1);
+    assert!(found(&trace(&p, &company(), on()).await).is_none());
 }
 
 #[tokio::test]

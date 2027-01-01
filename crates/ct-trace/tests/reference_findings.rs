@@ -1,10 +1,11 @@
 //! Engine bugs found by the Bitcoin reference implementation (ADR-0035 A.8): each test is the
 //! smallest graph on which the engine contradicted `docs/TRACING.md`.
 
-use ct_core::UtxoTx;
+use ct_core::{Address, Claim, Confidence, EntityCategory, Label, UtxoTx};
 use ct_trace::testing::{MemoryBitcoin, addr, coinbase, tx, txid, with_funding};
 use ct_trace::{
-    Direction, LeadKind, NoLabels, Seed, StopReason, TraceConfig, TraceReport, trace_bitcoin,
+    Direction, LabelLookup, LeadKind, NoLabels, Seed, StopReason, TraceConfig, TraceReport,
+    trace_bitcoin,
 };
 
 const BTC: u64 = 100_000_000;
@@ -159,6 +160,49 @@ async fn the_lead_out_of_a_coinjoin_is_drawn_at_the_mixed_output_beside_a_traced
     // Output 0 (addr 60) came out of the mix; output 4 (addr 70) is the change, traced back
     // through the participant's input at addr 2.
     assert_eq!(mixer.via, Some(addr(60)), "{mixer:#?}");
+}
+
+/// Labels of a few addresses.
+struct Few(Vec<Label>);
+
+impl LabelLookup for Few {
+    fn lookup(&self, address: &Address) -> Option<Label> {
+        self.0.iter().find(|l| l.address == *address).cloned()
+    }
+}
+
+/// §2: of several labelled mixers in one CoinJoin the most confident names it, not the first;
+/// a label without a name never does.
+#[tokio::test]
+async fn a_coinjoin_is_named_by_its_most_confident_mixer_label() {
+    let mixer = |n: u8, entity: &str, confidence| Label {
+        address: addr(n),
+        entity: entity.into(),
+        category: EntityCategory::Mixer,
+        claim: Claim::Attribution {
+            source: "test".into(),
+            confidence,
+            as_of: None,
+            url: None,
+        },
+        note: None,
+    };
+    let labels = Few(vec![
+        mixer(61, "First Mixer", Confidence::Medium),
+        mixer(62, "", Confidence::High),
+        mixer(63, "Second Mixer", Confidence::High),
+    ]);
+    let p = MemoryBitcoin::new(coinjoin_round());
+    let seed = Seed::Tx { txid: txid(3) };
+    let r = trace_bitcoin(&p, &labels, seed, backward(), &mut |_| {})
+        .await
+        .unwrap();
+    let lead = r.leads.iter().find(|l| l.txid == Some(txid(2))).unwrap();
+    assert!(
+        lead.title.starts_with("Likely came out of Second Mixer: "),
+        "{}",
+        lead.title
+    );
 }
 
 /// 50 coins at distinct addresses swept into one output (tx 5); `first` is the input of

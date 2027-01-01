@@ -365,7 +365,8 @@ switched off: every case's address, the court packs, and every list of this proj
 rests on them. So a right name comes from the app's rules and its other labels.
 
 How an answer is judged is in ADR-0154 and `tests/names/judge.rs`, and was fixed, with the list of
-cases, before the first run. These are counts of the cases in the list, not a forecast for your trace:
+cases, before the first run. Since 2027-01-01 a company's account at another one (\"Nexo's account at
+Kraken\") counts as that company's name (ADR-0196). These are counts of the cases in the list, not a forecast for your trace:
 court papers speak of thefts and frauds in the United States, most of them through Binance. The group
 \"the ledger agreeing\" flatters the app and stands apart: its addresses are in the label pack because
 their payments go to the exchange's published wallets, which is close to what a trace looks for.

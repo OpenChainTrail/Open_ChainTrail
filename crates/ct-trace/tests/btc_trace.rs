@@ -3169,6 +3169,162 @@ async fn sweeps_to_two_wallets_of_one_service_name_the_deposit() {
     assert_eq!(deposit_title(txs, &[x]).await, nobody);
 }
 
+/// Only one of the two wallets has a name (ADR-0195): a High label is enough, where two spends paid it
+/// and nobody else is named.
+#[tokio::test]
+async fn the_named_one_of_two_wallets_names_the_deposit() {
+    let title = async |to_61: &[u32], labels: &[(u8, &str, Confidence)]| {
+        let mut txs = deposit_graph();
+        for t in txs.iter_mut() {
+            if to_61.iter().any(|n| t.txid == txid(*n)) {
+                t.outputs[0].address = Some(addr(61));
+            }
+        }
+        let p = MemoryBitcoin::new(txs).with_summary(&addr(30), 8, 4);
+        let put =
+            |(n, who, c): &(u8, &str, Confidence)| label(*n, who, EntityCategory::Exchange, *c);
+        let labels = MemoryLabels::new(labels.iter().map(put).collect::<Vec<_>>());
+        let r = run_with_labels(&p, &labels, deposit_seed(), forward()).await;
+        let lead = r.leads.iter().find(|l| l.address == Some(addr(30)));
+        let lead = lead.expect("a lead at the deposit address");
+        assert_eq!(lead.claim.confidence(), Confidence::Medium);
+        lead.title.clone()
+    };
+    let (high, medium, low) = (Confidence::High, Confidence::Medium, Confidence::Low);
+    let named = "Likely Exchange X (exchange): deposit address";
+    let nobody = "Likely service: deposit address";
+    let x = (60, "Exchange X", high);
+    assert_eq!(title(&[11, 13], &[x]).await, named, "two of four");
+    assert_eq!(title(&[3, 11, 13], &[x]).await, nobody, "one of four");
+    let m = (60, "Exchange X", medium);
+    assert_eq!(title(&[11, 13], &[m]).await, nobody, "a Medium label");
+    let other = (61, "Another", low);
+    assert_eq!(title(&[11, 13], &[x, other]).await, nobody, "another's");
+    let same = (61, "exchange x", low);
+    assert_eq!(title(&[11, 13], &[x, same]).await, named, "its own, Low");
+}
+
+/// A busy address that hands every payment on, whole and alone, to one company's account at another
+/// exchange is that company's deposit address (ADR-0195); any other way of paying leaves it a busy wallet.
+#[tokio::test]
+async fn a_busy_address_that_pays_a_companys_account_elsewhere_gets_its_name() {
+    // The second label, by whom and noted how; how many of the four payments go there; the counts.
+    let title = async |second: Option<(&str, bool)>, there: u32, spent: u64, change: bool| {
+        let mut txs = vec![victim_payment()];
+        for k in 0..4u32 {
+            let (r, h) = (900 + 2 * k, 200 + 20 * u64::from(k));
+            let from = if k == 0 {
+                (txid(1), 0, addr(2), BTC)
+            } else {
+                (txid(950 + k), 0, addr(70 + k as u8), BTC)
+            };
+            txs.push(tx(
+                &txid(r),
+                h,
+                &[(&from.0, from.1, &from.2, from.3)],
+                &[(&addr(30), BTC - 1_000)],
+            ));
+            let to = addr(if k < there { 61 } else { 60 });
+            let mut outs = vec![(&to, BTC - 20_000)];
+            let left = addr(31);
+            if change && k == 3 {
+                outs.push((&left, 15_000));
+            }
+            txs.push(tx(
+                &txid(r + 1),
+                h + 5,
+                &[(&txid(r), 0, &addr(30), BTC - 1_000)],
+                &outs,
+            ));
+        }
+        let p = MemoryBitcoin::new(txs).with_summary(&addr(30), 2_000, spent);
+        let noted = |n: u8, who: &str, account: bool| Label {
+            note: account
+                .then(|| "Exchange X's account at Y; it collects customers' deposits".into()),
+            ..label(n, who, EntityCategory::Exchange, Confidence::High)
+        };
+        let mut labels = vec![noted(60, "Exchange X", true)];
+        labels.extend(second.map(|(who, account)| noted(61, who, account)));
+        let labels = MemoryLabels::new(labels);
+        let r = run_with_labels(&p, &labels, deposit_seed(), forward()).await;
+        let lead = r.leads.iter().find(|l| l.address == Some(addr(30)));
+        let lead = lead.expect("a lead at the busy address");
+        assert!(lead.claim.confidence() <= Confidence::Medium);
+        lead.title.clone()
+    };
+    let named = "Likely Exchange X (exchange): deposit address";
+    let busy = "Likely service (busy wallet)";
+    assert_eq!(
+        title(None, 0, 1_000, false).await,
+        named,
+        "all to the account"
+    );
+    let own = Some(("exchange x", false));
+    assert_eq!(
+        title(own, 2, 1_000, false).await,
+        named,
+        "two of four to it"
+    );
+    assert_eq!(title(own, 3, 1_000, false).await, busy, "one of four");
+    assert_eq!(
+        title(None, 1, 1_000, false).await,
+        busy,
+        "one to nobody named"
+    );
+    let other = Some(("Another", false));
+    assert_eq!(title(other, 1, 1_000, false).await, busy, "one to another");
+    assert_eq!(title(None, 0, 1_000, true).await, busy, "one left change");
+    assert_eq!(title(None, 0, 900, false).await, named, "45 in a hundred");
+    assert_eq!(title(None, 0, 1_100, false).await, named, "55 in a hundred");
+    assert_eq!(title(None, 0, 899, false).await, busy, "fewer spends");
+    assert_eq!(title(None, 0, 1_101, false).await, busy, "more spends");
+}
+
+/// The service changed its wallet: nobody on the newest page names the deposit address, two older
+/// payments to a named wallet do (ADR-0195). One is not enough.
+#[tokio::test]
+async fn an_older_page_names_the_deposit_where_the_first_names_nobody() {
+    let title = async |older: std::ops::Range<u32>| {
+        let mut txs = deposit_graph();
+        // Twelve more payments in and out after those; the newest page holds only them.
+        for k in 0..12u32 {
+            let (r, h) = (900 + 2 * k, 300 + 20 * u64::from(k));
+            let coin = (txid(r), 0, addr(30), BTC / 2 - 500);
+            txs.push(tx(
+                &coin.0,
+                h,
+                &[(&txid(950 + k), 0, &addr(70 + k as u8), BTC / 2)],
+                &[(&addr(30), BTC / 2 - 500)],
+            ));
+            txs.push(tx(
+                &txid(r + 1),
+                h + 5,
+                &[
+                    (&coin.0, 0, &addr(30), BTC / 2 - 500),
+                    (&txid(980 + 2 * k), 0, &addr(90 + 2 * k as u8), BTC),
+                    (&txid(981 + 2 * k), 0, &addr(91 + 2 * k as u8), BTC),
+                ],
+                &[(&addr(61), 2 * BTC)],
+            ));
+        }
+        for n in older {
+            let t = txs.iter_mut().find(|t| t.txid == txid(11 + 2 * n));
+            t.expect("a sweep").outputs[0].address = Some(addr(62));
+        }
+        let fix = txs.iter_mut().find(|t| t.txid == txid(3)).unwrap();
+        fix.outputs[0].address = Some(addr(61));
+        let p = MemoryBitcoin::new(txs).with_summary(&addr(30), 32, 16);
+        let x = label(62, "Exchange X", EntityCategory::Exchange, Confidence::High);
+        let labels = MemoryLabels::new(vec![x]);
+        let r = run_with_labels(&p, &labels, deposit_seed(), forward()).await;
+        let lead = r.leads.iter().find(|l| l.address == Some(addr(30)));
+        lead.expect("a lead at the deposit address").title.clone()
+    };
+    let named = "Likely Exchange X (exchange): deposit address";
+    assert_eq!(title(1..3).await, named, "two older payments");
+    assert_eq!(title(2..3).await, "Likely service: deposit address", "one");
+}
+
 /// Other customers' deposits, spent with it each time, name the service (ADR-0159).
 #[tokio::test]
 async fn labelled_addresses_spent_with_it_name_the_deposit() {
@@ -4408,6 +4564,44 @@ async fn a_sweep_is_not_named_after_one_of_its_payees() {
     let change = sweep(&[(250, 80_000_000), (101, 70_000_000)]);
     let r = run_with_labels(&change, &labels(&[(250, "Exchange A")]), of(1), forward()).await;
     assert!(title(&r).starts_with("Likely Exchange A"), "{}", title(&r));
+}
+
+/// The exchange holds the keys of a company's account with it: what is spent together with the
+/// account is the exchange's, and no second name beside the exchange's own addresses.
+#[tokio::test]
+async fn spent_with_a_companys_account_is_the_other_companys() {
+    let account = Label {
+        note: Some("Company N's account at Exchange K".into()),
+        ..label(50, "Company N", EntityCategory::Mixer, Confidence::High)
+    };
+    let own = label(51, "Exchange K", EntityCategory::Exchange, Confidence::High);
+    for labels in [vec![account.clone()], vec![account, own]] {
+        let t2 = tx(
+            &txid(2),
+            101,
+            &[(&txid(1), 0, &addr(2), BTC)],
+            &[(&addr(9), BTC - 1_000)],
+        );
+        let t3 = tx(
+            &txid(3),
+            102,
+            &[
+                (&txid(2), 0, &addr(9), BTC - 1_000),
+                (&txid(700), 0, &addr(50), BTC),
+                (&txid(701), 0, &addr(51), 5_000_000),
+            ],
+            &[(&addr(60), 60_000_000), (&addr(50), 144_990_000)],
+        );
+        let p = MemoryBitcoin::new(with_funding([victim_payment(), t2, t3]));
+        let r = run_with_labels(&p, &MemoryLabels::new(labels), of(1), forward()).await;
+        let lead = &r.leads[0];
+        assert!(
+            lead.title.starts_with("Likely Exchange K"),
+            "{}",
+            lead.title
+        );
+        assert_eq!(lead.category, Some(EntityCategory::Exchange));
+    }
 }
 
 /// A sanctions list's label can be the listed company's account at an exchange: it does not

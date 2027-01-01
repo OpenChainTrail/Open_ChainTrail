@@ -363,6 +363,26 @@ mutations! {
     label_deposit_high => "label: a deposit address at the label's own level",
     /// §3.3a deposit forwarding: two services among the wallets the sweeps paid do not cancel.
     deposit_paid_two => "label: a deposit address named though its sweeps paid two services",
+    /// §3.3a a busy address that hands everything on: not asked.
+    handed_on_never => "label: a busy address that hands everything on stays without a name",
+    /// The same: a payment out with a second output counts as handed on.
+    handed_on_change => "label: a busy address named though a payment left change",
+    /// The same: coins of other addresses beside its own do not hinder.
+    handed_on_beside => "label: a busy address named though others' coins were spent with its own",
+    /// The same: one payment to an account elsewhere is enough.
+    handed_on_one => "label: a busy address named by one payment to an account elsewhere",
+    /// The same: any label of the company counts as its account elsewhere.
+    handed_on_any => "label: a busy address named by labels that are no accounts elsewhere",
+    /// The same: an address paid without a label does not hinder.
+    handed_on_some => "label: a busy address named though it also paid one without a label",
+    /// §3.3a deposit forwarding: no second page is read.
+    deposit_one_page => "label: a deposit address nobody's first page names is not looked at further",
+    /// §3.3a deposit forwarding: one payment to a wallet with a High label is enough.
+    deposit_some_one => "label: a deposit address named by one payment to a wallet",
+    /// §3.3a deposit forwarding: a Medium label on a wallet some payments went to is enough.
+    deposit_some_medium => "label: a deposit address named by some payments to a wallet with a Medium label",
+    /// §3.3a deposit forwarding: another's label of a lower level does not hinder.
+    deposit_some_two => "label: a deposit address named though a payment went to another's address",
     /// §3.3a deposit forwarding: two labelled addresses spent with it are enough.
     deposit_beside_two => "label: a deposit address named by two addresses spent with it",
     /// §3.3a deposit forwarding: any share of the spends is enough.
@@ -417,6 +437,8 @@ mutations! {
     batches_end_none => "label: a run's wallet not named by the payment that ends the run",
     /// §3.4b: it is asked though the change held less than nine tenths.
     batches_end_small => "label: a run's wallet named by its end though the change was small",
+    /// §2.
+    label_account_spent => "label: a company's account at another one names the company where its coins are spent",
     /// §3.4b: it is asked however late it comes.
     batches_end_late => "label: a run's wallet named by its end after more than three days",
     /// §3.4b: it is asked though it is put together otherwise.
@@ -454,7 +476,7 @@ mutations! {
     /// §3.4c.
     home_used_way => "label: change home: gone on from an address used before",
     /// §3.4c.
-    home_nine => "label: change home: nine payments followed",
+    home_thirteen => "label: change home: thirteen payments followed",
     /// §3.4c.
     home_two => "label: change home: two outputs gathered together",
     /// §3.4c.
@@ -476,7 +498,25 @@ mutations! {
     /// §3.4c.
     home_type_way => "label: change home: gone on at an output of another type",
     /// §3.4c.
-    home_reads => "label: change home: more than sixty answers read",
+    home_reads => "label: change home: more than 120 answers read",
+    /// §3.4c.
+    home_moves_none => "label: change home: not asked where the coin is moved whole",
+    /// §3.4c.
+    home_moves_four => "label: change home: moved whole, then four addresses paid",
+    /// §3.4c.
+    home_moves_used => "label: change home: moved whole to an address used before",
+    /// §3.4c.
+    home_gathers_none => "label: change home: not asked where the coin is spent beside a change",
+    /// §3.4c.
+    home_gathers_four => "label: change home: spent beside the change of a payment to four addresses",
+    /// §3.4c.
+    home_gathers_habits => "label: change home: spent beside the change of a payment put together otherwise",
+    /// §3.4c.
+    home_gathers_type => "label: change home: spent beside the change of a payment from another address type",
+    /// §3.4c.
+    home_gathers_old => "label: change home: spent beside a change from more than three days before",
+    /// §3.4c.
+    home_gathers_used => "label: change home: spent beside a coin at an address used before",
 }
 
 /// §3.3 "Exact rules": the outputs that are not OP_RETURN, in output order.
@@ -1701,6 +1741,20 @@ pub struct Deposit {
     pub swept: Vec<UtxoTx>,
 }
 
+/// The spends of `a` among the transactions of two pages, "read as the first page is": confirmed,
+/// each once, and, where there are 25 or more, without those of the oldest block.
+pub fn spends_read(a: &Address, pages: &[UtxoTx]) -> Vec<UtxoTx> {
+    let height = |t: &UtxoTx| t.block.as_ref().map(|b| b.height);
+    let oldest = pages.iter().filter_map(height).min();
+    let mut seen = HashSet::new();
+    (pages.iter())
+        .filter(|t| height(t).is_some() && (pages.len() < 25 || height(t) != oldest))
+        .filter(|t| t.inputs.iter().any(|i| i.address.as_ref() == Some(a)))
+        .filter(|t| seen.insert(t.txid.clone()))
+        .cloned()
+        .collect()
+}
+
 fn paid_by_it(t: &UtxoTx, a: &Address) -> bool {
     t.outputs
         .iter()
@@ -2121,13 +2175,45 @@ pub fn home_new_type(t: &ScriptType) -> bool {
     [ScriptType::P2wpkh, ScriptType::P2wsh, ScriptType::P2tr].contains(t)
 }
 
+/// §3.4c "Where the run begins".
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum HomeStart {
+    Pays,
+    Moves,
+    Gathers,
+}
+
 /// §3.4c "F.", what the transaction alone shows; `at` is the type of the coin's address.
-pub fn home_begins(f: &UtxoTx, at: &ScriptType, m: &Muts) -> bool {
+pub fn home_begins(f: &UtxoTx, at: &ScriptType, m: &Muts) -> Option<HomeStart> {
     let most = if m.home_four_in { 4 } else { 3 };
-    ([ScriptType::P2pkh, ScriptType::P2sh].contains(at) || (m.home_new_type && home_new_type(at)))
+    let asked = (home_old_type(at) || (m.home_new_type && home_new_type(at)))
         && f.block.is_some()
-        && (f.inputs.len() <= most || home_one_address(f))
-        && home_paid(f) >= if m.home_four_paid { 4 } else { 5 }
         && (!home_pays_itself(f) || m.home_back)
-        && built_by_several(f, m).is_none()
+        && built_by_several(f, m).is_none();
+    let (few, one) = (f.inputs.len() <= most, home_one_address(f));
+    if !asked {
+        None
+    } else if f.outputs.len() == 1 {
+        let o = &f.outputs[0];
+        (o.address.is_some() && home_new_type(&o.script_type) && !m.home_moves_none)
+            .then_some(HomeStart::Moves)
+    } else if home_paid(f) >= if m.home_four_paid { 4 } else { 5 } {
+        (few || one).then_some(HomeStart::Pays)
+    } else {
+        (few && !one && !m.home_gathers_none).then_some(HomeStart::Gathers)
+    }
+}
+
+pub fn home_old_type(t: &ScriptType) -> bool {
+    [ScriptType::P2pkh, ScriptType::P2sh].contains(t)
+}
+
+/// §3.4c: "spends coins of one address alone, pays at least 5 different addresses, none of them that one,
+/// and shows no sign of several parties".
+pub fn home_pays_several(t: &UtxoTx, least: usize, m: &Muts) -> bool {
+    t.block.is_some()
+        && home_one_address(t)
+        && home_paid(t) >= least
+        && !home_pays_itself(t)
+        && built_by_several(t, m).is_none()
 }

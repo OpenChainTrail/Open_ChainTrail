@@ -14,7 +14,7 @@ use ct_core::{
 };
 use ct_heuristics::btc::coinjoin::is_standard_denomination;
 use ct_heuristics::btc::connect::{joint, joint_but_for_price};
-use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
+use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, DEPOSIT_PAGE_FULL, page_used};
 use ct_heuristics::btc::dormancy::SAMPLE_INPUTS;
 use ct_heuristics::btc::lightning::ChannelClose;
 use ct_heuristics::btc::{
@@ -38,6 +38,7 @@ mod batches;
 pub mod change;
 mod change_home;
 mod forward;
+mod handed_on;
 mod keys;
 
 pub use keys::{key_label, key_label_in, key_twins_in};
@@ -620,6 +621,10 @@ struct Tracer<'a> {
     /// The deposit-forwarding rule's answer per address whose history page was read, with
     /// that page's spends (to name the service they paid).
     deposits: HashMap<Address, Option<(DepositForwarding, Vec<UtxoTx>)>>,
+    /// Busy addresses whose history page was read, each with the end it gives (ADR-0195).
+    busy_deposits: HashMap<Address, Option<Endpoint>>,
+    /// A deposit address's spends on the newest two pages, where the first page's name nobody (ADR-0195).
+    deposits_older: HashMap<Address, Vec<UtxoTx>>,
     /// Swap networks' vaults the same page showed (§3.8).
     vaults: HashMap<Address, SwapVault>,
     /// Address checks that failed in this trace, so the same address fails the same way.
@@ -786,6 +791,10 @@ pub const START_WALLET_LABELLED_MIN: usize = 3;
 /// least half of those spends hold one.
 pub const DEPOSIT_NAMED_BY_ADDRESSES: usize = 3;
 
+/// A deposit address is named by a wallet only some of its spends paid (ADR-0195) when at least
+/// this many of the spends on the page read paid addresses a High label gives to one service.
+pub const DEPOSIT_NAMED_BY_SPENDS: usize = 2;
+
 /// Forward, an address takes a service's name from a labelled address spent with it only when
 /// fewer than this many outputs of that payment are of one value (ADR-0140): equal outputs are
 /// what people mixing their coins make, and no shape rule finds every such payment.
@@ -806,6 +815,15 @@ pub const MINED_HIGH_COVERAGE_PCT: u64 = 50;
 /// A payout is "newly mined coins" only with at least this many sampled transactions, or
 /// as many as it has inputs.
 pub const MINED_MIN_SAMPLED: usize = 2;
+
+/// The payments out of `address` among the transactions of its history that the deposit rule reads.
+fn spends_of(address: &Address, txs: &[UtxoTx]) -> Vec<UtxoTx> {
+    page_used(txs)
+        .into_iter()
+        .filter(|t| t.input_addresses().contains(&address))
+        .cloned()
+        .collect()
+}
 
 /// A consolidation paying a multiple of this (0.01 BTC) plus change pays a chosen amount:
 /// a service sweeping deposits moves everything, less the fee.
@@ -1075,6 +1093,8 @@ impl<'a> Tracer<'a> {
             spends_read: HashSet::new(),
             summaries: HashMap::new(),
             deposits: HashMap::new(),
+            deposits_older: HashMap::new(),
+            busy_deposits: HashMap::new(),
             vaults: HashMap::new(),
             failed_checks: HashMap::new(),
             budget_branches: 0,
@@ -1144,6 +1164,12 @@ impl<'a> Tracer<'a> {
     /// The label of `address`: a source's, or the one its public keys give it.
     fn label_of(&self, address: &Address) -> Option<Label> {
         self.keys.label_of(self.labels, address)
+    }
+
+    /// What the label of an address a payment spends says of the wallet that made the payment
+    /// ([`Label::of_the_wallet`]).
+    fn spender_label(&self, address: &Address) -> Option<Label> {
+        self.label_of(address).map(Label::of_the_wallet)
     }
 
     /// [`Self::label_of`] where the name comes from the address's keys.
@@ -1322,7 +1348,8 @@ impl<'a> Tracer<'a> {
             }
         }
         self.summaries.get(address)?;
-        self.busy_wallet(address)
+        (self.busy_deposits.get(address).cloned().flatten())
+            .or_else(|| self.busy_wallet(address))
             .or_else(|| self.vault_endpoint(address))
             .or_else(|| self.deposit_endpoint(address))
     }
@@ -1367,12 +1394,14 @@ impl<'a> Tracer<'a> {
              together with other addresses of theirs, as a launderer can"
                 .into(),
         ];
-        let (title, category, confidence) = match self.sweeper_named(address, spends) {
+        let older = || self.named_by_two_pages(self.deposits_older.get(address)?);
+        let named = self.sweeper_named(address, spends).or_else(older);
+        let (title, category, confidence) = match named {
             Some((l, why)) => {
                 evidence.push(why);
                 evidence.push(label_evidence(&l));
                 (
-                    format!("Likely {}: deposit address", label_title(&l)),
+                    format!("Likely {}: deposit address", company_title(&l)),
                     l.category,
                     l.claim.confidence().min(Confidence::Medium),
                 )
@@ -1396,7 +1425,8 @@ impl<'a> Tracer<'a> {
 
     /// The service that swept the deposit address `addr` in `spends`, with what says so: one
     /// labelled address every spend paid; else labelled addresses of one service, one or more
-    /// in every spend; else the labelled addresses of one service spent together with it
+    /// in every spend; else one service's wallet, surely its own, that two spends or more paid
+    /// (ADR-0195); else the labelled addresses of one service spent together with it
     /// (ADR-0159).
     fn sweeper_named(&self, addr: &Address, spends: &[UtxoTx]) -> Option<(Label, String)> {
         if let Some(l) = self.sweep_destination(spends) {
@@ -1411,6 +1441,16 @@ impl<'a> Tracer<'a> {
                 "every spend on the page paid one of {n} addresses that labels give to {}, {} \
                  among them",
                 l.entity, l.address
+            );
+            return Some((l, why));
+        }
+        if let Some((l, n)) = self.some_sweeps_paid(spends) {
+            let why = format!(
+                "{n} of the {} spends on the page paid addresses that labels give to {}, {} among \
+                 them, and none paid an address labelled as anybody else's",
+                spends.len(),
+                l.entity,
+                l.address
             );
             return Some((l, why));
         }
@@ -1444,6 +1484,85 @@ impl<'a> Tracer<'a> {
             l.address
         );
         Some((l, why))
+    }
+
+    /// The same third place, over the spends of the address's newest two pages of history.
+    fn named_by_two_pages(&self, spends: &[UtxoTx]) -> Option<(Label, String)> {
+        let (l, n) = self.some_sweeps_paid(spends)?;
+        let why = format!(
+            "{n} of the {} spends on the newest two pages of its history paid addresses that labels \
+             give to {}, {} among them, and none paid an address labelled as anybody else's",
+            spends.len(),
+            l.entity,
+            l.address
+        );
+        Some((l, why))
+    }
+
+    /// The next page of the history of a deposit address nobody on its first page names, where the
+    /// first is full: a service can have changed its wallet since. It counts against the address
+    /// checks' budget; not read, the end stays without a name.
+    async fn read_older_spends(
+        &mut self,
+        address: &Address,
+        page: Vec<UtxoTx>,
+    ) -> Result<(), StopReason> {
+        let unnamed = matches!(self.deposits.get(address), Some(Some((_, spends)))
+            if self.sweeper_named(address, spends).is_none());
+        let Some(last) = page
+            .last()
+            .filter(|_| unnamed && page.len() >= DEPOSIT_PAGE_FULL)
+        else {
+            return Ok(());
+        };
+        if self.stats.addresses_checked >= self.check_budget() {
+            self.stats.address_checks_skipped += 1;
+            return Ok(());
+        }
+        self.stats.addresses_checked += 1;
+        match self.provider.address_txs(address, Some(&last.txid)).await {
+            Ok(next) => {
+                let both: Vec<UtxoTx> = page.into_iter().chain(next).collect();
+                let spends = spends_of(address, &both);
+                self.deposits_older.insert(address.clone(), spends);
+            }
+            Err(e) => {
+                let stop = stop_reason(&e, "address history could not be read");
+                if matches!(stop, StopReason::Stopped) {
+                    return Err(stop);
+                }
+                self.stats.address_checks_failed += 1;
+            }
+        }
+        Ok(())
+    }
+
+    /// The one service whose wallet, by a High label, [`DEPOSIT_NAMED_BY_SPENDS`] or more of `spends`
+    /// paid, and how many did. A service that gathers into several wallets has some nobody named:
+    /// those do not hinder. `None` where a label of any level gives an address paid to another.
+    fn some_sweeps_paid(&self, spends: &[UtxoTx]) -> Option<(Label, usize)> {
+        let mut best: Option<Label> = None;
+        let mut paid_it = 0;
+        let mut names: HashSet<String> = HashSet::new();
+        for t in spends {
+            let mut here = false;
+            for l in (t.outputs.iter()).filter_map(|o| self.label_of(o.address.as_ref()?)) {
+                names.insert(l.entity.to_ascii_lowercase());
+                if l.claim.confidence() < Confidence::High
+                    || !self.stops_at(&l)
+                    || sanctioned_individual(&l)
+                {
+                    continue;
+                }
+                here = true;
+                if best.as_ref().is_none_or(|b| surer(&l, b)) {
+                    best = Some(l);
+                }
+            }
+            paid_it += usize::from(here);
+        }
+        best.filter(|_| paid_it >= DEPOSIT_NAMED_BY_SPENDS && names.len() == 1)
+            .map(|l| (l, paid_it))
     }
 
     /// The one service labels give an address of in every one of `spends`' outputs, by its surest
@@ -1547,17 +1666,10 @@ impl<'a> Tracer<'a> {
                         if let Some(v) = swap_vault(address, &page, &listed) {
                             self.vaults.insert(address.clone(), v);
                         }
-                        let found = deposit_forwarding(address, &page).map(|d| {
-                            let spends = page_used(&page)
-                                .into_iter()
-                                .filter(|t| {
-                                    t.inputs.iter().any(|i| i.address.as_ref() == Some(address))
-                                })
-                                .cloned()
-                                .collect();
-                            (d, spends)
-                        });
+                        let found = deposit_forwarding(address, &page)
+                            .map(|d| (d, spends_of(address, &page)));
                         self.deposits.insert(address.clone(), found);
+                        self.read_older_spends(address, page).await?;
                     }
                     Err(e) => {
                         let stop = stop_reason(&e, "address history could not be read");
@@ -1577,7 +1689,7 @@ impl<'a> Tracer<'a> {
                     .or_else(|| self.deposit_endpoint(address)),
             });
         };
-        Ok(Some(busy))
+        Ok(self.busy_deposit(address).await?.or(Some(busy)))
     }
 
     /// The activity of `address`, read once in a trace; false when the allowance for such
@@ -1660,7 +1772,7 @@ impl<'a> Tracer<'a> {
             }
         }
         let mut named: Option<String> = None;
-        for l in inputs.iter().filter_map(|a| self.label_of(a)) {
+        for l in inputs.iter().filter_map(|a| self.spender_label(a)) {
             if l.category == EntityCategory::Sanctioned || !self.stops_at(&l) {
                 continue;
             }
@@ -1703,7 +1815,7 @@ impl<'a> Tracer<'a> {
             "inputs spent together (outside CoinJoins) usually belong to one wallet".into(),
         ];
         let label = self
-            .label_of(address)
+            .spender_label(address)
             .filter(|l| self.stops_at(l) && l.category != EntityCategory::Sanctioned);
         let (title, heuristic) = match &label {
             Some(l) => {
@@ -1725,7 +1837,7 @@ impl<'a> Tracer<'a> {
         };
         Some((
             title,
-            *category,
+            label.as_ref().map_or(*category, |l| l.category),
             Claim::Inference {
                 heuristic: heuristic.into(),
                 confidence: conf,
@@ -2087,7 +2199,7 @@ impl<'a> Tracer<'a> {
             if self.start_addresses.contains(a) {
                 continue;
             }
-            let Some(l) = self.label_of(a).filter(|l| self.stops_at(l)) else {
+            let Some(l) = self.spender_label(a).filter(|l| self.stops_at(l)) else {
                 continue;
             };
             others += 1;
@@ -2118,7 +2230,7 @@ impl<'a> Tracer<'a> {
             if self.start_addresses.contains(a) {
                 continue;
             }
-            let label = self.label_of(a);
+            let label = self.spender_label(a);
             let Some(l) = label.filter(|l| l.claim.confidence() >= self.config.stop_confidence)
             else {
                 continue;
@@ -2167,7 +2279,7 @@ impl<'a> Tracer<'a> {
                 && left_over(tx, o.value)
                 && joint_but_for_price(tx).is_none()
                 && !(tx.input_addresses().into_iter())
-                    .filter_map(|a| self.labels.lookup(a))
+                    .filter_map(|a| self.labels.lookup(a).map(Label::of_the_wallet))
                     .any(|i| self.stops_at(&i) && !i.entity.eq_ignore_ascii_case(&l.entity))
         };
         for l in tx
@@ -2234,7 +2346,7 @@ impl<'a> Tracer<'a> {
         let best_input = at_start.or_else(|| {
             tx.input_addresses()
                 .into_iter()
-                .filter_map(|a| self.label_of(a))
+                .filter_map(|a| self.spender_label(a))
                 .filter(|l| self.stops_at(l))
                 // A sanctioned customer's deposit address does not name the service it is swept by.
                 .max_by_key(|l| {
@@ -2293,14 +2405,22 @@ impl<'a> Tracer<'a> {
     }
 
     /// For a CoinJoin, a labelled mixer address among its inputs or outputs (e.g. a
-    /// coordinator fee address) names the mixer.
+    /// coordinator fee address) names the mixer: the most confident with a name, then the first.
     fn name_mixer(&self, tx: &UtxoTx) -> Option<Label> {
         tx.inputs
             .iter()
             .filter_map(|i| i.address.as_ref())
             .chain(tx.outputs.iter().filter_map(|o| o.address.as_ref()))
             .filter_map(|a| self.label_of(a))
-            .find(|l| l.category == EntityCategory::Mixer && self.stops_at(l))
+            .filter(|l| l.category == EntityCategory::Mixer && self.stops_at(l))
+            .filter(|l| !l.entity.trim().is_empty())
+            .reduce(|a, b| {
+                if b.claim.confidence() > a.claim.confidence() {
+                    b
+                } else {
+                    a
+                }
+            })
     }
 
     #[allow(clippy::too_many_arguments)]

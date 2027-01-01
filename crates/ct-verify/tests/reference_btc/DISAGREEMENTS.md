@@ -794,3 +794,8 @@ caught.
 
 Case 4140 (card-card-chain-forward) differed once the engine read an address's page before its counts: it said 10,000 transactions and had a page of two.
 No source answers that. `generator::recording` now fills such a page as `honest` did; engine and reference stay as they were, and agree.
+
+## Two labelled mixers in one CoinJoin (§2, 2027-01-01)
+
+DOC GAP, found in a run of 24,960 cases (24788, labels-boundary-wabisabi): the text did not say which label names the CoinJoin. The engine took the first,
+the reference the most confident. Now both take the most confident that has a name, then the first, and §2 says so.
