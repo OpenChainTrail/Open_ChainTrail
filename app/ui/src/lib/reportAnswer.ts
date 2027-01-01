@@ -106,21 +106,30 @@ export interface Payment {
 /** The payments at these ends, the oldest first, each once. */
 export function paymentsAt(t: Trace, leads: readonly number[]): Payment[] {
   const back = t.direction === "backward";
-  const by = new Map<string, { r: RouteRow; i: number }>();
+  const by = new Map<string, { r: RouteRow; i: number; ends: number[] }>();
   const bare: Payment[] = [];
   for (const i of leads) {
     const rows = serviceTransfers(t, i);
     const l = t.leads[i]!;
     if (rows.length === 0) bare.push({ time: l.first_time, amount: exactAmount(t, l.amount, l.asset), equiv: l.equiv, whole: null, from: null, to: l.address, tx: l.txid ?? null, other: null, deposit: null, note: null });
-    for (const r of rows) if (!by.has(r.edge)) by.set(r.edge, { r, i });
+    for (const r of rows) {
+      const seen = by.get(r.edge);
+      if (seen) seen.ends.push(i);
+      else by.set(r.edge, { r, i, ends: [i] });
+    }
   }
-  const paid = [...by.values()].map(({ r, i }): Payment => {
+  const paid = [...by.values()].map(({ r, i, ends }): Payment => {
     const deposit = paidFrom(t, i);
+    // What the ends of this payment got is the first page's figure: a hair less, where a part was too small to follow.
+    const got = ends.every((k) => serviceTransfers(t, k).length === 1 && t.leads[k]!.asset.symbol === r.asset.symbol)
+      ? ends.reduce((n, k) => ({ amount: n.amount + t.leads[k]!.amount, equiv: n.equiv + t.leads[k]!.equiv }), { amount: 0n, equiv: 0n })
+      : r;
+    const own = got.amount < r.amount && got.amount * 1000n >= r.amount * 999n ? got : r;
     return {
       time: r.time,
-      amount: exactAmount(t, r.amount, r.asset),
-      equiv: r.equiv,
-      whole: r.whole !== null && (r.whole - r.amount) * 1000n > r.whole ? exactAmount(t, r.whole, r.asset) : null,
+      amount: exactAmount(t, own.amount, r.asset),
+      equiv: own.equiv,
+      whole: r.whole !== null && (r.whole - own.amount) * 1000n > r.whole ? exactAmount(t, r.whole, r.asset) : null,
       from: r.from.address,
       to: r.to.address,
       tx: r.txid,
@@ -263,7 +272,7 @@ export function splitRows(t: Trace, a: StoryAnswer = storyAnswer(t)): SplitRow[]
   const row = (equiv: bigint, x: Omit<SplitRow, "share" | "permille" | "amount">): SplitRow & { equiv: bigint } => ({ ...x, equiv, share: `${bound}${wholePercent(equiv, a.total)}`, permille: permille(equiv), amount: `${bound}${about(t, equiv)}` });
   const all = rowsOf(t, a).map((r) => row(r.equiv, { ...rowWords(t, r), chip: chipOf(t, r), tone: outcomeTone(r.outcome), glyph: glyphOf(t, r) }));
   if (a.rest > 0n)
-    all.push(row(a.rest, { name: t.direction === "forward" ? "Fees and small payments" : "Many small payments", what: t.minAmount > 0n ? `Each under ${roughUnits(t.minAmount, t.seedAsset.decimals, true)} ${t.seedAsset.symbol}, not followed` : "Not followed", when: "", chip: null, tone: "rest", glyph: glyphPath(REST_GLYPH, 20) }));
+    all.push(row(a.rest, { name: t.direction === "forward" ? "Fees and small payments" : "Smaller payments", what: t.minAmount > 0n ? `Each under ${roughUnits(t.minAmount, t.seedAsset.decimals, true)} ${t.seedAsset.symbol}, not followed` : "Not followed", when: "", chip: null, tone: "rest", glyph: glyphPath(REST_GLYPH, 20) }));
   all.sort((x, y) => (y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0));
   const shown = all.length > SPLIT_ROWS ? all.slice(0, SPLIT_ROWS - 1) : all;
   const left = all.slice(shown.length);
@@ -399,7 +408,7 @@ export function nextBlock(t: Trace, past: PastService, asked: readonly Company[]
   const l = top === null ? undefined : t.leads[top];
   const NOBODY = { kind: "next", bold: "Nobody to ask yet.", text: "New names are added every week, so trace it again later." } as const;
   if (!l || unnamedService(l)) return NOBODY;
-  if (l.kind.kind === "unexplored") return { kind: "next", bold: "The trace stopped there.", text: "You can trace on from there in the app." };
+  if (l.kind.kind === "unexplored") return { kind: "next", bold: "Nobody to ask yet.", text: "The trace stopped there. You can go on from there in the app." };
   const step = shortSteps(t, l, nextSteps(t, l, past), past)[0];
   if (!step) return NOBODY;
   const cut = /^(.+?[.!?]) (.+)$/s.exec(step);
@@ -522,7 +531,7 @@ export function wordsNote(t: Trace, rows: readonly SplitRow[]): string {
 /** A payment as an entry of a list. */
 export function payBlock(p: Payment, n: string): Extract<Block, { kind: "pay" }> {
   const note = [
-    p.whole ? `Part of a larger payment of ${p.whole}. The rest may be someone else's.` : null,
+    p.whole ? `Part of a payment of ${p.whole}. Only this much of it is traced.` : null,
     p.deposit ? "“From” is possibly the customer's own deposit address." : null,
     p.note ? `${cap(p.note)}.`.replace(/\.\.$/, ".") : null,
   ].filter(Boolean).join(" ");

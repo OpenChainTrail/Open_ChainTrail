@@ -73,6 +73,15 @@ describe("the report on one trace (ADR-0192)", () => {
       }
   });
 
+  it.each(all)("the list's payments come to what page one says the company got: %s", (_, view) => {
+    const t = toTrace(view);
+    for (const c of companies(t)) {
+      const sum = c.payments.reduce((n, p) => n + p.equiv, 0n);
+      // Never more than a thousandth apart: a part too small to follow is in the one and not in the other.
+      expect(sum > c.equiv ? (sum - c.equiv) * 1000n <= c.equiv : (c.equiv - sum) * 1000n <= c.equiv, `${c.name}: ${sum} and ${c.equiv}`).toBe(true);
+    }
+  });
+
   it("keeps the largest examples to a few pages", async () => {
     for (const [name, most] of [["btc_trace_payout_chain", 2], ["tron_trace_hamas", 2], ["btc_trace_fanin", 3], ["btc_trace_large", 3], ["btc_trace_colonial_backward", 3]] as const) {
       const doc = await PDFDocument.load(await renderPdf(paperReport(of(name), {}, when), fontFiles()));

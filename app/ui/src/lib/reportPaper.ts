@@ -107,10 +107,10 @@ function companyBlocks(t: Trace, c: Company, count: Count, first: boolean, lead:
   const likely = c.sure === "likely" || c.sure === "possibly" ? ` ${c.sure}` : "";
   const question = back ? `Which account${n > 1 ? "s" : ""} sent ${n > 1 ? `these ${n} payments` : "this payment"}?` : `Which account${n > 1 ? "s" : ""} received ${n > 1 ? `these ${n} payments` : "this payment"}?`;
   const chip = lead.chip?.text ?? "";
-  const about = `${back ? "The money went to" : "The money comes from"} ${severalStarts(t) ? "" : "a payment of "}${lead.sub.replace(/ (?:paid|received)/, "")}${chip.startsWith("Passed") ? `. It p${chip.slice(1)}` : chip ? `, ${chip.charAt(0).toLowerCase()}${chip.slice(1)}` : ""}.`;
+  const about = `${back ? "The money went to" : "The money comes from"} ${severalStarts(t) ? "" : "a payment of "}${lead.sub.replace(/ (?:paid|received)/, "")}${chip.startsWith("The biggest") ? `. ${chip}` : chip ? `, ${chip.charAt(0).toLowerCase()}${chip.slice(1)}` : ""}.`;
   return [
     ...(first && c.category !== "bridge" ? [{ kind: "ask", question, text: `${sureText(c)} ${about}`, tx: t.starts.length === 1 ? t.starts[0]!.txid : null } as Block] : []),
-    heading(`Payments${likely} ${back ? "from" : "to"} ${c.name}`),
+    heading(`Payments${likely} ${back ? "from" : "to"} ${c.name}${n > 1 ? ", largest first" : ""}`),
     ...(first && c.category !== "bridge" ? [] : [small(sureText(c))]),
     ...shown.map((p) => payBlock(p, count.next())),
     ...(left > 0 ? [small(`${plural(left, "smaller payment")} ${left === 1 ? "is" : "are"} ${IN_EXCEL}.`)] : []),
@@ -196,7 +196,7 @@ function pastChainBlocks(t: Trace, count: Count): Block[] {
 /** What such a place is, in a few words. */
 function otherName(l: MLead): string {
   const stop = /^(?:Stopped at|Came from) a labelled address[^:]*: (.+?)(?: \((?:this trace's limit|not followed)[^()]*\))?$/.exec(l.title)?.[1];
-  if (stop) return `Labelled ${shortLabel(stop)}, not followed further`;
+  if (stop) return `${l.stopLabel && l.stopLabel.claim.kind !== "fact" && l.stopLabel.claim.confidence === "low" ? "Possibly" : "Labelled"} ${shortLabel(stop)}, not followed further`;
   if (l.kind.kind === "unexplored") return "Not followed further";
   if (l.kind.kind === "at_rest") return l.restLabel ? `Still there, labelled ${shortLabel(l.restLabel.entity)}` : "Still there";
   return reportName(l.title);
@@ -267,14 +267,14 @@ function withMet(t: Trace, lead: Extract<Block, { kind: "lead" }>, way: Way | nu
   const met = metLabels(t).find((s) => on.has(s.address) && s.category !== "mixer");
   if (!met) return lead;
   const name = shortLabel(met.entity);
-  return { ...lead, chip: { text: `Passed through an address labelled “${name}” (${categoryName(met.category).toLowerCase()}${unsure(met)})`, bad: true }, notes: lead.notes.filter((n) => !n.startsWith("On the way,") || !n.includes(name)) };
+  return { ...lead, chip: { text: `The biggest route passed an address labelled “${name}” (${categoryName(met.category).toLowerCase()}${unsure(met)})`, bad: true }, notes: lead.notes.filter((n) => !n.startsWith("On the way,") || !n.includes(name)) };
 }
 
 /** Short lines that belong to the names of the answer. */
 function nameNotes(t: Trace, ctx: TraceContext, past: ReturnType<typeof pastByTrail>): Block[] {
   const known = past === null || past === "chain";
   const grouped = known ? nameQualityNote(t) : null;
-  return [grouped && !/ has not confirmed that/.test(grouped) ? grouped.replace(/: such a group can .*$/, ".") : null, ...(known ? linkedNotes(t).map((x) => linksText([x])) : []), answerDocumentNote(t, storyAnswer(t)), ctx.verification || ctx.recorded ? nameNotChecked(t, ctx) : null].flatMap((x) => (x ? [small(x)] : []));
+  return [grouped && !/ has not confirmed that/.test(grouped) ? grouped.replace(/: such a group can .*$/, ".") : null, ...(known ? linkedNotes(t).map((x) => linksText([x])) : []), ctx.verification || ctx.recorded ? nameNotChecked(t, ctx) : null].flatMap((x) => (x ? [small(x)] : []));
 }
 
 /** A finding in a box of its own, not in the red of a warning, under a heading of a few words. */
@@ -315,7 +315,7 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...warnings(t, ctx, past),
     ...(split ? [split] : []),
     ...(next ? [next] : []),
-    ...(split ? [small(wordsNote(t, split.rows))] : []),
+    ...(split ? [small([wordsNote(t, split.rows), answerDocumentNote(t, storyAnswer(t))].filter(Boolean).join(" "))] : []),
     ...boxed(swapBlocks(t), "info"),
     ...(known ? boxed(payoutMatchBlocks(t), "caution") : []),
     ...(known ? boxed([...feePayerBlocks(t), ...paysIntoBlocks(t)], "caution") : []),
