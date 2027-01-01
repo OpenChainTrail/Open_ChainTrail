@@ -748,7 +748,7 @@ try {
     const kb = await browser.newPage({ viewport: { width, height: 900 } });
     await kb.addInitScript(() => localStorage.setItem("chaintrail-level", "advanced"));
     await kb.goto(`${BASE}/?mock=1&delay=1500#/trace?${TRACE}&run=1`);
-    await kb.waitForSelector(".summary-amount", { timeout: 30000 });
+    await kb.waitForSelector("[role=tab]", { timeout: 30000 });
     await kb.getByRole("tab", { name: view ?? "Story", exact: true }).click();
     const on = (selector) =>
       kb.waitForFunction((x) => document.activeElement?.matches(x) && document.activeElement.getClientRects().length > 0, selector, { timeout: 4000 }).then(() => true, () => false);
@@ -786,7 +786,7 @@ try {
     await acct.goto(
       `${BASE}/?mock=1&delay=3000#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&run=1`,
     );
-    await acct.waitForSelector(".summary-amount", { timeout: 30000 });
+    await acct.waitForSelector("[role=tab]", { timeout: 30000 });
     const before = acct.locator("aside.side .check-time");
     await before.waitFor({ timeout: 5000 });
     check((await before.textContent()) === "Asking a second source about every fact takes 1 to 3 minutes. Ask only about the facts behind the answer (under a minute).", "before a check starts, the panel says how long it takes and offers the check of the answer's facts");

@@ -738,7 +738,7 @@ try {
         await low.getByRole("tab", { name: "Story" }).click();
         await low.evaluate(() => localStorage.setItem("chaintrail-level", "advanced"));
         await low.reload();
-        await low.locator(".summary-amount").first().waitFor();
+        await low.locator("[role=tab]").first().waitFor();
         await low.getByRole("tab", { name: "Graph" }).click();
         const acts = low.locator(".view-bar .bar-actions");
         check(

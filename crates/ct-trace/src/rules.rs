@@ -1317,8 +1317,8 @@ fn at_the_payers_own_address() -> Rule {
         limits: "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to \
                  a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be \
                  taken for the payment's. Ether paid by a contract on Arbitrum One and OP Mainnet is in no list and is \
-                 missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \"Verify \
-                 facts\" checks."
+                 missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \
+                 \"Check secondary source\" checks."
             .into(),
     }
 }

@@ -12,7 +12,6 @@ gate checked on that commit.
 This will be 0.1.0, the first release. [Every change, one line each](docs/changes/0.1-detail.md), goes back to November 2026.
 
 **Tracing**
-- "Verify facts" is now "Check secondary source" and is at the Advanced level. Its result says whether two sources agree; a difference is still said plainly.
 - Follow a payment forward or backward on Bitcoin, Ethereum, Tron, Arbitrum One, OP Mainnet and Base, to the exchange or
   service where it ended.
 - Start from one payment or from several, with the money counted once. On Bitcoin the app asks which address you paid, so that
@@ -51,7 +50,7 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 - Cases keep traces, notes, findings, bookmarks and pictures on your computer.
 
 **Checks**
-- "Verify facts" reads a trace's facts again from a second source, says its time first, and starts with those behind the answer.
+- "Check secondary source" (at Advanced; before, "Verify facts") asks a second source for a trace's facts and says whether the two agree.
 - How often guesses and names were wrong is measured and published on the Accuracy page and in
   [ERROR_RATES.md](docs/tracing/ERROR_RATES.md) and [NAMES.md](docs/tracing/NAMES.md).
 
