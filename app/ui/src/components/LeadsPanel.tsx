@@ -9,7 +9,7 @@ import { type LeadGroup, groupLeads, groupedLead } from "../lib/leadGroups";
 import type { AccountChain } from "../api/types";
 import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
-import { formatInt, formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
+import { formatInt, formatShare, formatUnits, formatUnitsShort, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
 import { categoryName, hopsBeyond } from "../lib/meaning";
 import { isPlainContract, isBusyOnly, leadCategory } from "../lib/leadNames";
 import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, stepsText } from "../lib/panelWords";
@@ -359,8 +359,13 @@ function bucketKeys(t: Trace): Map<number, string> {
   return m;
 }
 
-function buckets(t: Trace): Bucket[] {
+/** `plain`: what was too small to follow and the fees are one line (the Standard level, ADR-0201). */
+function buckets(t: Trace, plain = false): Bucket[] {
   const list: Bucket[] = storyAnswer(t).outcomes.map((o) => ({ key: o.key, name: o.label, colour: outcomeColour(t, o), amount: o.equiv, leads: o.leads }));
+  if (plain) {
+    if (t.belowThreshold + t.fees > 0n) list.push({ key: "small", name: t.belowThreshold === 0n ? "Fees" : t.fees === 0n ? "Too small to follow" : "Too small to follow, and fees", colour: "var(--rule)", amount: t.belowThreshold + t.fees, leads: [] });
+    return list;
+  }
   if (t.belowThreshold > 0n)
     list.push({
       key: "small",
@@ -407,7 +412,8 @@ function Exposure({
   onLowerMinimum?: () => void;
 }) {
   const total = trace.shareBase;
-  const list = buckets(trace);
+  const advanced = useAdvanced();
+  const list = buckets(trace, !advanced);
   // The address the answer opens with has the first row here too; the bar itself adds up the ends.
   const way = useMemo(() => storyAnswer(trace).way, [trace]);
   return (
@@ -442,19 +448,21 @@ function Exposure({
                 b.key === "fees"
                   ? "Paid as transaction fees (and, on Bitcoin, the few satoshis rounding leaves)"
                   : b.key === "small"
-                    ? `Branches under the minimum of ${exactText(trace, trace.minAmount, trace.seedAsset)} were not followed`
-                    : "Show only these"
+                    ? `${exactText(trace, b.amount, trace.seedAsset)}. Branches under the minimum of ${exactText(trace, trace.minAmount, trace.seedAsset)} were not followed`
+                    : `${exactText(trace, b.amount, trace.seedAsset)}. Show only these`
               }
               onClick={() => onFilter(filter === b.key ? null : b.key)}
             >
               <span className="swatch" style={{ background: b.colour }} />
               <span className="exposure-name">
                 {b.name}
-                {b.leads.length > 0 && <span className="muted small"> · {barCount(trace, b.leads)}</span>}
+                {advanced && b.leads.length > 0 && <span className="muted small"> · {barCount(trace, b.leads)}</span>}
               </span>
-              <span className="exposure-amount">
-                <Amount units={b.amount} asset={trace.seedAsset} />
-              </span>
+              {advanced && (
+                <span className="exposure-amount">
+                  <Amount units={b.amount} asset={trace.seedAsset} />
+                </span>
+              )}
               <span className="muted small exposure-share">{formatShare(b.amount, total)}</span>
             </button>
           </li>
@@ -809,12 +817,20 @@ export function LeadsPanel({
   return (
     <>
       <section aria-label="Traced amount">
-        <p className="muted small">
-          <Term id="direction">{forward ? "Traced forward" : "Traced back"}</Term> from
-        </p>
-        <p className="summary-amount">
-          <Amount units={t.seedAmount} asset={t.seedAsset} />
-        </p>
+        {advanced ? (
+          <>
+            <p className="muted small">
+              <Term id="direction">{forward ? "Traced forward" : "Traced back"}</Term> from
+            </p>
+            <p className="summary-amount">
+              <Amount units={t.seedAmount} asset={t.seedAsset} />
+            </p>
+          </>
+        ) : (
+          <h2 className="summary-all" title={exactText(t, t.seedAmount, t.seedAsset)}>
+            All {formatUnitsShort(t.seedAmount, t.seedAsset.decimals)} {t.seedAsset.symbol}
+          </h2>
+        )}
         {t.config.seedShare !== null &&
           (btc ? (
             <p className="small">

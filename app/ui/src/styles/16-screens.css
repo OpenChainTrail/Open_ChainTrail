@@ -353,3 +353,141 @@
 .workspace > .board {
   grid-row: 2;
 }
+
+/* ---- the graph page ------------------------------------------------------------------------- */
+
+/* The Standard level: the bars lie on the graph's own ground, what keeps the result stands at the panel's foot. */
+.board.plain:not(.story-wide) .view-bar {
+  align-items: center;
+  gap: 4px 12px;
+  padding: 14px 16px 6px 32px;
+  background: none;
+  border-bottom: 0;
+}
+.board.plain:not(.story-wide) .view-bar .fold-line {
+  margin-left: 0;
+}
+.board.plain:not(.story-wide) .snip-btn,
+.board.plain:not(.story-wide) .export-menu > summary {
+  border-color: transparent;
+  background: none;
+  color: var(--trail);
+  padding-inline: 8px;
+  margin: 0;
+}
+.board.plain:not(.story-wide) .export-menu {
+  padding: 0;
+}
+.board.plain:not(.story-wide) .full-btn > svg {
+  display: none;
+}
+.canvas-tools {
+  gap: 6px 10px;
+}
+.canvas-tools .zoom-pair {
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.canvas-tools .zoom-pair > .btn {
+  min-width: 40px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.canvas-tools .zoom-pair > .btn + .btn {
+  border-left: 1px solid var(--rule);
+}
+.canvas-tools > .zoom-pair {
+  order: 0;
+}
+.board.plain .tool-word {
+  display: none;
+}
+.board.plain .canvas-tools {
+  justify-content: flex-start;
+  padding: 10px 32px 14px;
+  background: none;
+  border-top: 0;
+}
+.board.plain .canvas-tools select,
+.board.plain .canvas-tools .find input {
+  min-height: 40px;
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.board.plain .canvas-tools label {
+  padding: 0;
+}
+.board.plain .canvas-tools select {
+  margin: 0;
+}
+.board.plain .canvas-tools .find {
+  margin-right: 0;
+}
+.board.plain .canvas-tools > label:has([type="range"]) {
+  margin-right: auto;
+}
+.board.plain .canvas-wrap {
+  background-image: none;
+}
+
+.board.plain .side-scroll,
+.board.plain .side-details {
+  padding-inline: 24px;
+}
+.board.plain .side-details .details {
+  padding: 0;
+  border: 0;
+}
+.board.plain .side > .side-actions {
+  order: 1;
+  padding: 12px 24px;
+  border-top: 1px solid var(--rule);
+  border-bottom: 0;
+}
+.board.plain .side > .side-actions > [data-handover-report] {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+.details-figure {
+  display: grid;
+  gap: 4px;
+}
+.details-figure > strong {
+  font-size: var(--head);
+  line-height: 1.2;
+}
+.summary-all {
+  font-size: var(--text-xl);
+}
+.board.plain .exposure-row {
+  grid-template-columns: auto 1fr auto;
+  padding-inline: 0;
+}
+.board.plain .exposure-row > .exposure-name {
+  grid-column: 2;
+}
+.board.plain .exposure-row > .exposure-share {
+  grid-column: 3;
+  color: inherit;
+  font-size: inherit;
+}
+.board.plain .passed-through .exposure-row {
+  grid-template-columns: auto 1fr auto;
+}
+/* The first thing to do at a point is a button as wide as the panel, the others are links. */
+.board.plain .details > .actions {
+  gap: 2px 16px;
+}
+.board.plain .details > .actions > .btn:first-child {
+  flex: 1 0 100%;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.board.plain .details > .actions > .btn:not(:first-child) {
+  padding-inline: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--trail);
+}

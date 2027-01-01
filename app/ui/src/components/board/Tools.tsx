@@ -192,8 +192,19 @@ export function CanvasTools({
   const { sliderBp, setSliderBp, simplifyBox, setSimplifyBox, heavy, setSimplify } = settings;
   return (
     <div className={`canvas-tools${covered ? " covered" : ""}`} role="toolbar" aria-label="Graph tools" hidden={hidden}>
+      <span className="zoom-pair in-full" role="group" aria-label="Zoom">
+        <button type="button" className="btn" aria-label="− Zoom out" title="Further away (−)" onClick={() => controls.current?.zoom(1 / ZOOM_STEP)}>
+          −
+        </button>
+        <button type="button" className="btn" onClick={() => controls.current?.fit()}>
+          Fit
+        </button>
+        <button type="button" className="btn" aria-label="+ Zoom in" title="Closer (+)" onClick={() => controls.current?.zoom(ZOOM_STEP)}>
+          +
+        </button>
+      </span>
       <label title="Main route: the largest route point by point, what leaves it in groups that open on click. Every route: all of them, with many small branches in groups. Every point: nothing in a group; a large graph then needs zooming to be read">
-        Draw
+        <span className="tool-word">Draw</span>
         <select
           aria-label="Draw"
           value={!simplifyBox ? "points" : settings.mainOnly ? "main" : "routes"}
@@ -210,8 +221,9 @@ export function CanvasTools({
           <option value="points">Every point</option>
         </select>
       </label>
+      {find}
       <label title="Leave payments smaller than this share of the traced amount out of the drawing; the results still count them">
-        Hide payments under {(sliderBp / 100).toFixed(sliderBp % 100 ? 1 : 0)}%
+        Hide under {(sliderBp / 100).toFixed(sliderBp % 100 ? 1 : 0)}%
         <input
           type="range"
           min={0}
@@ -221,11 +233,6 @@ export function CanvasTools({
           aria-valuetext={`${(sliderBp / 100).toFixed(sliderBp % 100 ? 1 : 0)} percent of the traced amount`}
           onChange={(e) => setSliderBp(Number(e.target.value))}
         />
-      </label>
-      {find}
-      <label title="A small map of the whole graph in its corner, with a frame where the view is: click or drag it to move the view. It shows while part of the graph is out of view.">
-        <input type="checkbox" checked={layout.minimap} onChange={(e) => setLayout({ minimap: e.target.checked })} />
-        Overview
       </label>
       {onChoose && (
         <button
@@ -241,17 +248,6 @@ export function CanvasTools({
       <button type="button" className="btn subtle" onClick={onStart} title="Show where the trace starts">
         Start
       </button>
-      <button type="button" className="btn subtle in-full" onClick={() => controls.current?.fit()}>
-        Fit
-      </button>
-      <span className="zoom-pair in-full" role="group" aria-label="Zoom">
-        <button type="button" className="btn subtle" aria-label="− Zoom out" title="Further away (−)" onClick={() => controls.current?.zoom(1 / ZOOM_STEP)}>
-          −
-        </button>
-        <button type="button" className="btn subtle" aria-label="+ Zoom in" title="Closer (+)" onClick={() => controls.current?.zoom(ZOOM_STEP)}>
-          +
-        </button>
-      </span>
       <button
         type="button"
         className="btn subtle"
@@ -260,6 +256,10 @@ export function CanvasTools({
       >
         Reset layout
       </button>
+      <label title="A small map of the whole graph in its corner, with a frame where the view is: click or drag it to move the view. It shows while part of the graph is out of view.">
+        <input type="checkbox" checked={layout.minimap} onChange={(e) => setLayout({ minimap: e.target.checked })} />
+        Overview
+      </label>
       {advanced && (
         <label title="Show the route table or the timeline under the graph, both at once">
           Under the graph

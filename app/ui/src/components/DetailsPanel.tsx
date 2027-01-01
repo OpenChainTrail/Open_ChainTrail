@@ -8,6 +8,8 @@ import { routeTable } from "../lib/routeTable";
 import { mainRouteHops, routeLengthText } from "../lib/story";
 import { useEffect, useRef } from "react";
 import type { AccountChain, Claim, CompanyLinkView, LabelView, LeadKind } from "../api/types";
+import { useAdvanced } from "../lib/level";
+import { exactText } from "../lib/spoken";
 import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId, plural } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
 import { CRIME_CATEGORIES, categoryName, describeClaim, historyLimit, hopsBeyond, roleText } from "../lib/meaning";
@@ -1173,6 +1175,7 @@ function NodeDetails({
   follow?: FollowHooks;
 }) {
   const t = trace;
+  const advanced = useAdvanced();
   const node =
     selection?.type === "node" ? nodeById(t, selection.id) : selectedLead !== null ? nodeForLead(t, selectedLead) : undefined;
   if (!node) return null;
@@ -1236,6 +1239,12 @@ function NodeDetails({
   const title = startWithRest
     ? "Start of the trace"
     : (lead ? leadName(lead) : null) ?? node.entity ?? (node.seed ? "Start of the trace" : node.kind === "transaction" ? "Transaction" : "Address");
+  const plainLead = advanced || startWithRest || (lead !== undefined && isAtStart(lead)) ? undefined : lead;
+  /** "… (this trace's limit; the money may have moved on)": the reason is a line of its own. */
+  const limited = plainLead ? /^(.+) \((this trace's limit;.+)\)$/.exec(title) : null;
+  // All that ended at this point in the lead's asset, as the picture and the answer count it.
+  const alike = plainLead ? here.map((i) => t.leads[i]!).filter((l) => !isAtStart(l) && assetKey(l.asset) === assetKey(plainLead.asset)) : [];
+  const sumHere = { count: alike.length, amount: alike.reduce((s, l) => s + l.amount, 0n), equiv: alike.reduce((s, l) => s + l.equiv, 0n) };
   const btcView = t.source.kind === "bitcoin" ? t.source.view : null;
   const btcNode = btcView?.graph.nodes.find((n) => n.id === node.id);
   const nodeAsset = node.asset ?? t.seedAsset;
@@ -1246,12 +1255,27 @@ function NodeDetails({
 
   return (
     <section className="details" aria-label="Selected item">
+      {plainLead && (
+        // The Standard level (ADR-0201): how much ended here comes first.
+        <p className="details-figure">
+          {leadShare(t, plainLead) !== null && (
+            <span className="muted">
+              {formatShare(sumHere.equiv, t.shareBase)} {t.direction === "forward" ? "ended here" : "came from here"}
+              {sumHere.count > 1 && `, in ${plural(sumHere.count, t.chain === "bitcoin" ? "coin" : "payment")}`}
+            </span>
+          )}
+          <strong title={exactText(t, sumHere.amount, plainLead.asset)}>
+            {formatUnitsShort(sumHere.amount, plainLead.asset.decimals)} {plainLead.asset.symbol}
+          </strong>
+        </p>
+      )}
       <div className="details-head">
-        <h2>{title}</h2>
+        <h2>{limited ? limited[1] : title}</h2>
         <button type="button" className="btn subtle" onClick={onClose}>
           Close
         </button>
       </div>
+      {limited && <p className="small muted">{`${limited[2]!.charAt(0).toUpperCase()}${limited[2]!.slice(1)}.`}</p>}
       {node.address && <Id value={node.address} block />}
       {node.txid && <Id value={node.txid} short href={txHref(t, node.txid)} />}
       {startWithRest && (
@@ -1375,7 +1399,7 @@ function NodeDetails({
           />
         </>
       )}
-      {lead && (
+      {lead && !plainLead && (
         <p className="details-amount">
           <strong>
             <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{kindWords(t, lead)}</Term>:

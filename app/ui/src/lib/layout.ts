@@ -29,8 +29,7 @@ export const SIDE_MIN = 300;
 export const SIDE_MAX = 760;
 export const SIDE_STEP = 24;
 /** The width before any choice, as the styles have it: narrower in a narrower window. */
-/** Wide enough for a 42-character address on one line beside the graph. */
-export const SIDE_DEFAULT = 460;
+export const SIDE_DEFAULT = 400;
 export const SIDE_DEFAULT_NARROW = 340;
 export const NARROW_WINDOW = 1180;
 export function defaultSide(windowWidth: number): number {

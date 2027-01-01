@@ -30,7 +30,7 @@ import { leadsCountText } from "../lib/story";
 import { useActionFocus } from "../lib/focus";
 import { gatheredWith, isGathered, isGroupId, leadPath, nodeForLead, opensOnMainRoute, smallerThanGroup } from "../lib/graph";
 import { SMALL_GRAPH_NODES } from "../lib/graphFit";
-import { SHORT_WINDOW, type UnderView, sideIsHidden, useLayout, useSideHidden } from "../lib/layout";
+import { SHORT_WINDOW, type UnderView, sideIsHidden, useLayout, useSideHidden, STACKED_WINDOW } from "../lib/layout";
 import { useAdvanced } from "../lib/level";
 import type { Trace } from "../lib/model";
 import { smallForPictures } from "../lib/river";
@@ -553,7 +553,7 @@ function Board({
   const opener = ex.ref.current?.querySelector("summary") ?? null;
   return (
     <div
-      className={`board${sideHidden ? " side-hidden" : ""}${actionsOnly ? " story-wide" : ""}${actionsOnly && listOpen ? " list-beside" : ""}${full.on ? " full" : ""}`}
+      className={`board${advanced ? "" : " plain"}${sideHidden ? " side-hidden" : ""}${actionsOnly ? " story-wide" : ""}${actionsOnly && listOpen ? " list-beside" : ""}${full.on ? " full" : ""}`}
       style={boardStyle(layout)}
       ref={boardRef}
       onKeyDown={keys}
@@ -649,7 +649,14 @@ function Board({
           trace={trace}
           own={own}
           tabbed={tabbed}
-          onShow={showView}
+          onShow={(v) => {
+            // The graph opens on the place the answer was telling: its details first, the whole amount under them.
+            if (v === "graph" && selectedLead !== null && window.innerWidth > STACKED_WINDOW) {
+              setPicked(true);
+              setFromList(true);
+            }
+            showView(v);
+          }}
           onShowList={actionsOnly ? () => setListOpen((o) => !o) : undefined}
           listOpen={listOpen}
           bt={bt}
@@ -769,7 +776,7 @@ function Board({
 
       <aside id={sideId} ref={sideRef} className={`side${detailsFull && !actionsOnly && !finding ? " details-full" : ""}${advanced ? " one-at-a-time" : ""}${finding ? " listing" : ""}`} aria-label="Results">
         {/* Keeping the result stays in view, also while a point's details stand over the list. */}
-        {actionsPinned && <KeepActions className="side-actions" imported={report?.imported === "not_checked"} save={save} handover={handover} check={check} onVerify={check.start} />}
+        {advanced && actionsPinned && <KeepActions className="side-actions" imported={report?.imported === "not_checked"} save={save} handover={handover} check={check} onVerify={check.start} />}
         {sideTabs && <SideTabs board={board} sideId={sideId} />}
         {finding && (
           <ErrorBoundary>
@@ -865,6 +872,7 @@ function Board({
           }}
           onCloseFollow={follows.closeFollow}
         />
+        {!advanced && actionsPinned && <KeepActions className="side-actions" short imported={report?.imported === "not_checked"} save={save} handover={handover} check={check} onVerify={check.start} />}
         {/* The last sentence for screen readers: outside both parts, so it is heard whichever is shown. */}
         <p className="sr-only sr-fixed" role="status">
           {said}

@@ -125,7 +125,7 @@ form.trace-form > details[open] > summary {
    the bar) or the default; it gives way before the graph has less than 320px. */
 .board {
   display: grid;
-  grid-template-columns: minmax(320px, 1fr) auto minmax(300px, var(--side, 460px));
+  grid-template-columns: minmax(320px, 1fr) auto minmax(300px, var(--side, 400px));
   min-height: 0;
 }
 .board > .canvas-wrap {
