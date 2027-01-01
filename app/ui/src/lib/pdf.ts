@@ -481,7 +481,7 @@ class Layout {
         if (b.style === "warn") return Math.min(h, PANEL_TOGETHER) + 16;
         const next = blocks[at + 1]?.kind;
         const more = blocks[at + 1];
-        const with_ = next === "table" || next === "bars" || next === "fields" || next === "list" || next === "place" || (more?.kind === "text" && more.style === "small");
+        const with_ = next === "table" || next === "bars" || next === "fields" || next === "list" || next === "place" || next === "pay" || next === "lines" || (more?.kind === "text" && more.style === "small");
         return h <= HEADING_WORDS || next === "place" ? h + 5 + (with_ ? this.startHeight(blocks, at + 1) : 0) : lineHeight(style) * LINES_TOGETHER;
       }
       case "table":

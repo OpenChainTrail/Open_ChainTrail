@@ -145,8 +145,10 @@ hr.page { border: 0; border-top: 2px solid var(--rule); margin: 38px 0 0; }
   figure.split svg { display: none; }
   figure.split ul { padding: 0; }
   figure.split li { height: auto; padding: 10px 0; }
-  ol.strip { flex-direction: column; align-items: center; gap: 8px; }
+  ol.strip { flex-direction: column; align-items: center; gap: 6px; }
+  ol.strip li.point, ol.strip li.move { flex: none; }
   ol.strip li.move { margin: 0; }
+  ol.strip li.move::before { content: "↓"; color: #4630c4; font-weight: 700; }
   ol.strip li.move svg { display: none; }
   header.cover .band, header.cover dl.meta { padding-left: 16px; padding-right: 16px; }
   dl { grid-template-columns: 1fr; }

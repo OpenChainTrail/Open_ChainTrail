@@ -244,28 +244,65 @@ export function splitRows(t: Trace, a: StoryAnswer = storyAnswer(t)): SplitRow[]
   return shown.map(({ equiv: _, ...x }) => x);
 }
 
-/** "Most of this Bitcoin likely went to Changelly, a coin-swapping service.", where one service or exchange got the most.
+/** What the headline says of the ends that are no service with a name or an owner to guess at. */
+function plainEnd(t: Trace, r: PlaceRow): { words: string; bold: string | null } | null {
+  const back = t.direction === "backward";
+  const many = placesOf(t, r.leads) > 1;
+  const named = r.outcome.named;
+  if (named?.count === 1) {
+    const name = shortLabel(named.entity);
+    return { words: `${back ? "came from" : "went to"} ${many ? `${formatInt(placesOf(t, r.leads))} addresses` : "an address"} labelled ${name}`, bold: name };
+  }
+  switch (r.outcome.group) {
+    case "flagged":
+      // A label, and said as one: never that this money is anybody's crime.
+      if (r.claim?.kind !== "attribution" || /^Unknown/.test(r.name)) return null;
+      return { words: `${back ? "came from" : "went to"} ${many ? "addresses" : "an address"} labelled ${r.name}${t.leads[r.leads[0]!]!.category === "sanctioned" ? ", on a sanctions list" : ""}`, bold: r.name };
+    case "open":
+      return { words: back ? "came from further back than this trace read" : "went further than this trace followed", bold: null };
+    case "held":
+      return { words: "is still where it arrived", bold: null };
+    case "origin":
+      return { words: back ? "was newly created (mined or issued)" : "was destroyed (burned)", bold: null };
+    case "busy":
+      return { words: `${back ? "came from" : "went to"} ${many ? "busy wallets" : "a busy wallet"}, owner unknown`, bold: null };
+    default:
+      return null;
+  }
+}
+
+/** "Most of this Bitcoin likely went to Changelly, a coin-swapping service.": where the most went.
  * Null where the answer needs its own words (`moneyAnswer`, `storyAnswer`). */
-function plainHead(t: Trace, a: StoryAnswer, past: PastService): { text: string; bold: string } | null {
-  if (a.way || (past !== null && past !== "chain") || busyStartNote(t) || severalStarts(t) || (t.chain !== "bitcoin" && t.rule === "poison")) return null;
+function plainHead(t: Trace, a: StoryAnswer, past: PastService): { text: string; bold: string | null } | null {
+  if ((past !== null && past !== "chain") || busyStartNote(t) || (t.chain !== "bitcoin" && t.rule === "poison")) return null;
   const rows = placeRows(t, a).sort((x, y) => (y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0));
   const r = rows[0];
-  if (!r || r.outcome.named || !["exchange", "service"].includes(r.outcome.group) || r.claim === null || r.claim.kind === "fact") return null;
+  if (!r) return null;
   const money = t.chain === "bitcoin" ? "this Bitcoin" : "this money";
-  const much = r.equiv >= a.total ? `All of ${money}` : r.equiv * 1000n >= a.total * 999n ? `Almost all of ${money}` : r.equiv * 2n > a.total ? `Most of ${money}` : `The largest part of ${money}`;
+  const much = (x: bigint) => (x >= a.total ? `All of ${money}` : x * 1000n >= a.total * 999n ? `Almost all of ${money}` : x * 2n > a.total ? `Most of ${money}` : `The largest part of ${money}`);
   const went = t.direction === "forward" ? "went to" : "came from";
-  const possibly = r.claim.kind === "inference" && r.claim.confidence === "low" ? "possibly" : "likely";
+  const service = !r.outcome.named && ["exchange", "service"].includes(r.outcome.group);
+  if (!service) {
+    const end = plainEnd(t, r);
+    return end && { text: `${much(r.equiv)} ${end.words}.`, bold: end.bold };
+  }
+  if (r.claim === null || r.claim.kind === "fact") return null;
+  const low = (x: PlaceRow) => x.claim?.kind === "inference" && x.claim.confidence === "low";
   if (/^Unknown services?$/.test(r.name)) {
     const bold = r.leads.length > 1 ? "services we can't name" : "a service we can't name";
-    return { text: `${much} ${possibly} ${went} ${bold}.`, bold };
+    return { text: `${much(r.equiv)} ${low(r) ? "possibly" : "likely"} ${went} ${bold}.`, bold };
   }
-  const name = r.name.replace(/^Likely /, "");
-  // One company under two names needs both said; a row of several has none.
-  if (r.kind === null || rows.some((x) => x !== r && x.name.replace(/^Likely /, "") === name)) return null;
+  if (r.kind === null) return null;
+  const plain = (x: PlaceRow) => x.name.replace(/^Likely /, "");
+  const name = plain(r);
   const category = t.leads[r.leads[0]!]!.category;
   const kind = (category && KIND_WORDS[category]?.[0]) ?? r.kind;
-  const how = r.claim.kind === "attribution" ? `${went} ${r.leads.length > 1 && /addresses/.test(r.sub ?? "") ? "addresses" : "an address"} labelled ${name}` : `${possibly} ${went} ${name}`;
-  return { text: `${much} ${how}, ${article(kind)} ${kind}.`, bold: name };
+  // One company in two rows, one labelled and one worked out: together where the second is no crumb,
+  // and then only as sure as the less sure of them.
+  const same = rows.filter((x) => plain(x) === name && x.claim !== null && x.claim.kind !== "fact" && x.equiv * 10n > r.equiv);
+  const sum = same.reduce((n, x) => n + x.equiv, 0n);
+  const how = same.every((x) => x.claim!.kind === "attribution") ? `${went} ${placesOf(t, r.leads) > 1 ? "addresses" : "an address"} labelled ${name}` : `${same.some(low) ? "possibly" : "likely"} ${went} ${name}`;
+  return { text: `${much(sum)} ${how}, ${article(kind)} ${kind}.`, bold: name };
 }
 
 /** A label on who paid, or on the address paid: the first thing a reader has to know of the payment. */
@@ -293,8 +330,9 @@ export function leadBlock(t: Trace, past: PastService): Extract<Block, { kind: "
   const head = (): { text: string; bold: string | null; notes: string[] } => {
     if (busy && past === null && stoppedAtStart(t, busy)) return { text: busyHeadline(busy, false), bold: null, notes: [busyStoppedText(t, false)] };
     const plain = plainHead(t, a, past);
-    const limit = a.outcomes[0]?.group === "open" ? limitSaid(t) : null;
-    const notes = [busy && past === null ? "These are estimated shares, past a busy wallet. Report the address paid first." : null, limit].filter((x) => x !== null);
+    const limit = a.outcomes[0]?.group === "open" ? (limitSaid(t)?.replace(/, so some of .*$/, ".") ?? null) : null;
+    const way = plain && a.way ? `On the way, ${a.way.equiv * 2n > a.total ? "most" : "part"} of it passed through an address labelled ${shortLabel(a.way.entity)}.` : null;
+    const notes = [way, busy && past === null ? "These are estimated shares, past a busy wallet. Report the address paid first." : null, limit].filter((x) => x !== null);
     if (plain) return { ...plain, notes };
     const text = moneyAnswer(t, a, { past, own: false })?.short ?? a.short;
     const top = placeRows(t, a)[0];

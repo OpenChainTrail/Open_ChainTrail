@@ -194,13 +194,13 @@ function otherBlocks(t: Trace, told: ReadonlySet<number>): Block[] {
   const shown = all.slice(0, OTHERS_SHOWN);
   const left = all.length - shown.length;
   return [
-    heading(t.direction === "backward" ? "Where else it came from" : "Where else it went"),
+    heading(`Where ${told.size > 0 ? "else " : ""}it ${t.direction === "backward" ? "came from" : "went"}`),
     {
       kind: "lines",
       columns: [
-        { title: "What we know", width: 0.36 },
-        { title: "Address", width: 0.42, mono: true },
-        { title: "Amount", width: 0.22, right: true },
+        { title: "What we know", width: 0.32 },
+        { title: "Address", width: 0.43, mono: true },
+        { title: "Amount", width: 0.25, right: true },
       ],
       rows: shown.map((p) => [otherName(p.first), p.first.address ?? "–", exactAmount(t, p.amount, p.first.asset)]),
     },
@@ -232,6 +232,10 @@ function nameNotes(t: Trace, ctx: TraceContext, past: ReturnType<typeof pastByTr
   return [grouped ? grouped.replace(/: such a group can .*$/, ".") : null, ...(known ? linkedNotes(t).map((x) => linksText([x])) : []), answerDocumentNote(t, storyAnswer(t)), nameNotChecked(t, ctx)].flatMap((x) => (x ? [small(x)] : []));
 }
 
+/** A finding in a box of its own, not in the red of a warning, under a heading of a few words. */
+const boxed = (blocks: Block[], tone: "info" | "caution"): Block[] =>
+  blocks.map((b) => (b.kind === "text" && b.style === "warn" ? { kind: "callout", tone, text: b.text } : b.kind === "heading" ? { ...b, text: b.text.replace(/: where .*$/, "") } : b));
+
 /** A report on one trace, to read or to hand over. */
 export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt = new Date()): ReportDoc {
   const t = toTrace(view);
@@ -256,6 +260,10 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...(split ? [split] : []),
     ...(next ? [next] : []),
     ...(split ? [small(wordsNote(t, split.rows))] : []),
+    ...boxed(swapBlocks(t), "info"),
+    ...(known ? boxed(payoutMatchBlocks(t), "caution") : []),
+    ...(known ? boxed([...feePayerBlocks(t), ...paysIntoBlocks(t)], "caution") : []),
+    ...(past === null ? boxed(swapPayeeBlocks(t), "caution") : []),
     ...(way && way.points.length > 2 ? [heading("The biggest route"), stripBlock(way)] : []),
     ...paymentPart(t, lead.chip !== null),
     ...aboutBlocks(ctx.about),
@@ -266,14 +274,10 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...shown.flatMap((c, k) => companyBlocks(t, c, count, k === 0)),
     ...(unasked.length > 0 ? [small(`${plural(unasked.length, "smaller service")} ${unasked.length === 1 ? "is" : "are"} ${IN_EXCEL}.`)] : []),
     ...(shown.length > 0 ? named : []),
-    ...(shown.length > 0 ? replyBlocks(ctx) : []),
+    ...(shown.some((c) => c.category !== "bridge") ? replyBlocks(ctx) : []),
     ...(way && way.moves.length > 1 ? wayBlocks(t, way) : []),
     ...pastChainBlocks(t, count),
     ...(past === "service" ? [] : unnamedBlocks(t, count)),
-    ...(known ? [...feePayerBlocks(t), ...paysIntoBlocks(t)] : []),
-    ...(past === null ? swapPayeeBlocks(t) : []),
-    ...swapBlocks(t),
-    ...(known ? payoutMatchBlocks(t) : []),
     ...otherBlocks(t, told),
     ...onTheWay(t),
     ...(shown.length > 0 ? [] : named),
@@ -282,7 +286,7 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...(pictures.length > 0 ? [heading("Your pictures"), ...pictures] : []),
     ...(notes ? noteBlocks(t, ctx) : []),
     ...secondSourceBlocks(ctx),
-    ...detailBlocks(t, ctx, sourceAsked(ctx), false),
+    ...detailBlocks(t, ctx, sourceAsked(ctx), false).map((b) => (b.kind === "fields" ? { ...b, rows: b.rows.filter((r) => r.value !== "Not asked") } : b)),
     ...followed.flatMap((f): Block[] => [{ kind: "pagebreak" }, ...traceBlocks(f.trace, { heading: followedHeading(f), caseTitle: ctx.caseTitle, annotations: ctx.annotations, verification: f.verification, inCase: ctx.inCase, pictures: f.pictures })]),
   ]);
 }
