@@ -41,7 +41,7 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
 | Names: confirmed or not, by key, by code, cautions, linked companies | `lib/namedBy.ts`, `lib/keyName.ts`, `lib/depositCode.ts`, `lib/labelNotes.ts`, `lib/links.ts`, `components/bits.tsx` | 0083, 0132, 0127, 0151 |
 | Notes beside a trace, each a `lib` file with a component of the same name | `lib/busyStart.ts`, `lib/lookalike.ts`, `lib/paysInto.ts`, `lib/feePayer.ts`, `lib/payoutChain.ts`, `lib/payoutMatch.ts`, `lib/swaps.ts`, `lib/relay.ts`, `lib/ownAddress.ts`, `lib/swapPayees.ts` | 0066, 0059, 0100, 0150, 0098, 0134, 0104, 0180, 0184, 0161 |
 | Freeze lists and the freeze route; worth in dollars | `lib/freezes.ts`, `lib/freezeRoute.ts`, `lib/freezeRead.ts`, `lib/worth.ts` | 0051, 0084, 0164 |
-| "Verify facts": state, words, progress | `lib/factCheck.ts`, `lib/verification.ts`, `components/CheckProgress.tsx`, `lib/nameOutsideCheck.ts` | 0093, 0160 |
+| "Check secondary source": state, words, progress | `lib/factCheck.ts`, `lib/verification.ts`, `components/CheckProgress.tsx`, `lib/nameOutsideCheck.ts` | 0093, 0160 |
 | Why, glossary, accuracy (numbers only from the generated `rules.json`, `errorRates.json`, `factChecks.json`) | `lib/rules.ts`, `components/Why.tsx`, `lib/glossary.ts`, `lib/accuracy.ts` | 0036, 0040 |
 
 ## The views

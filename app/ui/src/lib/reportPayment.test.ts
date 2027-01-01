@@ -166,8 +166,8 @@ describe("the short report's pages", () => {
     // The whole way is drawn, all six of its steps; the graph where a smaller trace leaves it room.
     expect(made.steps).toBeGreaterThanOrEqual(6);
     expect((await shortPdf(tron, {}, when)).picture).toBe("last");
-    const facts = said(shortReport(btc, { verification: answer }, when).blocks.filter((b) => b.kind === "text" && b.text.startsWith("Were the facts checked?")));
-    expect(facts).toContain("Were the facts checked? Answer's facts checked. ");
+    const facts = said(shortReport(btc, { verification: answer }, when).blocks.filter((b) => b.kind === "text" && b.text.startsWith("Second source:")));
+    expect(facts).toContain("Second source: agrees on the answer. ");
     expect(facts).not.toContain("…");
   }, 60_000);
   it("point to no table the two pages do not have", () => {

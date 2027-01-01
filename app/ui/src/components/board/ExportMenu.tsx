@@ -53,7 +53,7 @@ export function ExportMenu({
             To hand over
           </span>
           <HandoverButton handover={handover} />
-          <p className="export-note small muted">Two pages to give them. Its facts are checked first; you can save it without waiting.</p>
+          <p className="export-note small muted">Two pages to give them.</p>
           <div className="export-options">
             <button
               type="button"

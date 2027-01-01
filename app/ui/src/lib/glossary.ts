@@ -50,7 +50,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "basis",
     short: "Read directly from the blockchain: a transaction, an amount, an address, a time. It says what the chain recorded, not who was behind it.",
     long: [
-      "Facts are marked “On-chain fact” and have the confidence Certain. They are what “Verify facts” checks against independent sources.",
+      "Facts are marked “On-chain fact” and have the confidence Certain. “Check secondary source” asks another source for them again.",
       "Who controls an address is never an on-chain fact: that comes from a label or from an inference, and is marked as such.",
     ],
     rules: ["fact"],
@@ -90,21 +90,21 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     long: [
       ...CONFIDENCE_LEVELS,
       "A route's confidence is the lowest confidence of any step on it.",
-      "Confidence is about the reasoning behind a statement. Whether the chain data itself is right is a separate question: see Verification.",
+      "Confidence is about the reasoning behind a statement. Whether the chain data itself is right is a separate question: see Second source.",
     ],
     see: ["verification", "fact", "inference"],
   },
   {
     id: "verification",
-    term: "Verification (“Verify facts”)",
+    term: "Second source (“Check secondary source”)",
     group: "basis",
-    short: "A separate check of the on-chain facts a trace read, against independent sources. It says nothing about inferences or labels.",
+    short: "The on-chain facts a trace read, asked again of another source. It says nothing about inferences or labels.",
     long: [
-      "Proved: the chain's own data shows it. Confirmed: independent sources say the same and none disagrees. Wrong: the sources contradict the data the trace used. Not verified: no source could check it, or they disagree. Note: not a fault; changed since the trace ran (for example, spent since), or two sources that count different things.",
-      "A verified trace has correct facts. Its inferences and labels keep the confidence they had: verification does not make a “likely exchange” certain.",
+      "Proved: the chain's own data shows it. The same: independent sources say the same and none disagrees. Differs: the sources contradict the data the trace used. Not confirmed: no source could answer, or they disagree with each other. Note: not a fault; changed since the trace ran (for example, spent since), or two sources that count different things.",
+      "Inferences and labels keep the confidence they had: a second source does not make a “likely exchange” certain.",
     ],
     see: ["confidence", "fact", "data-record"],
-    words: ["verify facts", "verification"],
+    words: ["check secondary source", "second source"],
   },
   {
     id: "rule",

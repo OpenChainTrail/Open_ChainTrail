@@ -178,7 +178,7 @@ function Board({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const initial = useMemo(() => openingState(trace, restore, focusLead), []);
   // One sentence at a time for screen readers, in a region that is always there: the start and
-  // the verdict of "Verify facts" and where an export went.
+  // the verdict of "Check secondary source" and where an export went.
   const [said, setSaid] = useState("");
   // The traces followed on from its points (ADR-0074): one graph for the Graph and 3D views,
   // `bt`, drawn from this trace and theirs. Everything else is this trace's own.
@@ -187,7 +187,7 @@ function Board({
   const openedFollows = useMemo(() => parseFollows(restore?.follows), []);
   const fl = useFollows(trace, openedFollows, setSaid);
   const bt = fl.board.trace;
-  // "Verify facts" (ADR-0016): every fact the trace read, checked against independent sources.
+  // "Check secondary source" (ADR-0016): every fact the trace read, checked against independent sources.
   const check = useFactCheck(trace, verifyTarget, { said: setSaid, verified: (v) => onVerified?.(v) });
   // The check's progress is under its button, its result below the list.
   const verifyRef = useRef<HTMLDivElement>(null);
@@ -217,7 +217,7 @@ function Board({
   const [inBar, setInBar] = useState(false);
   /** The list under the Story is open: the panel then stands beside the Story, not under it. */
   const [listOpen, setListOpen] = useState(false);
-  /** "Verify facts" was pressed in the bar above the view while the panel was hidden. */
+  /** "Check secondary source" was pressed in the bar above the view while the panel was hidden. */
   const [forCheck, setForCheck] = useState(false);
   // What is selected: a point or a line of the graph. A line chosen in the route table is
   // named by its own id even when the graph draws it combined with others.
@@ -522,7 +522,7 @@ function Board({
     // In the level's own words, as the Story and the panel count them: "2 places it came from"
     // at Standard, never "47 leads" beside it.
     leadsCountText(trace, advanced),
-    check.verifying ? "the facts are being checked" : checked ? "the result of the check of the facts" : null,
+    check.verifying ? "a second source is being asked" : checked ? "what the second source says" : null,
   ]
     .filter((x) => x !== null)
     .join("; ");
@@ -536,9 +536,9 @@ function Board({
     : error || check.error || handover.state.kind === "failed"
       ? "Something went wrong: see the results."
       : checked?.kind === "wrong" || checked?.kind === "differs"
-        ? "The check of the facts found a difference: read the results before relying on this trace."
+        ? "The two sources differ: read the results before relying on this trace."
         : check.verifying
-          ? "The facts are being checked: how far it is stands with the results."
+          ? "A second source is being asked: how far it is stands with the results."
           : null;
   const tabbed = listed && !actionsOnly && (view === "graph" || view === "space");
   const finding = tabbed && board.tab === "find";
@@ -578,6 +578,7 @@ function Board({
               save={save}
               handover={handover}
               check={check}
+              imported={report?.imported === "not_checked"}
               onVerify={() => {
                 setForCheck(true);
                 check.start();
@@ -758,7 +759,7 @@ function Board({
 
       <aside id={sideId} ref={sideRef} className={`side${detailsFull && !actionsOnly && !finding ? " details-full" : ""}${advanced ? " one-at-a-time" : ""}${finding ? " listing" : ""}`} aria-label="Results">
         {/* Keeping the result stays in view, also while a point's details stand over the list. */}
-        {actionsPinned && <KeepActions className="side-actions" save={save} handover={handover} check={check} onVerify={check.start} />}
+        {actionsPinned && <KeepActions className="side-actions" imported={report?.imported === "not_checked"} save={save} handover={handover} check={check} onVerify={check.start} />}
         {tabbed && <SideTabs board={board} sideId={sideId} />}
         {finding && (
           <ErrorBoundary>
@@ -829,6 +830,7 @@ function Board({
           saved={ex.saved}
           error={error}
           check={check}
+          imported={report?.imported === "not_checked"}
           verifyRef={verifyRef}
           trace={trace}
           fl={fl}

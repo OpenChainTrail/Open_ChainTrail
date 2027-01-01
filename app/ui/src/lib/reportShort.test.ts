@@ -226,19 +226,18 @@ describe("the short report (ADR-0061)", () => {
     }
   });
 
-  it("says in plain words when the facts were not checked, and what to do", () => {
+  it("says in plain words when no second source was asked", () => {
     const f = shortFacts(toTrace(sdny as unknown as AccountTraceView), {});
-    expect(f).toMatchObject({ line: "Were the facts checked? Not checked.", bad: false });
-    expect(f.text).toContain("Verify facts");
+    expect(f).toMatchObject({ line: "Second source: not asked.", bad: false });
     const doc = shortReport(sdny as unknown as AccountTraceView, {}, when);
     // Right under the answer it is about, before anything else on page one, and once.
     const answered = doc.blocks.findIndex((b) => b.kind === "answer");
     expect(doc.blocks[answered + 1]).toEqual({ kind: "text", style: "small", text: `${f.line} ${f.text}` });
-    expect(JSON.stringify(doc.blocks).split("Were the facts checked?")).toHaveLength(2);
+    expect(JSON.stringify(doc.blocks).split("Second source:")).toHaveLength(2);
     expect(doc.blocks.flatMap(words).join(" ")).toContain("is a lead, not proof");
     // A check that found a wrong fact is no line among others: it stands over the answer.
     const wrong = shortReport(sdny as unknown as AccountTraceView, { recorded: { outcome: "wrong", at: 1 } } as never, when).blocks;
-    const at = wrong.findIndex((b) => b.kind === "callout" && b.tone === "bad" && b.text.startsWith("Were the facts checked? Wrong facts."));
+    const at = wrong.findIndex((b) => b.kind === "callout" && b.tone === "bad" && b.text.startsWith("Second source: differs."));
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(wrong.findIndex((b) => b.kind === "answer"));
   });

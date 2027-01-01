@@ -8,6 +8,7 @@ import type { TraceProgress, Verification } from "../api/types";
 import { listedFirst } from "../lib/labelNotes";
 import { limitNotes, partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
+import { useAdvanced } from "../lib/level";
 import { BeforeCheck, CheckProgress } from "./CheckProgress";
 import { type FollowRoute, type FollowView, followWork, isFollowRoute, recallFollow, startFollow } from "../lib/follow";
 import { formatInt } from "../lib/format";
@@ -329,7 +330,7 @@ export function FollowedSection({
         </button>
       </div>
       <p className="small muted">
-        Followed on by you: a trace of its own, drawn dotted on the graph. Its leads, amounts and facts check are its own, apart from the first trace's.
+        Followed on by you: a trace of its own, drawn dotted on the graph. Its leads and amounts are its own, apart from the first trace's.
       </p>
       {s.kind === "looking" && <p className="small muted">Looking for its result…</p>}
       {s.kind === "running" && (
@@ -406,6 +407,7 @@ function FollowedResult({
   useEffect(() => {
     if (done) told.current(done);
   }, [done]);
+  const advanced = useAdvanced();
   const work = followWork(entry.route);
   const partial = partialNotes(trace);
   return (
@@ -413,21 +415,21 @@ function FollowedResult({
     <SavedTraceContext.Provider value={null}>
       <div className="actions">
         {work && <SaveToCase save={{ kind: work.chain, request: work.req, view, viewState: null }} />}
-        <button
+        {advanced && <button
           type="button"
           className="btn"
           onClick={check.verifying ? undefined : check.start}
           disabled={!check.target}
           aria-disabled={check.verifying ? true : undefined}
-          title="Check every fact this followed trace read against independent sources, live: its own check, apart from the first trace's"
+          title="Ask a second source about every fact this followed trace read, apart from the first trace's"
         >
-          {check.verification ? "Verify its facts again" : "Verify its facts"}
-        </button>
+          {check.verification ? "Check secondary source again" : "Check secondary source"}
+        </button>}
         <a className="btn subtle" href={entry.href} title="Its own page: its Story, Graph and reports">
           Open its page
         </a>
       </div>
-      <BeforeCheck check={check} chain={trace.chain} />
+      {advanced && <BeforeCheck check={check} chain={trace.chain} />}
       <CheckProgress check={check} chain={trace.chain} />
       {partial.map((t) => (
         <p key={t} className="small partial-banner" role="note">

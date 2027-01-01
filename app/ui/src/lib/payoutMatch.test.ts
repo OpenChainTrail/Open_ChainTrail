@@ -39,7 +39,7 @@ describe("the payment out possibly made for a payment into a swap service (ADR-0
     expect(means).toContain("It can be another customer's");
     expect(means).toContain("No ledger joins the two payments");
     expect(means).toContain(`Give it the payment into it: ${found.deposit_tx}`);
-    expect(means).toContain('not among the facts "Verify facts" checks');
+    expect(means).toContain('not among the facts "Check secondary source" checks');
     expect(payoutMatchAt([n], 0)).toBe(n);
     expect(payoutMatchAt([n], 1)).toBeNull();
   });

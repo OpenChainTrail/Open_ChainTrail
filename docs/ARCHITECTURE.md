@@ -27,7 +27,7 @@ ChainTrail **fetches on demand** and **analyses locally**, caching what it fetch
                           │ invoke(<command>, { req })                            │
                           └──────────────────────┬───────────────────────────────┘
 ┌────────────────────────────────────────────────▼──────────────────────────────────────────────────┐
-│ ct-service     AppService: one method per UI command; case files, settings, Verify facts           │
+│ ct-service     AppService: one method per UI command; case files, settings, Check secondary source           │
 │ ct-trace       the trace engines (Bitcoin, account chains), reports, graphs, rules for "Why?"      │
 │ ct-heuristics  pure heuristics: CoinJoin, change, service shapes, deposit addresses, links         │
 │ ct-labels      label packs, index, OFAC importer          ct-store   SQLite cache of chain data    │
@@ -37,7 +37,7 @@ ChainTrail **fetches on demand** and **analyses locally**, caching what it fetch
    Bitcoin: mempool.space, blockstream.info · Ethereum, Arbitrum, OP Mainnet, Base: Alchemy (user's key)
    Tron: TronGrid · contract names: Sourcify
 
- ct-verify: "Verify facts" in the app (ct-service runs it) and the accuracy gate's tests. It checks facts
+ ct-verify: "Check secondary source" in the app (ct-service runs it) and the accuracy gate's tests. It checks facts
  against second sources, Infura (user's key) and publicnode for Ethereum and the rollups, Alchemy or ZAN for Tron, both Esplora hosts for
  Bitcoin. No trace reads through it, and it has its own
  requests, parsers and rules; only the HTTP client (pacing, proxy, list of requests) is the readers'.
@@ -96,7 +96,7 @@ by `src/sets_file.rs`, ADR-0092) and searched in place there (`src/compact.rs`).
 
 **`ct-service`** is `AppService`, one method per UI command. `views.rs` is the contract with the UI.
 Its commands sit by kind in `btc.rs`, `accounts.rs`, `case_commands.rs` and `label_commands.rs`.
-It also keeps case files (`cases.rs`, `cases/`), what each trace read (`evidence.rs`), "Verify facts"
+It also keeps case files (`cases.rs`, `cases/`), what each trace read (`evidence.rs`), "Check secondary source"
 (`verify.rs`) and the settings with the users' keys (`settings.rs`, the keys in the system's keychain, `keychain.rs`, ADR-0172; never sent to the UI or logs).
 `fault.rs` keeps a panic to the command it happened in (ADR-0118).
 

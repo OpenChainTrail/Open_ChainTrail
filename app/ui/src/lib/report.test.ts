@@ -134,7 +134,7 @@ describe("a trace report", () => {
 
   it("says whether the facts were verified, and how", () => {
     // Not run: the report says so, never implying a check.
-    expect(text(traceBlocks(btc))).toContain("Facts: Not checked against a second source");
+    expect(text(traceBlocks(btc))).toContain("Second source: Not asked");
     const zero = { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 };
     const s = text(
       traceBlocks(btc, {
@@ -151,9 +151,9 @@ describe("a trace report", () => {
         },
       }),
     );
-    expect(s).toContain("1 fact the trace used is wrong");
+    expect(s).toContain("The sources differ on 1 fact the trace used");
     expect(s).toContain("Do not rely on this trace");
-    expect(s).toContain("Wrong | abc:0 | output 0: 5 sats (chain: 6)");
+    expect(s).toContain("Differs | abc:0 | output 0: 5 sats (chain: 6)");
     expect(s).toContain("activity counts");
     expect(s).toContain("mempool.space, blockstream.info");
   });
@@ -484,8 +484,8 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
     expect(s).toContain("PARTIAL RESULTS: the trace was stopped early");
     const h = headings(bare.blocks);
     expect(h.filter((x) => x === "Details")).toHaveLength(2);
-    expect(h.filter((x) => x === "Verification of the facts")).toHaveLength(1);
-    expect(s).toContain("Facts: Not checked against a second source");
+    expect(h.filter((x) => x === "Second source")).toHaveLength(1);
+    expect(s).toContain("Second source: Not asked");
     expect(h).toContain("Saved traces");
     expect(s).toContain(`Left out of this report: ${REPORT_SECTIONS.map((p) => p.name).join("; ")}.`);
     // None of the investigator's words, and no lead, when all of that is left out.
@@ -496,38 +496,38 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
 
   it("says under each saved trace how the check of its facts came out, from the case's activity log", () => {
     const s = text(full.blocks);
-    expect(s).toContain("every fact it read was checked against independent sources, and none was wrong.");
-    expect(s).toContain("No check of its facts is recorded in this case's activity log");
-    expect(s).toContain("From the case's activity log, which keeps the outcome of each check");
+    expect(s).toContain("it agrees on every fact the trace read.");
+    expect(s).toContain("No second source was asked, as far as this case's activity log says");
+    expect(s).toContain("From the case's activity log, which keeps the outcome");
     // A check that found wrong facts is a warning; a clean one is not.
     const wrong = caseReport(file, traces, when, { verifications: { byTrace: new Map([["t1", { ...passed, outcome: "wrong" as const, wrong: 2 }]]), damaged: 0 } });
-    const line = wrong.blocks.find((b) => b.kind === "text" && b.text.includes("2 facts the trace used were wrong"));
+    const line = wrong.blocks.find((b) => b.kind === "text" && b.text.includes("it differs on 2 facts the trace used"));
     expect(line).toMatchObject({ style: "warn" });
-    expect(full.blocks.find((b) => b.kind === "text" && b.text.includes("none was wrong."))).not.toHaveProperty("style");
+    expect(full.blocks.find((b) => b.kind === "text" && b.text.includes("it agrees on every fact the trace read."))).not.toHaveProperty("style");
     // A log that could not be read is said to be that, not "not verified".
     const unread = text(caseReport(file, traces, when).blocks);
-    expect(unread).toContain("Not known: the case's activity log, where a check of this trace's facts is recorded, could not be read");
-    expect(unread).not.toContain("No check of its facts is recorded");
+    expect(unread).toContain("Not known: the case's activity log, where this is recorded, could not be read");
+    expect(unread).not.toContain("No second source was asked");
     // t2 was not looked up above: the same is said of it alone.
     expect(text(wrong.blocks).match(/Not known: the case's activity log/g)).toHaveLength(1);
     // A log with unreadable lines can have lost a check: said under each trace, whatever part is left out.
     const damaged = text(caseReport(file, traces, when, { verifications: { ...verifications, damaged: 2 }, sections: new Set() }).blocks);
-    expect(damaged).toContain("The activity log has 2 lines that could not be read: a check of this trace's facts recorded there, later than the one above, would be missing here.");
-    expect(damaged).toContain("The activity log has 2 lines that could not be read: a check of this trace's facts recorded there would be missing here.");
+    expect(damaged).toContain("The activity log has 2 lines that could not be read: a check of a second source recorded there, later than the one above, would be missing here.");
+    expect(damaged).toContain("The activity log has 2 lines that could not be read: a check of a second source recorded there would be missing here.");
     expect(s).not.toContain("lines that could not be read");
   });
 
   it("says the same in a report on one saved trace, and never calls an unread log \"not verified\"", () => {
     const of = (ctx: Parameters<typeof traceReport>[1]) => text(traceReport(withRecord, ctx, when).blocks);
     // A trace that is not saved has no log: nothing was checked before the report.
-    expect(of({})).toContain("Facts: Not checked against a second source");
-    expect(of({ recorded: passed })).toContain("every fact it read was checked against independent sources, and none was wrong.");
-    expect(of({ recorded: passed })).not.toContain("Not checked against");
-    expect(of({ recorded: null })).toContain("Facts: Not checked against a second source");
+    expect(of({})).toContain("Second source: Not asked");
+    expect(of({ recorded: passed })).toContain("it agrees on every fact the trace read.");
+    expect(of({ recorded: passed })).not.toContain("Second source: Not asked");
+    expect(of({ recorded: null })).toContain("Second source: Not asked");
     expect(of({ recorded: "unknown" })).toContain("Not known: the case's activity log");
-    expect(of({ recorded: "unknown" })).not.toContain("Not checked against");
+    expect(of({ recorded: "unknown" })).not.toContain("Second source: Not asked");
     const incomplete = of({ recorded: { ...passed, outcome: "incomplete", unverified: 3, gaps: 1 } });
-    expect(incomplete).toContain("none was wrong, but not everything could be checked (3 could not be verified; 1 kind of fact cannot be checked yet). This is not a full verification.");
+    expect(incomplete).toContain("it agrees where it could be compared; not everything could (3 could not be confirmed; 1 kind of fact cannot be compared yet).");
   });
 
   it("lists what the check pointed out, most serious first, and what it looked at", () => {
@@ -535,7 +535,7 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
     const s = text(blocks);
     expect(checks.length).toBeGreaterThan(0);
     for (const c of checks) expect(s).toContain(c.about);
-    expect(s).toContain("Incomplete or not verified");
+    expect(s).toContain("Incomplete, or not confirmed");
     expect(s).toContain(CHECKED);
     expect(s).toContain("It lists; it changed nothing and left nothing out.");
     expect(text(limitBlocks([]))).toContain("The check pointed nothing out.");

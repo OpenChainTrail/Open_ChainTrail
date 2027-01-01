@@ -170,10 +170,10 @@ try {
   check(
     (await page.locator(".story-todo [data-handover-report]").count()) === 1 &&
       (await page.locator("aside.side .keep-actions [data-handover-report]").count()) === 0 &&
-      (await page.locator("aside.side .keep-actions [data-verify-facts]").count()) === 1 &&
+      (await page.locator("aside.side .keep-actions [data-verify-facts]").count()) === 0 &&
       (await page.locator("aside.side details.side-leads").count()) === 1 &&
       !(await page.locator("aside.side details.side-leads").evaluate((d) => d.open)),
-    "the report stands with what to do now; under the Story the panel keeps saving and checking, the leads in a fold",
+    "the report stands with what to do now; under the Story the panel keeps saving, the leads in a fold",
   );
   check(!(await page.locator(".story-text").first().isVisible()), "a step shows one line until it is clicked");
   await page.locator(".story-line").first().click();
@@ -1133,11 +1133,12 @@ try {
       await p.locator(".story-outcomes li").first().waitFor({ timeout: 20000 });
       let bar = await firstBar();
       check(bar.y + bar.height <= h, `${w} x ${h}: the answer's first bar is in view when the trace opens`);
-      await p.getByRole("button", { name: /^Verify facts/ }).first().click();
+      await p.locator("[data-handover-report]:visible").first().click();
+      await p.locator("[data-about-skip]").click();
       await p.locator(".verify-panel, .verdict").first().waitFor({ timeout: 20000 });
       await p.waitForTimeout(1500);
       bar = await firstBar();
-      check(bar.y + bar.height <= h, `${w} x ${h}: and still after "Verify facts" has run (its bottom at ${Math.round(bar.y + bar.height)})`);
+      check(bar.y + bar.height <= h, `${w} x ${h}: and still after the report has asked a second source (its bottom at ${Math.round(bar.y + bar.height)})`);
     }
     // A look-alike address is said before the bars, in one line, and both are on the first screen.
     for (const [w, h] of [
@@ -1158,7 +1159,8 @@ try {
       check(bar.y + bar.height <= h, `${w} x ${h}: and the first bar is still in view under it`);
       await p.locator(".story-alike button").click();
       check(await p.locator("#story-lookalike").evaluate((e) => e.contains(document.activeElement) || e === document.activeElement), "its button goes to the two addresses");
-      await p.getByRole("button", { name: /^Verify facts/ }).first().click();
+      await p.locator("[data-handover-report]:visible").first().click();
+      await p.locator("[data-about-skip]").click();
       await p.locator(".verify-panel").first().waitFor({ timeout: 20000 });
       check(/demo/i.test((await p.locator(".verify-panel > h3").first().textContent().catch(() => "")) ?? ""), `${w} x ${h}: a check that confirmed nothing says why without a press`);
     }

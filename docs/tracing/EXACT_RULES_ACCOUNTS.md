@@ -956,7 +956,7 @@ recipient, token (none for ether), the token there, amount, **fee** (a stated am
 whether the bridge took a fee the record does not state, its **unstated** fee), arrival
 reference, withdrawal reference, chain, the swap it asks for, and Wormhole's message (its
 sequence and message fee among the rest) — or no records (read without them). Decoding records
-from a receipt is data reading, not tracing (§4.4; "Verify facts" checks it with its own
+from a receipt is data reading, not tracing (§4.4; "Check secondary source" checks it with its own
 decoder); these rules take the records as given. One exit is matched: sender *F*, bridge *B*,
 asset *X*, transfer amount *k*. All numbers in texts are in decimal digits.
 
@@ -1188,7 +1188,7 @@ them is this transfer's is not known" (*n* = `identical` + 1; *chain* the withdr
 the arrival reference's). Every other outcome (arrived, not delivered, not known with another
 reason) is a fact of the other chain that the recording does not hold in full (it keeps only the
 arrivals found, `arrivals`, without what was read to find them or the other outcomes): it is
-outside these rules and is checked by "Verify facts" there.
+outside these rules and is checked by "Check secondary source" there.
 
 **26. Arbitrum One, OP Mainnet and Base.** Traced as Ethereum by rules 1 to 25 (Ethereum's
 history order, the zero address `0x0000000000000000000000000000000000000000`, native coin ETH;

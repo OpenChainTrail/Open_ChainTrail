@@ -229,7 +229,7 @@ export interface TraceContext {
   annotations?: Annotation[];
   /** In a whole-case report the case's notes come once, at the start and the end. */
   inCase?: boolean;
-  /** The result of "Verify facts" on this trace, if it was run (ADR-0016). */
+  /** The result of "Check secondary source" on this trace, if it was run (ADR-0016). */
   verification?: Verification;
   /** A saved trace whose check was not run just now (`verification`): its latest check as the
    * case's activity log records it (null: none recorded; "unknown": the log could not be read). */
@@ -313,7 +313,7 @@ export interface FollowedPart {
   /** The name of the point it was followed from. */
   from: string;
   trace: Trace;
-  /** Its own "Verify facts", if it was run. */
+  /** Its own "Check secondary source", if it was run. */
   verification?: Verification;
   /** The investigator's pictures of its leads (ADR-0075). */
   pictures?: ReportPicture[];
@@ -342,32 +342,32 @@ export function traceHeading(t: Trace): string {
 }
 
 /** Whether the trace's facts were checked, in a few words for the key figures; the part
- * "Verification of the facts" says it in full. */
+ * "Second source" says it in full. */
 export function factsFigure(ctx: TraceContext): { value: string; detail: string; accent: string } {
   const figure = (kind: "passed" | "answer" | "payment" | "wrong" | "differs" | "incomplete" | "unverified" | "nothing" | "unclear" | "none" | "unknown", when: string) => {
     switch (kind) {
-      // The check of the answer only (ADR-0093): never "Checked", which says every fact was.
+      // The check of the answer only (ADR-0093): never "Agrees", which says every fact was compared.
       case "answer":
-        return { value: "Answer's facts checked", detail: `The facts the answer rests on were checked against independent sources${when}: none was wrong. The other facts the trace read were not.`, accent: OK };
+        return { value: "Agrees on the answer", detail: `A second source, asked${when || " before this report was made"}, gives the same for the facts the answer rests on. The other facts the trace read were not compared.`, accent: OK };
       case "payment":
-        return { value: "Payment checked", detail: `The payment and the address paid were checked against independent sources${when}: neither was wrong. The way the money went from there was not checked.`, accent: AMBER };
+        return { value: "Agrees on the payment", detail: `A second source, asked${when || " before this report was made"}, gives the same payment and address paid. The way the money went from there was not compared.`, accent: AMBER };
       case "differs":
         return { value: "Result differs", detail: `Made again from its facts${when}, its result is not the one shown: do not rely on this trace.`, accent: DANGER };
       case "passed":
-        return { value: "Checked", detail: `Every fact the trace read was checked against independent sources${when}: none was wrong.`, accent: OK };
+        return { value: "Agrees", detail: `A second source, asked${when || " before this report was made"}, gives the same for every fact the trace read.`, accent: OK };
       case "wrong":
-        return { value: "Wrong facts", detail: `The check of its facts${when} found wrong ones: do not rely on this trace.`, accent: DANGER };
+        return { value: "Differs", detail: `A second source, asked${when || " before this report was made"}, does not give the same facts: do not rely on this trace.`, accent: DANGER };
       case "incomplete":
       case "unverified":
-        return { value: "Partly checked", detail: `No wrong fact was found${when}, but not everything could be checked.`, accent: AMBER };
+        return { value: "Agrees in part", detail: `A second source, asked${when || " before this report was made"}, gives the same where it could be compared; not everything could.`, accent: AMBER };
       case "nothing":
-        return { value: "Not checked", detail: `A check was started${when}, but no fact could be checked against an independent source.`, accent: MUTED };
+        return { value: "No answer", detail: `A second source was asked${when}, but could confirm no fact.`, accent: MUTED };
       case "unclear":
-        return { value: "Not clear", detail: "A check is recorded, but its outcome cannot be read by this version.", accent: AMBER };
+        return { value: "Not clear", detail: "A second source was asked, but the outcome cannot be read by this version.", accent: AMBER };
       case "unknown":
         return { value: "Not known", detail: "The case's activity log, where a check is recorded, could not be read.", accent: AMBER };
       case "none":
-        return { value: "Not checked", detail: "The facts were not checked against independent sources before this report was made.", accent: MUTED };
+        return { value: "Not asked", detail: "No second source was asked before this report was made.", accent: MUTED };
     }
   };
   if (ctx.verification) return figure(verdict(ctx.verification).kind, "");
@@ -378,7 +378,7 @@ export function factsFigure(ctx: TraceContext): { value: string; detail: string;
 
 /** Beside a check that found no wrong fact: that it does not cover the name the answer rests on. */
 export function nameNotChecked(t: Trace, ctx: TraceContext): string | null {
-  if (!["Checked", "Answer's facts checked", "Payment checked"].includes(factsFigure(ctx).value)) return null;
+  if (!["Agrees", "Agrees on the answer", "Agrees on the payment"].includes(factsFigure(ctx).value)) return null;
   return nameOutsideCheck(t);
 }
 
@@ -598,7 +598,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   // The key figures, the answer, then the pictures: the route that carries most of the funds,
   // the whole graph and the scene (ADR-0047, ADR-0058).
   const facts = factsFigure(ctx);
-  out.push(...statBlocks(t, facts.value === "Not checked" ? null : facts, !amountAbove(t)));
+  out.push(...statBlocks(t, ["Not asked", "No answer"].includes(facts.value) ? null : facts, !amountAbove(t)));
   const named = nameNotChecked(t, ctx);
   if (named) out.push({ kind: "text", style: "small", text: named });
   // The urgent part first, as in the Story: a token that can still be frozen (ADR-0084).
@@ -637,17 +637,17 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 
   out.push(...lookalikeBlocks(t));
 
-  // Verification of the facts: its verdict as on screen. That none was run is a line of "Details".
+  // The second source: its verdict as on screen. That none was run is a line of "Details".
   const v = ctx.verification;
   const checked = Boolean(v) || ctx.recorded === "unknown" || Boolean(ctx.recorded) || Boolean(ctx.recorded !== undefined && ctx.logDamaged);
-  if (checked) out.push({ kind: "heading", level: 2, text: "Verification of the facts" });
+  if (checked) out.push({ kind: "heading", level: 2, text: "Second source" });
   if (!v && checked) {
     // A saved trace: what the case's activity log records of its latest check.
     if (ctx.recorded === "unknown")
       out.push({
         kind: "text",
         style: "warn",
-        text: "Not known: the case's activity log, where a check of this trace's facts is recorded, could not be read when this report was made.",
+        text: "Not known: the case's activity log, where this is recorded, could not be read when this report was made.",
       });
     else {
       out.push({ kind: "text", text: verificationText(ctx.recorded ?? null), ...(["passed", "answer", "payment"].includes(ctx.recorded?.outcome ?? "") ? {} : { style: "warn" as const }) });
@@ -656,13 +656,13 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         out.push({
           kind: "text",
           style: "warn",
-          text: `The activity log has ${formatInt(ctx.logDamaged)} line${ctx.logDamaged === 1 ? "" : "s"} that could not be read: a check of this trace's facts recorded there${ctx.recorded ? ", later than the one above," : ""} would be missing here.`,
+          text: `The activity log has ${formatInt(ctx.logDamaged)} line${ctx.logDamaged === 1 ? "" : "s"} that could not be read: a check of a second source recorded there${ctx.recorded ? ", later than the one above," : ""} would be missing here.`,
         });
       if (ctx.recorded)
         out.push({
           kind: "text",
           style: "small",
-          text: 'From the case\'s activity log, which keeps the outcome of each check, not every fact checked ("Verify facts" on the saved trace in OpenChainTrail shows those). The check covers the on-chain facts the trace read, not its inferences or labels.',
+          text: 'From the case\'s activity log, which keeps the outcome. It covers the on-chain facts the trace read, not its inferences or labels.',
         });
     }
   } else if (v) {
@@ -671,7 +671,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     const notRemade = notRemadeText(v);
     if (notRemade) out.push({ kind: "text", style: "small", text: notRemade });
     out.push({ kind: "fields", rows: tallies(v).map((x) => ({ label: x.label, value: x.text })) });
-    if (v.gaps.length > 0) out.push({ kind: "text", text: "Not checked yet:" }, { kind: "list", items: v.gaps });
+    if (v.gaps.length > 0) out.push({ kind: "text", text: "Not compared yet:" }, { kind: "list", items: v.gaps });
     if (v.findings.length > 0)
       out.push({
         kind: "table",
@@ -769,7 +769,7 @@ function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean): Block[] {
         ...readInPartLines(t).map((value) => ({ label: "Read in part", value })),
         ...(t.overAllocated > 0n ? [{ label: "Counted twice", value: `-${amount(t.overAllocated)}` }] : []),
         ...(worthSource(t) ? [{ label: "Price used", value: worthSource(t)! }] : []),
-        ...(checked ? [] : [{ label: "Facts", value: "Not checked against a second source" }]),
+        ...(checked ? [] : [{ label: "Second source", value: "Not asked" }]),
         {
           label: "Made with",
           value: d ? `OpenChainTrail ${versionText(d.app_version, d.build)}; ${formatInt(d.labels.labelled_addresses)} labelled addresses (${d.labels.digest.slice(0, 16)})${fetched ? `; ${fetched}` : ""}` : "a version of OpenChainTrail that did not record it",

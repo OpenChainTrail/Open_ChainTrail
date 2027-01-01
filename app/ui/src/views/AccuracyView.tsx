@@ -173,8 +173,7 @@ export function AccuracyView({ row }: { row?: string }) {
             </p>
           )}
           <p className="small muted">
-            You can run the same kind of check on your own trace: "Verify facts" on a trace asks independent sources
-            about every fact in it.
+            At the Advanced level, "Check secondary source" does the same for your own trace.
           </p>
         </section>
 

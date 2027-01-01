@@ -1345,7 +1345,7 @@ function NodeDetails({
             className="btn"
             data-act="follow"
             onClick={() => follow?.start(node.id, next, leadIndex ?? null)}
-            title={`${next.label} and draw it on from this point on this graph, as a trace of its own: its own places, amounts and facts check, apart from this one's`}
+            title={`${next.label} and draw it on from this point on this graph, as a trace of its own: its own places and amounts, apart from this one's`}
           >
             Follow from here, on this board
           </button>

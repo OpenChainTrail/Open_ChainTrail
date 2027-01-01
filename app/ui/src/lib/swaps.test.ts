@@ -42,7 +42,7 @@ describe("a payment into a network that swaps across chains (ADR-0104)", () => {
     expect(means).toContain("the network's statement, not a fact of the ledger this trace reads");
     expect(means).toContain("not the same coins");
     expect(means).toContain("the ledgers do not say who holds it");
-    expect(means).toContain('not among the facts "Verify facts" checks');
+    expect(means).toContain('not among the facts "Check secondary source" checks');
     expect(swapAt([n!], 0)).toBe(n);
     expect(swapAt([n!], 1)).toBeNull();
   });

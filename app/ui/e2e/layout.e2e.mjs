@@ -358,7 +358,8 @@ try {
   {
     const low = watch(await browser.newPage({ viewport: { width: 720, height: 450 } }));
     await low.goto(`${BASE}/?mock=1${trace()}`);
-    await low.getByRole("button", { name: "Verify facts" }).click({ timeout: 15000 });
+    await low.locator("[data-handover-report]:visible").first().click({ timeout: 15000 });
+    await low.locator("[data-about-skip]").click({ timeout: 15000 });
     const rest = low.locator(".verify-panel .verify-rest");
     await rest.locator("summary").first().click({ timeout: 15000 });
     // The wheel, as a person scrolls: a script could also move what a person cannot. The Story under the
@@ -374,7 +375,7 @@ try {
   }
 
   // A check of the facts goes on the same way, and is joined on coming back.
-  await page.getByRole("button", { name: "Verify facts" }).click();
+  await page.getByRole("button", { name: "Check secondary source" }).click();
   await page.waitForSelector('.task[data-task="verify"][data-state="running"]', { timeout: 10000 });
   await nav("Labels").click();
   await page.waitForSelector(".page-inner");
@@ -382,13 +383,13 @@ try {
   const about = page.locator(".page-inner section", { has: page.getByRole("heading", { name: "About the labels" }) });
   await about.getByText("labelled addresses").waitFor({ timeout: 10000 });
   check(/[\d,]+ labelled addresses/.test(await about.textContent()) && (await page.locator(".pack-fold, .pack").count()) === 0, "the Labels page counts the labelled addresses and lists no pack");
-  check(/^Check of the facts Facts of forward from /.test(await page.locator(".task-what").textContent()), "a check of a trace's facts is listed too, by what it checks");
+  check(/^Second source Facts of forward from /.test(await page.locator(".task-what").textContent()), "a check of a trace's facts is listed too, by what it checks");
   await page.waitForFunction(() => /checked; checking /.test(document.querySelector(".task-state")?.textContent ?? ""), null, { timeout: 5000 }).catch(() => {});
   check(/running · \d+ of \d+ checked; checking (transactions|an address)/.test(await page.locator(".task-state").textContent()), "with how many facts are checked and what kind it checks now");
   await strip.locator(".task-what a").click();
   await page.waitForSelector(".summary-amount", { timeout: 10000 });
   await page.waitForSelector(".verify-panel", { timeout: 15000 });
-  check((await page.textContent(".verify-panel")).includes("no fact could be checked"), "coming back to its trace finds the check, and then its result");
+  check((await page.textContent(".verify-panel")).includes("No second source"), "coming back to its trace finds the check, and then its result");
   check((await strip.count()) === 0, "a check that ended on its own page is not left in the strip");
 
   // Stopped from another page; at most three at once; an ended one can be dismissed.
@@ -702,8 +703,7 @@ try {
       await low.getByRole("link", { name: /USDT seized/ }).first().click();
       await low.locator(".story-headline").waitFor({ timeout: 30000 });
       await low.locator(".story-outcome").first().waitFor();
-      // With the check's time in it (a Tron trace: the longest such line).
-      await low.locator("aside.side .check-time").waitFor();
+      check((await low.locator("[data-verify-facts], .check-time").count()) === 0, `${w}x${h}: at Standard the second source is not on the page (ADR-0189)`);
       const bar = await box(low, "aside.side");
       const first = await box(low, ".story-outcome");
       check(bar.height <= 120, `${w}x${h}: the bar under the Story is slim (${Math.round(bar.height)} px)`);
@@ -721,12 +721,17 @@ try {
       const slim = await low.waitForFunction(() => document.querySelector("aside.side").getBoundingClientRect().height <= 120, null, { timeout: 3000 }).then(() => true, () => false);
       check(slim, `${w}x${h}: closed again, the list is the slim bar (${Math.round((await box(low, "aside.side")).height)} px)`);
       // A check's result in the bar is its verdict; the tallies open on a press.
-      await low.locator("aside.side [data-verify-facts]").click();
+      await low.locator("[data-handover-report]:visible").first().click();
+      await low.locator("[data-about-skip]").click();
       await low.locator(".verify-panel").waitFor({ timeout: 30000 });
       const done = await box(low, "aside.side");
       check(done.height <= h * 0.3 && !(await low.locator(".verify-panel details.verify-rest").evaluate((d) => d.open)), `${w}x${h}: after a check the bar says the verdict and folds the rest (${Math.round(done.height)} px)`);
       if (w === 1024) {
-        // On the other tabs the panel is folded away at this width: the actions stand above the view.
+        // On the other tabs the panel is folded away at this width: the actions stand above the view,
+        // the second source among them at Advanced.
+        await low.evaluate(() => localStorage.setItem("chaintrail-level", "advanced"));
+        await low.reload();
+        await low.locator(".story-outcome").first().waitFor();
         await low.getByRole("tab", { name: "Graph" }).click();
         const acts = low.locator(".view-bar .bar-actions");
         check(
@@ -734,7 +739,7 @@ try {
             (await acts.locator("[data-verify-facts]").isVisible()) &&
             (await acts.locator("[data-handover-report]").isVisible()) &&
             (await acts.getByRole("button", { name: /Save to case/ }).isVisible()),
-          "1024 px, Graph: Save, Report and Verify are in the bar above the view while the panel is folded",
+          "1024 px, Graph: Save, Report and the second source are in the bar above the view while the panel is folded",
         );
         check((await low.locator("[data-verify-facts]").count()) === 1, "1024 px, Graph: each action is there once");
         // The suite shows the parked views' tabs (ADR-0186); without them, as it is used, all stand in one row.

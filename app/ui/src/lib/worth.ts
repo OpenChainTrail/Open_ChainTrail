@@ -77,7 +77,7 @@ function checked(x: unknown): Worth | null {
 }
 
 /** Shows a saved trace's price again as it was kept: the same number, source and time, nothing read. Never one that
- * came in with somebody else's case file, checked or not: Verify facts does not check a price. */
+ * came in with somebody else's case file, checked or not: Check secondary source does not check a price. */
 export function restoreWorth({ entry, view, view_state }: Pick<CaseTraceView, "entry" | "view" | "view_state">): void {
   const of = quiet(view);
   if (held.has(of) || importedMark(entry) !== undefined) return;

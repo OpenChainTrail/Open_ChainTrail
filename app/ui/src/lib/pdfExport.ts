@@ -96,7 +96,7 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
   return { ...made!, answerPage: await upTo(at, true, "answer") };
 }
 
-/** What a report's file name says of the check it prints, so two copies in one folder are told
+/** What a report's file name says of the second source (nothing where none was asked), so two copies in one folder are told
  * apart without opening them. */
 export function checkInName(ctx: Pick<TraceContext, "verification" | "recorded">): string {
   const kind = ctx.verification ? verdict(ctx.verification).kind : (ctx.recorded && ctx.recorded !== "unknown" ? ctx.recorded.outcome : "nothing");
@@ -109,10 +109,10 @@ export function checkInName(ctx: Pick<TraceContext, "verification" | "recorded">
       return "payment-checked";
     case "wrong":
     case "differs":
-      return "wrong-facts-found";
+      return "sources-differ";
     case "nothing":
     case "unclear":
-      return "not-checked";
+      return "";
     default:
       return "partly-checked";
   }
@@ -127,7 +127,7 @@ export async function exportShortPdf(view: AnyTrace, ctx: TraceContext = {}, log
   const full = { ...ctx, ...recorded, ...(await madeWith()) };
   const { bytes: pdf } = await shortPdf(t, full);
   const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
-  const name = reportFileName(["OpenChainTrail-short-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace", checkInName(full)], "pdf");
+  const name = reportFileName(["OpenChainTrail-short-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace", checkInName(full)].filter(Boolean), "pdf");
   const result = await download(name, new Uint8Array(pdf), "application/pdf");
   await logReport(log?.case, `Short report on saved trace ${log?.trace ?? ""} saved (PDF)`, result);
   return result;

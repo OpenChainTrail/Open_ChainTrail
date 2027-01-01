@@ -124,7 +124,7 @@ try {
   check(d.numbered >= 1 && d.numbered < d.nodes, "its number, ②, stands where it begins, not on every name");
   check(d.dotted > 0, `its lines are drawn dotted (${d.dotted} lines)`);
   check(/a trace you followed on from a point/.test((await page.locator(".legend").textContent()) ?? ""), "the legend says what the dotted lines are");
-  check(await section.getByRole("button", { name: "Verify its facts" }).isVisible(), "it has its own facts check");
+  check(await section.getByRole("button", { name: "Check secondary source" }).isVisible(), "it can be checked against a second source on its own");
   check(await section.getByRole("link", { name: "Open its page" }).isVisible(), "it links its own page");
   await rows.nth(from).click();
   await page.locator(".details").first().waitFor();

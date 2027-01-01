@@ -53,7 +53,7 @@ More, and what to do when macOS says the app "is damaged": [docs/INSTALL.md](doc
 ## Your first trace
 
 The start page lists documented court cases: *Run trace* replays one against live data. For your own payment, paste its transaction id
-into the search box and follow the transfer you made. Then press *Verify facts* to have what the trace read checked, *Report to hand
+into the search box and follow the transfer you made. Then press *Check secondary source* to have what the trace read checked, *Report to hand
 over* for two pages to pass on, and *Save to case…* to keep it with your notes.
 
 | Chain | Assets | Needs |

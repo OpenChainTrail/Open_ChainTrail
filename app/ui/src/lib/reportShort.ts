@@ -88,27 +88,23 @@ function byEquivDesc(a: MLead, b: MLead): number {
   return b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0;
 }
 
-/** Whether the facts were checked, in plain words, with what to do before handing it over. `bad`: a check that
- * found a wrong fact, which a reader must not miss. */
+/** How the line on the second source begins. */
+export const SECOND_SOURCE = "Second source:";
+
+/** Whether a second source gives the same facts, in plain words. `bad`: it gives others, which a reader must not miss. */
 export function shortFacts(t: Trace, ctx: TraceContext, demo = isDemo()): { line: string; text: string; bad: boolean } {
   const f = factsFigure(ctx);
   const name = nameNotChecked(t, ctx);
   const detail = name ? `${f.detail} ${name}` : f.detail;
   const said: Record<string, string> = {
-    Checked: "",
-    "Wrong facts": " Run the trace again in OpenChainTrail before handing anything over.",
-    "Partly checked": " The full report lists what could not be checked.",
-    // Every fact of the answer checked, the rest not: said as that, and what a full check adds.
-    "Answer's facts checked": " “Verify facts” in OpenChainTrail checks every fact the trace read.",
-    "Payment checked": " Hand this over now; “Verify facts” in OpenChainTrail checks every fact, and a copy made after it can follow.",
-    // Both ways of it: no check was run, or one that could check nothing. A theft does not wait
-    // for a check that may take most of an hour: hand it over, the checked copy follows.
-    "Not checked": " Hand it over now; one checked with “Verify facts” can follow.",
+    Differs: " Run the trace again in OpenChainTrail before handing anything over.",
+    "Result differs": " Run the trace again in OpenChainTrail before handing anything over.",
+    "Agrees in part": " The full report lists what could not be compared.",
   };
-  const then = said[f.value] ?? " Run “Verify facts” in OpenChainTrail and save the report again.";
+  const then = said[f.value] ?? "";
   // The demo's report is not to be handed over at all (its first page says so): no advice on
   // what to do before handing it over.
-  return { line: `Were the facts checked? ${f.value}.`, text: demo ? detail : `${detail}${then}`, bad: f.value === "Wrong facts" || f.value === "Result differs" };
+  return { line: `${SECOND_SOURCE} ${f.value.charAt(0).toLowerCase()}${f.value.slice(1)}.`, text: demo ? detail : `${detail}${then}`, bad: f.value === "Differs" || f.value === "Result differs" };
 }
 
 /** A check that found a wrong fact, or a result that differs: in red, before the answer, never a line among others. */
@@ -346,7 +342,7 @@ export const SHORT_ABOUT =
   "This report follows money on the public blockchain. Transfers are facts anyone can look up. A name on an address is a lead, not proof of who owns it. “Inferred” is worked out by a rule; “allocated” is an estimated share of mixed money.";
 
 export const SHORT_FULL =
-  "This is the short version. The full report from the same trace (Export, “Save full report (PDF)”) has every place and transfer, the rules behind each inference, the check of the facts and what the trace could not follow. Hand both over where you can.";
+  "This is the short version. The full report from the same trace (Export, “Save full report (PDF)”) has every place and transfer, the rules behind each inference, what a second source says and what the trace could not follow. Hand both over where you can.";
 
 /** The same where two pages are full. */
 export const SHORT_FULL_BRIEF = "This is the short version: the full report (Export, “Save full report (PDF)”) has the rest. Hand both over where you can.";

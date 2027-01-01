@@ -24,7 +24,7 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
   {
     id: "limits",
     name: "Limits of this report",
-    what: "What the check before the report pointed out: incomplete traces, facts not verified or wrong, findings without records",
+    what: "What the check before the report pointed out: incomplete traces, sources that differ, findings without records",
   },
   { id: "notes", name: "Case notes", what: "Your notes on the case, word for word (left out unless ticked: whoever gets the report reads them)" },
   { id: "findings", name: "Findings", what: "Your findings, each with the records it rests on" },
@@ -64,7 +64,7 @@ export const LEFT_OUT: ReadonlySet<ReportSection> = new Set<ReportSection>([...O
 
 /** What no choice leaves out. */
 export const ALWAYS_IN_REPORT =
-  "Always in the report: each trace's answer, main route, warnings and details, the check of its facts, and which parts were left out.";
+  "Always in the report: each trace's answer, main route, warnings and details, what a second source says, and which parts were left out.";
 
 /** Routes pictured: the answer's own end's, and the largest service's when that is another. */
 export const ROUTES = 2;
