@@ -10,7 +10,7 @@ import type { AccountChain } from "../api/types";
 import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatInt, formatShare, formatUnits, formatUnitsShort, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
-import { categoryName, hopsBeyond } from "../lib/meaning";
+import { categoryName, flagged, hopsBeyond } from "../lib/meaning";
 import { isPlainContract, isBusyOnly, leadCategory } from "../lib/leadNames";
 import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, stepsText } from "../lib/panelWords";
 import { stepOf,
@@ -514,20 +514,25 @@ function PassedThrough({ trace }: { trace: Trace }) {
   const sanctionedEnd = all.filter((x) => x.place === "end" && x.l.category === "sanctioned");
   const sanctioned = [...sanctionedPast, ...sanctionedEnd];
   if (rows.length === 0 && sanctioned.length === 0) return null;
+  const bad = rows.filter((x) => flagged(x.l.category)).length;
+  const onRoute =
+    bad === rows.length
+      ? `${bad === 1 ? "Flagged wallet" : `${bad} flagged wallets`} on the route`
+      : `${plural(rows.length, "labelled address", "labelled addresses")} on the route${bad > 0 ? `, ${bad} flagged` : ""}`;
   return (
     <div className="passed-through">
       {sanctionedPast.length > 0 && (
         <p className="callout small" role="note">
-          Sanctions exposure: the funds {forward ? "passed through" : "came through"}{" "}
-          {sanctionedPast.length === 1 ? "an address" : `${sanctionedPast.length} addresses`} on a sanctions list ({list(sanctionedPast)}). The
-          trace followed the funds on through them; dealing with these addresses may be prohibited.
+          Sanctions exposure: the funds {forward ? "went through" : "came through"}{" "}
+          {sanctionedPast.length === 1 ? "an address" : `${sanctionedPast.length} addresses`} on a sanctions list ({list(sanctionedPast)}). Dealing
+          with {sanctionedPast.length === 1 ? "it" : "them"} can be prohibited.
         </p>
       )}
       {sanctionedEnd.length > 0 && (
         <p className="callout small" role="note">
           Sanctions exposure: the funds {forward ? "reached" : "came from"}{" "}
-          {sanctionedEnd.length === 1 ? "an address" : `${sanctionedEnd.length} addresses`} on a sanctions list ({list(sanctionedEnd)}). The
-          trace stopped there; dealing with these addresses may be prohibited.
+          {sanctionedEnd.length === 1 ? "an address" : `${sanctionedEnd.length} addresses`} on a sanctions list ({list(sanctionedEnd)}). Dealing
+          with {sanctionedEnd.length === 1 ? "it" : "them"} can be prohibited.
         </p>
       )}
       {sanctioned.length > 0 && <ListingNotice trace={trace} addresses={sanctioned.map((x) => x.l.address)} />}
@@ -535,7 +540,7 @@ function PassedThrough({ trace }: { trace: Trace }) {
       {rows.length > 0 && (
       <details className="fold">
       <summary>
-        {trace.direction === "forward" ? "Passed through" : "Came through"} {rows.length === 1 ? "1 labelled address" : `${rows.length} labelled addresses`}
+        {onRoute}
       </summary>
       <ul className="exposure-list">
         {rows.map(({ l, amount }) => (
@@ -983,8 +988,7 @@ export function LeadsPanel({
           {/* No button inside the line that opens the fold: the word's meaning is inside. */}
           <summary>Labelled addresses the trace met ({met.length})</summary>
           <p className="muted small" style={{ marginBottom: 6 }}>
-            Each says where the trace met it. <Term id="passed-through">Passed through</Term>: the trace went on past these. Wallets of
-            perpetrators and individuals are followed through, and other labels here were too weak to stop it.
+            <Term id="passed-through">On the route</Term>: the trace went on past these.
           </p>
           <ul className="leads">
             {met.map((l) => {

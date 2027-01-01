@@ -11,7 +11,7 @@ import { sentAcross } from "./cross";
 import type { Claim, Confidence, EntityCategory, LabelView } from "../api/types";
 import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
-import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, equalSwapWords, historyLimit, splitWords } from "./meaning";
+import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, flagged, equalSwapWords, historyLimit, splitWords } from "./meaning";
 import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, foundBySpend, isAllocated, isAtStart, mostlyCertain, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
 import { formatInt, plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
@@ -1128,15 +1128,15 @@ function passedThrough(t: Trace): { full: string; short: string; addresses: stri
   if (!first) {
     const list = through.map((c) => `${c.name}, ${c.share}`).join("; ");
     const top = through[0]!;
-    return { full: `On the way back, the funds passed through: ${list}.`, short: `On the way, ${of(top)} passed through ${shortId(top.address, 8, 6)}.`, addresses, crime: false };
+    return { full: `On the way back, the funds went through: ${list}.`, short: `On the way, ${of(top)} went through ${shortId(top.address, 8, 6)}.`, addresses, crime: false };
   }
   const others = through.filter((c) => c !== first);
-  const also = others.length > 0 ? ` The funds also passed through: ${others.map((c) => `${c.name}, ${c.share}`).join("; ")}.` : "";
+  const also = others.length > 0 ? ` The funds also went through: ${others.map((c) => `${c.name}, ${c.share}`).join("; ")}.` : "";
   // The one the headline speaks of first: it is the one printed in full under it.
   const order = [first.address, ...others.map((c) => c.address)];
   if (inDocument) {
     const { called, paper } = calledInDocument(t.seed, first.address)!;
-    const at = `passed through the address the ${paper} calls ${quoted(called)}`;
+    const at = `went through the address the ${paper} calls ${quoted(called)}`;
     return {
       full: `On the way back, ${of(first)} ${at} (${shortId(first.address, 8, 6)}; the document's claim, not a finding).${also}`,
       short: `On the way, ${of(first)} ${at}.`,
@@ -1145,11 +1145,13 @@ function passedThrough(t: Trace): { full: string; short: string; addresses: stri
     };
   }
   const label = labels.get(first.address)!;
+  // The words of the report: flagged only where the label is of crime or a sanctions list.
+  const wallet = flagged(label.category) ? "a flagged wallet" : "an address";
   const what = label.category ? `${categoryName(label.category).toLowerCase()}; ` : "";
-  const head = `On the way back, ${of(first)} passed through an address labelled ${quoted(label.entity)} (${shortId(first.address, 8, 6)}; ${what}a label, not a finding).`;
+  const head = `On the way back, ${of(first)} went through ${wallet} labelled ${quoted(label.entity)} (${shortId(first.address, 8, 6)}; ${what}a label, not a finding).`;
   return {
     full: `${head}${also}`,
-    short: `On the way, ${of(first)} passed through an address labelled ${labelName(label.entity)}.`,
+    short: `On the way, ${of(first)} went through ${wallet} labelled ${labelName(label.entity)}.`,
     addresses: order,
     crime: crimes.length > 0,
   };
@@ -1196,7 +1198,7 @@ export function backwardAddresses(t: Trace): { what: string; address: string }[]
   const way = through.addresses[0];
   return [
     ...(furthest ? [{ what: places.length === 1 ? "Traced back to" : "Largest source", address: furthest }] : []),
-    ...(way && way !== furthest ? [{ what: "Passed through", address: way }] : []),
+    ...(way && way !== furthest ? [{ what: flagged(t.labelsSeen.find((l) => l.address === way)?.category) ? "Flagged wallet on the route" : "On the route", address: way }] : []),
   ];
 }
 

@@ -507,7 +507,7 @@ describe("backward summary", () => {
     const tw = s.through.find((c) => c.address === "TWzSiPtNaievW4n7ibFNkVK2ZSPkKBqchq")!;
     // 9M of the 12.5M came through it.
     expect(tw.equiv * 100n).toBeGreaterThanOrEqual(t.seedAmount * 70n);
-    expect(s.text).toContain("passed through");
+    expect(s.text).toContain("went through");
     expect(s.sources.length).toBeGreaterThan(0);
     for (const c of [...s.sources, ...s.through]) expect(c.equiv).toBeLessThanOrEqual(t.seedAmount);
   });

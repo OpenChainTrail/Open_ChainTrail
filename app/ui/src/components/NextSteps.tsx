@@ -305,7 +305,7 @@ export function BackwardSummaryBox({ summary }: { summary: BackwardSummary }) {
       )}
       {summary.through.length > 0 && (
         <p>
-          <strong>Passed through:</strong>{" "}
+          <strong>On the route:</strong>{" "}
           {summary.through.map((c, i) => (
             <span key={c.address}>
               {i > 0 ? "; " : ""}

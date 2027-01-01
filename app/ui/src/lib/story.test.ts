@@ -62,7 +62,7 @@ describe("story: the short answer", () => {
     // Largest first, and the headline is a group's own sentence.
     for (let k = 1; k < a.outcomes.length; k++) expect(a.outcomes[k - 1]!.equiv >= a.outcomes[k]!.equiv).toBe(true);
     // The first thing the headline says of an end is the largest group's sentence (ADR-0064);
-    // only what a backward trace passed through, and the addresses it got back to, may stand before it.
+    // only what a backward trace went through, and the addresses it got back to, may stand before it.
     const main = a.outcomes[0]!;
     const lead = a.named !== null && a.headline.includes(main.text) === false ? a.named : /^[^.]*[\d.]+% was traced back to /.test(a.headline) && !a.headline.includes(main.text)
       ? // The places and their shares are the sentence before: only why it stopped comes after.
@@ -71,8 +71,8 @@ describe("story: the short answer", () => {
     const before = a.headline.slice(0, a.headline.indexOf(lead));
     expect(a.headline).toContain(lead);
     if (before !== "") {
-      // A labelled address it passed through is said first (ADR-0068).
-      expect(before).toMatch(/^(On the way back, [\d.,<>]+% of the traced amount passed through (an address labelled|the address the complaint calls) “[^”]+” \([^)]+\)\. )?((Most of the funds|The funds also) passed through: .*\. )?([\d.,<>]+% was traced back to .*\. )?$/);
+      // A labelled address it went through is said first (ADR-0068).
+      expect(before).toMatch(/^(On the way back, [\d.,<>]+% of the traced amount went through (an address labelled|a flagged wallet labelled|the address the complaint calls) “[^”]+” \([^)]+\)\. )?((Most of the funds|The funds also) went through: .*\. )?([\d.,<>]+% was traced back to .*\. )?$/);
       expect(t.direction === "backward" && main.group === "open").toBe(true);
     }
     // The short form says the same points: its shares are the headline's.
@@ -145,20 +145,20 @@ describe("story: the short answer", () => {
     expect(a.outcomes[1]!.named).toBeNull();
   });
 
-  it("says how far back a backward trace got, then what the funds passed through on the way", () => {
+  it("says how far back a backward trace got, then what the funds went through on the way", () => {
     const a = storyAnswer(account(tronSdny));
     // A documented case whose document names an address on the way back: that first, then how far
     // back it got. Two shares about two things, and the words say which.
     expect(a.short).toBe(
-      "72.00% of the traced amount passed through the address the complaint calls “Entity A”. 71.71% was traced back to TW6g1duf…1Lurfu. That is as far as this trace went.",
+      "72.00% of the traced amount went through the address the complaint calls “Entity A”. 71.71% was traced back to TW6g1duf…1Lurfu. That is as far as this trace went.",
     );
     expect(a.headline).toMatch(
-/^On the way back, 72\.00% of the traced amount passed through the address the complaint calls “Entity A” \(TWzSiPtN…KBqchq; the document's claim, not a finding\)\. The funds also passed through: TGkNWvrC…pLaUui, >99\.99%; Defendant property \(TGuqbYqJ…Qkgdyf\), 72\.00%\. 71\.71% was not traced further back: the trace reached its limit of 3 steps at address TW6g1duf…1Lurfu\. /,
+/^On the way back, 72\.00% of the traced amount went through the address the complaint calls “Entity A” \(TWzSiPtN…KBqchq; the document's claim, not a finding\)\. The funds also went through: TGkNWvrC…pLaUui, >99\.99%; Defendant property \(TGuqbYqJ…Qkgdyf\), 72\.00%\. 71\.71% was not traced further back: the trace reached its limit of 3 steps at address TW6g1duf…1Lurfu\. /,
     );
-    // Without the label, what it passed through most.
+    // Without the label, what it went through most.
     // Of a trace that is no documented case, how far back comes first.
     const bare = storyAnswer({ ...account(tronSdny), seed: "00", labelsSeen: [] });
-    expect(bare.short).toBe("71.71% was traced back to TW6g1duf…1Lurfu. That is as far as this trace went. On the way, >99.99% of the traced amount passed through TGkNWvrC…pLaUui.");
+    expect(bare.short).toBe("71.71% was traced back to TW6g1duf…1Lurfu. That is as far as this trace went. On the way, >99.99% of the traced amount went through TGkNWvrC…pLaUui.");
     // Several leads at one address: "the largest part" is the address's whole part.
     const silk = storyAnswer(btc(btcSilkroad));
     // The report's answer opens the same way, then says why the trace stopped.
@@ -167,7 +167,7 @@ describe("story: the short answer", () => {
     // One set of shares: a total beside them read as a second, conflicting answer.
     expect(silk.headline).not.toContain("99.99%");
     expect(silk.short).toBe(
-      "68.31% was traced back to 1BBqjKsY…gHqtPN and 31.69% to 1BADznNF…TaGuYZ. That is as far as this trace went. On the way, all of it passed through 1HQ3Go3g…G8Hbhx.",
+      "68.31% was traced back to 1BBqjKsY…gHqtPN and 31.69% to 1BADznNF…TaGuYZ. That is as far as this trace went. On the way, all of it went through 1HQ3Go3g…G8Hbhx.",
     );
     // A backward trace whose sources were found says those, as before.
     expect(storyAnswer(btc(btcBackward)).short).toBe("100.00% came from an address labelled “Bitfinex” (an exchange).");
@@ -524,9 +524,9 @@ describe("what a backward headline says of the way", () => {
   it("says no second label once it names a crime's own address as the source", async () => {
     const a = storyAnswer(await silkRoad());
     expect(a.short).toBe(">99.99% came from 2 addresses labelled “Silk Road 2012 (per a complaint)” and was not traced further back.");
-    expect(a.headline).toContain("On the way back, all of it passed through an address labelled “Defendant property");
+    expect(a.headline).toContain("On the way back, all of it went through a flagged wallet labelled “Defendant property");
   });
-  it("leads with the crime the money passed through where the source is an exchange, and names it too", async () => {
+  it("leads with the crime the money went through where the source is an exchange, and names it too", async () => {
     const t = await silkRoad();
     // As a ransom traced back to the exchange its coins were bought at.
     const ends = new Set(t.leads.map((l) => l.address));
@@ -534,7 +534,7 @@ describe("what a backward headline says of the way", () => {
     const leads = t.leads.map((l) => ({ ...l, kind: { kind: "endpoint" }, category: "exchange", title: "Gemini (exchange)", stopLabel: null }));
     const a = storyAnswer({ ...t, seed: "00", labelsSeen: at, leads } as unknown as typeof t);
     expect(a.outcomes[0]!.group).toBe("exchange");
-    expect(a.short).toMatch(/^All of it passed through an address labelled “DarkSide”\. .*“Gemini”/);
+    expect(a.short).toMatch(/^All of it went through a flagged wallet labelled “DarkSide”\. .*“Gemini”/);
   });
 });
 
@@ -549,12 +549,12 @@ describe("a backward headline's addresses", () => {
       const known = new Set(t.graph.nodes.map((n) => n.address));
       for (const x of at) {
         expect(known.has(x.address), name).toBe(true);
-        expect(short.includes(x.address.slice(0, 8)) || (x.what === "Passed through" && /passed through (an address labelled|the address the)/.test(short)), name).toBe(true);
+        expect(short.includes(x.address.slice(0, 8)) || (/on the route/i.test(x.what) && /went through (an address labelled|a flagged wallet labelled|the address the)/.test(short)), name).toBe(true);
       }
       seen++;
     }
     expect(seen).toBeGreaterThan(0);
-    // Where the headline says the label of what it passed through, that is the address under it.
+    // Where the headline says the label of what it went through, that is the address under it.
     expect(backwardAddresses(account(tronSdny)).map((x) => x.address.slice(0, 8))).toEqual(["TW6g1duf", "TWzSiPtN"]);
     for (const [, t] of traces) if (t.direction === "forward") expect(backwardAddresses(t)).toEqual([]);
   });

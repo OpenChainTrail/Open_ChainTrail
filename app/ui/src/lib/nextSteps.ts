@@ -936,7 +936,7 @@ export function backwardSummary(t: Trace): BackwardSummary | null {
   const list = (cs: Carrier[]) => cs.map((c) => `${c.name}, ${c.share}`).join("; ");
   const parts: string[] = [];
   if (sources.length > 0) parts.push(`The largest sources found: ${list(sources)}.`);
-  if (through.length > 0) parts.push(`Most of the funds passed through: ${list(through)}.`);
+  if (through.length > 0) parts.push(`Most of the funds went through: ${list(through)}.`);
   if (parts.length === 0) return null;
   return { sources, through, text: parts.join(" ") };
 }
