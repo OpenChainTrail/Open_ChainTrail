@@ -528,7 +528,7 @@ try {
         const legend = (await page.$eval(".legend", (e) => e.textContent).catch(() => "")) ?? "";
         if (!/cross-chain link/i.test(legend) || !legend.includes("On another chain")) fail("the legend does not explain cross-chain links");
         for (const l of drawn.links) {
-          await page.evaluate((id) => window.__chaintrailCy.getElementById(id).emit("tap"), l.target);
+          await page.evaluate((id) => void window.__chaintrailCy.getElementById(id).emit("tap"), l.target);
           await page.waitForSelector(".details .cross-tag", { timeout: 2000 }).catch(() => fail(`no details for the point of "${l.label}"`));
           const text = (await page.$eval(".details", (e) => e.textContent).catch(() => "")) ?? "";
           const continues = await page.$$eval(".details .cross-exit a.btn", (els) => els.map((e) => [e.textContent ?? "", e.getAttribute("href") ?? ""]));
