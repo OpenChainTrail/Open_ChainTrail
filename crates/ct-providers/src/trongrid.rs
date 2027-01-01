@@ -49,7 +49,7 @@ use ct_core::{
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
-use crate::account::{AccountProvider, normalize_tx_hash, require_chain};
+use crate::account::{AccountProvider, Paid, normalize_tx_hash, require_chain};
 use crate::between::{Payments, PaymentsAsked, Side};
 use crate::error::{ProviderError, Result};
 use crate::http::{HttpClient, Transport, get_json};
@@ -684,6 +684,51 @@ impl TronGrid {
         let next = window::next_key(q.dir, from, most, h)
             .map(|k| window::encode_cursor(CURSOR_TAG, q.dir, k));
         Ok((rows, next, listed))
+    }
+
+    /// [`AccountProvider::newest_paid`](crate::AccountProvider::newest_paid): tokens only, one request each.
+    async fn read_newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        let mut paid = Vec::new();
+        for token in tokens {
+            let q = ListQuery {
+                address,
+                list: List::Trc20,
+                token: Some(token),
+                dir: Dir::Desc,
+                only: Some(if out { Side::Out } else { Side::In }),
+            };
+            let limit = rows.clamp(1, self.limit);
+            let (list, ..) = self
+                .list_page::<Trc20Row>(&q, (None, None), limit, None)
+                .await?;
+            // An approval is listed among the payments.
+            for r in list.iter().filter(|r| r.kind == "Transfer") {
+                let (from, to) = (self.tron(&r.from)?, self.tron(&r.to)?);
+                let (mine, other) = if out { (from, to) } else { (to, from) };
+                if &mine != address || &self.tron(&r.token_info.address)? != token {
+                    return Err(self.bad(format!(
+                        "transactions/trc20: a row not of {address} or of another token"
+                    )));
+                }
+                // A sum beyond 128 bits is no payment.
+                if let Some(raw) = r.value.parse::<u128>().ok().filter(|v| *v > 0) {
+                    paid.push(Paid {
+                        when: r.block_timestamp,
+                        other,
+                        contract: Some(token.clone()),
+                        raw,
+                    });
+                }
+            }
+        }
+        paid.sort_by_key(|x| std::cmp::Reverse(x.when));
+        Ok(paid)
     }
 
     /// Newest-first page of TRX and every TRC-20 token.
@@ -1906,6 +1951,19 @@ impl AccountProvider for TronGrid {
             threshold: right.threshold,
             keys: keys.collect::<Result<_>>()?,
         }))
+    }
+
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+        inside: bool,
+    ) -> Result<Vec<Paid>> {
+        let _ = inside;
+        require_chain(Chain::Tron, address)?;
+        self.read_newest_paid(address, out, tokens, rows).await
     }
 
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {

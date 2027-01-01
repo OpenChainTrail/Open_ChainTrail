@@ -1085,8 +1085,14 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "4.15"
                 ),
                 row!(
-                    "An account without a name: pages of its movements read, at most",
-                    WHOSE_PAGES,
+                    "An account without a name: payments read each way, at most",
+                    WHOSE_PAYMENTS_READ,
+                    |v| v.to_string(),
+                    "4.16"
+                ),
+                row!(
+                    "The same on Tron, in USDT",
+                    WHOSE_PAYMENTS_READ_TRON,
                     |v| v.to_string(),
                     "4.16"
                 ),
@@ -1111,6 +1117,42 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                 row!(
                     "The same: \"likely\" from payments on of",
                     WHOSE_LIKELY_PAYMENTS,
+                    |v| v.to_string(),
+                    "4.16"
+                ),
+                row!(
+                    "The same: a coin may have stayed from payments on",
+                    WHOSE_PAYMENTS_DESPITE_STUCK,
+                    |v| v.to_string(),
+                    "4.16"
+                ),
+                row!(
+                    "The same: payments of other tokens, at least",
+                    WHOSE_TOKEN_PAYMENTS,
+                    |v| v.to_string(),
+                    "4.16"
+                ),
+                row!(
+                    "The same: or, where no other named service is paid, at least",
+                    WHOSE_TOKEN_PAYMENTS_MANY,
+                    |v| v.to_string(),
+                    "4.16"
+                ),
+                row!(
+                    "The same: and of all payments of other tokens then, at least",
+                    WHOSE_TOKEN_MANY_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.16"
+                ),
+                row!(
+                    "The same: contracts it called, asked as tokens, at most",
+                    WHOSE_TOKENS_ASKED,
+                    |v| v.to_string(),
+                    "4.16"
+                ),
+                row!(
+                    "The same: wallets a customer's deposit address pays, at most",
+                    WHOSE_WALLETS_PAID_MOST,
                     |v| v.to_string(),
                     "4.16"
                 ),

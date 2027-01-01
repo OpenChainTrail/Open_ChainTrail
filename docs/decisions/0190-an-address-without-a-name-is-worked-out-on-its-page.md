@@ -33,6 +33,23 @@ private wallets.
 The same rule on both, fixed before the addresses were read (20 to 24 December 2026): 137 right as "likely", none wrong (at most 2.2%), none of 200 private wallets. Point 6 holds for these
 two as well. Tether's USDT on Arbitrum One is read here, though traces do not follow it.
 
+## Third version (2027-01-01)
+The owner asked for the missing 15% as well. The 99 known deposit addresses the tests had left unknown, by cause:
+1. **The collecting wallet's own name is only Low** (38, of them 36 one closed swap service's): now "possibly".
+2. **Other tokens** than ether, USDT and USDC (25): counted by payment, only those whose contract the address called itself. Anyone can make a coin that seems to leave an address.
+3. **Busy addresses, and coins anyone made,** filled the three pages (15): ether, USDT and USDC alone are read, 1,000 payments each way.
+4. **A coin came in that the service does not take** (7): allowed from three payments on.
+5. 14 truly pay several people, or a wallet without a name: they stay unknown.
+
+Trying the fixes named one private wallet after a swap service's contract, which people pay themselves. Such wallets count only where deposit addresses alone pay them, or collect deposits by their label.
+
+A new test, fixed before its 1,580 addresses were read: 224 of 232 known deposit addresses named (97%), none wrong; none of 400 private wallets.
+
+**Tron** is asked too, in USDT alone and 200 payments each way. Fixed before its 728 addresses were read: 206 of 247 known ones named (83%), none wrong; none of 269 private wallets. Whether the
+address signs for itself is not asked there: services move coins out of such addresses with their own keys or contracts.
+
+**"An address of X".** An address that pays more than seven wallets of its service is as often the service's own wallet as a customer's address, so the page leaves open which.
+
 ## Not decided here
 - The busy wallets of services themselves (ADR-0197), and wallets that pass everything to a wallet without a name.
 - Tron, Bitcoin and Optimism.

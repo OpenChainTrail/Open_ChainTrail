@@ -11,7 +11,7 @@ unknown: of 100 exchanges' own wallets it names 7.
 2. **Two signs.** What its payers also paid: a customer's deposit address is emptied into one wallet of its company and later into another. And its own payments: a company moves money between its
    wallets, both ways. Either is enough; if they name two companies, nothing is said. The second needs no many payers: half of the companies' wallets have fewer than ten.
 3. **An inference, "likely" at most.** The page says "Likely a wallet of X" and how sure, or "an address of X" where it may be a customer's deposit address as well. Nothing in a trace changes.
-4. **Not said:** contracts, swap services, wallets labelled as one of two companies', and anything on another chain than Ethereum.
+4. **Not said:** contracts, swap services, wallets labelled as one of two companies', and anything on another chain than Ethereum and Arbitrum One. On Base 14 of 46 were named, none wrong: too few to tell.
 
 ## What was tried and dropped
 - **Money going to one company's wallets, alone:** right about 19 times in 20, because partners pay each other. Now it must come back too, or go to two wallets.

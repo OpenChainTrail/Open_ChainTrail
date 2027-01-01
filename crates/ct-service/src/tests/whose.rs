@@ -6,6 +6,16 @@ use ct_trace::account::testing::{MemoryAccount, atx, eth, ether};
 
 /// Two wallets that the built-in names give to different exchanges.
 const KRAKEN: &str = "0x267be1c1d684f78cb4f6a176c4911b741e4ffdc0";
+const KRAKENS: [&str; 8] = [
+    KRAKEN,
+    "0x0a869d79a7052c7f1b55a8ebabbea3420f0d1e13",
+    "0x2910543af39aba0cd09dbb2d50200b3e800a63d2",
+    "0x29728d0efd284d85187362faa2d4d76c2cfc2612",
+    "0x43984d578803891dfa9706bdeee6078d80cfc79e",
+    "0x53d284357ec70ce289d6d64134dfac8e511c8a3d",
+    "0x66c57bf505a85a74609d2c83e94aabb26d691e1f",
+    "0x89e51fa8ca5d66cd220baed62ed01e8951aa7c40",
+];
 const BINANCE: &str = "0x28c6c06298d514db089934071355e5743bf21d60";
 /// "Huobi (HTX)" in one list, "Huobi" with a number in another.
 const HTX: &str = "0x28ffe35688ffffd0659aee2e34778b0ae4e193ad";
@@ -107,6 +117,97 @@ async fn an_address_that_paid_nobody_or_nobody_known_stays_unknown() {
     assert_eq!(said(MemoryAccount::new(bridged)).await, None);
 }
 
+#[tokio::test]
+async fn other_tokens_it_moved_itself_say_it_too_and_a_coin_it_never_called_does_not() {
+    let token = |n, from: Address, to: Address, signer: Address| {
+        let paid = (from, to, ct_trace::account::testing::token(77), 5_000);
+        atx(n, 100 + u64::from(n), 0, &signer, 0, &[paid])
+    };
+    let by = |signer: Address| {
+        vec![
+            token(1, eth(1), eth(2), eth(1)),
+            token(2, eth(2), at(KRAKEN), signer.clone()),
+            token(3, eth(2), at(KRAKEN), signer),
+            // What makes it an account: it signed something.
+            pays(4, eth(2), eth(9), 1),
+        ]
+    };
+    let said_of = async |moves| said(MemoryAccount::new(moves)).await;
+    let kraken = Some(("Kraken".to_string(), Confidence::Medium));
+    assert_eq!(said_of(by(eth(2))).await, kraken);
+    // One that never moved any ether or dollars is asked too.
+    assert_eq!(said_of(by(eth(2))[..3].to_vec()).await, kraken);
+    // Somebody else made these: a made-up token may say anything of anyone.
+    assert_eq!(said_of(by(eth(8))).await, None);
+    // More ether went to somebody else than fees leave behind.
+    let mut other = by(eth(2));
+    other.push(pays(5, eth(2), eth(9), 900));
+    assert_eq!(said_of(other).await, None);
+}
+
+/// A customer's deposit address is emptied into few wallets; one that pays many may be the service's own.
+#[tokio::test]
+async fn one_that_pays_many_wallets_of_the_service_is_an_address_of_it() {
+    let kind = async |wallets: usize| {
+        let mut moves = Vec::new();
+        for (n, w) in (0u32..).zip(&KRAKENS[..wallets]) {
+            moves.push(pays(n * 2, eth(1), eth(2), 1_000));
+            moves.push(pays(n * 2 + 1, eth(2), at(w), 1_000));
+        }
+        let asked = AccountPlaceRequest {
+            chain: Chain::Ethereum,
+            address: eth(2).to_string(),
+        };
+        let chain = Box::new(MemoryAccount::new(moves));
+        let s = service().with_account_provider(chain);
+        s.account_whose(asked)
+            .await
+            .unwrap()
+            .map(|w| (w.entity, w.kind))
+    };
+    let kraken = |k| Some(("Kraken".to_string(), k));
+    let most = ct_heuristics::whose::WHOSE_WALLETS_PAID_MOST;
+    assert_eq!(kind(most).await, kraken(WhoseKind::Deposit));
+    assert_eq!(kind(most + 1).await, kraken(WhoseKind::Address));
+}
+
+/// On Tron by its USDT payments alone; a company's own wallet is not said there.
+#[tokio::test]
+async fn a_tron_address_is_worked_out_by_its_usdt() {
+    let tron = |a: &str| Address::parse(Chain::Tron, a).unwrap();
+    // OKX's wallet, by its name; the others have none.
+    let okx = tron("TDq3zUoRN2z4UktF7yKaQqejfwa9qjnYdM");
+    let asked = tron("TBA6CypYJizwA9XdC7Ubgc5F1bxrQ7SqPt");
+    let (one, two) = (
+        tron("TWhM1wFtEbqMNXiffbhDFEmzuS7r4tGj2h"),
+        tron("TCN77KWWyUyi2A4Cu7vrh5dnmRyvUuME1E"),
+    );
+    let usdt = tron("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
+    let usdt = ct_core::Asset::token(Chain::Tron, usdt, "USDT", 6);
+    let pays = |n: u32, from: &Address, to: &Address| {
+        let paid = (from.clone(), to.clone(), usdt.clone(), 500_000_000);
+        atx(n, 100 + u64::from(n), 0, from, 0, &[paid])
+    };
+    let said = async |moves| {
+        service()
+            .with_account_provider(Box::new(MemoryAccount::new(moves).with_chain(Chain::Tron)))
+            .account_whose(AccountPlaceRequest {
+                chain: Chain::Tron,
+                address: asked.to_string(),
+            })
+            .await
+            .unwrap()
+            .map(|w| (w.entity, w.kind, w.confidence))
+    };
+    let mut moves = vec![pays(1, &one, &asked), pays(2, &asked, &okx)];
+    let named = |c| Some(("OKX".to_string(), WhoseKind::Deposit, c));
+    assert_eq!(said(moves.clone()).await, named(Confidence::Low));
+    moves.extend([pays(3, &one, &asked), pays(4, &asked, &okx)]);
+    assert_eq!(said(moves.clone()).await, named(Confidence::Medium));
+    moves.extend([pays(5, &one, &asked), pays(6, &asked, &two)]);
+    assert_eq!(said(moves).await, None);
+}
+
 /// Twelve deposit addresses that are emptied into `eth(2)`, some of them also into Kraken's wallet.
 fn emptied(also: u32) -> Vec<AccountTx> {
     let mut moves = Vec::new();
@@ -179,12 +280,18 @@ async fn print_what_is_said_of_real_addresses() {
     let key: Arc<dyn Fn() -> Option<String> + Send + Sync> =
         Arc::new(|| std::env::var("CT_ALCHEMY_KEY").ok());
     let chain = match std::env::var("CT_CHAIN").as_deref() {
+        Ok("tron") => Chain::Tron,
         Ok("arbitrum") => Chain::Arbitrum,
         Ok("base") => Chain::Base,
         _ => Chain::Ethereum,
     };
-    let reader = ct_providers::evm_provider(chain, http, key).unwrap();
-    let s = service().with_account_provider(Box::new(reader));
+    let s = if chain == Chain::Tron {
+        ct_providers::set_trongrid_key(http.keys(), std::env::var("CT_TRONGRID_KEY").ok());
+        service().with_account_provider(Box::new(ct_providers::tron_provider(http)))
+    } else {
+        let reader = ct_providers::evm_provider(chain, http, key).unwrap();
+        service().with_account_provider(Box::new(reader))
+    };
     for address in std::fs::read_to_string(file).unwrap().lines() {
         let start = std::time::Instant::now();
         let req = AccountPlaceRequest {

@@ -491,8 +491,16 @@ impl<P: AccountProvider + 'static> AccountProvider for CachedAccount<P> {
         out: bool,
         tokens: &[Address],
         rows: usize,
+        inside: bool,
     ) -> Result<Vec<Paid>> {
-        self.inner.newest_paid(address, out, tokens, rows).await
+        self.inner
+            .newest_paid(address, out, tokens, rows, inside)
+            .await
+    }
+
+    /// Never cached, as above.
+    async fn contracts_called(&self, address: &Address, rows: usize) -> Result<Vec<Address>> {
+        self.inner.contracts_called(address, rows).await
     }
 
     /// Never cached: asked only where the same key has a name on another chain.

@@ -326,8 +326,14 @@ impl AccountProvider for AccountReadAhead<'_> {
         out: bool,
         tokens: &[Address],
         rows: usize,
+        inside: bool,
     ) -> Result<Vec<Paid>> {
-        self.meanwhile(self.inner.newest_paid(address, out, tokens, rows))
+        self.meanwhile(self.inner.newest_paid(address, out, tokens, rows, inside))
+            .await
+    }
+
+    async fn contracts_called(&self, address: &Address, rows: usize) -> Result<Vec<Address>> {
+        self.meanwhile(self.inner.contracts_called(address, rows))
             .await
     }
 

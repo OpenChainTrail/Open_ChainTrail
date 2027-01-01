@@ -389,28 +389,39 @@ No lead, amount or end changes. A "likely" one carries on there by itself as a t
 **Measured:** "likely" 9,224 right and 18 wrong on four unseen days. The counts are in [MEASURED.md](MEASURED.md#415-the-payers-own-address).
 
 ### 4.16 Whose customer's deposit address an account likely is (on its page)
-Asked by the address page for an account on Ethereum, Arbitrum One or Base that has no label, no name by its code (§4.1a) and none by its key (§3.7). A label of the address itself is
-never looked at. Nothing is asked on Optimism and Tron: it was not measured there.
+Asked by the address page for an account on Ethereum, Arbitrum One, Base or Tron that has no label, no name by its code (§4.1a) and none by its key (§3.7). A label of the address itself is
+never looked at. Nothing is asked on Optimism: it was not measured there.
 
-1. **Read:** its newest movements, `WHOSE_PAGES` (3) pages at most, stopping early at a page that rules it out. Kept are ether and the official USDT and
-   USDC (on Arbitrum One Tether's USDT, which traces there do not follow); a payment to itself is left out.
+1. **Read:** its newest `WHOSE_PAYMENTS_READ` (1,000) payments each way, of ether and the official USDT and USDC only (on Arbitrum One Tether's USDT, which traces there do not
+   follow): coins anyone made can't fill the list. Ether paid by contracts is among them where the source lists it. Where one way holds more, both are looked at from the block after the
+   one the shorter list ends in. What came in a block came before what left in it. A payment to itself is left out.
 2. **A service's own wallet** is an address whose labels of Medium or more are all of an exchange, swap service, payment processor, wallet service or gambling
    site, all name that one, and none of which calls it a deposit address or a bridge ("wallet that empties ..." and "treasury ..." are the service's). Names are compared without
    what lists add: a wallet number, a part in brackets, a part after a colon, ".com", ".io", ".net" or ".org" at the end. A wallet with only Low labels counts beside a sure one of the same name.
-3. **The service** is that of the first payment out to such a wallet. Something must have come in from somebody else.
+   A swap service's wallet, or one that is one of two companies' ("X or Y"), is paid by people from their own wallets too: it counts only where deposit addresses alone pay it (point 6) or its
+   label says that it collects customers' deposits.
+3. **The service** is that of the first payment out to such a wallet; where none is, that of the first to a wallet with only Low labels (point 9). Something must have come in from somebody else.
 4. **Of each coin paid out,** at least `WHOSE_TO_SERVICE_PERCENT` (99%) went to the service's wallets. What was paid out is at least `WHOSE_PASSED_ON_PERCENT` (90%)
    of what came in before the coin's last payment out; of ether `SWEEP_RESERVE_MOST` (0.05) may stay instead, and ether the service itself sent is left out: it is for fees.
-5. **A coin that came in before the last payment of any coin and was never paid out** is at most `WHOSE_LEFT_DOLLARS` ($100), or `SWEEP_RESERVE_MOST` of ether.
+5. **A coin that came in before the last payment of any coin and was never paid out** is at most `WHOSE_LEFT_DOLLARS` ($100), or `SWEEP_RESERVE_MOST` of ether; or any
+   sum, once `WHOSE_PAYMENTS_DESPITE_STUCK` (3) payments went to the service: a coin it does not take stays where it is.
 6. **Said:** "Likely" (Medium) from `WHOSE_LIKELY_PAYMENTS` (2) payments to the service, or with one into a wallet only deposit addresses pay
    (`data/paid-by-deposit-addresses.toml`: in one week 100 payers or more, 99% or more of which paid nobody else); "Possibly" (Low) with any other one.
 7. **A contract** gets a name only where its code is one of `WHOSE_FORWARDERS`: it can only hand on to the wallet it was made for, and one payment is enough. Any other
    address that never signed a transaction itself gets none.
+8. **Other tokens,** where points 3 to 5 name no service surely: the newest 1,000 payments of tokens whose contract the address called itself (of its newest 1,000 transactions, `WHOSE_TOKENS_ASKED` (50)
+   contracts at most). They have no known worth and are counted. "Likely" where `WHOSE_TOKEN_PAYMENTS` (2) or more and 99% of all went to one service's wallets; or
+   `WHOSE_TOKEN_PAYMENTS_MANY` (10) or more, `WHOSE_TOKEN_MANY_PERCENT` (40%) of all, and none to another named service. Of ether and dollars no more than point 5's small sums may have gone elsewhere.
+9. **Wallets with only Low labels** give at most "Possibly", by points 3 to 5 without the 3 payments, and only after point 8.
+10. **An address that pays more than `WHOSE_WALLETS_PAID_MOST` (7) wallets** may be the service's own as well: "Likely an address of X".
+11. **On Tron** USDT alone is read, `WHOSE_PAYMENTS_READ_TRON` (200) payments each way; points 7 and 8 are not asked. Deposit addresses there get TRX or energy from others for their fees, and
+    a service may move their coins with a contract of its own.
 
 It is not the deposit check of a trace (§4.1): that replays whole histories to the last unit, which takes minutes at a busy address. What was measured is in
 [MEASURED.md](MEASURED.md).
 
 ### 4.17 Whose own wallet an account likely is (on its page)
-Asked where §4.16 gives no answer, on the same page, on Ethereum only. A label of the address itself is never looked at. "A company's own wallet" is §4.16's point 2, by
+Asked where §4.16 gives no answer, on the same page, on Ethereum and Arbitrum One only. A label of the address itself is never looked at. "A company's own wallet" is §4.16's point 2, by
 a label of Medium or more. Left out are swap services' wallets, which trade at exchanges and which people pay from their own wallets, and wallets labelled as one of two companies' ("X or Y").
 
 1. **Read:** the newest `OWN_PAYMENTS_READ` (1,000) payments to it and as many from it, of ether and the official USDT and USDC. Ether paid by a contract is not listed.

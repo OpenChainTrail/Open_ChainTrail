@@ -1414,9 +1414,16 @@ impl AccountProvider for Alchemy {
         out: bool,
         tokens: &[Address],
         rows: usize,
+        inside: bool,
     ) -> Result<Vec<Paid>> {
         require_chain(self.net.chain, address)?;
-        self.read_newest_paid(address, out, tokens, rows).await
+        self.read_newest_paid(address, out, tokens, rows, inside)
+            .await
+    }
+
+    async fn contracts_called(&self, address: &Address, rows: usize) -> Result<Vec<Address>> {
+        require_chain(self.net.chain, address)?;
+        self.read_contracts_called(address, rows).await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
