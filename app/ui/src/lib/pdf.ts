@@ -308,7 +308,8 @@ const TIGHT: Record<keyof typeof STYLES, Style> = {
 
 /** Where the first page's picture has its parts, from the left margin. */
 const SPLIT = { startX: 44, endX: 176, textX: 200, figureW: 92 };
-const STRIP_H = 104;
+const STRIP_H = 70;
+const FIELDS_TOGETHER = 150;
 /** An entry for one payment. */
 const PAY = {
   x: 20,
@@ -501,8 +502,13 @@ class Layout {
         return this.placeLaid(b).start;
       case "pay":
         return this.payHeight(b);
+      case "fields": {
+        // A short list is read as one: on one page with its heading.
+        const h = b.rows.reduce((n, r) => n + 14 + 11 * (r.value.split("\n").length - 1), 0);
+        return h <= FIELDS_TOGETHER ? h : 44;
+      }
       case "strip":
-        return STRIP_H;
+        return STRIP_H + 35;
       default:
         return 44;
     }
@@ -862,12 +868,18 @@ class Layout {
 
   /** The biggest route in one line across the page. */
   private strip(b: Extract<Block, { kind: "strip" }>) {
-    const h = STRIP_H;
-    this.ensure(h);
-    const top = this.y;
     const n = b.points.length;
     const edge = 46;
     const dx = (this.width - edge * 2) / Math.max(1, n - 1);
+    const name: Style = { face: "bold", size: 9.6, color: INK };
+    const note: Style = { face: "regular", size: 8.6, color: MUTED };
+    const words = b.points.map((p, i) => {
+      const room = i === 0 || i === n - 1 ? edge * 2 - 2 : dx - 6;
+      return { names: this.type.wrap(p.name, "bold", name.size, room).slice(0, 3), notes: p.note ? this.type.wrap(p.note, "regular", note.size, room).slice(0, 2) : [] };
+    });
+    const h = STRIP_H + 11.5 * Math.max(...words.map((w) => w.names.length + w.notes.length));
+    this.ensure(h);
+    const top = this.y;
     const X = (i: number) => MARGIN.left + edge + dx * i;
     const y = top - 36;
     const told = b.points.map((p, i) => `${[p.name, p.note].filter(Boolean).join(", ")}${b.links[i] ? `: ${[b.links[i]!.over, b.links[i]!.under].filter(Boolean).join(", ")}, to ` : ""}`).join("");
@@ -886,12 +898,9 @@ class Layout {
         if (p.kind === "start") this.diamond(X(i), y, 13);
         else if (p.kind === "end") this.dot(X(i), y, 13, b.tone, b.glyph);
         else this.page.drawCircle({ x: X(i), y, size: 11, color: c("#71899b") });
-        const name: Style = { face: "bold", size: 9.6, color: INK };
-        const room = i === 0 || i === n - 1 ? edge * 2 - 2 : dx - 6;
-        const lines = this.type.wrap(p.name, "bold", name.size, room).slice(0, 2);
-        lines.forEach((line, k) => this.drawLine(line, X(i) - line.width / 2, y - 34 - k * 11.5, name));
-        const note: Style = { face: "regular", size: 8.6, color: MUTED };
-        if (p.note) this.type.wrap(p.note, "regular", note.size, room).slice(0, 2).forEach((line, k) => this.drawLine(line, X(i) - line.width / 2, y - 34 - (lines.length + k) * 11.5, note));
+        const { names, notes } = words[i]!;
+        names.forEach((line, k) => this.drawLine(line, X(i) - line.width / 2, y - 34 - k * 11.5, name));
+        notes.forEach((line, k) => this.drawLine(line, X(i) - line.width / 2, y - 34 - (names.length + k) * 11.5, note));
       });
     });
     this.y = top - h;

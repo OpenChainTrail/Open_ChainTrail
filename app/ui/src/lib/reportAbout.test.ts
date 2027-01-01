@@ -6,6 +6,7 @@ import { fontFiles } from "./fonts";
 import { renderHtml } from "./html";
 import { renderPdfCounted } from "./pdf";
 import { type Block, caseReport, traceReport } from "./report";
+import { paperReport } from "./reportPaper";
 import { PAYMENT_HEADING } from "./reportPayment";
 import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutStart, carriedOver, savedCopies, aboutAsked, aboutGiven, aboutSkipped, asksAboutFirst, handoverAbout, carryAbout, forgetAboutState, noteSavedTo, aboutPayment, ownAddressNote, addNotesText, senderOffer, rememberPerson, savedAbout, savedAboutStart, traceAboutBlocks } from "./reportAbout";
 import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
@@ -77,7 +78,7 @@ describe("details for a report's first page (ADR-0068)", () => {
   });
 
   it("are printed by every writer: PDF, HTML and Excel", async () => {
-    const doc = traceReport(view, { about }, when);
+    const doc = paperReport(view, { about }, when);
     expect(renderHtml(doc)).toContain("CR-2026-0042");
     // The Excel report sheet keeps only the answer and key figures (ADR-0067), and these details.
     const sheet = JSON.stringify(summarySheet(doc).rows);
@@ -196,7 +197,7 @@ describe("two payments in one case", () => {
     const other = savedAbout(two, "T2");
     expect(other).toEqual({ name: about.name, reference: about.reference, own_address: "", what_happened: "" });
     expect(aboutPayment(other)).toBe(false);
-    for (const blocks of [traceReport(view, { about: other }, when).blocks, shortReport(view, { about: other }, when).blocks]) {
+    for (const blocks of [paperReport(view, { about: other }, when).blocks, shortReport(view, { about: other }, when).blocks]) {
       expect(JSON.stringify(blocks)).not.toContain(about.own_address);
       expect(JSON.stringify(blocks)).not.toContain(about.what_happened);
     }

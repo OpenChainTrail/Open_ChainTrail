@@ -147,5 +147,5 @@ export function sameDocumentNote(t: Pick<Trace, "labelsSeen" | "startLabels">, l
   const entity = t.labelsSeen.find((x) => x.address === l.address && document(x.claim) === url)?.entity;
   const others = [...t.startLabels, ...t.labelsSeen].filter((x) => x.address !== l.address && x.entity !== entity && document(x.claim) === url);
   if (others.length === 0) return null;
-  return `The label ${entity ? `${labelName(entity)} ` : ""}rests on the same record as this case: the two are one statement, so neither confirms the other.`;
+  return `The label ${entity ? `${labelName(entity)} ` : ""}and this case come from the same record, so one does not confirm the other.`;
 }

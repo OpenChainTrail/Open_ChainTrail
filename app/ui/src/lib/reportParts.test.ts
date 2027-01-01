@@ -62,10 +62,11 @@ describe("a report opens with the answer (ADR-0047)", () => {
     ]);
   });
 
-  it("puts the reading guide of a one-trace report after the answer and the route", () => {
+  it("says who to ask right after the answer, before the route", () => {
     const k = kinds(traceReport(eth).blocks);
     expect(k.indexOf("h:The main route")).toBeGreaterThan(k.indexOf("h:The answer"));
-    expect(k.indexOf("h:Who to ask")).toBeGreaterThan(k.indexOf("h:The main route"));
+    expect(k.indexOf("h:Who to ask")).toBeGreaterThan(k.indexOf("h:The answer"));
+    expect(k.indexOf("h:Who to ask")).toBeLessThan(k.indexOf("h:The main route"));
   });
 });
 
@@ -89,7 +90,7 @@ describe("the route picture", () => {
     const solid = routeSteps(eth, routeLeads(eth)[0]!)!;
     expect(solid.steps.every((s) => !s.link || !s.link.inferred)).toBe(true);
     const allocated = routeSteps(btc, routeLeads(btc)[0]!)!;
-    expect(allocated.steps.some((s) => s.link?.inferred && s.link.basis === "allocated")).toBe(true);
+    expect(allocated.steps.some((s) => s.link?.inferred && s.link.basis === "share")).toBe(true);
     const bridged = routeLeads(cross).flatMap((i) => routeSteps(cross, i)?.steps ?? []);
     expect(bridged.some((s) => s.link?.what === "Cross-chain link" && s.link.inferred)).toBe(true);
   });
@@ -212,7 +213,7 @@ describe("for a records request", () => {
     expect(got(least + 1n).said).toBe(false);
     expect(got(least - 1n).said).toBe(true);
     expect(got(least - 1n).rows).toBeLessThan(got(least + 1n).rows);
-    expect(requestBlocks(btc)).toContainEqual({ kind: "text", text: "No company was identified." });
+    expect(requestBlocks(btc)).toContainEqual({ kind: "text", text: "No company was identified, so there is nobody to ask yet." });
   });
 });
 
@@ -228,10 +229,10 @@ describe("the transfer table", () => {
       tx = r[0] || tx;
       const [to, amount] = [r[1]!.split("→ ")[1], r[2]!.split(" ")[0]];
       const same = sdny.flows.filter((f) => numbers.get(f.txid) === tx && f.to === to && exactAmount(sdny, f.amount, f.asset).split(" ")[0] === amount);
-      if (same.length > 0 && same.every(isCertain)) expect(r[2]).not.toContain("allocated");
-      if (same.length > 0 && same.every((f) => isAllocated(sdny, f))) expect(r[2]).toContain("allocated");
+      if (same.length > 0 && same.every(isCertain)) expect(r[2]).not.toMatch(/\(share\)|^share of/m);
+      if (same.length > 0 && same.every((f) => isAllocated(sdny, f))) expect(r[2]).toMatch(/\(share\)|^share of/m);
     }
-    expect(table.rows.some((r) => r[2]!.includes("allocated"))).toBe(true);
+    expect(table.rows.some((r) => /\(share\)|^share of/m.test(r[2]!))).toBe(true);
   });
 
   it(`lists the transfers by hop, at most ${TRANSFER_ROWS}`, () => {

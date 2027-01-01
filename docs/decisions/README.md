@@ -193,3 +193,4 @@ Accepted unless the line says otherwise.
 | [0188](0188-one-calm-graph-picture-and-report.md) | One calm graph, a plain picture, shorter reports |
 | [0189](0189-check-secondary-source.md) | "Verify facts" is "Check secondary source", at Advanced only |
 | [0191](0191-long-reports-say-alike-things-once.md) | Reports give facts, without explanations, and say alike things once |
+| [0192](0192-a-report-opens-with-one-sentence.md) | The report on one trace opens with one sentence, a picture of it and who to ask |

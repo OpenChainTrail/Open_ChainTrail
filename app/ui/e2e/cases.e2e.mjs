@@ -278,7 +278,7 @@ try {
     traceHtml.name.startsWith("DEMO-OpenChainTrail-report") && traceHtml.name.endsWith(".html") && traceHtmlText.startsWith("<!doctype html>") && traceHtmlText.includes("Content-Security-Policy") && !/<script/i.test(traceHtmlText),
     "a saved trace saves its report as one HTML file that loads nothing",
   );
-  check(traceHtmlText.includes(`<title>${DEMO}Trace report</title>`) && traceHtmlText.includes("Names are leads, not proof") && /<h2[^>]*>/.test(traceHtmlText), "the HTML report has the trace report's title, headings and disclaimer");
+  check(traceHtmlText.includes(`<title>${DEMO}Trace report</title>`) && traceHtmlText.includes("Not to be handed over") && /<h2[^>]*>/.test(traceHtmlText), "the HTML report has the trace report's title, headings and what the demo is not for");
 
   // The case page lists the trace and the note; case notes save.
   await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Colonial Pipeline ransom/ }).first().click();

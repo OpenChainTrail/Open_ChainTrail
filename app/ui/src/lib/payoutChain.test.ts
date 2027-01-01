@@ -22,7 +22,7 @@ describe("possibly a service's payout chain (ADR-0098)", () => {
     expect(notes).toHaveLength(1);
     const n = notes[0]!;
     expect(n.found.address).toBe("18hjgJRmafRkJmGNiNDy9sEsERLw53ZWv3");
-    expect(n.short).toMatch(/^20\.25% of this \(1\.77 BTC\) went on from the address 18hjgJRm…53ZWv3 through what is possibly a service's payout chain \(inferred\)\. If it is one, the 17 ends after it are that service's payments to other people\.$/);
+    expect(n.short).toMatch(/^20\.25% of the payment \(1\.77 BTC\) went on from the address 18hjgJRm…53ZWv3 through what is possibly a service's payout chain \(inferred\)\. If it is one, the 17 ends after it are that service's payments to other people\.$/);
     expect(n.means.join(" ")).toContain("a run of 4 payments");
     expect(n.means.join(" ")).toContain("cannot tell which");
     expect(n.means.join(" ")).toContain("SpectroCoin");
@@ -126,7 +126,8 @@ describe("possibly a service's payout chain (ADR-0098)", () => {
     expect(blocks[0]).toEqual({ kind: "heading", level: 2, text: "Possibly a service on the way" });
     expect(JSON.stringify(blocks)).toContain("Inferred, low confidence");
     const full = JSON.stringify(traceBlocks(chain as unknown as TraceView));
-    expect(full).toContain("Possibly a service on the way");
+    expect(full).toContain("Possibly a service's own address");
+    expect(full).toContain("as a service pays its customers (inferred)");
     // Its sentence stands with the answer, before the shares: on the report's first page.
     const all = traceBlocks(chain as unknown as TraceView);
     const answer = all.findIndex((b) => b.kind === "callout");

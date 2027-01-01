@@ -101,7 +101,7 @@ function oneRows(t: Trace, s: MStart): { rows: Field[]; note: string | null } {
       field,
       s.address
         ? { label: bitcoin && s.vout !== null ? `To (output ${s.vout})` : "To", value: s.address, mono: true }
-        : { label: "To", value: s.vout !== null ? `output ${s.vout}, which has no address` : "all outputs of the transaction" },
+        : { label: "To", value: s.vout !== null ? `output ${s.vout}, which has no address` : "every address the transaction paid" },
       { label: "Transaction id", value: s.txid, mono: true },
     ],
     // Who a label says the sender is stands beside the address, in every report.

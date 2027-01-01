@@ -4,6 +4,8 @@ import forward from "../../fixtures/btc_trace_forward.json";
 import bridge from "../../fixtures/eth_trace_bridge.json";
 import { HTML_POLICY, escapeHtml, renderHtml } from "./html";
 import { type Block, type ReportDoc, traceReport } from "./report";
+import { requestEntries } from "./reportEntries";
+import { paperReport } from "./reportPaper";
 
 const when = new Date(1_764_100_000_000);
 const doc = (blocks: Block[], title = "Case report: Test"): ReportDoc => ({ title, footer: "OpenChainTrail · footer", generatedAt: when, appVersion: null, blocks });
@@ -12,6 +14,20 @@ const doc = (blocks: Block[], title = "Case report: Test"): ReportDoc => ({ titl
 function texts(blocks: Block[]): string[] {
   return blocks.flatMap((b) => {
     switch (b.kind) {
+      case "lead":
+        return [b.report, b.text, b.sub, ...(b.chip ? [b.chip.text] : []), ...b.notes];
+      case "split":
+        return b.rows.flatMap((r) => [r.name, ...(r.chip ? [r.chip] : []), r.what, r.when, r.share, r.amount]).filter(Boolean);
+      case "next":
+        return [b.bold, b.text].filter(Boolean);
+      case "strip":
+        return b.points.flatMap((x, i) => [x.name, x.note, b.links[i]?.over ?? "", b.links[i]?.under ?? ""]).filter(Boolean);
+      case "pay":
+        return [b.n, b.title, b.figure, ...b.rows.flatMap((r) => [r.label, r.value]), b.note].filter(Boolean);
+      case "lines":
+        return [...b.columns.map((c) => c.title), ...b.rows.flat()];
+      case "ask":
+        return [b.question, b.text, ...(b.tx ? [b.tx] : [])];
       case "title":
       case "heading":
       case "text":
@@ -27,6 +43,8 @@ function texts(blocks: Block[]): string[] {
       case "list":
         return b.items;
       case "table":
+        // Each row an entry of its own.
+        if (b.entries) return texts(requestEntries(b.rows));
         // A cell whose first line is its name is written as the name and what is under it.
         return [...b.columns.map((c) => c.title), ...b.rows.flatMap((r) => r.flatMap((cell, i) => (b.columns[i]?.strong ? cell.split(/\n([\s\S]*)/).filter(Boolean) : [cell])))];
       case "place":
@@ -78,12 +96,14 @@ const TAG =
   /^<(!doctype html|html lang="en"|meta (charset|http-equiv|name)="[^"<>]*"( content="[^"<>]*")?|col style="width:[0-9.]+%"|hr class="page"|\/?(html|head|title|style|body|main|footer|h[1-4]|dl|dt|ul|li|table|colgroup|thead|tbody|tr|aside|header|div|strong|span)|section class="place( compact)?"|\/section|br|h[2-4]( class="look[34]")? id="part-[0-9]+"|h2 class="look3"|header class="cover"|div class="(band|frame)"|ul class="key"|dl class="meta"|ul class="stats"|figure class="(graph|route)"|li style="border-top-color:#[0-9a-f]{6}"|span class="(label|value|detail|more|n|mono|what)"|strong class="figure"|p( class="(head|answer|figure|small|bold|warn|note-title|kicker|subtitle|callout (neutral|good|caution|bad|info))")?|dd( class="mono")?|ul class="mono"|th scope="col"( class="right")?|td( class="(mono|right|mono right)")?|\/(p|dd|th|td))>$/;
 
 /** The pictures' tags: SVG shapes and text, the figure around them and the bars' table. */
-const PICTURE_TAG = /^<\/?(svg|rect|circle|text|line|path|figure|figcaption|table|td|col)( [a-zA-Z0-9-]+="[^"<>]*")*\/?>$/;
+const PICTURE_TAG = /^<\/?(svg|g|rect|circle|text|line|path|figure|figcaption|table|td|col|header|section|ol|ul|li|p|div|span)( [a-zA-Z0-9-]+="[^"<>]*")*\/?>$/;
 
 describe("the HTML report", () => {
   const reports: [string, ReportDoc][] = [
     ["a Bitcoin trace", traceReport(forward as unknown as TraceView, { traceNote: "Checked with the victim.", caseTitle: "A case" }, when)],
     ["an Ethereum trace with bridge records", traceReport(bridge as unknown as AccountTraceView, {}, when)],
+    ["a report on one trace", paperReport(forward as unknown as TraceView, { traceNote: "Checked with the victim.", caseTitle: "A case" }, when)],
+    ["a report on one trace with bridges", paperReport(bridge as unknown as AccountTraceView, {}, when)],
   ];
 
   it.each(reports)("says everything the report says, in the same order: %s", (_, report) => {
@@ -105,7 +125,7 @@ describe("the HTML report", () => {
     expect(html.trimEnd().endsWith("</html>")).toBe(true);
     const count = (re: RegExp) => html.match(re)?.length ?? 0;
     const of = (kind: Block["kind"]) => report.blocks.filter((b) => b.kind === kind).length;
-    expect(count(/<h1>/g)).toBe(of("title") + of("cover"));
+    expect(count(/<h1>/g)).toBe(of("title") + of("cover") + of("lead"));
     // A graph's title is a heading too; each has the id the contents list points to, once.
     expect(count(/<h[234](?: class="look[34]")? id="part-\d+">/g)).toBe(of("heading") + of("graph"));
     // No heading skips a level (axe "heading-order"): each is at most one under the one before.
@@ -116,9 +136,10 @@ describe("the HTML report", () => {
       last = level;
     }
     expect(new Set(html.match(/id="part-\d+"/g)).size).toBe(of("heading") + of("graph"));
-    expect(count(/<table>/g)).toBe(of("table"));
+    expect(count(/<table>/g)).toBe(report.blocks.filter((b) => b.kind === "table" && !b.entries).length);
+    expect(count(/<table class="lines">/g)).toBe(of("lines"));
     expect(count(/<aside>/g)).toBe(of("note"));
-    expect(count(/<dl>/g)).toBe(of("fields"));
+    expect(count(/<dl>/g)).toBe(of("fields") + of("pay"));
     expect(count(/<hr class="page">/g)).toBe(of("pagebreak"));
     // Every tag that opens closes.
     for (const tag of ["html", "head", "body", "main", "footer", "table", "thead", "tbody", "tr", "td", "th", "dl", "dt", "dd", "ul", "li", "aside", "p", "h1", "h2", "h3", "h4", "title", "style"])

@@ -9,6 +9,7 @@ import { groupedNamesNote, nameQualityNote, nameFromText, groupName, namedByCell
 import { senderText } from "./labelNotes";
 import { nameOffer } from "./nextSteps";
 import { traceReport } from "./report";
+import { paperReport } from "./reportPaper";
 import { payerField } from "./reportPayment";
 import { answerBlocks } from "./reportParts";
 import { shortReport } from "./reportShort";
@@ -60,7 +61,9 @@ describe("a sender a label names", () => {
   it("is said beside From in the reports and in one line for the Story", () => {
     const said = senderText(h)!;
     expect(said).toMatch(/^Sent from an address labelled “.*seizure warrant.*”.*A lead, not proof of who holds it\.$/);
-    for (const r of [traceReport(h), shortReport(h)]) expect(r.blocks.some((b) => b.kind === "text" && b.text.includes(said))).toBe(true);
+    expect(shortReport(h).blocks.some((b) => b.kind === "text" && b.text.includes(said))).toBe(true);
+    // The report on one trace says it over the page, with how sure the label is.
+    expect(paperReport(h).blocks[0]).toMatchObject({ kind: "lead", chip: { bad: true, text: expect.stringMatching(/^From an address labelled “.*seizure warrant.*” \(.*, unsure\)$/) } });
     expect(payerField(h, h.starts[0]!).field.label).toBe("From");
   });
   it("is not said backward, nor where no label names one", () => {

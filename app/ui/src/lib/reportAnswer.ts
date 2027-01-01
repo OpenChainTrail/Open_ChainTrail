@@ -25,7 +25,7 @@ import { aboutDollars } from "./worth";
 import { CHAIN_NAMES } from "./assets";
 
 /** Places the picture shows one by one; the smaller ones are one row. */
-export const SPLIT_ROWS = 6;
+export const SPLIT_ROWS = 5;
 /** Payments printed one by one for a company; every one is in the Excel file. */
 export const PAYMENTS_SHOWN = 12;
 /** The same for services with no name, a line each. */
@@ -56,7 +56,11 @@ export function daysWords(times: readonly (number | null)[]): string {
   const known = times.filter((x): x is number => x !== null);
   if (known.length === 0) return "";
   const [a, b] = [dayWords(Math.min(...known)), dayWords(Math.max(...known))];
-  return a === b ? a : `${a} to ${b}`;
+  if (a === b) return a;
+  // "25 to 26 November 2026", "24 March to 8 May 2021": what both share is said once.
+  const [x, y] = [a.split(" "), b.split(" ")];
+  const same = x[2] === y[2] ? (x[1] === y[1] ? 1 : 2) : 3;
+  return `${x.slice(0, same).join(" ")} to ${b}`;
 }
 
 /** An amount as a picture says it: whole from a thousand on, two decimals from one on, else its first digits. */
@@ -116,7 +120,7 @@ export function paymentsAt(t: Trace, leads: readonly number[]): Payment[] {
       time: r.time,
       amount: exactAmount(t, r.amount, r.asset),
       equiv: r.equiv,
-      whole: r.whole !== null && r.whole > r.amount ? exactAmount(t, r.whole, r.asset) : null,
+      whole: r.whole !== null && (r.whole - r.amount) * 1000n > r.whole ? exactAmount(t, r.whole, r.asset) : null,
       from: r.from.address,
       to: r.to.address,
       tx: r.txid,
@@ -134,7 +138,7 @@ export interface Company {
   category: MLead["category"];
   leads: number[];
   equiv: bigint;
-  sure: "likely" | "labelled" | "recorded";
+  sure: "possibly" | "likely" | "labelled" | "recorded";
   payments: Payment[];
 }
 
@@ -150,13 +154,13 @@ export function companies(t: Trace): Company[] {
     const recorded = / known from /.test(asked.known);
     const name = recorded || l.restLabel ? shortLabel(asked.title) : (placeName(l)?.name ?? shortLabel(asked.title)).replace(/^Likely /, "");
     const claim = l.restLabel?.claim ?? l.claim;
-    const sure = recorded ? "recorded" : claim.kind === "inference" ? "likely" : "labelled";
+    const sure = recorded ? "recorded" : claim.kind !== "fact" && claim.confidence === "low" ? "possibly" : claim.kind === "inference" ? "likely" : "labelled";
     const had = by.get(name);
     if (!had) by.set(name, { name, category: l.restLabel?.category ?? l.category, leads: [i], equiv: l.equiv, sure, payments: [] });
     else {
       had.leads.push(i);
       had.equiv += l.equiv;
-      if (sure === "likely") had.sure = "likely";
+      if (sure === "possibly" || (sure === "likely" && had.sure !== "possibly")) had.sure = sure;
     }
   });
   const all = [...by.values()].sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
@@ -172,12 +176,35 @@ const KIND_WORDS: Partial<Record<EntityCategory, [a: string, row: string]>> = {
   payment_processor: ["payment company", "Takes payments for shops"],
 };
 
+const lowClaim = (c: MLead["claim"] | null | undefined) => c != null && c.kind !== "fact" && c.confidence === "low";
+const plainName = (x: Pick<PlaceRow, "name">) => x.name.replace(/^Likely /, "");
+
+/** The places the money went, one company one row: labelled and worked out together, as sure as the less sure of
+ * them, so that a name has one word for how sure it is in the whole report. */
+function rowsOf(t: Trace, a: StoryAnswer): PlaceRow[] {
+  const out: PlaceRow[] = [];
+  const weight = (x: PlaceRow) => (x.claim === null || x.claim.kind === "fact" ? 0 : lowClaim(x.claim) ? 3 : x.claim.kind === "inference" ? 2 : 1);
+  for (const r of placeRows(t, a)) {
+    const company = (x: PlaceRow) => !x.outcome.named && ["exchange", "service"].includes(x.outcome.group) && x.kind !== null && !/^Unknown services?$/.test(x.name);
+    const had = company(r) ? out.find((x) => company(x) && plainName(x) === plainName(r)) : undefined;
+    if (!had) {
+      out.push({ ...r });
+      continue;
+    }
+    if (weight(r) > weight(had)) had.claim = r.claim;
+    had.leads = [...had.leads, ...r.leads];
+    had.equiv += r.equiv;
+    had.sub = `at ${plural(placesOf(t, had.leads), "address", "addresses")}`;
+  }
+  return out;
+}
+
 /** How sure a name is, in the one word a row wears. */
-function chipOf(r: PlaceRow): SplitRow["chip"] {
-  if (r.outcome.named) return "Labelled";
+function chipOf(t: Trace, r: PlaceRow): SplitRow["chip"] {
+  if (r.outcome.named) return r.leads.every((i) => lowClaim(t.leads[i]!.stopLabel?.claim)) ? "Possibly" : "Labelled";
   if (r.claim === null || r.claim.kind === "fact" || ["open", "busy", "contract"].includes(r.outcome.group)) return null;
-  if (r.claim.kind === "attribution") return "Labelled";
-  return r.claim.confidence === "low" ? "Possibly" : "Likely";
+  if (r.claim.kind === "attribution" && !lowClaim(r.claim)) return "Labelled";
+  return lowClaim(r.claim) ? "Possibly" : "Likely";
 }
 
 /** The picture in a row's circle, the graph's own. */
@@ -215,7 +242,7 @@ function rowWords(t: Trace, r: PlaceRow): Pick<SplitRow, "name" | "what" | "when
   if (o.group === "past_chain") {
     const found = payoutChainNotes(t)[0]?.found;
     const time = t.flows.find((f) => f.txid === found?.paid_in && f.to === found.address)?.time;
-    return { name: "A service with no name", what: "May be a company; the trail is unsure from here", when: time ? dayWords(time) : "" };
+    return { name: "An unknown service", what: "May be a company; the trail is unsure from here", when: time ? dayWords(time) : "" };
   }
   if (o.group === "open" && !o.named) return { name: "Not followed further", what: plural(placesOf(t, o.leads), "address", "addresses"), when: "" };
   if (o.named?.count === 1) return { name: shortLabel(o.named.entity), what: o.group === "open" ? "Not followed further" : "", when: "" };
@@ -223,7 +250,7 @@ function rowWords(t: Trace, r: PlaceRow): Pick<SplitRow, "name" | "what" | "when
   const paid = service ? paymentsAt(t, r.leads) : [];
   const when = paid.length === 0 ? "" : [plural(paid.length, "payment"), daysWords(paid.map((p) => p.time))].filter(Boolean).join(", ");
   const unnamed = service && /^Unknown services?$/.test(r.name);
-  if (unnamed) return { name: r.leads.length > 1 && paid.length > 1 ? "Services with no name" : "A service with no name", what: r.sub && !r.sub.startsWith("at ") ? r.sub : "Likely an exchange or similar", when };
+  if (unnamed) return { name: r.leads.length > 1 && paid.length > 1 ? "Unknown services" : "An unknown service", what: r.sub && !r.sub.startsWith("at ") ? r.sub : "Likely an exchange or similar", when };
   const category = t.leads[r.leads[0]!]!.category;
   const kind = service && r.kind ? ((category && KIND_WORDS[category]?.[1]) ?? cap(r.kind)) : null;
   return { name: r.name.replace(/^Likely /, ""), what: [kind, r.sub?.replace(/^at (?=\d)/, "")].filter(Boolean).join(", "), when };
@@ -234,14 +261,14 @@ export function splitRows(t: Trace, a: StoryAnswer = storyAnswer(t)): SplitRow[]
   const bound = t.chain !== "bitcoin" && t.rule === "poison" && t.direction === "forward" ? "up to " : "";
   const permille = (x: bigint) => (a.total > 0n ? Number((x * 1000n) / a.total) : 0);
   const row = (equiv: bigint, x: Omit<SplitRow, "share" | "permille" | "amount">): SplitRow & { equiv: bigint } => ({ ...x, equiv, share: `${bound}${wholePercent(equiv, a.total)}`, permille: permille(equiv), amount: `${bound}${about(t, equiv)}` });
-  const all = placeRows(t, a).map((r) => row(r.equiv, { ...rowWords(t, r), chip: chipOf(r), tone: outcomeTone(r.outcome), glyph: glyphOf(t, r) }));
+  const all = rowsOf(t, a).map((r) => row(r.equiv, { ...rowWords(t, r), chip: chipOf(t, r), tone: outcomeTone(r.outcome), glyph: glyphOf(t, r) }));
   if (a.rest > 0n)
     all.push(row(a.rest, { name: t.direction === "forward" ? "Fees and small payments" : "Many small payments", what: t.minAmount > 0n ? `Each under ${roughUnits(t.minAmount, t.seedAsset.decimals, true)} ${t.seedAsset.symbol}, not followed` : "Not followed", when: "", chip: null, tone: "rest", glyph: glyphPath(REST_GLYPH, 20) }));
   all.sort((x, y) => (y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0));
   const shown = all.length > SPLIT_ROWS ? all.slice(0, SPLIT_ROWS - 1) : all;
   const left = all.slice(shown.length);
   if (left.length > 0) shown.push(row(left.reduce((n, x) => n + x.equiv, 0n), { name: `${formatInt(left.length)} smaller places`, what: left.map((x) => x.name).join(", "), when: "", chip: null, tone: "rest", glyph: glyphPath(REST_GLYPH, 20) }));
-  return shown.map(({ equiv: _, ...x }) => x);
+  return shown.map((x) => ({ name: x.name, what: x.what, when: x.when, chip: x.chip, tone: x.tone, glyph: x.glyph, share: x.share, permille: x.permille, amount: x.amount }));
 }
 
 /** What the headline says of the ends that are no service with a name or an owner to guess at. */
@@ -251,7 +278,7 @@ function plainEnd(t: Trace, r: PlaceRow): { words: string; bold: string | null }
   const named = r.outcome.named;
   if (named?.count === 1) {
     const name = shortLabel(named.entity);
-    return { words: `${back ? "came from" : "went to"} ${many ? `${formatInt(placesOf(t, r.leads))} addresses` : "an address"} labelled ${name}`, bold: name };
+    return { words: `${back ? "came from" : "went to"} ${many ? `${formatInt(placesOf(t, r.leads))} addresses` : "an address"} labelled ${name}${r.leads.every((i) => lowClaim(t.leads[i]!.stopLabel?.claim)) ? ", an unsure name" : ""}`, bold: name };
   }
   switch (r.outcome.group) {
     case "flagged":
@@ -275,11 +302,11 @@ function plainEnd(t: Trace, r: PlaceRow): { words: string; bold: string | null }
  * Null where the answer needs its own words (`moneyAnswer`, `storyAnswer`). */
 function plainHead(t: Trace, a: StoryAnswer, past: PastService): { text: string; bold: string | null } | null {
   if ((past !== null && past !== "chain") || busyStartNote(t) || (t.chain !== "bitcoin" && t.rule === "poison")) return null;
-  const rows = placeRows(t, a).sort((x, y) => (y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0));
+  const rows = rowsOf(t, a).sort((x, y) => (y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0));
   const r = rows[0];
   if (!r) return null;
   const money = t.chain === "bitcoin" ? "this Bitcoin" : "this money";
-  const much = (x: bigint) => (x >= a.total ? `All of ${money}` : x * 1000n >= a.total * 999n ? `Almost all of ${money}` : x * 2n > a.total ? `Most of ${money}` : `The largest part of ${money}`);
+  const much = (x: bigint) => (x >= a.total ? `All of ${money}` : x * 100n > a.total * 99n ? `Almost all of ${money}` : x * 2n > a.total ? `Most of ${money}` : `The largest part of ${money}`);
   const went = t.direction === "forward" ? "went to" : "came from";
   const service = !r.outcome.named && ["exchange", "service"].includes(r.outcome.group);
   if (!service) {
@@ -287,22 +314,16 @@ function plainHead(t: Trace, a: StoryAnswer, past: PastService): { text: string;
     return end && { text: `${much(r.equiv)} ${end.words}.`, bold: end.bold };
   }
   if (r.claim === null || r.claim.kind === "fact") return null;
-  const low = (x: PlaceRow) => x.claim?.kind === "inference" && x.claim.confidence === "low";
   if (/^Unknown services?$/.test(r.name)) {
     const bold = r.leads.length > 1 ? "services we can't name" : "a service we can't name";
-    return { text: `${much(r.equiv)} ${low(r) ? "possibly" : "likely"} ${went} ${bold}.`, bold };
+    return { text: `${much(r.equiv)} ${lowClaim(r.claim) ? "possibly" : "likely"} ${went} ${bold}.`, bold };
   }
   if (r.kind === null) return null;
-  const plain = (x: PlaceRow) => x.name.replace(/^Likely /, "");
-  const name = plain(r);
+  const name = plainName(r);
   const category = t.leads[r.leads[0]!]!.category;
   const kind = (category && KIND_WORDS[category]?.[0]) ?? r.kind;
-  // One company in two rows, one labelled and one worked out: together where the second is no crumb,
-  // and then only as sure as the less sure of them.
-  const same = rows.filter((x) => plain(x) === name && x.claim !== null && x.claim.kind !== "fact" && x.equiv * 10n > r.equiv);
-  const sum = same.reduce((n, x) => n + x.equiv, 0n);
-  const how = same.every((x) => x.claim!.kind === "attribution") ? `${went} ${placesOf(t, r.leads) > 1 ? "addresses" : "an address"} labelled ${name}` : `${same.some(low) ? "possibly" : "likely"} ${went} ${name}`;
-  return { text: `${much(sum)} ${how}, ${article(kind)} ${kind}.`, bold: name };
+  const how = r.claim.kind === "attribution" && !lowClaim(r.claim) ? `${went} ${placesOf(t, r.leads) > 1 ? "addresses" : "an address"} labelled ${name}` : `${lowClaim(r.claim) ? "possibly" : "likely"} ${went} ${name}`;
+  return { text: `${much(r.equiv)} ${how}, ${article(kind)} ${kind}.`, bold: name };
 }
 
 /** A label on who paid, or on the address paid: the first thing a reader has to know of the payment. */
@@ -311,7 +332,7 @@ function startChip(t: Trace): { text: string; bad: boolean } | null {
   const start = t.startLabels[0];
   const l = sender ?? start;
   if (!l) return null;
-  const words = `an address labelled “${l.entity || categoryName(l.category)}” (${categoryName(l.category).toLowerCase()})`;
+  const words = `an address labelled “${l.entity || categoryName(l.category)}” (${categoryName(l.category).toLowerCase()}${l.claim.kind !== "fact" && l.claim.confidence === "low" ? ", unsure" : ""})`;
   return { text: `${sender ? "From" : "Paid to"} ${words}`, bad: l.category === "sanctioned" || CRIME_CATEGORIES.has(l.category) };
 }
 
@@ -335,7 +356,7 @@ export function leadBlock(t: Trace, past: PastService): Extract<Block, { kind: "
     const notes = [way, busy && past === null ? "These are estimated shares, past a busy wallet. Report the address paid first." : null, limit].filter((x) => x !== null);
     if (plain) return { ...plain, notes };
     const text = moneyAnswer(t, a, { past, own: false })?.short ?? a.short;
-    const top = placeRows(t, a)[0];
+    const top = rowsOf(t, a)[0];
     const name = top ? rowWords(t, top).name : "";
     return { text, bold: name && text.includes(name) ? name : null, notes };
   };
@@ -403,6 +424,8 @@ export interface Way {
   moves: (Move | { gap: string })[];
   tone: BarTone;
   glyph: string | null;
+  /** Traced back: the payment is more than came this way, so other money joined. */
+  joined: boolean;
 }
 
 const PLAIN_MOVES = new Set(["Payment", "Source of the funds", "The payment traced back"]);
@@ -413,7 +436,7 @@ export function biggestWay(t: Trace, max = STEPS_SHOWN): Way | null {
   if (main === null || !r) return null;
   const back = t.direction === "backward";
   const a = storyAnswer(t);
-  const row = placeRows(t, a).find((x) => x.leads.includes(main));
+  const row = rowsOf(t, a).find((x) => x.leads.includes(main));
   const same = row && ["exchange", "service"].includes(row.outcome.group) && !row.outcome.named ? paymentsAt(t, row.leads) : [];
   const end = serviceTransfers(t, main)[0];
   const other = end ? (back ? end.to.node : end.from.node) : null;
@@ -437,13 +460,13 @@ export function biggestWay(t: Trace, max = STEPS_SHOWN): Way | null {
     const sum = together.reduce((n, p) => n + p.equiv, 0n);
     return {
       amount: ofEnd ? exactAmount(t, sum) : link.amount,
-      brief: ofEnd ? about(t, sum) : `${roughUnits(link.sum, link.asset.decimals)} ${link.asset.symbol}`,
-      when: ofEnd ? daysWords(together.map((p) => p.time)) : link.time === null ? "Time not known" : timeWords(link.time),
+      brief: ofEnd ? about(t, sum) : `${roughUnits(BigInt(link.sum), link.asset.decimals)} ${link.asset.symbol}`,
+      when: ofEnd ? daysWords(together.map((p) => p.time)) : link.time === null ? "Time not known" : `${timeWords(link.time)} UTC`,
       day: ofEnd ? daysWords(together.map((p) => p.time)) : link.time === null ? "" : dayWords(link.time),
       from: ofEnd && back && new Set(together.map((p) => p.from)).size > 1 ? `${named ?? "Services"}, ${plural(new Set(together.map((p) => p.from)).size, "address", "addresses")}` : ends(i),
       to: ofEnd && !back && new Set(together.map((p) => p.to)).size > 1 ? `${named ?? "Services"}, ${plural(new Set(together.map((p) => p.to)).size, "address", "addresses")}` : ends(i + 1),
       tx: ofEnd ? "" : link.tx.replace(/^transactions? /, ""),
-      note: PLAIN_MOVES.has(link.what) ? null : link.what.replace(/^Likely change back to the sender \(.*\)$/, "Likely change, which the sender kept."),
+      note: PLAIN_MOVES.has(link.what) ? null : link.what.replace(/^Likely change back to the sender \(.*\)$/, "Likely the sender's own new address (change)."),
       several: ofEnd ? { n: together.length, of: same.length } : null,
     };
   });
@@ -453,13 +476,17 @@ export function biggestWay(t: Trace, max = STEPS_SHOWN): Way | null {
     const at = points.find((p) => p.kind === "end")!;
     at.note = back ? `${formatInt(together.length)} of the ${formatInt(same.length)} payments` : `${roughUnits(together.reduce((n, p) => n + p.equiv, 0n), t.seedAsset.decimals)} of ${about(t, all)}`;
   }
-  return { points, moves, tone: row ? outcomeTone(row.outcome) : "open", glyph: row ? glyphOf(t, row) : null };
+  const links = r.steps.flatMap((s) => (s.link ? [s.link] : []));
+  const [one, two] = [links[0], links.at(-1)];
+  const joined = back && one !== undefined && two !== undefined && one.asset.symbol === two.asset.symbol && BigInt(two.sum) * 100n > (together.length > 1 ? together.reduce((n, p) => n + p.equiv, 0n) : BigInt(one.sum)) * 101n;
+  return { joined, points, moves, tone: row ? outcomeTone(row.outcome) : "open", glyph: row ? glyphOf(t, row) : null };
 }
 
 /** A point's name where it has one: never the short address the graph gives the others. */
 function placeNameOf(name: string): string | null {
   if (/^(?:Start: )?(?:tx )?(?:0x)?[0-9A-Za-z]{2,12}…[0-9A-Za-z]{2,8}$/.test(name)) return null;
-  return shortLabel((nameInTitle(name) ?? name).replace(/^(?:Start: |Likely )/, "").replace(/ \([^()]*\)$/, ""));
+  const plain = shortLabel((nameInTitle(name) ?? name).replace(/^(?:Start: |Likely )/, "").replace(/ \([^()]*\)$/, ""));
+  return / \(Low\)$/.test(name) ? `${plain} (unsure)` : plain;
 }
 
 /** That route across the first page: its first and its last points where it is long. */
@@ -496,22 +523,22 @@ export function payBlock(p: Payment, n: string): Extract<Block, { kind: "pay" }>
   return {
     kind: "pay",
     n,
-    title: timeWords(p.time),
+    title: p.time === null ? timeWords(p.time) : `${timeWords(p.time)} UTC`,
     figure: p.amount,
     rows: [
-      ...(p.from ? [{ label: "From", value: p.from }] : []),
+      ...(p.from ? [{ label: "From", value: p.from }] : p.tx ? [{ label: "From", value: "see the transaction" }] : []),
       ...(p.to ? [{ label: "To", value: p.to }] : []),
       ...(p.tx ? [{ label: "Transaction", value: p.tx }] : []),
-      ...(p.deposit?.into[0] ? [{ label: "Paid into it", value: p.deposit.into[0].txid }] : []),
+      ...(p.deposit?.into[0] ? [{ label: "Paid in by", value: p.deposit.into[0].txid }] : []),
     ],
     note,
   };
 }
 
-/** The largest payments, back in the order they were made, and how many are left. */
+/** The largest payments, the largest first, and how many are left. */
 export function largestPayments(all: readonly Payment[], max: number): { shown: Payment[]; left: number } {
-  const keep = new Set([...all].sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0)).slice(0, max));
-  return { shown: all.filter((p) => keep.has(p)), left: all.length - keep.size };
+  const shown = [...all].sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0)).slice(0, max);
+  return { shown, left: all.length - shown.length };
 }
 
 /** How sure it is that the addresses are the company's. */
@@ -519,5 +546,5 @@ export function sureText(c: Company): string {
   const one = new Set(c.payments.map((p) => p.to)).size <= 1;
   const these = one ? "This address is" : "These addresses are";
   if (c.sure === "recorded") return `Known from a public record of ${whose(c.name)} swaps.`;
-  return c.sure === "likely" ? `${these} likely ${whose(c.name)}, not confirmed.` : `${these} labelled ${c.name}. ${c.name} has not confirmed it.`;
+  return c.sure === "likely" || c.sure === "possibly" ? `${these} ${c.sure} ${whose(c.name)}, not confirmed.` : `${these} labelled ${c.name}. ${c.name} has not confirmed it.`;
 }

@@ -58,7 +58,7 @@ describe.each(cases)("a backward trace's steps: %s", (name, t) => {
   it("how far it went is counted as its limit is, on the cover too", () => {
     const far = Math.max(...t.flows.map((f) => f.hop), ...t.leads.map((l) => l.hops));
     expect(traceHops(t)).toBe(far);
-    expect(JSON.stringify(statBlocks(t, { value: "", detail: "", accent: "" }))).toContain(`up to ${far} step${far === 1 ? "" : "s"} from the start`);
+    expect(JSON.stringify(statBlocks(t, { value: "", detail: "", accent: "" }))).toContain(`Up to ${far} step${far === 1 ? "" : "s"}`);
   });
 });
 

@@ -1,0 +1,157 @@
+import { PDFDocument } from "pdf-lib";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type MLead, toTrace } from "./model";
+import { fontFiles } from "./fonts";
+import { renderHtml } from "./html";
+import { renderPdf } from "./pdf";
+import type { AnyTrace } from "./graph";
+import type { Block } from "./report";
+import { biggestWay, companies, daysWords, roughUnits, splitRows, wholePercent } from "./reportAnswer";
+import { paperReport } from "./reportPaper";
+import { ALL_SECTIONS } from "./reportSections";
+
+const all = Object.entries(import.meta.glob<{ default: AnyTrace }>(["../../fixtures/*trace*.json", "../../fixtures/earlier/*trace*.json"], { eager: true })).map(
+  ([f, m]) => [f.replace(/^.*fixtures\//, ""), m.default] as const,
+);
+const of = (name: string) => all.find(([f]) => f === `${name}.json`)![1];
+const when = new Date(1_764_100_000_000);
+const words = (blocks: Block[]) => JSON.stringify(blocks.map((b) => (b.kind === "image" ? { ...b, png: null } : b)));
+const one = <K extends Block["kind"]>(blocks: Block[], kind: K) => blocks.find((b): b is Extract<Block, { kind: K }> => b.kind === kind);
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("the report on one trace (ADR-0192)", () => {
+  it.each(all)("opens with the answer in one sentence, a picture of it and what to do: %s", (_, view) => {
+    const t = toTrace(view);
+    const { blocks } = paperReport(view, {}, when);
+    const lead = one(blocks, "lead")!;
+    expect(blocks[0]).toBe(lead);
+    expect(lead.text).toMatch(/^[A-Z\d<>].*\.$/);
+    expect(lead.text.length).toBeLessThan(230);
+    if (lead.bold) expect(lead.text).toContain(lead.bold);
+    const split = one(blocks, "split");
+    if (split) {
+      expect(split.rows.length).toBeGreaterThan(0);
+      expect(split.rows.length).toBeLessThanOrEqual(5);
+      // The shares are of the whole, never more; the Poison rule's are upper bounds.
+      if (t.chain === "bitcoin" || t.rule !== "poison") expect(split.rows.reduce((n, r) => n + r.permille, 0)).toBeLessThanOrEqual(1000);
+      for (const r of split.rows) expect(r.share, r.name).not.toBe("0%");
+    }
+    // Every page after it is data: the first page break follows the payment.
+    const end = blocks.findIndex((b) => b.kind === "pagebreak");
+    expect(blocks.slice(0, end).some((b) => b.kind === "heading" && b.text.startsWith("The payment"))).toBe(true);
+    for (const s of t.starts) expect(words(blocks)).toContain(s.txid);
+  });
+
+  it.each(all)("says every guess as one: %s", (_, view) => {
+    const t = toTrace(view);
+    const rows = splitRows(t);
+    for (const c of companies(t)) {
+      const claims = c.leads.map((i) => t.leads[i]!.restLabel?.claim ?? t.leads[i]!.claim);
+      const low = claims.some((x) => x.kind !== "fact" && x.confidence === "low");
+      if (c.sure === "recorded") continue;
+      if (low) expect(c.sure, c.name).toBe("possibly");
+      else if (claims.some((x) => x.kind === "inference")) expect(c.sure, c.name).toBe("likely");
+      // One name, one word for how sure it is, on the page and in the list of payments.
+      const row = rows.filter((r) => r.name === c.name);
+      expect(row.length).toBeLessThanOrEqual(1);
+      if (row[0]?.chip && !row[0].what.includes("Not followed")) expect(row[0].chip.toLowerCase(), c.name).toBe(c.sure);
+    }
+    const lead = one(paperReport(view, {}, when).blocks, "lead")!;
+    const top = rows[0];
+    if (top?.chip && lead.bold && lead.bold === top.name) expect(lead.text).toMatch({ Labelled: /labelled/, Likely: /likely/, Possibly: /possibly|unsure/ }[top.chip]);
+  });
+
+  it.each(all)("lists a company's payments as the blockchain has them: %s", (_, view) => {
+    const t = toTrace(view);
+    const txs = new Set([...t.flows.map((f) => f.txid), ...t.leads.flatMap((l) => l.path), ...t.starts.map((s) => s.txid)]);
+    const named = new Set([...t.flows.flatMap((f) => [f.from, f.to]), ...t.leads.map((l) => l.address), ...t.graph.nodes.map((n) => n.address)]);
+    for (const c of companies(t))
+      for (const p of c.payments) {
+        if (p.tx) expect(txs.has(p.tx), p.tx).toBe(true);
+        for (const a of [p.from, p.to]) if (a) expect(named.has(a), a).toBe(true);
+      }
+  });
+
+  it("keeps the largest examples to a few pages", async () => {
+    for (const [name, most] of [["btc_trace_payout_chain", 2], ["tron_trace_hamas", 2], ["btc_trace_fanin", 3], ["btc_trace_large", 3], ["btc_trace_colonial_backward", 4]] as const) {
+      const doc = await PDFDocument.load(await renderPdf(paperReport(of(name), {}, when), fontFiles()));
+      expect(doc.getPageCount(), name).toBeLessThanOrEqual(most);
+    }
+  }, 60_000);
+
+  it("says a Low label as unsure wherever its name is printed", () => {
+    const { blocks } = paperReport(of("tron_trace_sdny"), {}, when);
+    expect(one(blocks, "lead")!.chip!.text).toMatch(/, unsure\)$/);
+    const strip = one(blocks, "strip")!;
+    expect(strip.points.filter((p) => p.name.startsWith("Defendant property")).every((p) => p.name.endsWith("(unsure)"))).toBe(true);
+    expect(blocks.some((b) => b.kind === "lines" && b.rows.some((r) => /Defendant property \(.*, unsure\)/.test(r[0]!)))).toBe(true);
+  });
+
+  it("calls a company possible where its label is a Low one", () => {
+    const view = structuredClone(of("btc_trace_backward")) as unknown as { report: { leads: { claim: MLead["claim"] }[] } };
+    for (const l of view.report.leads) if (l.claim.kind === "attribution") l.claim.confidence = "low";
+    const { blocks } = paperReport(view as never, {}, when);
+    expect(one(blocks, "lead")!.text).toMatch(/possibly came from Bitfinex/);
+    expect(words(blocks)).toContain("possibly Bitfinex's, not confirmed");
+  });
+
+  it("asks a company first, and prints who asks only where the person said so", () => {
+    const view = of("btc_trace_payout_chain");
+    const { blocks } = paperReport(view, {}, when);
+    expect(one(blocks, "next")).toEqual({ kind: "next", bold: "Ask Changelly", text: "whose accounts got the 3 payments. Send it this report." });
+    expect(words(blocks)).not.toContain("Asked by");
+    const about = { name: "A. Person", reference: "R-1", own_address: "", what_happened: "" };
+    expect(words(paperReport(view, { about } as never, when).blocks)).toContain('"text":"Asked by"');
+    // What lies past a possible payout chain is nobody to ask: it may be other people's money.
+    expect(companies(toTrace(view)).map((c) => c.name)).toEqual(["Changelly"]);
+  });
+
+  it("sends nobody to ask a contract or a busy wallet no one names", () => {
+    expect(companies(toTrace(of("synthetic-eth_trace_forward"))).map((c) => c.name)).toEqual(["Example Exchange"]);
+    expect(one(paperReport(of("btc_trace_fanin"), {}, when).blocks, "next")!.bold).toBe("Nobody to ask yet.");
+  });
+
+  it("draws the biggest route from the payment to the end, and back to it", () => {
+    const f = biggestWay(toTrace(of("btc_trace_payout_chain")))!;
+    expect([f.points[0]!.kind, f.points.at(-1)!.kind]).toEqual(["start", "end"]);
+    const b = biggestWay(toTrace(of("btc_trace_fanin")))!;
+    expect([b.points[0]!.kind, b.points.at(-1)!.kind]).toEqual(["end", "start"]);
+    expect(b.joined).toBe(true);
+    for (const w of [f, b]) expect(w.moves).toHaveLength(w.points.length - 1);
+  });
+
+  it("prints a picture the person took, and none they left out", () => {
+    const pic = (id: string, left_out: boolean) => ({ id, kind: "view", view: "graph", shows: "Graph", words: "", taken_at: 1, format: "png", width: 1, height: 1, bytes: 1, sha256: "", left_out, image: { bytes: new Uint8Array([1]), format: "png", width: 1, height: 1 }, original: null, problem: null });
+    const { blocks } = paperReport(of("btc_trace_forward"), { pictures: [pic("a", false), pic("b", true)] } as never, when);
+    expect(blocks.flatMap((b) => (b.kind === "image" && b.picture ? [b.picture.id] : []))).toEqual(["a"]);
+  });
+
+  it("says over the page, in the web page too, that it was made in the demo", () => {
+    vi.stubGlobal("window", { location: { search: "?mock=1" } });
+    const doc = paperReport(of("btc_trace_forward"), {}, when);
+    expect(one(doc.blocks, "lead")!.report).toMatch(/^DEMO/);
+    expect(doc.blocks[1]).toMatchObject({ kind: "callout", tone: "bad" });
+    expect(renderHtml(doc)).toContain("not a real trace");
+  });
+
+  it("is a page or two of words, not the app's reasons", () => {
+    for (const [name, v] of all) expect(words(paperReport(v, { sections: ALL_SECTIONS }, when).blocks), name).not.toMatch(/Pro-rata|peel steps|allocated/);
+  });
+});
+
+describe("amounts and days in a picture's words", () => {
+  it("are short, and never nothing of something", () => {
+    expect(roughUnits(6_889_500_000n, 8)).toBe("68.9");
+    expect(roughUnits(4_343_609_498_672n, 8)).toBe("43,436");
+    expect(roughUnits(8_834n, 8)).toBe("0.000088");
+    expect(roughUnits(872_757n, 8, true)).toBe("0.009");
+    expect(wholePercent(1n, 1000n)).toBe("<1%");
+    expect(wholePercent(999n, 1000n)).toBe(">99%");
+    expect(wholePercent(1000n, 1000n)).toBe("100%");
+    const day = (s: string) => Date.parse(`${s}T12:00:00Z`) / 1000;
+    expect(daysWords([day("2026-11-25"), day("2026-11-26")])).toBe("25 to 26 November 2026");
+    expect(daysWords([day("2021-03-24"), day("2021-05-08")])).toBe("24 March to 8 May 2021");
+    expect(daysWords([day("2021-03-24"), null])).toBe("24 March 2021");
+  });
+});

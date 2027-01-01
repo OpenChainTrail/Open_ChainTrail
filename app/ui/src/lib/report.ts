@@ -189,7 +189,7 @@ export interface RouteStep {
     n: number;
     amount: string;
     /** The same as a number; of more than one asset, the first's. */
-    sum: bigint;
+    sum: string;
     asset: MAsset;
     what: string;
     when: string;
