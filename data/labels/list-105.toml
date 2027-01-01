@@ -45389,3 +45389,44 @@ role = "payout wallet, 2022 and 2023"
 ethereum = [
     "0x48ff4022c6dfbfebbbb76b0f3800880ca0ad2e53",
 ]
+
+[[group]]
+entity = "Relay theft of 2027-01-01"
+category = "hack"
+role = "wallet the stolen coins went to"
+caution = "OpenChainTrail's own reading of the ledger, not a court's finding. Relay has confirmed an incident and has not named these addresses."
+ethereum = [
+    "0x04dea25b8661f1e88b769cf75bd3d33e776d811d",
+    "0xf12f96d0f31614b8da5853d8ab8bf80b2b8d6436",
+]
+arbitrum = [
+    "0x04dea25b8661f1e88b769cf75bd3d33e776d811d",
+    "0xf12f96d0f31614b8da5853d8ab8bf80b2b8d6436",
+]
+optimism = [
+    "0x04dea25b8661f1e88b769cf75bd3d33e776d811d",
+    "0xf12f96d0f31614b8da5853d8ab8bf80b2b8d6436",
+]
+base = [
+    "0x04dea25b8661f1e88b769cf75bd3d33e776d811d",
+    "0xf12f96d0f31614b8da5853d8ab8bf80b2b8d6436",
+]
+
+[[group]]
+entity = "Relay theft of 2027-01-01"
+category = "hack"
+role = "wallet that made the false payments"
+caution = "OpenChainTrail's own reading of the ledger, not a court's finding. Relay has confirmed an incident and has not named these addresses."
+ethereum = [
+    "0x2bb4ec3f433f72ce984eba2b4832209bae151363",
+]
+
+[[group]]
+entity = "Relay theft of 2027-01-01"
+category = "hack"
+role = "wallet the stolen coins were put away in"
+caution = "OpenChainTrail's own reading of the ledger, not a court's finding. Relay has confirmed an incident and has not named these addresses."
+ethereum = [
+    "0xe3e665626c8826df31128d9a6db07350435c7e4d",
+    "0xe8d5f06f3b48468ce40a28b352c62bf925c311a6",
+]
