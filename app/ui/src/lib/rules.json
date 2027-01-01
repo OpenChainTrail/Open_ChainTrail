@@ -540,11 +540,11 @@
       ],
       "detects": "A trace ends at a bridge, a swap service or a contract whose records OpenChainTrail cannot read. At about the same time the address that sent the payment got nearly the same worth on another chain.",
       "id": "service.own_address",
-      "limits": "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be taken for the payment's. Ether paid by a contract on Arbitrum One, OP Mainnet and Linea is in no list and is missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \"Check secondary source\" checks.",
+      "limits": "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be taken for the payment's. Ether paid by a contract on Arbitrum One, OP Mainnet, Linea, Unichain and Scroll is in no list: for a payment in ether the jump of the address's balance shows it, for any other it is missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \"Check secondary source\" checks.",
       "name": "Likely moved on to the payer's own address on another chain",
       "section": "4.15",
       "thresholds": [
-        "Payments out of Ethereum, Arbitrum One and Base, and what the same address got on the other ones and on OP Mainnet, BNB Chain, Polygon, Avalanche and Linea, where one key holds it too. On the last four no trace goes on. Compared are ether, bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange.",
+        "Payments out of Ethereum, Arbitrum One and Base, and what the same address got on the other ones and on OP Mainnet, BNB Chain, Polygon, Avalanche, Linea, Unichain and Scroll, where one key holds it too. On the last six no trace goes on. Compared are ether, bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange.",
         "What arrived is worth 80% to 110% of what was paid, at the day's prices, and came at most 30 seconds before the payment or 60 minutes after it. What the address's own transactions brought does not count.",
         "Its chance comes from how much oftener such a receipt follows a payment than precedes one, by the part that arrived, the time, the sum and the coin. Every other such receipt within 61 minutes either side counts against it.",
         "\"Likely\" from a chance of 95% on (Medium), \"possibly\" from 80% (Low), below it nothing. Payments worth less than $50 are not looked at.",
@@ -565,14 +565,14 @@
         "A coin never paid on may be 100 dollars at most, or 0.05 ether, which pays fees; or any sum, once 3 payments went to the service.",
         "Where that names none, but on Tron: payments of other tokens whose contract it called itself. 2 or more, 99% of all, went to the one service; or 10 or more, 40% of all, and none to another named one.",
         "\"Likely\" (Medium) from 2 payments on, or with one into a wallet only deposit addresses pay (counted over a week); \"possibly\" (Low) with fewer, or where the wallets' own names are only Low. Never surer: it reads less than the deposit check of a trace.",
-        "One that pays more than 7 wallets of the service may be the service's own: it is said to be \"an address of\" it."
+        "One that pays more than 7 wallets of the service, or got 10% or more of its money from them, may be the service's own: it is said to be \"an address of\" it."
       ]
     },
     {
       "chains": [
         "account"
       ],
-      "detects": "The page of an account on Ethereum or Arbitrum One no label names. Deposit addresses that pay it also paid one company's own wallets, or it moves money to and from one exchange's own wallets itself.",
+      "detects": "The page of an account on Ethereum, Arbitrum One or Base no label names. Deposit addresses that pay it also paid one company's own wallets, or it moves money to and from one exchange's own wallets itself.",
       "id": "service.whose_own_wallet",
       "limits": "Whose wallet it is; only the company can say. A partner of the company whose money goes the same ways looks the same. Contracts and swap services are left out. Where nothing is said, the owner is unknown.",
       "name": "Whose own wallet it likely is",

@@ -1,8 +1,6 @@
 //! What ether and bitcoin were worth at a time: the two Uniswap V3 pools that trade them against
 //! Tether at 0.05%, as they stood at the block of that time.
 
-use std::collections::BTreeMap;
-
 use ct_core::Chain;
 use serde_json::json;
 
@@ -24,11 +22,7 @@ impl Alchemy {
         if self.net.chain != Chain::Ethereum {
             return Err(unsupported(&self.name));
         }
-        let mut clock = Clock {
-            chain: self,
-            known: BTreeMap::new(),
-            within: WITHIN,
-        };
+        let mut clock = Clock::of(self, WITHIN);
         let tip = self.tip().await?;
         clock.ask(tip).await?;
         let found = clock.before(time).await?;

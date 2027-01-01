@@ -5,11 +5,13 @@
 //! oldest movement, rebuilding the balance so it can tell which outgoing transfers carried
 //! the traced funds.
 
+use crate::alchemy::elsewhere::Arrived;
 use async_trait::async_trait;
 use ct_core::{
     AccountSummary, AccountTx, Address, BridgersOrder, Chain, FeePage, FreezeList, FreezeState,
     HistoryPage, OwnerRight, RelayAsked, RelayOrder, SignedTx, TokenBalances,
 };
+use std::ops::RangeInclusive;
 
 use crate::between::{Payments, PaymentsAsked};
 use crate::error::{ProviderError, Result};
@@ -209,6 +211,22 @@ pub trait AccountProvider: Send + Sync {
         let _ = (out, tokens, rows, inside);
         Err(ProviderError::Unsupported(format!(
             "{} does not list only the payments of {address} one way",
+            self.name()
+        )))
+    }
+
+    /// The first payment of the chain's own coin of `wanted` base units that came to `address` from shortly before
+    /// `at` (Unix seconds) to half an hour after, found by the jump of its balance: for ether contracts pay where
+    /// no list shows it. `None`: none, or the chain's lists show such payments.
+    async fn ether_jump(
+        &self,
+        address: &Address,
+        at: u64,
+        wanted: &RangeInclusive<u128>,
+    ) -> Result<Option<Arrived>> {
+        let _ = (at, wanted);
+        Err(ProviderError::Unsupported(format!(
+            "{} does not follow the balance of {address}",
             self.name()
         )))
     }
@@ -429,6 +447,15 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
         (**self)
             .newest_paid(address, out, tokens, rows, inside)
             .await
+    }
+
+    async fn ether_jump(
+        &self,
+        address: &Address,
+        at: u64,
+        wanted: &RangeInclusive<u128>,
+    ) -> Result<Option<Arrived>> {
+        (**self).ether_jump(address, at, wanted).await
     }
 
     async fn contracts_called(&self, address: &Address, rows: usize) -> Result<Vec<Address>> {
@@ -716,6 +743,15 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, |p| p.newest_paid(address, out, tokens, rows, inside))
     }
 
+    async fn ether_jump(
+        &self,
+        address: &Address,
+        at: u64,
+        wanted: &RangeInclusive<u128>,
+    ) -> Result<Option<Arrived>> {
+        try_each_account!(self, |p| p.ether_jump(address, at, wanted))
+    }
+
     async fn contracts_called(&self, address: &Address, rows: usize) -> Result<Vec<Address>> {
         try_each_account!(self, |p| p.contracts_called(address, rows))
     }
@@ -894,6 +930,15 @@ impl AccountProvider for Stoppable<'_> {
     ) -> Result<Vec<Paid>> {
         self.guard(self.inner.newest_paid(address, out, tokens, rows, inside))
             .await
+    }
+
+    async fn ether_jump(
+        &self,
+        address: &Address,
+        at: u64,
+        wanted: &RangeInclusive<u128>,
+    ) -> Result<Option<Arrived>> {
+        self.guard(self.inner.ether_jump(address, at, wanted)).await
     }
 
     async fn contracts_called(&self, address: &Address, rows: usize) -> Result<Vec<Address>> {

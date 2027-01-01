@@ -12,7 +12,7 @@ use ct_heuristics::own_wallet::{
 use ct_heuristics::pays_into::{DEPOSIT_ROLE_WORDS, without_wallet_number};
 use ct_heuristics::whose::{
     Coin, Movement, WHOSE_FORWARDERS, WHOSE_PAYMENTS_READ, WHOSE_PAYMENTS_READ_TRON,
-    WHOSE_TOKENS_ASKED, WHOSE_WALLETS_PAID_MOST, whose, whose_by_tokens,
+    WHOSE_TOKENS_ASKED, WHOSE_WALLETS_PAID_MOST, filled_by_the_service, whose, whose_by_tokens,
 };
 use ct_labels::{LabelIndex, only_deposit_addresses_pay};
 use ct_providers::{AccountProvider, Paid};
@@ -197,8 +197,8 @@ async fn company_wallet(
     address: &Address,
     dollars: &[Asset],
 ) -> Result<Option<WhoseView>> {
-    if !matches!(p.chain(), Chain::Ethereum | Chain::Arbitrum) {
-        return Ok(None); // not measured, or too few answers to tell (test 109 on Base)
+    if !matches!(p.chain(), Chain::Ethereum | Chain::Arbitrum | Chain::Base) {
+        return Ok(None); // not measured
     }
     let tokens: Vec<Address> = dollars.iter().filter_map(|d| d.contract.clone()).collect();
     let read = async |of: &Address, out: bool, rows: usize| -> Result<Vec<Seen>> {
@@ -334,16 +334,18 @@ async fn deposit(
         .collect();
     let of_coins = whose(&moves);
     let paid: BTreeSet<&Address> = (seen.iter().filter(|m| m.1)).map(|m| &m.3.other).collect();
-    let kind = if paid.len() > WHOSE_WALLETS_PAID_MOST {
-        WhoseKind::Address
-    } else {
-        WhoseKind::Deposit
+    let kind = |service: &str| {
+        if paid.len() > WHOSE_WALLETS_PAID_MOST || filled_by_the_service(&moves, service) {
+            WhoseKind::Address
+        } else {
+            WhoseKind::Deposit
+        }
     };
     let said = |service: &str, confidence| {
         let s = (names.values().flatten())
             .filter(|s| plain_name(&s.name) == service)
             .max_by_key(|s| s.sure)?;
-        Some(view(s, kind, confidence))
+        Some(view(s, kind(service), confidence))
     };
     if let Some(w) = of_coins.as_ref().filter(|w| !w.by_low_names) {
         return Ok(said(w.service, w.confidence));
@@ -368,7 +370,7 @@ async fn deposit(
             .collect();
         if let Some(w) = whose_by_tokens(&by, &moves) {
             let s = (to.iter().flatten()).find(|s| plain_name(&s.name) == w.service);
-            return Ok(s.map(|s| view(s, kind, w.confidence)));
+            return Ok(s.map(|s| view(s, kind(w.service), w.confidence)));
         }
     }
     Ok(of_coins.and_then(|w| said(w.service, w.confidence)))

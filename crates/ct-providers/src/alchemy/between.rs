@@ -30,10 +30,32 @@ pub(super) struct Clock<'a> {
     pub(super) within: u64,
 }
 
-impl Clock<'_> {
+/// Block times one reader keeps at most.
+const TIMES_KEPT: usize = 10_000;
+
+impl<'a> Clock<'a> {
+    /// A clock that knows the blocks asked for before.
+    pub(super) fn of(chain: &'a Alchemy, within: u64) -> Self {
+        let known = chain
+            .times
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        Clock {
+            chain,
+            known,
+            within,
+        }
+    }
+
     pub(super) async fn ask(&mut self, block: u64) -> Result<u64> {
         let time = self.chain.block_time(block).await?;
         self.known.insert(block, time);
+        let mut kept = self.chain.times.lock().unwrap_or_else(|e| e.into_inner());
+        if kept.len() >= TIMES_KEPT {
+            kept.clear();
+        }
+        kept.insert(block, time);
         Ok(time)
     }
 
@@ -80,11 +102,7 @@ impl Alchemy {
     pub(super) async fn read_payments(&self, asked: &PaymentsAsked) -> Result<Payments> {
         asked.check(self.net.chain)?;
         let tip = self.tip().await?;
-        let mut clock = Clock {
-            chain: self,
-            known: BTreeMap::new(),
-            within: WITHIN,
-        };
+        let mut clock = Clock::of(self, WITHIN);
         clock.ask(tip).await?;
         let mut start = clock.before(asked.from).await?;
         // Blocks of one second share its time: those before this one are of `from` too.

@@ -3,9 +3,10 @@
 //! (ADR-0184, TRACING.md §4.15). The receipt is a fact of its chain; that it answers the payment is an inference.
 //!
 //! Nothing is said where nothing fits: that the lists show no such receipt is no finding. Ether a contract paid
-//! on Arbitrum One and OP Mainnet is in no list, so it is missed there.
+//! is in no list on most of these chains; for a payment in ether the jump of the balance shows it there.
 
 use std::collections::BTreeMap;
+use std::ops::RangeInclusive;
 use std::time::Duration;
 
 use ct_core::{AccountTx, Claim, EntityCategory};
@@ -289,6 +290,51 @@ impl Payment<'_> {
         self.by_others(fits, senders.into_iter()).map(Some)
     }
 
+    /// What a receipt in ether would be for a payment in ether.
+    fn wei_wanted(&self) -> Option<RangeInclusive<u128>> {
+        let ether = self.asset.decimals == 18 && worth(&self.asset)? == Worth::Ether;
+        let part = |p: f64| self.whole / 1_000 * (p * 1_000.0).round() as u128;
+        ether.then(|| part(OWN_ADDRESS_LEAST)..=part(OWN_ADDRESS_MOST))
+    }
+
+    /// For a payment in ether: what the jump of the balance on `reader`'s chain shows, where contracts' payments are in no list.
+    async fn jump(&self, reader: &dyn AccountProvider) -> Result<Vec<Got>, ProviderError> {
+        let chain = reader.chain();
+        let Some(wanted) = self.wei_wanted() else {
+            return Ok(Vec::new());
+        };
+        let address = Address::parse(chain, self.payer.as_str())
+            .map_err(|e| ProviderError::InvalidInput(e.to_string()))?;
+        let Some(j) = reader.ether_jump(&address, self.at, &wanted).await? else {
+            return Ok(Vec::new());
+        };
+        let asset = AssetView::from(&Asset::native(chain));
+        let on = (Some(chain), chain.display_name());
+        let sender = reader.tx(&j.tx).await.map(|t| t.from.to_string());
+        let fits = Vec::from_iter(self.fits(Worth::Ether, on, j.tx, asset, j.raw, j.time));
+        self.by_others(fits, std::iter::once(sender))
+    }
+
+    /// The same on a chain read only for this.
+    async fn jump_further(&self, there: &Further) -> Result<Vec<Got>, ProviderError> {
+        let Some(wanted) = self.wei_wanted() else {
+            return Ok(Vec::new());
+        };
+        let payer = self.payer.as_str();
+        let Some(j) = there.reader.ether_jump(payer, self.at, wanted).await? else {
+            return Ok(Vec::new());
+        };
+        let (_, symbol, decimals, by) = further::ETHER;
+        let asset = AssetView {
+            symbol: symbol.into(),
+            decimals,
+            contract: None,
+        };
+        let sender = there.reader.sender(&j.tx).await;
+        let fits = Vec::from_iter(self.fits(by, (None, there.name), j.tx, asset, j.raw, j.time));
+        self.by_others(fits, std::iter::once(sender))
+    }
+
     /// A receipt of about the payment's worth; `None` for any other.
     fn fits(
         &self,
@@ -430,13 +476,13 @@ async fn note(readers: &Readers<'_>, of: &Ending) -> Result<Option<SwapView>, Pr
     let Some(p) = payment(readers, of).await? else {
         return Ok(None);
     };
-    let others = readers
-        .accounts
-        .iter()
-        .filter(|r| r.chain().is_evm() && r.chain() != of.asset.chain);
-    let answers = join_all(others.map(|r| async {
+    let others = || {
+        let all = readers.accounts.iter().map(AsRef::as_ref);
+        all.filter(|r| r.chain().is_evm() && r.chain() != of.asset.chain)
+    };
+    let answers = join_all(others().map(|r| async {
         let name = r.chain().display_name();
-        (name, p.got(r.as_ref()).await)
+        (name, p.got(r).await)
     }));
     let further = join_all(
         readers
@@ -446,21 +492,57 @@ async fn note(readers: &Readers<'_>, of: &Ending) -> Result<Option<SwapView>, Pr
     );
     let (answers, further) = join(answers, further).await;
     let (mut all, mut unread) = (Vec::new(), Vec::new());
+    let mut not_read = |chain: &'static str, e: ProviderError| {
+        let why = ct_providers::redact_ids(&e.to_string());
+        tracing::warn!("what the payer's address got on {chain} not read: {why}");
+        if !unread.contains(&chain) {
+            unread.push(chain);
+        }
+    };
     for (chain, answer) in answers.into_iter().chain(further) {
         match answer {
             Ok(Some(got)) => all.extend(got),
             Ok(None) => return Ok(None),
-            Err(e) => {
-                let why = ct_providers::redact_ids(&e.to_string());
-                tracing::warn!("what the payer's address got on {chain} not read: {why}");
-                unread.push(chain);
-            }
+            Err(e) => not_read(chain, e),
         }
     }
-    let receipts: Vec<Receipt> = all.iter().map(|g| g.is).collect();
     let dollars = p.paid().unwrap_or(0.0);
-    let best = own_address(dollars, &receipts);
-    Ok(best.and_then(|(i, chance)| said(&p, &all[i], chance, &unread)))
+    let best = |all: &[Got]| {
+        let receipts: Vec<Receipt> = all.iter().map(|g| g.is).collect();
+        own_address(dollars, &receipts)
+    };
+    let mut found = best(&all);
+    // Ether paid by a contract is in no list on some chains: where the lists answer nothing, the balances are
+    // asked. They take several times as long.
+    if found.is_none_or(|(_, chance)| own_address_confidence(chance).is_none()) {
+        let unlisted = others().filter(|r| matches!(r.chain(), Chain::Arbitrum | Chain::Optimism));
+        let here = join_all(unlisted.map(|r| async {
+            let name = r.chain().display_name();
+            (name, p.jump(r).await)
+        }));
+        let there = join_all(
+            readers
+                .further
+                .iter()
+                .map(|f| async { (f.name, p.jump_further(f).await) }),
+        );
+        let (here, there) = join(here, there).await;
+        for (chain, answer) in here.into_iter().chain(there) {
+            match answer {
+                Ok(got) => {
+                    for g in got {
+                        if !all.iter().any(|a| a.tx == g.tx && a.chain_name == chain) {
+                            all.push(g);
+                        }
+                    }
+                }
+                Err(ProviderError::Unsupported(_)) => {}
+                Err(e) => not_read(chain, e),
+            }
+        }
+        found = best(&all);
+    }
+    Ok(found.and_then(|(i, chance)| said(&p, &all[i], chance, &unread)))
 }
 
 /// The notes for these endings, the largest first. A chain that cannot be read leaves one out.

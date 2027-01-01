@@ -124,7 +124,7 @@ export function KeySteps({ which }: { which: NeededKey }) {
           </li>
         </ol>
         <p className="small muted key-more">
-          Also tracing Arbitrum, OP Mainnet or Base? Turn those networks on in the same app; the same key serves them. Turn on BNB Chain, Polygon, Avalanche and Linea too, to see money that crosses to them. Pasting
+          Also tracing Arbitrum, OP Mainnet or Base? Turn those networks on in the same app; the same key serves them. Turn on BNB Chain, Polygon, Avalanche, Linea, Unichain and Scroll too, to see money that crosses to them. Pasting
           the whole endpoint address instead of the key works too: only the key is kept.
         </p>
       </>

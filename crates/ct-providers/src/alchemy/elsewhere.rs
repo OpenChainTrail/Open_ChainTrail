@@ -1,9 +1,10 @@
 //! What one address got between two times on a chain this app reads for nothing else (BNB Chain, Polygon,
-//! Avalanche, Linea): no histories, no pages, no traces there (ADR-0184, TRACING.md §4.15).
+//! Avalanche, Linea, Unichain, Scroll): no histories, no pages, no traces there (ADR-0184, TRACING.md §4.15).
 
-use std::collections::BTreeMap;
+use std::ops::RangeInclusive;
 use std::sync::Arc;
 
+use ct_core::{Address, Chain};
 use serde_json::{Value, json};
 
 use super::between::{Clock, WITHIN};
@@ -49,6 +50,15 @@ pub trait ArrivedReader: Send + Sync {
         from: u64,
         to: u64,
     ) -> Result<Vec<Arrived>>;
+
+    /// The first ether of `wanted` wei the address got around `at` that no list shows, by the jump of its balance;
+    /// `None` too where ether is not the chain's own coin.
+    async fn ether_jump(
+        &self,
+        address: &str,
+        at: u64,
+        wanted: RangeInclusive<u128>,
+    ) -> Result<Option<Arrived>>;
 
     /// Who sent a transaction, lower case.
     async fn sender(&self, tx: &str) -> Result<String>;
@@ -120,11 +130,7 @@ impl ArrivedReader for ElsewhereReader {
     ) -> Result<Vec<Arrived>> {
         self.node.need_key()?;
         let address = address.to_ascii_lowercase();
-        let mut clock = Clock {
-            chain: &self.node,
-            known: BTreeMap::new(),
-            within: WITHIN,
-        };
+        let mut clock = Clock::of(&self.node, WITHIN);
         clock.ask(self.node.tip().await?).await?;
         let start = clock.before(from.saturating_sub(1)).await?;
         let end = clock.before(to.saturating_add(WITHIN + 1)).await?;
@@ -172,6 +178,21 @@ impl ArrivedReader for ElsewhereReader {
         Ok(out)
     }
 
+    async fn ether_jump(
+        &self,
+        address: &str,
+        at: u64,
+        wanted: RangeInclusive<u128>,
+    ) -> Result<Option<Arrived>> {
+        if !self.of.ether {
+            return Ok(None);
+        }
+        self.node.need_key()?;
+        let address = Address::parse(Chain::Ethereum, address)
+            .map_err(|e| ProviderError::InvalidInput(e.to_string()))?;
+        self.node.read_ether_jump(&address, at, &wanted).await
+    }
+
     async fn sender(&self, tx: &str) -> Result<String> {
         let v = self
             .node
@@ -216,7 +237,16 @@ mod tests {
                 (url, key),
                 ("https://linea-mainnet.g.alchemy.com/v2", "KEY")
             );
-            let q: Value = serde_json::from_str(body).unwrap();
+            let asked: Value = serde_json::from_str(body).unwrap();
+            let Some(batch) = asked.as_array() else {
+                return Ok(self.answer(&asked).to_string());
+            };
+            Ok(Value::from_iter(batch.iter().map(|q| self.answer(q))).to_string())
+        }
+    }
+
+    impl Node {
+        fn answer(&self, q: &Value) -> Value {
             let p = &q["params"][0];
             let result = match q["method"].as_str().unwrap() {
                 "eth_blockNumber" => json!("0x2710"),
@@ -247,9 +277,33 @@ mod tests {
                     ];
                     json!({"transfers": rows, "pageKey": if self.more { "next" } else { "" }})
                 }
+                // 900 wei came in block 5,040, and two events of one transaction there name the address.
+                "eth_getBalance" => {
+                    let after = hex_u64(&q["params"][1]).unwrap() >= 5_040;
+                    json!(if after { "0x3e8" } else { "0x64" })
+                }
+                "eth_getTransactionCount" => json!("0x1"),
+                "eth_getLogs" => {
+                    assert_eq!(
+                        (&p["fromBlock"], &p["toBlock"]),
+                        (&json!("0x13b0"), &json!("0x13b0"))
+                    );
+                    let log = |tx: &str, topic: &str, data: &str| {
+                        json!({
+                            "blockNumber": "0x13b0", "transactionHash": tx, "topics": [topic], "data": data,
+                        })
+                    };
+                    let word = format!("0x{}{}", "0".repeat(24), &WHO[2..]);
+                    let second = if self.more { "0xbb" } else { "0xAA" };
+                    json!([
+                        log("0xaa", &word, "0x"),
+                        log(second, "0x01", &word),
+                        log("0xcc", "0x02", "0x")
+                    ])
+                }
                 other => panic!("asked {other}"),
             };
-            Ok(json!({"jsonrpc": "2.0", "id": 1, "result": result}).to_string())
+            json!({"jsonrpc": "2.0", "id": q["id"], "result": result})
         }
     }
 
@@ -280,6 +334,24 @@ mod tests {
         // With times in the list those are taken: 15:36:40 is 5,000 seconds after the first block here.
         let list = asked(&reader(true, false)).await.unwrap();
         assert!(!list.is_empty() && list.iter().all(|p| p.time == list[0].time));
+    }
+
+    #[tokio::test]
+    async fn ether_no_list_shows_is_found_by_the_jump_of_the_balance() {
+        let asked = async |r: ElsewhereReader, wanted| {
+            r.ether_jump(WHO, BEGIN + 5_030, wanted).await.unwrap()
+        };
+        let found = asked(reader(false, false), 800..=1_100).await.unwrap();
+        let what = (
+            found.tx.as_str(),
+            found.contract,
+            found.raw,
+            found.time - BEGIN,
+        );
+        assert_eq!(what, ("0xaa", None, 900, 5_040));
+        // Another sum, and two transactions that may have brought it: nothing is said.
+        assert_eq!(asked(reader(false, false), 1_000..=1_100).await, None);
+        assert_eq!(asked(reader(false, true), 800..=1_100).await, None);
     }
 
     #[tokio::test]
