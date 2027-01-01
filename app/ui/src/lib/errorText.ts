@@ -17,3 +17,10 @@ export function shortMessage(message: string): string {
   if (/^[\uDC00-\uDFFF]/.test(end)) end = end.slice(1);
   return `${start} … ${end}`;
 }
+
+/** A message in two: the sentence to read, and the technical part the service puts last in "(Detail: …)". */
+export function messageParts(message: string): { said: string; detail: string | null } {
+  const at = message.indexOf(" (Detail: ");
+  if (at < 0) return { said: message, detail: null };
+  return { said: message.slice(0, at), detail: message.slice(at + " (Detail: ".length).replace(/\.?\)\.?$/, "") };
+}

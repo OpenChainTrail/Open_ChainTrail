@@ -302,6 +302,7 @@ function RecentSection() {
 export function Home({
   onLookup,
   lookupError = null,
+  onRetry,
   unknownLink = false,
   looking = null,
   onStop = () => {},
@@ -309,6 +310,8 @@ export function Home({
   unknownLink?: boolean;
   onLookup?: (query: string, own: boolean) => void;
   lookupError?: unknown;
+  /** Looks the same up again after `lookupError`. */
+  onRetry?: () => void;
   /** What is being looked up now, from this page's box. */
   looking?: string | null;
   onStop?: () => void;
@@ -346,7 +349,7 @@ export function Home({
               <span>This is my own payment (the answer then says “your payment”)</span>
             </label>
           )}
-          {onLookup && <Search hero onLookup={(q) => onLookup(q, own)} error={lookupError} looking={looking} onStop={onStop} />}
+          {onLookup && <Search hero onLookup={(q) => onLookup(q, own)} error={lookupError} onRetry={onRetry} looking={looking} onStop={onStop} />}
         </header>
 
         {keys && <Readiness keys={keys} />}

@@ -5,7 +5,7 @@ import type { Claim, CompanyLinkView, Confidence, EntityCategory, LabelView } fr
 import { ApiError } from "../api/client";
 import { btcParts, shortId, tokenSymbol, unitsParts } from "../lib/format";
 import { safeHref } from "../lib/route";
-import { shortMessage } from "../lib/errorText";
+import { messageParts, shortMessage } from "../lib/errorText";
 import {
   CONFIDENCE_MEANING,
   CONFIDENCE_NAMES,
@@ -241,16 +241,29 @@ function friendlyError(message: string): string {
   return message;
 }
 
-/** `id`: for the field the message is about to name it as its description (`aria-describedby`). */
-export function ErrorBox({ error, id }: { error: unknown; id?: string }) {
+/** `id`: for the field the message is about to name it as its description (`aria-describedby`).
+ *  `onRetry`: asks the same again; offered where a source did not answer. */
+export function ErrorBox({ error, id, onRetry }: { error: unknown; id?: string; onRetry?: () => void }) {
   if (!error) return null;
   // A missing key is not a dead end: its setup is shown here, and the page carries on once the
   // key is saved (ADR-0042; `useLoad` and the trace pages listen for it).
   if (isKeyRequired(error)) return <KeySetup which="alchemy" />;
-  const message = friendlyError(shortMessage(error instanceof ApiError || error instanceof Error ? error.message : String(error)));
+  const { said, detail } = messageParts(shortMessage(error instanceof ApiError || error instanceof Error ? error.message : String(error)));
+  const again = onRetry && error instanceof ApiError && error.kind === "unavailable";
   return (
     <div className="error" role="alert" id={id}>
-      {message}
+      {friendlyError(said)}
+      {again && (
+        <button type="button" className="btn small error-again" onClick={onRetry}>
+          Try again
+        </button>
+      )}
+      {detail && (
+        <details className="small">
+          <summary>Details</summary>
+          {detail}
+        </details>
+      )}
     </div>
   );
 }
@@ -280,7 +293,7 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
     // The caller's `deps` say when `load` asks for something new; `load` itself is a new function each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, retry]);
-  return state;
+  return { ...state, again: () => setRetry((r) => r + 1) };
 }
 
 /** Where a page sits: "Cases / <case> / Saved trace t1". The last item is this page. */

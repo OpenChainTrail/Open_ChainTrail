@@ -37,7 +37,7 @@ pub mod withdrawals;
 pub use account::{AccountProvider, FallbackAccount, KeySource, Moment, TransfersPast};
 pub use alchemy::{ALCHEMY_HOST, ALCHEMY_URL, Alchemy, KEY_REQUIRED};
 pub use between::{Payment, Payments, PaymentsAsked, Side};
-pub use bitcoin::{BitcoinProvider, FallbackBitcoin, TxsBetween};
+pub use bitcoin::{BitcoinProvider, FallbackBitcoin, TxsBetween, one_round};
 pub use bridges::cctp::usdc as usdc_burned_by_cctp;
 pub use error::{ProviderError, Result};
 pub use esplora::Esplora;
@@ -312,10 +312,18 @@ pub fn default_tron_provider() -> Result<FallbackAccount> {
     Ok(tron_provider(default_http_client()?))
 }
 
+/// How long a Bitcoin source may take to connect (ADR-0185). Both answered a greeting within a
+/// second; mempool.space once took the connection and dropped it 12 seconds later without one.
+pub const BITCOIN_CONNECT: std::time::Duration = std::time::Duration::from_secs(4);
+
 /// A Bitcoin provider using mempool.space with blockstream.info as fallback,
 /// sharing one rate-limited HTTP client.
 pub fn default_bitcoin_provider() -> Result<FallbackBitcoin> {
-    let http = HttpClient::new(HttpConfig::default())?;
+    let http = HttpClient::new(HttpConfig {
+        connect_timeout: Some(BITCOIN_CONNECT),
+        stand_in: true,
+        ..HttpConfig::default()
+    })?;
     Ok(FallbackBitcoin::new(vec![
         Box::new(Esplora::mempool_space(http.clone())),
         Box::new(Esplora::blockstream(http)),

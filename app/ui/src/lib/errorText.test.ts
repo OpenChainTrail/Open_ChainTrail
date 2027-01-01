@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { MESSAGE_MAX, shortMessage } from "./errorText";
+import { MESSAGE_MAX, messageParts, shortMessage } from "./errorText";
 import { ApiError, asServiceError } from "../api/client";
 
 describe("error messages as a page prints them", () => {
+  it("keeps the technical part apart from the sentence to read", () => {
+    expect(messageParts("Not answering right now. Try again in a minute. (Detail: a did not answer (Detail: eof).)")).toEqual({
+      said: "Not answering right now. Try again in a minute.",
+      detail: "a did not answer (Detail: eof)",
+    });
+    expect(messageParts("Not found (check for a typo).")).toEqual({ said: "Not found (check for a typo).", detail: null });
+  });
+
   it("keeps every message the app writes whole", () => {
     const m = "This case file is damaged: invalid type: string \"AAAA … AAAA\", expected u32 at line 1 column 1048583";
     expect(shortMessage(m)).toBe(m);
