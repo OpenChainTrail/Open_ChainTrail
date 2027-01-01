@@ -12,6 +12,7 @@ pub mod listed_swap;
 pub mod lookalike;
 pub mod one_key;
 pub mod own_address;
+pub mod own_wallet;
 pub mod payout_match;
 pub mod pays_into;
 pub mod relay;

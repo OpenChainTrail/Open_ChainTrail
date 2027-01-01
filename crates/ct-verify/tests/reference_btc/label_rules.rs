@@ -379,13 +379,15 @@ pub fn spent_with(
     (level >= stop).then(|| (best.clone(), level))
 }
 
-/// §2: "A CoinJoin is named when a labelled mixer address appears in it".
+/// §2: "A CoinJoin is named when a labelled mixer address appears in it: by the most confident
+/// label with a name, then the first in the transaction's order".
 pub fn mixer<'a>(tx: &UtxoTx, labels: &'a Labels, stop: Confidence, m: &Muts) -> Option<&'a Label> {
     let ins = tx.inputs.iter().map(|i| &i.address);
     let outs = tx.outputs.iter().map(|o| &o.address);
     ins.chain(outs)
         .filter_map(|a| labels.get(a.as_ref()?))
         .filter(|l| l.category == EntityCategory::Mixer && stops(l, stop, m))
+        .filter(|l| !l.entity.trim().is_empty())
         .reduce(|a, b| {
             if b.claim.confidence() > a.claim.confidence() {
                 b

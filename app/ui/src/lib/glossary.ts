@@ -576,7 +576,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     long: [
       "On Ethereum many services make each customer's deposit address as a small contract, all with one code. A contract with that code is taken as one more of them, also before it has paid anyone.",
     ],
-    rules: ["account.deposit_address", "account.deposit_code", "service.deposit_address", "service.whose_deposit_address"],
+    rules: ["account.deposit_address", "account.deposit_code", "service.deposit_address", "service.whose_deposit_address", "service.whose_own_wallet"],
     see: ["endpoint", "busy"],
     words: ["deposit address"],
   },

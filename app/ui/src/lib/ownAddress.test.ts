@@ -26,6 +26,16 @@ describe("what the payer's own address got on another chain (ADR-0184)", () => {
     expect(swapBlocks(trace(demo))[0]).toMatchObject({ text: "Likely moved on to Base, to the payer's own address" });
   });
 
+  it("names a payment on a chain no trace goes on to, without a button", () => {
+    const bnb: SwapView = { ...demo, record: { ...record, out: { ...record.out, chain: null, chain_name: "BNB Chain" } } };
+    const n = note(bnb);
+    expect(n.label).toBe("Likely moved on to BNB Chain");
+    expect(n.outs[0]).toMatchObject({ inferred: true, next: null });
+    expect(n.outs[0]!.text).toContain("BNB Chain shows 3,996.00 USDC paid to");
+    expect(carryOns(trace(bnb))).toEqual([]);
+    expect(swapBlocks(trace(bnb))[0]).toMatchObject({ text: "Likely moved on to BNB Chain, to the payer's own address" });
+  });
+
   it("carries a likely one on by itself, in words that say it is inferred", () => {
     const [c] = carryOns(trace(demo));
     expect(c).toMatchObject({ chain: "base", by: "own_address" });

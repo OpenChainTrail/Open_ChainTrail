@@ -2100,7 +2100,12 @@ fn random_put(r: &mut Rng) -> Put {
     let level = r.pick(&[Low, Medium, High, High, Certain]);
     match r.below(12) {
         0..=5 => (entity, Exchange, level),
-        6 => (entity, Mixer, level),
+        // One without a name names no CoinJoin (`reference_findings.rs` has that case).
+        6 => (
+            if entity.is_empty() { "Delta" } else { entity },
+            Mixer,
+            level,
+        ),
         7 => (entity, EntityCategory::Bridge, level),
         8 => ("Pretender", r.pick(&[Scam, EntityCategory::Hack]), level),
         9 => (COMPANY.0, Sanctioned, Certain),

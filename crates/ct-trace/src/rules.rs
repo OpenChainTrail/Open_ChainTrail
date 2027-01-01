@@ -79,6 +79,7 @@ use ct_heuristics::own_address::{
     OWN_ADDRESS_LEAST, OWN_ADDRESS_LIKELY, OWN_ADDRESS_MIN_DOLLARS, OWN_ADDRESS_MOST,
     OWN_ADDRESS_POSSIBLY,
 };
+use ct_heuristics::own_wallet::*;
 use ct_heuristics::payout_match::{
     PAYOUT_MATCH_AFTER, PAYOUT_MATCH_AFTER_BITCOIN, PAYOUT_MATCH_AROUND, PAYOUT_MATCH_CHANCE,
     PAYOUT_MATCH_HEURISTIC, PAYOUT_MATCH_MIN_DOLLARS,
@@ -1265,6 +1266,7 @@ fn possible_patterns() -> Vec<Rule> {
         in_the_services_list(),
         at_the_payers_own_address(),
         whose_deposit_address(),
+        whose_own_wallet(),
     ]
 }
 
@@ -1323,7 +1325,8 @@ fn at_the_payers_own_address() -> Rule {
             .into(),
         thresholds: vec![
             "Payments out of Ethereum, Arbitrum One and Base, and what the same address got on the other ones and on OP \
-             Mainnet, where one key holds it too. Compared are ether, bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange."
+             Mainnet, BNB Chain, Polygon, Avalanche and Linea, where one key holds it too. On the last four no trace \
+             goes on. Compared are ether, bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange."
                 .into(),
             format!(
                 "What arrived is worth {:.0}% to {:.0}% of what was paid, at the day's prices, and came at most {} \
@@ -1351,7 +1354,7 @@ fn at_the_payers_own_address() -> Rule {
         ],
         limits: "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to \
                  a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be \
-                 taken for the payment's. Ether paid by a contract on Arbitrum One and OP Mainnet is in no list and is \
+                 taken for the payment's. Ether paid by a contract on Arbitrum One, OP Mainnet and Linea is in no list and is \
                  missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \
                  \"Check secondary source\" checks."
             .into(),
@@ -1365,7 +1368,7 @@ fn whose_deposit_address() -> Rule {
         name: "Whose customer's deposit address it likely is",
         chains: &["account"],
         section: "4.16",
-        detects: "The page of an Ethereum account no label names. All that came in went on to one service's own \
+        detects: "The page of an account on Ethereum, Arbitrum One or Base no label names. All that came in went on to one service's own \
                   wallets, as at a deposit address the service gives a customer."
             .into(),
         thresholds: vec![
@@ -1379,12 +1382,50 @@ fn whose_deposit_address() -> Rule {
                 SWEEP_RESERVE_MOST as f64 / 1e18
             ),
             format!(
-                "\"Likely\" (Medium) from {WHOSE_LIKELY_PAYMENTS} payments on, \"possibly\" (Low) with fewer. Never \
-                 surer: it reads less than the deposit check of a trace."
+                "\"Likely\" (Medium) from {WHOSE_LIKELY_PAYMENTS} payments on, or with one into a wallet only deposit addresses \
+                 pay (counted over a week); \"possibly\" (Low) with fewer. Never surer: it reads less than the deposit \
+                 check of a trace."
             ),
         ],
         limits: "Whose account it is; only the service can say. A company that sends all it earns to its own account at \
-                 an exchange looks the same. Contracts are left out. Where nothing is said, the owner is unknown."
+                 an exchange looks the same. Contracts are left out, but for a few kinds that can only hand on what they \
+                 get. Where nothing is said, the owner is unknown."
+            .into(),
+    }
+}
+
+/// An account without a name that is no deposit address: a company's own wallet (ADR-0197).
+fn whose_own_wallet() -> Rule {
+    Rule {
+        id: OWN_WALLET_HEURISTIC,
+        name: "Whose own wallet it likely is",
+        chains: &["account"],
+        section: "4.17",
+        detects: "The page of an Ethereum account no label names. Deposit addresses that pay it also paid one company's \
+                  own wallets, or it moves money to and from one exchange's own wallets itself."
+            .into(),
+        thresholds: vec![
+            format!(
+                "Read are its newest {OWN_PAYMENTS_READ} payments each way in ether, USDT and USDC and, where \
+                 {OWN_PAYERS_LEAST} addresses or more paid it, the newest {OWN_PAYER_PAYMENTS} payments of {OWN_PAYERS_ASKED} of them. \
+                 A payer counts from {OWN_LEAST_DOLLARS} dollars or {} ether.",
+                OWN_LEAST_WEI as f64 / 1e18
+            ),
+            format!(
+                "By its payers: {OWN_PAYERS_AGREE} or more without a name that pay {OWN_PAYER_PAYS_MOST} addresses at most also paid \
+                 that company's own wallets, and they are {OWN_ONE_COMPANY_PERCENT}% of those that paid any company's."
+            ),
+            format!(
+                "By its own payments: {OWN_TO_EXCHANGE_PERCENT}% of the worth and {OWN_TO_EXCHANGE_DOLLARS} dollars or more go to one \
+                 exchange's own wallets, {OWN_ONE_COMPANY_PERCENT}% of all it paid to companies; and the exchange pays it too, or two of \
+                 its wallets are among {OWN_RECIPIENTS_LEAST} addresses paid. Ether is weighed at {OWN_ETHER_DOLLARS} dollars."
+            ),
+            "\"Likely\" (Medium). Where the two disagree nothing is said. \"An address of\" where it may be a customer's deposit address \
+             as well."
+                .into(),
+        ],
+        limits: "Whose wallet it is; only the company can say. A partner of the company whose money goes the same ways \
+                 looks the same. Contracts and swap services are left out. Where nothing is said, the owner is unknown."
             .into(),
     }
 }

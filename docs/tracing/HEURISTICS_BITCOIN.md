@@ -69,7 +69,8 @@
   *spends* there: on an input address, or as the wallet a run of payments or the change belongs to. The other company holds the keys and
   spends the address's coins together with its other customers' (`Label::of_the_wallet`).
 - A CoinJoin is named when a labelled mixer address (e.g. a coordinator fee address)
-  appears in it.
+  appears in it: by the most confident label that has a name, then the first in the transaction's order,
+  inputs before outputs.
 - When several labels exist for an address, the strongest wins; at equal confidence a
   sanctions label is shown first, then the user's own labels.
 

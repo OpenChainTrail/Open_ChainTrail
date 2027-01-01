@@ -110,6 +110,11 @@ try {
   check((await whose.locator(".basis.inference").count()) === 1 && /Medium/.test(await whose.innerText()), "an account without a name: whose it likely is, as inferred, with its level");
   check((await page.getByText("No labels for this address").count()) === 0, "and does not say beside it that it is unknown");
   await shot(page, "whose-address.png");
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1#/ethereum/address/0x3c52e8a90b7f146d08e9a1b5f7c2d640938eab1f`);
+  const own = page.getByRole("group", { name: "Likely a wallet of Example Exchange" });
+  await own.waitFor({ timeout: 15000 });
+  check((await own.locator(".basis.inference").count()) === 1, "a company's own wallet without a name: which company's it likely is, as inferred (ADR-0197)");
 
   // ---- A Bitcoin address that holds an exchange's key (ADR-0132) ------------------------------------
   await page.goto("about:blank");
