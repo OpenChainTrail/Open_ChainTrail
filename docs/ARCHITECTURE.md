@@ -34,7 +34,7 @@ ChainTrail **fetches on demand** and **analyses locally**, caching what it fetch
 │ ct-providers   adapters for each data source              ct-core    domain types, no I/O          │
 └───────────────────────────────────────────────▲───────────────────────────────────────────────────┘
                                                 │ HTTPS, free plans only
-   Bitcoin: mempool.space and three stand-ins · Ethereum, Arbitrum, OP Mainnet, Base: Alchemy (user's key)
+   Bitcoin: mempool.space and three more · Ethereum, Arbitrum, OP Mainnet, Base: Alchemy (user's key)
    Tron: TronGrid · contract names: Sourcify
 
  ct-verify: "Verify facts" in the app (ct-service runs it) and the accuracy gate's tests. It checks facts

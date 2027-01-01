@@ -60,15 +60,16 @@ const PAYOUT_WHAT =
   "only when a forward trace pays into FixedFloat or SideShift: what that service paid out in the hours around the payment, and what the coins were worth. The service's wallets and those times are asked for, never your transaction or address";
 const PAYOUT_ETHEREUM: HostUse = { host: "eth-mainnet.g.alchemy.com", what: PAYOUT_WHAT, key: "required" };
 const PAYOUT_TRON: HostUse = { host: "api.trongrid.io", what: PAYOUT_WHAT, key: "optional" };
-/** Who is asked in turn while mempool.space does not answer (`default_bitcoin_provider`, ADR-0187). */
-const BITCOIN_STAND_INS: HostUse[] = [
+/** Who shares a trace's questions with mempool.space, or is asked while it does not answer
+ * (`default_bitcoin_provider`, ADR-0187). */
+const BITCOIN_HELPERS: HostUse[] = [
   { host: "blockstream.info", what: "the same, when mempool.space does not answer" },
-  { host: "btcscan.org", what: "the same, when neither of those answers" },
-  { host: "mempool.emzy.de", what: "the same, when none of those answers (a volunteer runs it)" },
+  { host: "btcscan.org", what: "part of the same questions, so that a trace takes less time, and when the others do not answer" },
+  { host: "mempool.emzy.de", what: "part of the same questions, for the same reasons (a volunteer runs it)" },
 ];
 const PAYOUT_BITCOIN: HostUse[] = [
   { host: "mempool.space", what: PAYOUT_WHAT },
-  ...BITCOIN_STAND_INS,
+  ...BITCOIN_HELPERS,
 ];
 
 /** SideShift's public list of swaps as this project saved it (`ct_providers::saved_swaps`, ADR-0143). */
@@ -107,7 +108,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     action: "Lookups and traces",
     hosts: [
       { host: "mempool.space", what: "transactions, addresses and their histories; after a trace read there, what a bitcoin was worth at the time of the payment (only that time is sent)" },
-      ...BITCOIN_STAND_INS,
+      ...BITCOIN_HELPERS,
       SWAP_NODE,
       PAYOUT_ETHEREUM,
       PAYOUT_TRON,

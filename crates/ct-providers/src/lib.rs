@@ -316,13 +316,14 @@ pub fn default_tron_provider() -> Result<FallbackAccount> {
 /// second; mempool.space once took the connection and dropped it 12 seconds later without one.
 pub const BITCOIN_CONNECT: std::time::Duration = std::time::Duration::from_secs(4);
 
-/// The sources asked when the first two do not answer, and the gap between two requests to one of
+/// The sources that help mempool.space out and stand in for it, and the gap between two requests to one of
 /// them: neither says how much it allows, so they get half the pace of the others.
 const LAST_BITCOIN_SOURCES: [&str; 2] = ["btcscan.org", "mempool.emzy.de"];
 const LAST_BITCOIN_INTERVAL: std::time::Duration = std::time::Duration::from_millis(500);
 
-/// A Bitcoin provider using mempool.space, and where it does not answer blockstream.info,
-/// btcscan.org and mempool.emzy.de in turn (ADR-0187), sharing one rate-limited HTTP client.
+/// A Bitcoin provider using mempool.space, with btcscan.org and mempool.emzy.de while there is a
+/// line at it (ADR-0187); where it does not answer, blockstream.info and these two in turn. One
+/// rate-limited HTTP client for all.
 pub fn default_bitcoin_provider() -> Result<FallbackBitcoin> {
     let http = HttpClient::new(HttpConfig {
         connect_timeout: Some(BITCOIN_CONNECT),
@@ -332,11 +333,23 @@ pub fn default_bitcoin_provider() -> Result<FallbackBitcoin> {
             .into(),
         ..HttpConfig::default()
     })?;
-    Ok(FallbackBitcoin::new(vec![
-        Box::new(Esplora::mempool_space(http.clone())),
-        Box::new(Esplora::blockstream(http.clone())),
-        Box::new(Esplora::btcscan(http.clone())),
-        Box::new(Esplora::emzy(http)),
+    let share = |every, histories| Some(bitcoin::Share { every, histories });
+    // blockstream.info allows 700 requests an hour: it only stands in. btcscan.org runs the same
+    // program, whose history pages are shorter and in another order than mempool.space's.
+    Ok(FallbackBitcoin::sharing(vec![
+        (
+            Box::new(Esplora::mempool_space(http.clone())),
+            share(HttpConfig::default().min_interval, true),
+        ),
+        (Box::new(Esplora::blockstream(http.clone())), None),
+        (
+            Box::new(Esplora::btcscan(http.clone())),
+            share(LAST_BITCOIN_INTERVAL, false),
+        ),
+        (
+            Box::new(Esplora::emzy(http)),
+            share(LAST_BITCOIN_INTERVAL, true),
+        ),
     ]))
 }
 

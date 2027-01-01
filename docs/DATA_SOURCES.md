@@ -11,7 +11,7 @@ Sources used before and dropped: Etherscan (ADR-0022, ADR-0023) and eth.blocksco
 
 | Chain | Primary | Fallback | Key needed | Notes |
 |---|---|---|---|---|
-| Bitcoin | mempool.space (Esplora API) | blockstream.info, btcscan.org, mempool.emzy.de (Esplora API; ADR-0187) | No | Address stats, address txs (25/page), tx detail with prevouts, **outspends** (needed for forward tracing); historical BTC price in USD/CAD offered (not used: see Prices) |
+| Bitcoin | mempool.space (Esplora API) | btcscan.org and mempool.emzy.de share the questions; blockstream.info (Esplora API; ADR-0187) | No | Address stats, address txs (25/page), tx detail with prevouts, **outspends** (needed for forward tracing); historical BTC price in USD/CAD offered (not used: see Prices) |
 | Ethereum | **eth-mainnet.g.alchemy.com** (the user's free key; ADR-0023) | — (no fallback: without a key Ethereum stops and says so) | **Yes**: a free Alchemy key, saved in Settings or in place where a page asks for it (ADR-0042) | Native, internal and ERC-20 transfers, transactions (node receipts), address details, token balances. "Verify facts" checks it against Infura, with a second free key (below) |
 | Arbitrum One, OP Mainnet, Base | **arb-, opt-, base-mainnet.g.alchemy.com** (the same key; ADR-0026) | — | **Yes**: the Alchemy key, with these networks enabled in the user's Alchemy app | As Ethereum, but **no internal transfers on Arbitrum One and OP Mainnet** (Transfers API: "not supported for this network"; traces are a paid feature): native histories are checked against `eth_getBalance` and unlisted ether is reported. Base lists them |
 | Tron | api.trongrid.io | tron-mainnet.g.alchemy.com with the user's Alchemy key, else api.zan.top (single transactions; ADR-0179) | No (an optional free TronGrid key in Settings; ADR-0020) | TRX transfers with internal transfers and fees, TRC-20 transfers, transaction info with event logs |
@@ -125,7 +125,9 @@ Code: `ct_providers::TronGrid`; the other company's node, `trongrid/node.rs`.
 mempool.space bans callers who repeatedly exceed its limits; blockstream.info is "rate-limited for prototyping and light use". A trace asks up to 12
 questions at once and still sends each host one request per quarter of a second; after 5 seconds without an answer, or 4 without a connection,
 the next is asked (ADR-0113, ADR-0185).
-btcscan.org and mempool.emzy.de stand in when neither answers, at most twice a second each; neither says how much it allows (ADR-0187).
+btcscan.org and mempool.emzy.de take part of the questions while there is a line at mempool.space, at most two a second each, for neither says how
+much it allows; mempool.emzy.de histories too, btcscan.org only single transactions, spends and counts (ADR-0187). blockstream.info allows
+700 requests an hour for one address without a key (its own notice, 2027-01-01), so it only stands in.
 blockstream.info refused everything for minutes after 1,383 requests at four a second, so a check asks it for at most 600 proofs in 20 minutes
 (ADR-0122). The app and the gate never run two clients of one host at once.
 

@@ -161,6 +161,42 @@ pub struct FallbackBitcoin {
     rests: Vec<std::sync::Mutex<Rest>>,
     /// Where each page of a history given so far ended, by address and its last transaction.
     ends: std::sync::Mutex<HashMap<(String, String), PageEnd>>,
+    lanes: Vec<Lane>,
+    /// The newest tip the first source gave: a source that has not reached it does not share.
+    best: std::sync::atomic::AtomicU64,
+}
+
+/// A source that takes questions while the one before it has a line (ADR-0187).
+#[derive(Debug, Clone, Copy)]
+pub struct Share {
+    /// The gap its host's client keeps between two requests.
+    pub every: std::time::Duration,
+    /// Whether its history pages are the first source's, in length and in order.
+    pub histories: bool,
+}
+
+#[derive(Default)]
+struct Lane {
+    share: Option<Share>,
+    /// When a question asked now would go out.
+    free: std::sync::Mutex<Option<std::time::Instant>>,
+    /// The tip this source was seen at.
+    tip: tokio::sync::Mutex<u64>,
+}
+
+/// How much sooner than the first source another one's turn has to come: a question with no line
+/// before it, as a look-up's, goes to the first source alone.
+const SHARE_AHEAD: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// Who may be asked first.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    /// The sources in their order.
+    InOrder,
+    /// Any that shares.
+    Fact,
+    /// One that shares histories.
+    History,
 }
 
 /// Page ends remembered at most; then they are forgotten, and pages go on as the source asked says.
@@ -276,13 +312,30 @@ pub async fn one_round<F: Future>(work: F) -> F::Output {
 }
 
 impl FallbackBitcoin {
+    /// Sources asked one after the other, each only while the one before it does not answer.
     pub fn new(providers: Vec<Box<dyn BitcoinProvider>>) -> Self {
+        Self::sharing(providers.into_iter().map(|p| (p, None)).collect())
+    }
+
+    /// As [`Self::new`]; those with a [`Share`] also take questions while there is a line at the
+    /// first one.
+    pub fn sharing(sources: Vec<(Box<dyn BitcoinProvider>, Option<Share>)>) -> Self {
+        let lane = |share| Lane {
+            share,
+            ..Lane::default()
+        };
+        let (providers, lanes): (Vec<_>, Vec<_>) = sources
+            .into_iter()
+            .map(|(p, share)| (p, lane(share)))
+            .unzip();
         assert!(!providers.is_empty(), "at least one provider is required");
         let rests = providers.iter().map(|_| Default::default()).collect();
         FallbackBitcoin {
             providers,
             rests,
             ends: Default::default(),
+            lanes,
+            best: Default::default(),
         }
     }
 
@@ -297,6 +350,57 @@ impl FallbackBitcoin {
         let mut all: Vec<usize> = (0..self.providers.len()).collect();
         all.sort_by_key(|&i| self.rest(i).until.filter(|t| *t > now));
         all
+    }
+
+    /// The source whose turn comes first among those that share this kind of question: the
+    /// first one unless another is [`SHARE_AHEAD`] of it. `None` where none shares, or the tip is
+    /// not known yet: then they are asked in their order.
+    fn soonest(&self, kind: Kind) -> Option<usize> {
+        if kind == Kind::InOrder || self.best.load(std::sync::atomic::Ordering::Relaxed) == 0 {
+            return None;
+        }
+        let now = std::time::Instant::now();
+        (0..self.lanes.len())
+            .filter(|&i| {
+                let share = self.lanes[i].share;
+                share.is_some_and(|s| s.histories || kind == Kind::Fact) && !self.rests_now(i)
+            })
+            .min_by_key(|&i| {
+                let free = *self.lanes[i].free.lock().unwrap_or_else(|e| e.into_inner());
+                let wait = free.map_or_else(Default::default, |f| f.saturating_duration_since(now));
+                wait + if i == 0 {
+                    Default::default()
+                } else {
+                    SHARE_AHEAD
+                }
+            })
+    }
+
+    /// Notes that source `i` has one more question in its line.
+    fn book(&self, i: usize) {
+        if let Some(share) = self.lanes[i].share {
+            let now = std::time::Instant::now();
+            let mut free = self.lanes[i].free.lock().unwrap_or_else(|e| e.into_inner());
+            *free = Some(free.map_or(now, |f| f.max(now)) + share.every);
+        }
+    }
+
+    /// Fails while source `i` has not reached the newest tip the first source gave: what a trace
+    /// reads is at least as new as the tip it began at (ADR-0088).
+    async fn caught_up(&self, i: usize) -> Result<()> {
+        let mut tip = self.lanes[i].tip.lock().await;
+        let best = self.best.load(std::sync::atomic::Ordering::Relaxed);
+        if *tip < best {
+            self.book(i);
+            *tip = self.providers[i].tip_height().await?;
+        }
+        if *tip < best {
+            return Err(ProviderError::Unavailable {
+                source_name: self.providers[i].name().to_string(),
+                detail: "it has not read the newest block yet".into(),
+            });
+        }
+        Ok(())
     }
 
     fn rests_now(&self, i: usize) -> bool {
@@ -357,13 +461,14 @@ impl FallbackBitcoin {
         &'a self,
         call: impl Fn(&'a dyn BitcoinProvider) -> Answer<'a, T> + Send + Sync,
     ) -> Result<T> {
-        self.ask_from(None, |_, p| call(p)).await
+        self.ask_from(None, Kind::Fact, |_, p| call(p)).await
     }
 
     /// [`Self::ask`], the source numbered `first` before the others unless it rests.
     async fn ask_from<'a, T: Send>(
         &'a self,
         first: Option<usize>,
+        kind: Kind,
         call: impl Fn(usize, &'a dyn BitcoinProvider) -> Answer<'a, T> + Send + Sync,
     ) -> Result<T> {
         let pauses: &[_] = match ONE_ROUND.try_with(|()| ()) {
@@ -374,17 +479,37 @@ impl FallbackBitcoin {
         loop {
             let failures = std::sync::Mutex::new(Vec::new());
             let mut order = self.order();
-            if let Some(first) = first.filter(|&i| !self.rests_now(i)) {
+            let pinned = first.filter(|&i| !self.rests_now(i));
+            // One that helps the first source out, whose word is checked where it may lag.
+            let helper = match pinned {
+                Some(_) => None,
+                None => self.soonest(kind),
+            };
+            if let Some(first) = pinned.or(helper) {
                 order.sort_by_key(|&i| i != first);
             }
+            let helper = helper.filter(|&i| i != 0);
             // Whether any source may answer a little later, whatever the others said.
             let later = std::sync::atomic::AtomicBool::new(false);
             let answer = first_answer(
                 order,
                 |i| {
+                    self.book(i);
                     let answer = call(i, self.providers[i].as_ref());
                     Box::pin(async move {
-                        let answer = answer.await;
+                        if helper == Some(i) {
+                            self.caught_up(i).await?;
+                        }
+                        let answer = match answer.await {
+                            // It may only not have heard of it yet: the others are asked.
+                            Err(ProviderError::NotFound(what)) if helper == Some(i) => {
+                                Err(ProviderError::NotHeld {
+                                    source_name: self.providers[i].name().to_string(),
+                                    detail: format!("not found: {what}"),
+                                })
+                            }
+                            answer => answer,
+                        };
                         if answer.is_ok() {
                             self.answered(i);
                         }
@@ -412,6 +537,9 @@ impl FallbackBitcoin {
                         };
                         let mut all = failures.lock().unwrap_or_else(|e| e.into_inner());
                         all.push((name.to_string(), did));
+                        if matches!(e, ProviderError::NotHeld { .. }) {
+                            return;
+                        }
                     }
                     self.failed(i);
                 },
@@ -438,7 +566,10 @@ impl BitcoinProvider for FallbackBitcoin {
     }
 
     async fn tip_height(&self) -> Result<u64> {
-        self.ask(|p| p.tip_height()).await
+        let tip = (self.ask_from(None, Kind::InOrder, |_, p| p.tip_height())).await?;
+        self.best
+            .fetch_max(tip, std::sync::atomic::Ordering::Relaxed);
+        Ok(tip)
     }
 
     async fn address_summary(&self, address: &Address) -> Result<AddressSummary> {
@@ -446,7 +577,8 @@ impl BitcoinProvider for FallbackBitcoin {
     }
 
     async fn address_start(&self, address: &Address) -> Result<AddressStart> {
-        self.ask(|p| p.address_start(address)).await
+        self.ask_from(None, Kind::History, |_, p| p.address_start(address))
+            .await
     }
 
     async fn address_txs(
@@ -459,7 +591,7 @@ impl BitcoinProvider for FallbackBitcoin {
         let earlier = after_txid.and_then(|t| ends().get(&key(t)).cloned());
         let first = earlier.as_ref().map(|e| e.source);
         let (i, page) = self
-            .ask_from(first, |i, p| {
+            .ask_from(first, Kind::History, |i, p| {
                 let earlier = earlier.clone();
                 Box::pin(async move {
                     let page = match (earlier, after_txid) {
@@ -922,6 +1054,125 @@ mod tests {
                 let whole: Vec<String> = (1..9u8).map(|n| format!("{n:02x}").repeat(32)).collect();
                 assert_eq!(ids, whole, "the first failed after {fails_after}");
             }
+        }
+    }
+
+    /// Answers at once from a tip of its own, and counts what it was asked.
+    struct Quick {
+        tip: std::sync::atomic::AtomicU64,
+        knows: bool,
+        asked: std::sync::Mutex<Vec<&'static str>>,
+    }
+
+    impl Quick {
+        fn new(tip: u64, knows: bool) -> std::sync::Arc<Quick> {
+            std::sync::Arc::new(Quick {
+                tip: tip.into(),
+                knows,
+                asked: Default::default(),
+            })
+        }
+
+        fn was(&self, what: &'static str) -> usize {
+            self.asked
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|a| **a == what)
+                .count()
+        }
+
+        fn note(&self, what: &'static str) {
+            self.asked.lock().unwrap().push(what);
+        }
+    }
+
+    #[async_trait]
+    impl BitcoinProvider for std::sync::Arc<Quick> {
+        fn name(&self) -> &str {
+            "quick"
+        }
+        async fn tip_height(&self) -> Result<u64> {
+            self.note("tip");
+            Ok(self.tip.load(std::sync::atomic::Ordering::SeqCst))
+        }
+        async fn address_summary(&self, _: &Address) -> Result<AddressSummary> {
+            unreachable!()
+        }
+        async fn address_txs(&self, _: &Address, _: Option<&str>) -> Result<Vec<UtxoTx>> {
+            self.note("history");
+            Ok(Vec::new())
+        }
+        async fn tx(&self, id: &str) -> Result<UtxoTx> {
+            self.note("tx");
+            match self.knows {
+                true => Ok(in_block(1, 1)),
+                false => Err(ProviderError::NotFound(id.into())),
+            }
+        }
+        async fn outspends(&self, _: &str) -> Result<Vec<OutputSpend>> {
+            unreachable!()
+        }
+    }
+
+    /// Three sources: the first, one that does not share, one for facts and one for histories too.
+    fn shared(of: [&std::sync::Arc<Quick>; 4]) -> FallbackBitcoin {
+        let share = |millis, histories| {
+            Some(Share {
+                every: std::time::Duration::from_millis(millis),
+                histories,
+            })
+        };
+        let shares = [share(250, true), None, share(500, false), share(500, true)];
+        let boxed = of.map(|q| Box::new(q.clone()) as Box<dyn BitcoinProvider>);
+        FallbackBitcoin::sharing(boxed.into_iter().zip(shares).collect())
+    }
+
+    #[tokio::test]
+    async fn a_line_at_the_first_source_is_shared() {
+        let q = [(); 4].map(|()| Quick::new(9, true));
+        let f = shared([&q[0], &q[1], &q[2], &q[3]]);
+        let a = Address::parse(Chain::Bitcoin, "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S").unwrap();
+        let txs = async |n: usize| {
+            let all = (0..n).map(|_| f.tx("x"));
+            futures_util::future::try_join_all(all).await.unwrap();
+        };
+        // No tip read yet (no trace has begun): in their order.
+        txs(8).await;
+        assert_eq!(q.each_ref().map(|q| q.was("tx")), [8, 0, 0, 0]);
+        let f = shared([&q[0], &q[1], &q[2], &q[3]]);
+        f.tip_height().await.unwrap();
+        // A question alone goes to the first.
+        f.tx("x").await.unwrap();
+        assert_eq!(q.each_ref().map(|q| q.was("tx")), [9, 0, 0, 0]);
+        // A line: shared by pace, never with the second. Each helper's tip is read once.
+        let all = (0..16).map(|_| f.tx("x"));
+        futures_util::future::try_join_all(all).await.unwrap();
+        let [first, second, third, fourth] = q.each_ref().map(|q| q.was("tx"));
+        assert_eq!(second, 0);
+        assert!(
+            first - 9 >= 8 && third >= 3 && fourth >= 3,
+            "{first} {third} {fourth}"
+        );
+        assert_eq!(q.each_ref().map(|q| q.was("tip")), [1, 0, 1, 1]);
+        // Histories only where the pages are the first one's.
+        let all = (0..16).map(|_| f.address_txs(&a, None));
+        futures_util::future::try_join_all(all).await.unwrap();
+        let [_, second, third, fourth] = q.each_ref().map(|q| q.was("history"));
+        assert!(second == 0 && third == 0 && fourth >= 4, "{fourth}");
+    }
+
+    /// A helper that is a block behind, or does not know a transaction, has no say.
+    #[tokio::test]
+    async fn a_source_that_lags_does_not_share() {
+        for helper in [Quick::new(8, true), Quick::new(9, false)] {
+            let (first, other) = (Quick::new(9, true), Quick::new(9, true));
+            let f = shared([&first, &other, &helper, &helper]);
+            f.tip_height().await.unwrap();
+            let all = (0..8).map(|_| f.tx("x"));
+            futures_util::future::try_join_all(all).await.unwrap();
+            assert_eq!(first.was("tx"), 8);
+            assert!(helper.was("tip") >= 1);
         }
     }
 
