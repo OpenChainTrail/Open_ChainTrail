@@ -62,6 +62,10 @@ pub(crate) fn same_key_views(twins: Vec<Address>) -> Vec<SameKeyView> {
 impl AppService {
     pub async fn btc_address(&self, req: AddressRequest) -> Result<AddressView> {
         let _work = self.work();
+        ct_providers::one_round(self.btc_address_read(req)).await
+    }
+
+    async fn btc_address_read(&self, req: AddressRequest) -> Result<AddressView> {
         let address = Address::parse(Chain::Bitcoin, &req.address)?;
         let summary = self.provider.address_summary(&address).await?;
         // Older pages go on from the last transaction already shown (the page
@@ -144,6 +148,10 @@ impl AppService {
 
     pub async fn btc_tx(&self, req: TxRequest) -> Result<TxView> {
         let _work = self.work();
+        ct_providers::one_round(self.btc_tx_read(req)).await
+    }
+
+    async fn btc_tx_read(&self, req: TxRequest) -> Result<TxView> {
         let txid = normalize_txid(&req.txid)?;
         let tx = self.provider.tx(&txid).await?;
         let spends = self.provider.outspends(&txid).await?;

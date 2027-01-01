@@ -25,6 +25,9 @@ pub enum ProviderError {
     /// Network failure or server error after retries.
     #[error("{source_name} unavailable: {detail}")]
     Unavailable { source_name: String, detail: String },
+    /// Every Bitcoin source failed for the moment: what each one did, in plain words.
+    #[error("Bitcoin's sources are not answering right now. Try again in a minute. (Detail: {0}.)")]
+    NoneAnswered(String),
     /// The source answered, but does not hold what was asked (a pruned node without an old
     /// receipt): asking it again later gives the same.
     #[error("{source_name} unavailable: {detail}")]
@@ -69,6 +72,7 @@ impl ProviderError {
                 source_name: f(source_name),
                 detail: f(detail),
             },
+            P::NoneAnswered(t) => P::NoneAnswered(f(t)),
             P::NotHeld {
                 source_name,
                 detail,
@@ -94,7 +98,9 @@ impl ProviderError {
     pub fn is_transient(&self) -> bool {
         matches!(
             self,
-            ProviderError::RateLimited(_) | ProviderError::Unavailable { .. }
+            ProviderError::RateLimited(_)
+                | ProviderError::Unavailable { .. }
+                | ProviderError::NoneAnswered(_)
         )
     }
 
@@ -119,6 +125,7 @@ impl ProviderError {
             ProviderError::RateLimited(_)
                 | ProviderError::DayUsedUp(_)
                 | ProviderError::Unavailable { .. }
+                | ProviderError::NoneAnswered(_)
                 | ProviderError::NotHeld { .. }
                 | ProviderError::BadResponse { .. }
                 | ProviderError::Unsupported(_)

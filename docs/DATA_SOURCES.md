@@ -2,7 +2,7 @@
 
 Every source is free. Rate limits are mostly unpublished and change without notice, so the client asks each host slowly and backs off on
 HTTP 429 (waiting at most 15 seconds for a Retry-After). A source that keeps failing (rate limited, down, or blocking with 401, 403 or 451)
-is skipped for 60 seconds and the fallback is used. An answer that cannot be right is a data error and is never cached.
+is skipped for 60 seconds (Bitcoin: longer each time, up to 5 minutes, ADR-0185) and the fallback is used. An answer that cannot be right is a data error and is never cached.
 
 Sources used before and dropped: Etherscan (ADR-0022, ADR-0023) and eth.blockscout.com, whose data had silent defects
 ([below](#found-by-these-checks)). What was measured on the way, such as the trial of Alchemy alone, is in ADR-0017 to ADR-0024.
@@ -123,7 +123,8 @@ Code: `ct_providers::TronGrid`; the other company's node, `trongrid/node.rs`.
 ### Bitcoin's two hosts
 
 mempool.space bans callers who repeatedly exceed its limits; blockstream.info is "rate-limited for prototyping and light use". A trace asks up to 12
-questions at once and still sends each host one request per quarter of a second; after 5 seconds without an answer the other is asked (ADR-0113).
+questions at once and still sends each host one request per quarter of a second; after 5 seconds without an answer, or 4 without a connection,
+the other is asked (ADR-0113, ADR-0185).
 blockstream.info refused everything for minutes after 1,383 requests at four a second, so a check asks it for at most 600 proofs in 20 minutes
 (ADR-0122). The app and the gate never run two clients of one host at once.
 
