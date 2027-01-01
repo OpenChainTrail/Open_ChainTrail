@@ -30,7 +30,7 @@ use super::report::{
     BridgeOutcome, ReadInPart, SwapVia,
 };
 use super::unlisted;
-use crate::btc::{label_evidence, label_title, sanctioned_individual};
+use crate::btc::{company_title, label_evidence, label_title, sanctioned_individual};
 use crate::labels::LabelLookup;
 use crate::report::{
     Direction, HISTORY_LIMIT_END, LabelSeen, LeadKind, Progress, Reading, StopReason,

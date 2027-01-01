@@ -32,7 +32,9 @@ export function basisTag(label: Pick<LabelView, "basis" | "pack" | "listed_to">)
 
 /** One sentence: whose the address is thought to be, and for which time. */
 export function labelStatement(label: Stated): string {
-  const role = label.role ? ` (${label.role})` : "";
+  // "Nexo's account at Kraken" is the name shown already (ADR-0196): only what its role adds to it.
+  const more = label.role?.startsWith(label.entity) ? label.role.slice(label.entity.length).replace(/^[;\s]+/, "") : label.role;
+  const role = more ? ` (${more})` : "";
   const from = label.listed_from ? ` from ${label.listed_from}` : "";
   if (label.basis === "user") return `You labelled this address as ${label.entity}${role}.`;
   if (isListing(label)) {

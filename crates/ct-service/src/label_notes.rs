@@ -40,8 +40,8 @@ pub(crate) fn notes<'a>(
         senders.extend(listed_person(labels, a));
         if let Some(l) = labels.lookup(a) {
             senders.push(LabelSeen {
+                entity: l.shown().to_string(),
                 address: l.address,
-                entity: l.entity,
                 category: l.category,
                 claim: l.claim,
             });
@@ -55,8 +55,8 @@ pub(crate) fn notes<'a>(
         start.extend(listed_person(labels, a));
         if let Some(l) = labels.lookup(a) {
             start.push(LabelSeen {
+                entity: l.shown().to_string(),
                 address: l.address,
-                entity: l.entity,
                 category: l.category,
                 claim: l.claim,
             });
@@ -125,7 +125,7 @@ pub(crate) fn notes<'a>(
         };
         let address = address.to_string();
         if !shown_labels.iter().any(|l| {
-            l.address == address && l.label.pack == r.pack_id && l.label.entity == r.entity
+            l.address == address && l.label.pack == r.pack_id && l.label.entity == r.shown()
         }) {
             shown_labels.push(TraceLabelView {
                 address,
@@ -147,8 +147,8 @@ pub(crate) fn notes<'a>(
 fn listed_person(labels: &LabelIndex, a: &Address) -> Option<LabelSeen> {
     let l = labels.listed_customer(a)?.0.to_label();
     Some(LabelSeen {
+        entity: l.shown().to_string(),
         address: l.address,
-        entity: l.entity,
         category: l.category,
         claim: l.claim,
     })
@@ -180,7 +180,7 @@ fn names_from<'a>(
                 .filter_map(|c| Address::parse(c, word).ok())
                 .find_map(|a| {
                     let r = labels.all(&a).into_iter().find(|r| {
-                        let said = format!("labelled {} by {}", r.entity, r.pack_id);
+                        let said = format!("labelled {} by {}", r.shown(), r.pack_id);
                         evidence.iter().any(|e| e.contains(&said))
                     })?;
                     Some((a, crate::label_commands::label_view(&r)))
@@ -240,8 +240,8 @@ pub(crate) fn bitcoin<'a>(
             continue;
         }
         unsaid.extend(labels.lookup(a).map(|l| LabelSeen {
+            entity: l.shown().to_string(),
             address: l.address,
-            entity: l.entity,
             category: l.category,
             claim: l.claim,
         }));

@@ -33,7 +33,7 @@ pub(crate) fn write_by_key(out: &mut String, l: &Label) -> Result<()> {
         } else {
             "possibly"
         },
-        l.entity,
+        l.shown(),
         l.category.as_str(),
     )?;
     if let Claim::Inference { evidence, .. } = &l.claim {
@@ -275,7 +275,7 @@ pub(crate) fn describe_label(l: &ct_core::Label) -> String {
     };
     format!(
         "{} ({}, {} confidence{how})",
-        l.entity,
+        l.shown(),
         l.category.as_str(),
         l.claim.confidence()
     )
