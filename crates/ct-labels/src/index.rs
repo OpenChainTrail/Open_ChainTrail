@@ -775,14 +775,16 @@ fn customer_deposit(r: &LabelRecord) -> bool {
 
 /// Sort key: strongest confidence, then sanctions (most important to surface), then the
 /// user's own labels, then a listed organisation before a listed person (it stops a trace, whichever
-/// list was loaded last), then what the entity itself publishes (ADR-0044), then load order.
-fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool, bool, bool) {
+/// list was loaded last), then what the entity itself publishes (ADR-0044), then the label that says the
+/// wallet is the company's account at another one (ADR-0196), then load order.
+fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool, bool, bool, bool) {
     (
         std::cmp::Reverse(r.confidence),
         r.category != EntityCategory::Sanctioned,
         r.pack_id != USER_PACK_ID,
         listed_person(r),
         r.basis != Some(Basis::EntityPublished),
+        r.account_elsewhere().is_none(),
     )
 }
 
@@ -1379,6 +1381,25 @@ bitcoin = ["1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"]
 
     fn genesis() -> Address {
         Address::parse(Chain::Bitcoin, "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa").unwrap()
+    }
+
+    /// ADR-0196: of two equally sure labels the one that says "account at another company" says more.
+    #[test]
+    fn an_account_elsewhere_leads_its_equals_in_any_load_order() {
+        let plain = || pack("a", "SimpleSwap", "swap_service", "medium");
+        let account = || {
+            let mut p = pack("b", "SimpleSwap", "swap_service", "medium");
+            p.groups[0].role = Some("SimpleSwap's account at Binance".into());
+            p
+        };
+        for order in [[plain(), account()], [account(), plain()]] {
+            let mut i = LabelIndex::new();
+            for p in order {
+                i.add_pack(p, "test").unwrap();
+            }
+            let best = i.lookup(&genesis()).unwrap();
+            assert_eq!(best.shown(), "SimpleSwap's account at Binance");
+        }
     }
 
     #[test]
