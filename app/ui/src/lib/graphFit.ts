@@ -422,6 +422,9 @@ interface SetCaption {
   line?: CaptionLine;
 }
 
+/** From so many names on the canvas, those of bare addresses give way to the lines. */
+const MANY_NAMES = 30;
+
 /** How far a caption tied to its point by a line stands from it, sideways and up or down. */
 const LINE_OUT = [OFF_OTHERS + 4, 32, 56, 84, 116, 150, 190];
 const LINE_UP = [0, 26, 52, 78, 104, 140, 180];
@@ -472,7 +475,12 @@ export function placeCaptions(
   points: readonly { id: string; box: Box }[],
   canvas: { width: number; height: number },
   avoid: readonly Box[] = [],
+  /** The graph's lines: a caption takes the first place that covers the fewest of them. */
+  under: readonly CaptionLine[] = [],
 ): PlacedCaption[] {
+  const covers = (b: Box) => under.reduce((n, l) => n + (lineMeets(l, b) ? 1 : 0), 0);
+  // So many points that a name is no longer missed: a bare address's goes unless it has a clear place.
+  const many = items.length >= MANY_NAMES;
   const set = new Map<string, SetCaption>();
   /** The places of a caption clear of all but the other captions, the best first. */
   const places = (c: CaptionItem, less: boolean): SetCaption[] => {
@@ -492,7 +500,7 @@ export function placeCaptions(
       // Over a larger neighbour's top as well: the start beside a point on the straight main route.
       { x: mid, y: c.y - c.r - GAP - h - OVER_NEXT, away: true },
     ];
-    return all.flatMap((p) => {
+    const free = all.flatMap((p) => {
       if (p.x < EDGE || p.y < EDGE || p.x + w > canvas.width - EDGE || p.y + h > canvas.height - EDGE) return [];
       const box = { x1: p.x, y1: p.y, x2: p.x + w, y2: p.y + h };
       const b = roomOf(box);
@@ -505,6 +513,9 @@ export function placeCaptions(
       if (!c.start && p.x !== mid && points.some((q) => q.id !== c.id && between(box, q.box) < OFF_OTHERS)) return [];
       return [{ c, box, away: p.away, less }];
     });
+    if (under.length === 0) return free;
+    const ranked = free.map((p) => ({ p, n: covers(p.box) })).sort((a, b) => a.n - b.n);
+    return (c.plain && many ? ranked.filter((r) => r.n === 0) : ranked).map((r) => r.p);
   };
   /** The captions set that one would be too close to. */
   const inWay = (p: SetCaption) =>
@@ -523,6 +534,7 @@ export function placeCaptions(
     const all = LINE_OUT.flatMap((out) => LINE_UP.flatMap((up) => [1, -1].flatMap((side) => (up === 0 ? [0] : [up, -up]).map((dy) => ({ out, dy, side })))));
     all.sort((a, b) => Math.hypot(a.out, a.dy) - Math.hypot(b.out, b.dy));
     const reach = c.key ? Math.max(LINE_REACH_KEY, c.r >= LINE_OFF ? 0 : LINE_REACH_SMALL) : c.r >= LINE_OFF ? LINE_REACH : LINE_REACH_SMALL;
+    if (c.plain && many) return undefined;
     for (const { out, dy, side } of all) {
       if (Math.hypot(out, dy) > reach) break;
       const x = side > 0 ? c.x + rx + out : c.x - rx - out - w;

@@ -200,7 +200,7 @@ export function Legend({ display, chain, lit, chosen }: {
               <line x1="1" y1="8" x2="15" y2="8" stroke="var(--trail)" strokeWidth="2.5" strokeDasharray="1 3" strokeLinecap="round" />
             </svg>
             <span>
-              Dotted, a number by the name ({on.followed.map(traceMark).join(" ")}): a trace you followed on from a point, its own result
+              Dotted, a number where it begins ({on.followed.map(traceMark).join(" ")}): a trace you followed on from a point, its own result
             </span>
           </li>
         )}

@@ -4,7 +4,7 @@
 import type cytoscape from "cytoscape";
 import type { Core, EdgeSingular } from "cytoscape";
 import { bigScreen } from "./draw";
-import { PAD, type Box, type PlacedCaption, placeCaptions } from "../../lib/graphFit";
+import { PAD, type Box, type CaptionLine, type PlacedCaption, placeCaptions } from "../../lib/graphFit";
 
 /** A caption shown over the graph while captions are not drawn (ADR-0089): a point's under
  * it, an amount above its line, where they are on the canvas. */
@@ -92,6 +92,7 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
   const ranked = [...visible]
     .sort((a, b) => rank(a) - rank(b) || Number(b.data("size") ?? 0) - Number(a.data("size") ?? 0))
     .slice(0, NAMED_MOST);
+  const ways = linesSeen(cy, w, h);
   const place = (wrap: boolean): Named[] => {
     const lines = new Map<string, string[]>();
     const items = ranked.map((n) => {
@@ -108,7 +109,7 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
       const size = (ls: string[]) => ({ w: Math.min(NAMED_WIDEST * big, Math.ceil(Math.max(...ls.map((l) => ctx.measureText(l).width)))) + 8, h: ls.length * NAMED_LINE * big + 2 });
       return { id: n.id(), x: p.x, y: p.y, r: halfOf(n).y, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...(rank(n) < 5 ? { key: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
     });
-    return placeCaptions(items, points, { width: w, height: h }, [legendBox(h), ...marks]).map((p) => {
+    return placeCaptions(items, points, { width: w, height: h }, [legendBox(h), ...marks], ways).map((p) => {
       const text = lines.get(p.id)!;
       return { ...p, lines: p.less ? text.slice(0, -1) : text };
     });
@@ -122,6 +123,21 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
   // A name more is not worth two amounts less.
   const more = shown(narrow) - shown(usual);
   return more > 0 || (more === 0 && narrow.length > usual.length) ? narrow : usual;
+}
+/** The lines in view as they are drawn, corner to corner: a name stands clear of them where it can. */
+function linesSeen(cy: Core, w: number, h: number): CaptionLine[] {
+  const out: CaptionLine[] = [];
+  const at = (p: { x: number; y: number }) => ({ x: p.x * cy.zoom() + cy.pan().x, y: p.y * cy.zoom() + cy.pan().y });
+  cy.edges().forEach((e) => {
+    if (e.isLoop() || !e.visible()) return;
+    const way = [e.sourceEndpoint(), ...((e.segmentPoints?.() as { x: number; y: number }[] | undefined) ?? []), e.targetEndpoint()].map(at);
+    for (let i = 1; i < way.length; i++) {
+      const [a, b] = [way[i - 1]!, way[i]!];
+      if (Math.max(a.x, b.x) < 0 || Math.min(a.x, b.x) > w || Math.max(a.y, b.y) < 0 || Math.min(a.y, b.y) > h) continue;
+      out.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+    }
+  });
+  return out;
 }
 /** A name split at the space nearest its middle, or null where it has none. */
 function halves(name: string): [string, string] | null {
