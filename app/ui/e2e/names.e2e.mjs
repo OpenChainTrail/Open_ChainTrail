@@ -72,7 +72,8 @@ try {
   const means = async () => {
     await page.getByRole("tab", { name: "Graph", exact: true }).click();
     await page.waitForFunction(() => window.__chaintrailCy?.nodes(".lead").length > 0, null, { timeout: 15000 });
-    await page.evaluate(() => window.__chaintrailCy.nodes(".lead")[0].emit("tap"));
+    // `void`: what `emit` gives back is the whole graph, and sending it took gigabytes.
+    await page.evaluate(() => void window.__chaintrailCy.nodes(".lead")[0].emit("tap"));
     await page.locator("aside.side .details").waitFor({ timeout: 10000 });
     return await text("aside.side .details");
   };

@@ -683,7 +683,7 @@ try {
     await big.waitForTimeout(800);
     const at = await big.locator(".board.full .canvas").evaluate((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height }; });
     check(at.w >= 1900 && at.h >= 980, `full screen: the graph has the whole window (${Math.round(at.w)}x${Math.round(at.h)})`);
-    await big.evaluate(() => window.__chaintrailCy.nodes(".lead")[0].emit("tap"));
+    await big.evaluate(() => void window.__chaintrailCy.nodes(".lead")[0].emit("tap"));
     check(await big.locator(".side-details .details").waitFor({ timeout: 5000 }).then(() => true, () => false), "full screen: a chosen point's panel stands beside the graph");
     await big.keyboard.press("Escape");
     await big.waitForTimeout(300);
