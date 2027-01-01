@@ -22,13 +22,17 @@ All of them were gone through, and those that cost results were changed.
    USDT was still there.
 5. **Three lists on the screen** left something out without a word (labelled addresses passed through, matches on the way, the payments of a transaction to trace
    instead). They now show the rest or lead to it.
+6. **A Bitcoin trace forward follows 12 steps and reads up to 150 transactions** unless set; before, 8 and 100. A trace back keeps 8 and 100: there the further steps
+   brought too many wrong names for what they found. "Follow it further" goes on from there as before.
 
 ## Measured
 The pass lines were written down before the addresses were read; the counts are in [MEASURED.md](../tracing/MEASURED.md).
 - **Ends past the third** (Tron): 1 of 42 got a name, against 1 of 215 among the first three. The line was: at least half as often.
 - **Several payments** (Bitcoin): with the reading of one trace, 5 payments lost 5.7% of the money to this limit and 20 payments 22.8%. With 25 transactions more for
   each payment it was still 2.1% of 5; with 50 more, none. The size on the other chains is set with room to spare, from what traces of one payment read there.
+- **Steps on Bitcoin:** 200 wallets forward at 8, 12, 16 and 24 steps. At 12, 46.4% of the money ended at a named exchange instead of 43.7%; of the money in traces whose
+  exchange was hidden 8.1% got a wrong name instead of 7.4%. 16 steps added less than the line asked for. Back, on 67 wallets, wrong names rose by more than a third of the gain.
 
 ## What it cannot do
 - It names nobody by itself: more ends are reached and looked at, by the same rules and at the same confidence.
-- The 8 steps on Tron and the stop at an unnamed wallet with 1,000 payments or more were measured before and stay. The steps on Bitcoin and Ethereum are being measured.
+- The 8 steps on Tron and the stop at an unnamed wallet with 1,000 payments or more were measured before and stay. The steps on Ethereum are not measured yet and stay at 8.

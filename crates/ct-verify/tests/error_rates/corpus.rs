@@ -456,12 +456,16 @@ impl CourtCase {
 /// are still checked for busy wallets before the hop limit stops them.
 pub const COURT_MAX_HOPS: u32 = 2;
 
+/// The budget the recorded court cases were read with (the app allows a trace forward more, ADR-0178).
+pub const COURT_MAX_TXS: u32 = 100;
+
 /// How every court case is traced: the app's defaults (`TraceConfig::default()`: budget,
-/// minimum amount, stop level, address checks, peel-chain steps) except the hop limit.
+/// minimum amount, stop level, address checks, peel-chain steps) except the hop limit and the budget.
 /// Labels are off (`NoLabels`).
 pub fn court_config() -> TraceConfig {
     TraceConfig {
         max_hops: COURT_MAX_HOPS,
+        max_txs: COURT_MAX_TXS,
         ..TraceConfig::default()
     }
 }
