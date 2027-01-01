@@ -8,7 +8,7 @@ import { exactAmount } from "./export";
 import { formatInt, formatUnits, plural, shortId, whose } from "./format";
 import { LABELLED_GLYPH, categoryGlyph, drawnGlyph, glyphPath } from "./glyphs";
 import { lateCell } from "./late";
-import { CRIME_CATEGORIES, categoryName } from "./meaning";
+import { CRIME_CATEGORIES, categoryName, insideSentence } from "./meaning";
 import { type MAsset, type MLabelSeen, type MLead, type Trace, isAllocated, severalStarts, traceLabels } from "./model";
 import { nameInTitle, shortLabel } from "./names";
 import { type PastService, SERVICE_ENDS, endingKind, nextSteps } from "./nextSteps";
@@ -359,7 +359,7 @@ export function paidLabel(t: Trace): MLabelSeen | null {
 
 /** "an address labelled “DarkSide” (ransomware, unsure)". */
 export const labelledAs = (l: Pick<MLabelSeen, "entity" | "category" | "claim">) =>
-  `an address labelled “${l.entity || categoryName(l.category)}” (${categoryName(l.category).toLowerCase()}${l.claim.kind !== "fact" && l.claim.confidence === "low" ? ", unsure" : ""})`;
+  `an address labelled “${l.entity || categoryName(l.category)}” (${insideSentence(categoryName(l.category))}${l.claim.kind !== "fact" && l.claim.confidence === "low" ? ", unsure" : ""})`;
 
 /** What the report calls a wallet with a label of crime between the two ends: never that the money is that crime's. */
 export const FLAGGED = "Flagged wallet on the route";

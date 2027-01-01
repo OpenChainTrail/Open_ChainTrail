@@ -5,7 +5,7 @@
 
 import type { Claim, Confidence } from "../api/types";
 import { formatInt, formatShare, plural, shortId, whose } from "./format";
-import { CONFIDENCE_RANK, categoryName } from "./meaning";
+import { CONFIDENCE_RANK, categoryName, insideSentence } from "./meaning";
 import { type MLead, type Trace, saysConfidence } from "./model";
 import { nameFromText, groupName, nameQualityNote } from "./namedBy";
 import { nameInTitle, shortLabel, unlistedTitle } from "./names";
@@ -271,5 +271,5 @@ export function cellLine(cell: string): string {
 /** The sender's label in one line, with its kind and how sure it is. */
 export function senderCaution(text: string): string {
   const [, name, kind, sure] = /^Sent from an address labelled “(.+?)” \((.+?)(?:, a label of ([\w ]+) confidence)?\)(?=[.;])/.exec(text) ?? [];
-  return name && kind ? `It was sent from an address labelled “${name}” (${kind.toLowerCase()}${sure ? `, ${sure} confidence` : ""}).` : "It was sent from a labelled address.";
+  return name && kind ? `It was sent from an address labelled “${name}” (${insideSentence(kind)}${sure ? `, ${sure} confidence` : ""}).` : "It was sent from a labelled address.";
 }
