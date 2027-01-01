@@ -65,7 +65,8 @@
   in that service's wallet (forward, ADR-0140): the trace ends there, Medium at most, also where the payment
   pays nothing back to an address it spends from. When, exactly, is in [§3.3b](#33b-the-wallet-that-spent-the-coin).
 - A CoinJoin is named when a labelled mixer address (e.g. a coordinator fee address)
-  appears in it.
+  appears in it: by the most confident label that has a name, then the first in the transaction's order,
+  inputs before outputs.
 - When several labels exist for an address, the strongest wins; at equal confidence a
   sanctions label is shown first, then the user's own labels.
 
