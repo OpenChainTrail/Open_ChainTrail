@@ -188,7 +188,7 @@ function otherAsked(t: Trace, rest: Asked[]): string {
   });
   const small = rest.length - large.length;
   return [
-    ...(said.length > 0 ? [`Also to ask: ${said.join("; ")}. Their transactions are in the Excel report.`] : []),
+    ...(said.length > 0 ? [`Also to ask: ${said.join("; ")}. Their transactions are in this trace's Excel report.`] : []),
     ...(small > 0 ? [`${formatInt(small)} smaller ${small === 1 ? "one is" : "ones are"} in the Excel report${large.length > 0 ? `, each under ${ASK_SHARE_PCT}%` : ""}.`] : []),
   ].join(" ");
 }

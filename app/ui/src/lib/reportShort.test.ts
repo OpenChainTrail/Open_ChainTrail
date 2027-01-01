@@ -437,6 +437,6 @@ describe("where the rest is (ADR-0192)", () => {
   // The full report lists no transfers and not every place any more: only the Excel report does.
   it.each(traces)("sends nobody to the full report for what it no longer has: %s", (_name, view) => {
     const said = JSON.stringify(shortReport(view, {}, when).blocks);
-    for (const x of said.match(/[^.;:(]*full report[^.;)]*/gi) ?? []) expect(x).not.toMatch(/transfer|place|transaction|payment|smaller|lists|the rest/i);
+    for (const x of said.match(/[^.;(]*full report[^.;)]*/gi) ?? []) expect(x).not.toMatch(/transfer|place|transaction|payment|smaller|lists|the rest/i);
   });
 });
