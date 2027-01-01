@@ -60,12 +60,12 @@ describe("a label read from the case's own document", () => {
     const t = fromAccount(tronHamas as unknown as AccountTraceView);
     const labelled = t.leads.find((l) => l.claim.kind === "attribution")!;
     expect(sameDocumentNote(t, labelled)).toBe(
-      "The label “Binance” and this case come from the same record, so one does not confirm the other.",
+      "The label “Binance” and this case come from the same record: one source, not two.",
     );
     // The same from a list that has a number for a name: the document's own number says it.
     const numbered = JSON.parse(JSON.stringify(tronHamas).replace(/"court-[a-z-]+"/g, '"list-900"').replace(/https:\/\/www.justice.gov[^"]*/g, "document-00000042")) as AccountTraceView;
     const n = fromAccount(numbered);
-    expect(sameDocumentNote(n, n.leads.find((l) => l.claim.kind === "attribution")!)).toContain("one does not confirm the other");
+    expect(sameDocumentNote(n, n.leads.find((l) => l.claim.kind === "attribution")!)).toContain("one source, not two");
     // An end named by how it moved the money, or a trace with no such label, has no such line.
     expect(sameDocumentNote(t, t.leads.find((l) => l.claim.kind === "inference"))).toBeNull();
     const other = fromAccount(ethExchange as unknown as AccountTraceView);

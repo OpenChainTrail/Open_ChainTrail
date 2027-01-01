@@ -278,7 +278,8 @@ function plainEnd(t: Trace, r: PlaceRow): { words: string; bold: string | null }
   const named = r.outcome.named;
   if (named?.count === 1) {
     const name = shortLabel(named.entity);
-    return { words: `${back ? "came from" : "went to"} ${many ? `${formatInt(placesOf(t, r.leads))} addresses` : "an address"} labelled ${name}${r.leads.every((i) => lowClaim(t.leads[i]!.stopLabel?.claim)) ? ", an unsure name" : ""}`, bold: name };
+    if (r.leads.every((i) => lowClaim(t.leads[i]!.stopLabel?.claim))) return { words: `possibly ${back ? "came from" : "went to"} ${name}`, bold: name };
+    return { words: `${back ? "came from" : "went to"} ${many ? `${formatInt(placesOf(t, r.leads))} addresses` : "an address"} labelled ${name}`, bold: name };
   }
   switch (r.outcome.group) {
     case "flagged":
@@ -371,7 +372,9 @@ export function splitBlock(t: Trace, past: PastService): Extract<Block, { kind: 
   const rows = splitRows(t);
   if (rows.length === 0) return null;
   const back = t.direction === "backward";
-  return { kind: "split", back, amount: `${paidUnits(t.seedAmount, t.seedAsset.decimals)} ${t.seedAsset.symbol}`, word: back ? "received" : "paid", rows };
+  // Money that passed from one start into another is counted once: the shares are of that.
+  const once = severalStarts(t) && t.shareBase < t.seedAmount;
+  return { kind: "split", back, amount: `${paidUnits(once ? t.shareBase : t.seedAmount, t.seedAsset.decimals)} ${t.seedAsset.symbol}`, word: once ? "counted once" : back ? "received" : "paid", rows };
 }
 
 /** What to do now, in a line or two. */
@@ -396,7 +399,7 @@ export function nextBlock(t: Trace, past: PastService, asked: readonly Company[]
   const l = top === null ? undefined : t.leads[top];
   const NOBODY = { kind: "next", bold: "Nobody to ask yet.", text: "New names are added every week, so trace it again later." } as const;
   if (!l || unnamedService(l)) return NOBODY;
-  if (l.kind.kind === "unexplored") return { kind: "next", bold: "The trace stopped there.", text: back ? "Trace on from there to see where the money was before." : "Trace on from there to see where the money went next." };
+  if (l.kind.kind === "unexplored") return { kind: "next", bold: "The trace stopped there.", text: "You can trace on from there in the app." };
   const step = shortSteps(t, l, nextSteps(t, l, past), past)[0];
   if (!step) return NOBODY;
   const cut = /^(.+?[.!?]) (.+)$/s.exec(step);
@@ -466,7 +469,7 @@ export function biggestWay(t: Trace, max = STEPS_SHOWN): Way | null {
       from: ofEnd && back && new Set(together.map((p) => p.from)).size > 1 ? `${named ?? "Services"}, ${plural(new Set(together.map((p) => p.from)).size, "address", "addresses")}` : ends(i),
       to: ofEnd && !back && new Set(together.map((p) => p.to)).size > 1 ? `${named ?? "Services"}, ${plural(new Set(together.map((p) => p.to)).size, "address", "addresses")}` : ends(i + 1),
       tx: ofEnd ? "" : link.tx.replace(/^transactions? /, ""),
-      note: PLAIN_MOVES.has(link.what) ? null : link.what.replace(/^Likely change back to the sender \(.*\)$/, "Likely the sender's own new address (change)."),
+      note: PLAIN_MOVES.has(link.what) ? null : link.what.replace(/^Likely change back to the sender \(.*\)$/, "Likely still the sender's: what was left over, moved to a new address of theirs (change)."),
       several: ofEnd ? { n: together.length, of: same.length } : null,
     };
   });
@@ -501,6 +504,9 @@ export function stripBlock(way: Way): Extract<Block, { kind: "strip" }> {
   return { ...base, points: [points[0]!, points[1]!, points[tail]!, points[tail + 1]!], links: [link(moves[0]!), skipped, link(moves[moves.length - 1]!)] };
 }
 
+/** Account chains: every transfer followed was traced whole, so no amount of it is an estimate. */
+const wholeTransfers = (t: Trace) => t.chain !== "bitcoin" && t.flows.length > 0 && t.flows.every((f) => f.transfer !== null && (f.transfer - f.amount) * 1000n <= f.transfer);
+
 /** The line under the first page's picture: what its words mean. */
 export function wordsNote(t: Trace, rows: readonly SplitRow[]): string {
   const has = (c: SplitRow["chip"]) => rows.some((r) => r.chip === c);
@@ -509,7 +515,7 @@ export function wordsNote(t: Trace, rows: readonly SplitRow[]): string {
     has("Likely") ? "Likely: fairly sure." : null,
     has("Possibly") ? "Possibly: not sure." : null,
     "None of this is proof.",
-    sharesNote(t) && t.leads.some((l) => isAllocated(t, l)) ? "The money was mixed with other money, so amounts are estimates." : null,
+    sharesNote(t) && t.leads.some((l) => isAllocated(t, l)) && !wholeTransfers(t) ? "The money was mixed with other money, so amounts are estimates." : null,
   ].filter(Boolean).join(" ");
 }
 
@@ -526,10 +532,10 @@ export function payBlock(p: Payment, n: string): Extract<Block, { kind: "pay" }>
     title: p.time === null ? timeWords(p.time) : `${timeWords(p.time)} UTC`,
     figure: p.amount,
     rows: [
-      ...(p.from ? [{ label: "From", value: p.from }] : p.tx ? [{ label: "From", value: "see the transaction" }] : []),
+      ...(p.from ? [{ label: "From", value: p.from }] : p.tx ? [{ label: "From", value: "the sending addresses in the transaction" }] : []),
       ...(p.to ? [{ label: "To", value: p.to }] : []),
       ...(p.tx ? [{ label: "Transaction", value: p.tx }] : []),
-      ...(p.deposit?.into[0] ? [{ label: "Paid in by", value: p.deposit.into[0].txid }] : []),
+      ...(p.deposit?.into[0] ? [{ label: "Before that", value: p.deposit.into[0].txid }] : []),
     ],
     note,
   };

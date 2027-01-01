@@ -74,7 +74,7 @@ describe("the report on one trace (ADR-0192)", () => {
   });
 
   it("keeps the largest examples to a few pages", async () => {
-    for (const [name, most] of [["btc_trace_payout_chain", 2], ["tron_trace_hamas", 2], ["btc_trace_fanin", 3], ["btc_trace_large", 3], ["btc_trace_colonial_backward", 4]] as const) {
+    for (const [name, most] of [["btc_trace_payout_chain", 2], ["tron_trace_hamas", 2], ["btc_trace_fanin", 3], ["btc_trace_large", 3], ["btc_trace_colonial_backward", 3]] as const) {
       const doc = await PDFDocument.load(await renderPdf(paperReport(of(name), {}, when), fontFiles()));
       expect(doc.getPageCount(), name).toBeLessThanOrEqual(most);
     }
@@ -102,7 +102,10 @@ describe("the report on one trace (ADR-0192)", () => {
     expect(one(blocks, "next")).toEqual({ kind: "next", bold: "Ask Changelly", text: "whose accounts got the 3 payments. Send it this report." });
     expect(words(blocks)).not.toContain("Asked by");
     const about = { name: "A. Person", reference: "R-1", own_address: "", what_happened: "" };
-    expect(words(paperReport(view, { about } as never, when).blocks)).toContain('"text":"Asked by"');
+    const filled = words(paperReport(view, { about } as never, when).blocks);
+    expect(filled).toContain("A. Person");
+    expect(filled).not.toContain("Asked by");
+    expect(words(paperReport(view, { caseTitle: "My case" }, when).blocks)).toContain('"text":"Asked by"');
     // What lies past a possible payout chain is nobody to ask: it may be other people's money.
     expect(companies(toTrace(view)).map((c) => c.name)).toEqual(["Changelly"]);
   });

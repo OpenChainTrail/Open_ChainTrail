@@ -18,11 +18,13 @@ they do not go in. A page was drawn anew on paper first, and the owner found it 
    its places have, and the sentence, the list and who to ask say the same. A name whose label is Low is marked "unsure" wherever it is printed.
 4. **Who to ask** is only a company with a name. A contract, a busy wallet without a name, and what lies past a possible payout chain are
    nobody to ask. Without one it says "Nobody to ask yet."
-5. **No blank form:** "Asked by" is printed only when the person filled in details; a picture they left out is not printed.
+5. **Every step can be looked up:** a step of the biggest route, and a place among at most three (`OTHERS_WHOLE`), has its time, both addresses and its
+   transaction; what is printed once is not printed again.
+6. **No blank form:** "Asked by" is printed only when the person filled in details; a picture they left out is not printed.
 
 The Excel report, a case's report, a trace followed from another and the two pages to hand over keep their layout.
 
 ## Consequences
 No amount, share, name or confidence of the trace changes. `lib/reportPaper.test.ts` holds over every stored trace that the sentence is hedged as its
 places are, that the shares come to no more than the whole, and that every listed payment and address is one of the trace. Most examples take two pages,
-the largest four. A new kind of block needs its drawing in `pdf.ts`, `html.ts` and `workbook.ts`, as before.
+the largest three. A new kind of block needs its drawing in `pdf.ts`, `html.ts` and `workbook.ts`, as before.

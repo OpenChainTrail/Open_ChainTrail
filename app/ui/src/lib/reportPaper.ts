@@ -15,7 +15,7 @@ import { shortLabel } from "./names";
 import { RECOVERY_SCAM, pastByTrail, warnsOfRecovery } from "./nextSteps";
 import { exactAmount, otherLimitNotes, partialNotes } from "./export";
 import { payoutChainNotes } from "./payoutChain";
-import { aboutBlocks, aboutTrimmed } from "./reportAbout";
+import { aboutBlocks, aboutEmpty, aboutTrimmed } from "./reportAbout";
 import { type Company, LINES_SHOWN, PAYMENTS_SHOWN, type Payment, type Way, biggestWay, companies, largestPayments, leadBlock, nextBlock, payBlock, paymentsAt, splitBlock, stripBlock, sureText, timeWords, unnamedEnds, wordsNote } from "./reportAnswer";
 import { factsWarning } from "./reportShort";
 import { listingBlocks, reportName, requestBlocks } from "./reportParts";
@@ -49,8 +49,12 @@ import {
 
 /** Companies whose payments are listed. */
 const COMPANIES_SHOWN = 6;
+/** Payments to other places, up to which each is printed whole. */
+const OTHERS_WHOLE = 3;
+/** Labelled addresses on the way listed. */
+const METS_SHOWN = 10;
 /** Other places listed. */
-const OTHERS_SHOWN = 10;
+const OTHERS_SHOWN = 5;
 const IN_EXCEL = "in the Excel report";
 
 const heading = (text: string): Block => ({ kind: "heading", level: 2, text });
@@ -83,8 +87,12 @@ function warnings(t: Trace, ctx: TraceContext, past: ReturnType<typeof pastByTra
 }
 
 /** The payment in full. Who a label says paid it stands over the page already. */
-function paymentPart(t: Trace, chip: boolean): Block[] {
+function paymentPart(t: Trace, chip: boolean, way: Way | null): Block[] {
+  // A whole transaction was traced: the address its biggest route went to, before the others it paid.
+  const first = t.direction === "forward" && t.starts.length === 1 && !t.starts[0]!.address ? way?.moves[0] : undefined;
+  const to = first && !("gap" in first) && first.tx === t.starts[0]!.txid && /^[0-9A-Za-z]{26,}$/.test(first.to) ? first.to : null;
   return paymentBlocks(t, { short: true }).flatMap((b): Block[] => {
+    if (to && b.kind === "fields") return [{ ...b, rows: b.rows.map((r) => (r.label === "To" ? { ...r, value: `${to}\nand the other addresses the transaction paid`, mono: true } : r)) }];
     if (!chip || b.kind !== "text" || b.style !== "small") return [b];
     const text = b.text.replace(/Sent from an address .*?A lead, not proof of who holds it\. ?/, "").trim();
     return text ? [{ ...b, text }] : [];
@@ -92,14 +100,14 @@ function paymentPart(t: Trace, chip: boolean): Block[] {
 }
 
 /** The payments of one company, and what it is asked. */
-function companyBlocks(t: Trace, c: Company, count: Count, first: boolean): Block[] {
+function companyBlocks(t: Trace, c: Company, count: Count, first: boolean, lead: Extract<Block, { kind: "lead" }>): Block[] {
   const back = t.direction === "backward";
   const n = c.payments.length;
   const { shown, left } = largestPayments(c.payments, PAYMENTS_SHOWN);
-  const lead = leadBlock(t, null);
   const likely = c.sure === "likely" || c.sure === "possibly" ? ` ${c.sure}` : "";
   const question = back ? `Which account${n > 1 ? "s" : ""} sent ${n > 1 ? `these ${n} payments` : "this payment"}?` : `Which account${n > 1 ? "s" : ""} received ${n > 1 ? `these ${n} payments` : "this payment"}?`;
-  const about = `${back ? "The money went to" : "The money comes from"} ${severalStarts(t) ? "" : "a payment of "}${lead.sub.replace(/ (?:paid|received)/, "")}${lead.chip && !back ? `, ${lead.chip.text.charAt(0).toLowerCase()}${lead.chip.text.slice(1)}` : ""}.`;
+  const chip = lead.chip?.text ?? "";
+  const about = `${back ? "The money went to" : "The money comes from"} ${severalStarts(t) ? "" : "a payment of "}${lead.sub.replace(/ (?:paid|received)/, "")}${chip.startsWith("Passed") ? `. It p${chip.slice(1)}` : chip ? `, ${chip.charAt(0).toLowerCase()}${chip.slice(1)}` : ""}.`;
   return [
     ...(first && c.category !== "bridge" ? [{ kind: "ask", question, text: `${sureText(c)} ${about}`, tx: t.starts.length === 1 ? t.starts[0]!.txid : null } as Block] : []),
     heading(`Payments${likely} ${back ? "from" : "to"} ${c.name}`),
@@ -113,25 +121,27 @@ function companyBlocks(t: Trace, c: Company, count: Count, first: boolean): Bloc
 function replyBlocks(ctx: TraceContext): Block[] {
   const a = ctx.about ? aboutTrimmed(ctx.about) : null;
   const rows = [{ label: "Name", value: a?.name ?? "" }, { label: "Reference", value: a?.reference || ctx.caseTitle || "" }].filter((r) => r.value);
-  return rows.length > 0 ? [heading("Asked by"), { kind: "fields", rows }] : [];
+  // With more than these two, "About this report" has them on the page before.
+  return rows.length > 0 && (!ctx.about || aboutEmpty(ctx.about)) ? [heading("Asked by"), { kind: "fields", rows }] : [];
 }
 
 /** The biggest route, a move at a time. */
 function wayBlocks(t: Trace, way: Way, printed: readonly string[]): Block[] {
-  const letter = (k: number) => String.fromCharCode(65 + k);
   // What the report prints in full elsewhere is not printed again: the payment traced, and those of the company asked.
   const told = new Set([...t.starts.map((s) => s.txid), ...printed]);
   const left = way.moves.map((m, k) => ({ m, k })).filter(({ m }) => "gap" in m || !(m.several || told.has(m.tx)));
   if (!left.some(({ m }) => !("gap" in m))) return [];
+  const steps = way.moves.flatMap((m, k) => (!("gap" in m) && !left.some((x) => x.k === k) ? [k + 1] : []));
   return [
     heading(t.direction === "backward" ? "How the money got here" : "How the money got there"),
+    ...(steps.length > 0 ? [small(`${steps.length > 1 ? "Steps" : "Step"} ${steps.length > 1 ? `${steps.slice(0, -1).join(", ")} and ${steps.at(-1)}` : steps[0]} of ${way.moves.length} ${steps.length > 1 ? "are" : "is"} printed above.`)] : []),
     ...left.map(({ m, k }): Block =>
       "gap" in m
         ? small(m.gap.replace(/^\(|\)$/g, "").replace(/in the full report/, IN_EXCEL))
         : {
             kind: "pay",
-            n: letter(k),
-            title: m.when,
+            n: "",
+            title: `Step ${k + 1}: ${m.when}`,
             figure: m.amount,
             rows: [
               { label: "From", value: m.from },
@@ -193,14 +203,26 @@ function otherName(l: MLead): string {
 }
 
 /** The places that are no service to ask: where money still lies, what was not followed. */
-function otherBlocks(t: Trace, told: ReadonlySet<number>): Block[] {
-  const all = placesOf(t).filter((p) => !p.members.some((m) => told.has(m.index)) && !p.first.pastChain);
+const otherPlaces = (t: Trace, told: ReadonlySet<number>) => placesOf(t).filter((p) => !p.members.some((m) => told.has(m.index)) && !p.first.pastChain);
+
+/** The other places where they are so few that each payment to them is printed whole. */
+function fewOthers(t: Trace, told: ReadonlySet<number>): ReturnType<typeof placesOf> {
+  const all = otherPlaces(t, told);
+  const payments = paymentsAt(t, all.flatMap((p) => p.members.map((m) => m.index)));
+  return payments.length <= OTHERS_WHOLE && payments.every((p) => p.tx) ? all : [];
+}
+
+function otherBlocks(t: Trace, told: ReadonlySet<number>, count: Count): Block[] {
+  const all = otherPlaces(t, told);
   if (all.length === 0) return [];
   const shown = all.slice(0, OTHERS_SHOWN);
   const left = all.length - shown.length;
   const names = shown.map((p) => otherName(p.first));
   // All of one kind: said once, over them.
   const one = names.length > 1 && names.every((n) => n === names[0]) ? names[0]! : null;
+  const few = fewOthers(t, told);
+  if (few.length > 0)
+    return [...new Set(names)].flatMap((name) => [heading(name), ...paymentsAt(t, few.filter((p) => otherName(p.first) === name).flatMap((p) => p.members.map((m) => m.index))).map((p) => payBlock(p, count.next()))]);
   return [
     heading(one ?? `Where ${told.size > 0 ? "else " : ""}it ${t.direction === "backward" ? "came from" : "went"}`),
     {
@@ -232,7 +254,7 @@ function onTheWay(t: Trace): Block[] {
         { title: "Label", width: 0.5 },
         { title: "Address", width: 0.5, mono: true },
       ],
-      rows: met.slice(0, OTHERS_SHOWN).map((s) => [`${shortLabel(s.entity) || "(not named)"} (${categoryName(s.category).toLowerCase()}${unsure(s)})`, s.address]),
+      rows: met.slice(0, METS_SHOWN).map((s) => [`${shortLabel(s.entity) || "(not named)"} (${categoryName(s.category).toLowerCase()}${unsure(s)})`, s.address]),
     },
   ];
 }
@@ -252,12 +274,23 @@ function withMet(t: Trace, lead: Extract<Block, { kind: "lead" }>, way: Way | nu
 function nameNotes(t: Trace, ctx: TraceContext, past: ReturnType<typeof pastByTrail>): Block[] {
   const known = past === null || past === "chain";
   const grouped = known ? nameQualityNote(t) : null;
-  return [grouped ? grouped.replace(/: such a group can .*$/, ".") : null, ...(known ? linkedNotes(t).map((x) => linksText([x])) : []), answerDocumentNote(t, storyAnswer(t)), ctx.verification || ctx.recorded ? nameNotChecked(t, ctx) : null].flatMap((x) => (x ? [small(x)] : []));
+  return [grouped && !/ has not confirmed that/.test(grouped) ? grouped.replace(/: such a group can .*$/, ".") : null, ...(known ? linkedNotes(t).map((x) => linksText([x])) : []), answerDocumentNote(t, storyAnswer(t)), ctx.verification || ctx.recorded ? nameNotChecked(t, ctx) : null].flatMap((x) => (x ? [small(x)] : []));
 }
 
 /** A finding in a box of its own, not in the red of a warning, under a heading of a few words. */
 const boxed = (blocks: Block[], tone: "info" | "caution"): Block[] =>
   blocks.map((b) => (b.kind === "text" && b.style === "warn" ? { kind: "callout", tone, text: b.text } : b.kind === "heading" ? { ...b, text: b.text.replace(/: where .*$/, "") } : b));
+
+/** How the trace was made, in small print at the end: what a reader needs to make it again. */
+function detailLines(t: Trace, ctx: TraceContext): Block[] {
+  const left = new Set(["Fees", "Too small to follow", "Transfers"]);
+  return detailBlocks(t, ctx, sourceAsked(ctx), false).flatMap((b): Block[] => {
+    if (b.kind === "heading") return [];
+    if (b.kind !== "fields") return [b];
+    const rows = b.rows.filter((r) => r.value !== "Not asked" && !left.has(r.label));
+    return [small(rows.map((r) => `${r.label}: ${r.value.replace(", peel steps not counted", "").replace(", by the rule “Pro-rata”", "")}.`).join(" "))];
+  });
+}
 
 /** A report on one trace, to read or to hand over. */
 export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt = new Date()): ReportDoc {
@@ -288,20 +321,19 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...(known ? boxed([...feePayerBlocks(t), ...paysIntoBlocks(t)], "caution") : []),
     ...(past === null ? boxed(swapPayeeBlocks(t), "caution") : []),
     ...(way && way.points.length > 2 ? [heading("The biggest route"), stripBlock(way), ...(way.joined ? [small("The amounts grow because other money joined on the way.")] : [])] : []),
-    ...paymentPart(t, lead.chip !== null),
+    ...paymentPart(t, lead.chip !== null, way),
     ...aboutBlocks(ctx.about),
     ...lookBlocks(ctx.look),
     ...(warnsOfRecovery(t, past) ? [{ kind: "text", text: RECOVERY_SCAM } as Block] : []),
     { kind: "pagebreak" },
     ...(busyStartNote(t) && past !== "service" ? requestBlocks(t, past).slice(0, 1).concat(busyEntry(t, count)) : []),
-    ...shown.flatMap((c, k) => companyBlocks(t, c, count, k === 0)),
+    ...shown.flatMap((c, k) => [...companyBlocks(t, c, count, k === 0, lead), ...(k === 0 ? named : [])]),
     ...(unasked.length > 0 ? [small(`${plural(unasked.length, "smaller service")} ${unasked.length === 1 ? "is" : "are"} ${IN_EXCEL}.`)] : []),
-    ...(shown.length > 0 ? named : []),
     ...(shown.some((c) => c.category !== "bridge") ? replyBlocks(ctx) : []),
-    ...(way && way.moves.length > 1 ? wayBlocks(t, way, shown.flatMap((c) => c.payments.flatMap((p) => p.tx ?? []))) : []),
     ...pastChainBlocks(t, count),
     ...(past === "service" ? [] : unnamedBlocks(t, count)),
-    ...otherBlocks(t, told),
+    ...otherBlocks(t, told, count),
+    ...(way && way.moves.length > 1 ? wayBlocks(t, way, [...shown.flatMap((c) => c.leads), ...(past === "service" ? [] : unnamedEnds(t)), ...fewOthers(t, told).flatMap((p) => p.members.map((m) => m.index))].flatMap((i) => paymentsAt(t, [i]).flatMap((p) => p.tx ?? []))) : []),
     ...onTheWay(t),
     ...(shown.length > 0 ? [] : named),
     ...listingBlocks(t),
@@ -309,7 +341,7 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...(pictures.length > 0 ? [heading("Your pictures"), ...pictures] : []),
     ...(notes ? noteBlocks(t, ctx) : []),
     ...secondSourceBlocks(ctx),
-    ...detailBlocks(t, ctx, sourceAsked(ctx), false).map((b) => (b.kind === "fields" ? { ...b, rows: b.rows.filter((r) => r.value !== "Not asked" && r.label !== "Fees" && r.label !== "Too small to follow").map((r) => (r.label === "Limits" ? { ...r, value: r.value.replace(", peel steps not counted", "").replace(", by the rule “Pro-rata”", "") } : r)) } : b)),
+    ...detailLines(t, ctx),
     ...followed.flatMap((f): Block[] => [{ kind: "pagebreak" }, ...traceBlocks(f.trace, { heading: followedHeading(f), caseTitle: ctx.caseTitle, annotations: ctx.annotations, verification: f.verification, inCase: ctx.inCase, pictures: f.pictures })]),
   ]);
 }
