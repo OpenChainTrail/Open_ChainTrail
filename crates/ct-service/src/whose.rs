@@ -274,9 +274,6 @@ async fn deposit(
     let tokens: Vec<Address> = dollars.iter().filter_map(|d| d.contract.clone()).collect();
     let read = |out| p.newest_paid(address, out, &tokens, WHOSE_PAYMENTS_READ, true);
     let (come, out) = try_join(read(false), read(true)).await?;
-    if out.is_empty() {
-        return Ok(None);
-    }
     // A list cut short says nothing of the time before it: the block it ends in may be cut too.
     let from = [&come, &out]
         .into_iter()

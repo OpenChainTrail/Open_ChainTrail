@@ -135,6 +135,8 @@ async fn other_tokens_it_moved_itself_say_it_too_and_a_coin_it_never_called_does
     let said_of = async |moves| said(MemoryAccount::new(moves)).await;
     let kraken = Some(("Kraken".to_string(), Confidence::Medium));
     assert_eq!(said_of(by(eth(2))).await, kraken);
+    // One that never moved any ether or dollars is asked too.
+    assert_eq!(said_of(by(eth(2))[..3].to_vec()).await, kraken);
     // Somebody else made these: a made-up token may say anything of anyone.
     assert_eq!(said_of(by(eth(8))).await, None);
     // More ether went to somebody else than fees leave behind.
