@@ -2405,14 +2405,22 @@ impl<'a> Tracer<'a> {
     }
 
     /// For a CoinJoin, a labelled mixer address among its inputs or outputs (e.g. a
-    /// coordinator fee address) names the mixer.
+    /// coordinator fee address) names the mixer: the most confident with a name, then the first.
     fn name_mixer(&self, tx: &UtxoTx) -> Option<Label> {
         tx.inputs
             .iter()
             .filter_map(|i| i.address.as_ref())
             .chain(tx.outputs.iter().filter_map(|o| o.address.as_ref()))
             .filter_map(|a| self.label_of(a))
-            .find(|l| l.category == EntityCategory::Mixer && self.stops_at(l))
+            .filter(|l| l.category == EntityCategory::Mixer && self.stops_at(l))
+            .filter(|l| !l.entity.trim().is_empty())
+            .reduce(|a, b| {
+                if b.claim.confidence() > a.claim.confidence() {
+                    b
+                } else {
+                    a
+                }
+            })
     }
 
     #[allow(clippy::too_many_arguments)]
