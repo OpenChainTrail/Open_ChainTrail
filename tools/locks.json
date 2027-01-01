@@ -51,6 +51,7 @@
   "mac-check.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch", "workflow_run"], "write": ["actions", "issues"]},
   "macos.yml": {"secrets": [], "starts": ["pull_request", "push", "workflow_dispatch"], "write": []},
   "mutants.yml": {"secrets": [], "starts": ["schedule", "workflow_dispatch"], "write": ["issues"]},
+  "outside-review.yml": {"secrets": [], "starts": ["pull_request"], "write": ["pull-requests"]},
   "publish-labels.yml": {"secrets": ["LABELS_SIGNING_KEY", "LABELS_SIGNING_KEY_NEXT"], "starts": ["schedule", "workflow_dispatch"], "write": ["contents"]},
   "release.yml": {"secrets": [], "starts": ["push", "workflow_dispatch"], "write": ["attestations", "contents", "id-token"]},
   "reply.yml": {"secrets": [], "starts": ["workflow_dispatch"], "write": ["issues"]},
