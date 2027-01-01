@@ -24,6 +24,7 @@ use tokio::sync::Mutex;
 
 use crate::bitcoin::{AddressStart, BitcoinProvider, Held, TxsBetween};
 use crate::error::{ProviderError, Result};
+use crate::esplora::PAGE;
 
 /// Questions under way at once. With the client's quarter of a second between two requests to
 /// a host, this many keep a host at that pace while its answers take up to three seconds.
@@ -184,13 +185,14 @@ impl<'a> ReadAhead<'a> {
 }
 
 impl Pool<'_> {
-    /// What to send now for `q`: itself, for an address's activity its first page before it,
+    /// What to send now for `q`: itself, for an address's activity or newest page its first page
+    /// before it, which mostly answers both,
     /// or nothing while either is under way.
     fn first_question(&self, q: &Question) -> Option<Question> {
         if self.asked.contains(q) {
             return None;
         }
-        if let Question::Summary(a) = q {
+        if let Question::Summary(a) | Question::Newest(a) = q {
             let start = Question::Start(a.clone());
             if self.asked.contains(&start) {
                 return None;
@@ -230,15 +232,21 @@ impl Pool<'_> {
         match (q, a) {
             (Question::Start(address), Answer::Start(start)) => {
                 self.take_page(&start.txs, &address);
+                // Its confirmed transactions are the newest page too, where they are the whole
+                // history or, just read and too many for that, fill one. What a cache kept of a
+                // page comes with the address's activity, and may be older or have gaps.
+                let mut newest = start.txs;
+                newest.retain(|t| t.block.is_some());
+                let holds = match &start.summary {
+                    Some(s) => s.tx_count == newest.len() as u64,
+                    None => newest.len() >= PAGE,
+                };
+                let page = Question::Newest(address.clone());
+                if holds && self.seen.insert(page.clone()) {
+                    newest.truncate(PAGE);
+                    self.ready.insert(page, Answer::Newest(newest));
+                }
                 if let Some(s) = start.summary {
-                    // A page that holds the whole history is the newest page too, but for what
-                    // is not confirmed yet.
-                    let mut all = start.txs;
-                    all.retain(|t| t.block.is_some());
-                    let page = Question::Newest(address.clone());
-                    if all.len() as u64 == s.tx_count && self.seen.insert(page.clone()) {
-                        self.ready.insert(page, Answer::Newest(all));
-                    }
                     let summary = Question::Summary(address);
                     self.seen.insert(summary.clone());
                     self.keep(summary, Answer::Summary(s));
@@ -355,6 +363,10 @@ macro_rules! answer {
 impl BitcoinProvider for ReadAhead<'_> {
     fn name(&self) -> &str {
         self.inner.name()
+    }
+
+    fn sources(&self) -> Vec<String> {
+        self.inner.sources()
     }
 
     fn ahead(&self, expected: Vec<Expected>) {
@@ -559,6 +571,31 @@ mod tests {
                 }
             },
         }
+    }
+
+    /// An address's first page answers for its newest one too, but not one kept earlier.
+    #[test]
+    fn a_first_page_is_the_newest_page_as_well() {
+        let confirmed = (0..30).map(|n| tx_of(100 + n));
+        let waiting = UtxoTx {
+            block: None,
+            ..tx_of(99)
+        };
+        let txs: Vec<UtxoTx> = std::iter::once(waiting).chain(confirmed).collect();
+        let newest = |summary| {
+            let mut pool = Pool::default();
+            let start = AddressStart {
+                summary,
+                txs: txs.clone(),
+            };
+            pool.keep(Question::Start(address(9)), Answer::Start(start));
+            match pool.ready.remove(&Question::Newest(address(9))) {
+                Some(Answer::Newest(page)) => Some(page),
+                _ => None,
+            }
+        };
+        assert_eq!(newest(None).unwrap(), txs[1..=PAGE]);
+        assert!(newest(Some(summary(&address(9), 5_000))).is_none());
     }
 
     /// What the engine asks for one coin, in its order.

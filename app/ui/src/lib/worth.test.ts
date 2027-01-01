@@ -15,9 +15,9 @@ import several from "../../fixtures/synthetic-eth_trace_several.json";
 import bitcoin from "../../fixtures/btc_trace_alloutputs.json";
 import hamas from "../../fixtures/tron_trace_hamas.json";
 import { toTrace } from "./model";
-import { caseReport } from "./report";
+import { caseReport, traceBlocks } from "./report";
 import { paymentBlocks, paymentLines } from "./reportPayment";
-import { WORTH_IS, aboutDollars, dollars, endWorth, readWorth, restoreWorth, worthLine, worthOf, worthSource } from "./worth";
+import { aboutDollars, dollars, endWorth, readWorth, restoreWorth, worthLine, worthOf, worthSource } from "./worth";
 
 const FILES = { colonial, several, bitcoin, hamas };
 const read = (f: keyof typeof FILES) => structuredClone(FILES[f]) as unknown as Parameters<typeof toTrace>[0];
@@ -58,26 +58,23 @@ describe("what a payment was worth", () => {
     expect(worthLine(t)).toMatch(/^The payment was worth about \$[\d,.]+( million)? when it was made, an estimate\.$/);
     expect(worthSource(t)).toContain("the price mempool.space keeps for 2021-05-08 17:00");
     const row = paymentLines(t).find((l) => l.startsWith("Worth when paid"))!;
-    expect(row).toMatch(/^Worth when paid: about \$.* \(estimate by mempool\.space's price of 2021-05-08 17:00/);
-    const full = JSON.stringify(paymentBlocks(t));
-    expect(full).toContain(WORTH_IS);
-    expect(full).toContain("Worth in dollars: ");
+    expect(row).toMatch(/^Worth when paid: about \$.* \(estimate\)$/);
+    expect(JSON.stringify(traceBlocks(t))).toContain(`"Price used","value":"${worthSource(t)}"`);
   });
 
   it("between two weekly prices is rougher, and says between which", () => {
     const t = priced("colonial", WEEKS);
     expect(worthLine(t)).toMatch(/^The payment was worth roughly \$/);
     expect(worthSource(t)).toContain("for 2021-05-06 and 2021-05-13");
-    expect(worthSource(t)).toContain("the worst was about 10% off");
-    expect(JSON.stringify(paymentLines(t))).toContain("(estimate by mempool.space's weekly prices of 2021-05-06 and 2021-05-13; can be about 10% off)");
+    expect(worthSource(t)).toContain("can be about 10% off");
+    expect(JSON.stringify(paymentLines(t))).toContain("(estimate)");
     expect(worthLine(t)).toMatch(/an estimate that can be about 10% off\.$/);
   });
 
   it("between two daily prices is said as that", () => {
     const t = priced("colonial", { ...WEEKS, how: { kind: "between", from: 1_660_521_600, to: 1_660_608_000 } });
     expect(worthLine(t)).toMatch(/^The payment was worth roughly \$.*that can be a few percent off\.$/);
-    expect(worthSource(t)).toContain("one a day");
-    expect(JSON.stringify(paymentLines(t))).toContain("mempool.space's daily prices of 2022-08-15 and 2022-08-16; can be a few percent off");
+    expect(worthSource(t)).toContain("for 2022-08-15 and 2022-08-16: can be a few percent off");
   });
 
   it("at an end never reads as the worth on the day the money arrived", () => {
@@ -94,7 +91,7 @@ describe("what a payment was worth", () => {
     expect(worthSource(t)).toContain("That is an assumption");
     // Its amount says its worth already: no row of its own.
     expect(JSON.stringify(paymentLines(t))).not.toContain("Worth");
-    expect(JSON.stringify(paymentBlocks(t))).toContain("That is an assumption");
+    expect(JSON.stringify(traceBlocks(t))).toContain("That is an assumption");
   });
 
   it("without a price says nothing in a report", () => {

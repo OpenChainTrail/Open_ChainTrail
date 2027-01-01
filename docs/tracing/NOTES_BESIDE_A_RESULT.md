@@ -47,7 +47,7 @@ stop depends on it.
   payer's most recent activity are read (not past the block the trace is taken as of) and the
   start is reported if it is the later address of a pair. The transactions the report names are
   read through the trace's recorder, so they are kept with the facts the trace read and checked
-  by "Verify facts" like every other transaction. If any of these reads fails nothing is shown.
+  by "Check secondary source" like every other transaction. If any of these reads fails nothing is shown.
 - **What it does not establish.** Which of the two is the copy (the order is the order among the
   movements read: with only the later part of a history read, the copy can come first), who made
   it, or that a payment was a mistake; one owner can hold two similar addresses. Nothing shown
@@ -144,7 +144,7 @@ Bitcoin) the paying transaction's `OP_RETURN` holds a swap instruction:
    deposits, §4.4), largest lead first, each a trace of its own with its own accounting and facts
    check; a trace started this way starts none by itself.
 
-The note is not in the trace's record and is not checked by "Verify facts".
+The note is not in the trace's record and is not checked by "Check secondary source".
 
 ### 4.9 A payment into NEAR Intents: the ledger it settles on, and what the other chain shows (a note, never a step)
 
@@ -176,7 +176,7 @@ payments of the trace, largest traced part first:
    coin at rest that the service holds is said to be the service's, never as money that could be frozen there.
 6. "Continue on <chain>" and carrying on by itself: as in §4.8, for a payment out that was read or that fits.
 
-The note is not in the trace's record and is not checked by "Verify facts".
+The note is not in the trace's record and is not checked by "Check secondary source".
 
 ### 4.10 A payment into FixedFloat or SideShift: the payment out possibly made for it (a note, never a step)
 
@@ -334,7 +334,7 @@ no note, and **silence is no finding**: the lender may only be missing from the 
 The claim is an inference (`service.fee_payer`), worded "possibly a deposit address of …". Where
 the lender's label is a payment processor's or a wallet service's, it is "possibly a payment
 address run with …": the shop behind it is not known. No lead, amount or end changes. The loan is
-kept with the trace's facts (`AccountRecording::fee_loans`), and "Verify facts" reads the
+kept with the trace's facts (`AccountRecording::fee_loans`), and "Check secondary source" reads the
 transaction again: the lender, the receiver (both against the raw bytes) and that it took effect.
 "Same lender" is no sign that two addresses have one owner, and "Are these wallets connected?"
 does not use it.
@@ -359,7 +359,70 @@ Ethereum, Arbitrum One, OP Mainnet and Base, forward traces (ADR-0180). Relay ta
 4. With no such transaction, two on one chain, or a chain that could not be read, the note says so and names none.
 
 That the transaction answers this payment is a fact of both ledgers: no amount and no time decides it. What is paid out is Relay's own money, not the same coins, and who holds
-the address paid is not known. No lead, amount or end changes; the trace carries on there by itself (ADR-0104). "Verify facts" reads the event and the call data
+the address paid is not known. No lead, amount or end changes; the trace carries on there by itself (ADR-0104). "Check secondary source" reads the event and the call data
 again from the second source on each chain.
 
 **Measured:** 17,345 payments with a payment out on another chain, never two for one. The counts are in [MEASURED.md](MEASURED.md#414-relay).
+
+### 4.15 Likely moved on to the payer's own address on another chain (a note, never a step)
+
+Payments out of Ethereum, Arbitrum One and Base, forward traces (ADR-0184). One key holds the same address on all of them and on OP Mainnet, so what it got is read on all
+four. A payment that leaves OP Mainnet is not followed: that direction is not measured. BNB Chain, Polygon, Avalanche and Linea are read for this one question only: no trace
+starts or goes on there.
+
+1. **Which ends.** An endpoint without a label, or labelled as a bridge, exchange contract (DEX), DeFi contract, swap service, payment processor or unknown service; not where
+   the bridge's own record was decoded, nor where another note already shows the payment out. At most four, the largest first, each by its largest payment in.
+2. **The payment** is what the sender of that transaction gave away for good: one coin of known worth, at most 2% of it back, and nothing else gained. Ether beside a token is
+   the fee. It must be the coin the trace followed and worth `OWN_ADDRESS_MIN_DOLLARS` ($50) or more. Coins of known worth are ether, bitcoin and dollar coins, each by its
+   contract on a fixed list (`ct_heuristics::own_address`; `own_address/further.rs` for the last four).
+3. **The receipts** are what the sender's own address got in those coins on the other chains, `OWN_ADDRESS_AROUND` (3,660 seconds) either side, where the
+   worth is `OWN_ADDRESS_LEAST` to `OWN_ADDRESS_MOST` (80% to 110%) of the payment's: in coins where both are the same kind, else at the prices of that time. One brought by the
+   address's own transaction is left out. With more than 12 on a chain, nothing is said.
+4. **The chance.** Each receipt from `OWN_ADDRESS_BEFORE` (30 seconds) before to `OWN_ADDRESS_AFTER` (one hour) after the payment has odds from a built-in table, by whether it is the same kind
+   of coin, the part that arrived, the time, the sum, and how many other such receipts there are. The chance of the best is its odds over one plus the odds of all.
+5. **What is said.** From `OWN_ADDRESS_LIKELY` (95%) "likely" (Medium), from `OWN_ADDRESS_POSSIBLY` (80%) "possibly" (Low), with the chance; below it nothing. A receipt
+   that answers two payments of the trace is named for neither. A chain that could not be read is said in the note.
+
+No lead, amount or end changes. A "likely" one carries on there by itself as a trace of its own (ADR-0104), a "possibly" only when asked. It is not among the facts
+"Check secondary source" checks.
+
+**Measured:** "likely" 9,224 right and 18 wrong on four unseen days. The counts are in [MEASURED.md](MEASURED.md#415-the-payers-own-address).
+
+### 4.16 Whose customer's deposit address an account likely is (on its page)
+Asked by the address page for an account on Ethereum, Arbitrum One or Base that has no label, no name by its code (§4.1a) and none by its key (§3.7). A label of the address itself is
+never looked at. Nothing is asked on Optimism and Tron: it was not measured there.
+
+1. **Read:** its newest movements, `WHOSE_PAGES` (3) pages at most, stopping early at a page that rules it out. Kept are ether and the official USDT and
+   USDC (on Arbitrum One Tether's USDT, which traces there do not follow); a payment to itself is left out.
+2. **A service's own wallet** is an address whose labels of Medium or more are all of an exchange, swap service, payment processor, wallet service or gambling
+   site, all name that one, and none of which calls it a deposit address or a bridge ("wallet that empties ..." and "treasury ..." are the service's). Names are compared without
+   what lists add: a wallet number, a part in brackets, a part after a colon, ".com", ".io", ".net" or ".org" at the end. A wallet with only Low labels counts beside a sure one of the same name.
+3. **The service** is that of the first payment out to such a wallet. Something must have come in from somebody else.
+4. **Of each coin paid out,** at least `WHOSE_TO_SERVICE_PERCENT` (99%) went to the service's wallets. What was paid out is at least `WHOSE_PASSED_ON_PERCENT` (90%)
+   of what came in before the coin's last payment out; of ether `SWEEP_RESERVE_MOST` (0.05) may stay instead, and ether the service itself sent is left out: it is for fees.
+5. **A coin that came in before the last payment of any coin and was never paid out** is at most `WHOSE_LEFT_DOLLARS` ($100), or `SWEEP_RESERVE_MOST` of ether.
+6. **Said:** "Likely" (Medium) from `WHOSE_LIKELY_PAYMENTS` (2) payments to the service, or with one into a wallet only deposit addresses pay
+   (`data/paid-by-deposit-addresses.toml`: in one week 100 payers or more, 99% or more of which paid nobody else); "Possibly" (Low) with any other one.
+7. **A contract** gets a name only where its code is one of `WHOSE_FORWARDERS`: it can only hand on to the wallet it was made for, and one payment is enough. Any other
+   address that never signed a transaction itself gets none.
+
+It is not the deposit check of a trace (§4.1): that replays whole histories to the last unit, which takes minutes at a busy address. What was measured is in
+[MEASURED.md](MEASURED.md).
+
+### 4.17 Whose own wallet an account likely is (on its page)
+Asked where §4.16 gives no answer, on the same page, on Ethereum only. A label of the address itself is never looked at. "A company's own wallet" is §4.16's point 2, by
+a label of Medium or more. Left out are swap services' wallets, which trade at exchanges and which people pay from their own wallets, and wallets labelled as one of two companies' ("X or Y").
+
+1. **Read:** the newest `OWN_PAYMENTS_READ` (1,000) payments to it and as many from it, of ether and the official USDT and USDC. Ether paid by a contract is not listed.
+   An address that paid nobody, or never signed a transaction itself (a contract), gets no answer.
+2. **Payers:** the addresses that paid it `OWN_LEAST_DOLLARS` ($10) or `OWN_LEAST_WEI` (0.003 ETH) or more. From `OWN_PAYERS_LEAST` (10) on, `OWN_PAYERS_ASKED` (16) of them, spread over the
+   list from the newest on, are asked what else they paid: `OWN_PAYER_PAYMENTS` (100) newest payments each. A payer that is a company's own wallet is left out.
+3. **By its payers:** of those that paid `OWN_PAYER_PAYS_MOST` (3) addresses at most, as a deposit address does, `OWN_PAYERS_AGREE` (2) or more also paid own wallets of one
+   company, and that company has `OWN_ONE_COMPANY_PERCENT` (90%) of all such payers, each counted once for every company it paid.
+4. **By its own payments:** to one exchange's own wallets went `OWN_TO_EXCHANGE_DOLLARS` ($1,000) or more, `OWN_TO_EXCHANGE_PERCENT` (5%) or more of all it paid by worth, and 90% or more
+   of what it paid to any company's. And either the same exchange pays it, with the same $1,000 and 90%, or two of the exchange's wallets are among `OWN_RECIPIENTS_LEAST` (20) addresses or
+   more that it paid. Ether is weighed at `OWN_ETHER_DOLLARS` ($3,000), whatever the day.
+5. **Said:** "Likely a wallet of X" (Medium), by either sign. Where only its own payments say it and they all go to one address, "Likely an address of X": a customer's deposit address
+   that only X itself paid into looks the same. Where the signs name two companies nothing is said.
+
+What was measured is in [MEASURED.md](MEASURED.md).

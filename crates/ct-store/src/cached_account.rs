@@ -11,7 +11,8 @@ use ct_core::{
 };
 use ct_providers::account::normalize_tx_hash;
 use ct_providers::{
-    AccountProvider, Moment, Payments, PaymentsAsked, Prices, Result, TransfersPast, redact_ids,
+    AccountProvider, Moment, Paid, Payments, PaymentsAsked, Prices, Result, TransfersPast,
+    redact_ids,
 };
 use futures_util::FutureExt;
 use futures_util::future::{BoxFuture, Shared};
@@ -35,6 +36,9 @@ pub const ARBITRUM_SAFE_DEPTH: u64 = 7_200;
 pub const OP_STACK_SAFE_DEPTH: u64 = 900;
 /// How long a fetched tip height is reused for finality decisions.
 const TIP_REUSE: Duration = Duration::from_secs(30);
+
+/// How long a transaction that was read waits for the tip, which only says whether it is kept.
+const TIP_PATIENCE: Duration = Duration::from_secs(5);
 
 /// The safe confirmation depth of a chain.
 pub fn safe_depth(chain: Chain) -> u64 {
@@ -118,7 +122,10 @@ impl<P: AccountProvider + 'static> CachedAccount<P> {
         // Kept only under the source that gave it: another provider's answer (a fallback's,
         // while this source did not answer) is served once and asked for again.
         let deep = match &tx.block {
-            Some(b) if source == own => self.is_deep(b.height).await,
+            // The answer is there: it does not wait long for what only decides if it is kept.
+            Some(b) if source == own => tokio::time::timeout(TIP_PATIENCE, self.is_deep(b.height))
+                .await
+                .unwrap_or(false),
             _ => false,
         };
         if deep {
@@ -323,6 +330,15 @@ impl<P: AccountProvider + 'static> AccountProvider for CachedAccount<P> {
         token: Option<&Address>,
         cursor: Option<&str>,
     ) -> Result<HistoryPage> {
+        Ok(self.history_sourced(address, token, cursor).await?.0)
+    }
+
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
         let chain = self.chain_key();
         // Continuation cursors name their source; a first page is kept under the source that
         // starts histories now, so saving or removing a key never serves the other's pages.
@@ -346,16 +362,20 @@ impl<P: AccountProvider + 'static> AccountProvider for CachedAccount<P> {
             })
             .await
         {
-            return Ok(page);
+            return Ok((page, self.inner.history_source()));
         }
-        let page = self.inner.history(address, token, cursor).await?;
+        let (page, source) = self.inner.history_sourced(address, token, cursor).await?;
+        // Another source's page (one that stood in) is served once and asked for again.
+        if source != self.inner.history_source() {
+            return Ok((page, source));
+        }
         let is_final = self.page_final(&page).await;
         let p = page.clone();
         self.save("history", move |store| {
             store.put_acct_history([chain, &key.0, &key.1, &key.2], &p, is_final)
         })
         .await;
-        Ok(page)
+        Ok((page, source))
     }
 
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
@@ -464,9 +484,24 @@ impl<P: AccountProvider + 'static> AccountProvider for CachedAccount<P> {
         self.inner.owner_right(address).await
     }
 
+    /// Never cached: the newest payments change.
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        self.inner.newest_paid(address, out, tokens, rows).await
+    }
+
     /// Never cached: asked only where the same key has a name on another chain.
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         self.inner.own_signature(address).await
+    }
+
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        self.inner.contract_code(address).await
     }
 
     /// Kept forever once the block is at least the safe depth deep; never cached otherwise.

@@ -140,7 +140,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       const limit = k === "maxHops" || k === "maxTxs" || k === "minBtc" || k === "checkAddresses";
       const reset = k === "txid" && f.linkLimits && extractId(String(v)) !== extractId(f.txid);
       return {
-        ...(k === "more" ? withPayments(f, (v as FormState["more"]) ?? []) : reset ? withDefaults(f) : f),
+        ...(k === "more" || k === "direction" ? withPayments(f, { [k]: v }) : reset ? withDefaults(f) : f),
         [k]: v,
         ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined, pastStart: undefined, chained: undefined, matched: undefined } : {}),
         ...(limit ? { linkLimits: false } : {}),
@@ -366,13 +366,6 @@ export function TraceView({ params }: { params: TraceParams | null }) {
                 <p>
                   Enter a transaction id above, or see what an answer looks like: <a href={href({ page: "home" })}>examples</a> are on the start page.
                 </p>
-                <details className="fold">
-                  <summary>How it works</summary>
-                  <p>
-                    To follow one payment, add the output number or the address it paid. OpenChainTrail follows the money until it
-                    reaches an exchange, a mixer or another service, or until the limits you set.
-                  </p>
-                </details>
                 </>
               )}
               <ErrorBox error={error} />

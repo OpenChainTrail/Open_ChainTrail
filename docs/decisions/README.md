@@ -186,3 +186,16 @@ Accepted unless the line says otherwise.
 | [0180](0180-a-payment-through-relay-is-followed-by-its-number.md) | A payment through Relay followed by the number both chains carry |
 | [0181](0181-a-wallet-is-named-by-where-its-change-went.md) | A Bitcoin wallet named by where its change went (Coinbase deposits) |
 | [0183](0183-copilot-takes-its-jobs-by-itself.md) | Copilot takes its waiting jobs by itself |
+| [0184](0184-behind-a-bridge-nobody-reads-the-payers-own-address.md) | Behind a bridge nobody reads: the payer's own address, as likely |
+| [0185](0185-a-bitcoin-source-that-does-not-answer-is-given-up-soon.md) | A Bitcoin source that does not answer is given up soon, and Tron asked meanwhile |
+| [0186](0186-route-river-and-3d-are-parked.md) | Route, River and 3D are parked; the Graph is the one picture |
+| [0187](0187-two-more-bitcoin-sources.md) | Two more Bitcoin sources stand in, and a history may change source halfway |
+| [0188](0188-one-calm-graph-picture-and-report.md) | One calm graph, a plain picture, shorter reports |
+| [0189](0189-check-secondary-source.md) | "Verify facts" is "Check secondary source", at Advanced only |
+| [0190](0190-an-address-without-a-name-is-worked-out-on-its-page.md) | An address without a name is worked out on its page, from its own payments |
+| [0191](0191-long-reports-say-alike-things-once.md) | Reports give facts, without explanations, and say alike things once |
+| [0193](0193-blockscout-stands-in-for-alchemy-since-2024.md) | Blockscout stands in for Alchemy, for payments since January 2024 |
+| [0194](0194-what-an-address-page-already-says-is-not-asked-again.md) | What an address's page already says is not asked again |
+| [0195](0195-more-bitcoin-deposits-get-their-name.md) | More Bitcoin deposits get their name: a company with two gathering wallets, and a longer way home for the change |
+| [0196](0196-a-companys-account-at-another-company-is-shown-as-one.md) | A company's account at another company is shown as one: "Nexo's account at Kraken" |
+| [0197](0197-a-companys-own-wallet-is-worked-out-on-its-page.md) | A company's own wallet is worked out on its page too |

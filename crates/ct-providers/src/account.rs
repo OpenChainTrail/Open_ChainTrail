@@ -61,6 +61,16 @@ pub struct Moment {
     pub time: u64,
 }
 
+/// One of the newest payments of an address, as [`AccountProvider::newest_paid`] lists them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Paid {
+    /// Whom it paid, or who paid it.
+    pub other: Address,
+    /// The token's contract; `None`: the chain's own coin.
+    pub contract: Option<Address>,
+    pub raw: u128,
+}
+
 #[async_trait]
 pub trait AccountProvider: Send + Sync {
     /// Short name for messages and provenance, e.g. "eth-mainnet.g.alchemy.com".
@@ -106,6 +116,18 @@ pub trait AccountProvider: Send + Sync {
         token: Option<&Address>,
         cursor: Option<&str>,
     ) -> Result<HistoryPage>;
+
+    /// [`AccountProvider::history`] with the source that answered: a cache keeps a page only
+    /// under the source that gave it.
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
+        let page = self.history(address, token, cursor).await?;
+        Ok((page, self.history_source()))
+    }
 
     /// A transaction with every value movement in it (native, internal and token transfers).
     async fn tx(&self, hash: &str) -> Result<AccountTx>;
@@ -169,6 +191,23 @@ pub trait AccountProvider: Send + Sync {
         )))
     }
 
+    /// The newest payments of the chain's own coin and of these tokens `address` made (`out`) or got, newest
+    /// first, at most `rows` (1,000 at most): who and how much, and no times, for counting over many
+    /// addresses. Payments a contract makes of the chain's own coin are not among them.
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        let _ = (out, tokens, rows);
+        Err(ProviderError::Unsupported(format!(
+            "{} does not list only the payments of {address} one way",
+            self.name()
+        )))
+    }
+
     /// The newest transaction the account signed with its own key, where the source shows one:
     /// it proves that a key runs the account, and which. `None` where another key signed the
     /// newest one (a Tron account whose rights were handed out). Ethereum and its rollups know
@@ -176,6 +215,15 @@ pub trait AccountProvider: Send + Sync {
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         let newest = self.signed_by(address).await?.into_iter().next();
         Ok(newest.filter(|s| s.key == *address).map(|s| s.tx_hash))
+    }
+
+    /// Keccak-256 of the contract code the address holds now; `None` for an account without any.
+    /// One request. Sources that cannot tell answer `Unsupported`.
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        Err(ProviderError::Unsupported(format!(
+            "{} does not read the code of {address}",
+            self.name()
+        )))
     }
 
     /// The address's native balance (base units) after block `block`: how unlisted ether
@@ -306,6 +354,14 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
     ) -> Result<HistoryPage> {
         (**self).history(address, token, cursor).await
     }
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
+        (**self).history_sourced(address, token, cursor).await
+    }
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
         (**self).tx(hash).await
     }
@@ -346,8 +402,21 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
         (**self).bridgers_orders(hash).await
     }
 
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        (**self).newest_paid(address, out, tokens, rows).await
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         (**self).own_signature(address).await
+    }
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        (**self).contract_code(address).await
     }
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         (**self).balance_at(address, block).await
@@ -466,7 +535,9 @@ impl FallbackAccount {
         // A call the source does not offer, or a thing it does not hold, says nothing about its health.
         if matches!(
             e,
-            ProviderError::Unsupported(_) | ProviderError::NotHeld { .. }
+            ProviderError::Unsupported(_)
+                | ProviderError::NotHeld { .. }
+                | ProviderError::BeforeBackup(_)
         ) {
             return;
         }
@@ -542,6 +613,15 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, |p| p.history(address, token, cursor))
     }
 
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
+        try_each_account!(self, |p| p.history_sourced(address, token, cursor))
+    }
+
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
         try_each_account!(self, |p| p.tx(hash))
     }
@@ -600,6 +680,16 @@ impl AccountProvider for FallbackAccount {
 
     async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
         try_each_account!(self, |p| p.bridgers_orders(hash))
+    }
+
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        try_each_account!(self, |p| p.newest_paid(address, out, tokens, rows))
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
@@ -716,6 +806,16 @@ impl AccountProvider for Stoppable<'_> {
         self.guard(self.inner.history(address, token, cursor)).await
     }
 
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
+        self.guard(self.inner.history_sourced(address, token, cursor))
+            .await
+    }
+
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
         self.guard(self.inner.tx(hash)).await
     }
@@ -754,6 +854,17 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
         self.guard(self.inner.bridgers_orders(hash)).await
+    }
+
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        self.guard(self.inner.newest_paid(address, out, tokens, rows))
+            .await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
@@ -1146,8 +1257,21 @@ mod tests {
                 detail: "x".into(),
             }
         }
+        fn key_refused() -> ProviderError {
+            ProviderError::Rejected {
+                source_name: "a".into(),
+                status: 401,
+                body: "the saved API key was refused".into(),
+            }
+        }
+        fn before_backup() -> ProviderError {
+            ProviderError::BeforeBackup("too old".into())
+        }
         type Fails = fn() -> ProviderError;
-        let cases: [(&[Fails], Fails); 6] = [
+        let cases: [(&[Fails], Fails); 9] = [
+            (&[key_refused, before_backup], key_refused),
+            (&[before_backup, key_refused], key_refused),
+            (&[before_backup, unavailable], before_backup),
             (&[unavailable, unsupported, not_held], unavailable),
             (&[day_used_up, unsupported, unavailable], day_used_up),
             (&[unsupported, not_held, unsupported], not_held),

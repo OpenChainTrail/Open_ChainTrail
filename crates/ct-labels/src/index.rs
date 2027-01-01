@@ -42,15 +42,29 @@ pub struct LabelRecord {
 }
 
 impl LabelRecord {
+    /// "Nexo's account at Kraken", where the role says the wallet is one (ADR-0196).
+    fn account_elsewhere(&self) -> Option<&str> {
+        ct_core::entity::account_elsewhere(&self.entity, self.role.as_deref()?)
+    }
+
+    /// The name to show, as [`Label::shown`] gives it.
+    pub fn shown(&self) -> &str {
+        self.account_elsewhere().unwrap_or(&self.entity)
+    }
+
     /// The note a trace carries: the pack's own note, else the role with the listing dates
     /// ("reserve wallet; listed 2026-10-31 to 2026-12-01").
     pub fn trace_note(&self) -> Option<String> {
         if let Some(caution) = &self.caution {
             // A trace's label carries one note: the warning goes first, so that every view and
             // report that prints the note prints the warning.
-            return Some(match &self.note {
+            let said = match &self.note {
                 Some(note) => format!("{caution} {note}"),
                 None => caution.clone(),
+            };
+            return Some(match self.account_elsewhere() {
+                Some(account) => format!("{}; {account}", said.trim_end_matches('.')),
+                None => said,
             });
         }
         if self.note.is_some() {
@@ -830,6 +844,31 @@ impl LabelLookup for LabelIndex {
 mod tests {
     use super::*;
     use ct_core::Chain;
+
+    /// ADR-0196: a company's account at another company is shown as one, a caution or not.
+    #[test]
+    fn a_companys_account_at_another_is_shown_as_one() {
+        const A: &str = "17UVSMegvrzfobKC82dHXpZLtLcqzW9stF";
+        let a = Address::parse(Chain::Bitcoin, A).unwrap();
+        for caution in ["", "caution = \"Worked out.\"\n"] {
+            let text = format!(
+                "[pack]\nid = \"t\"\ntitle = \"T\"\nsource = \"https://example.org\"\nlicence = \"CC0-1.0\"\n\
+                 category = \"wallet_service\"\nconfidence = \"medium\"\n{caution}\n[[group]]\nentity = \"Nexo\"\n\
+                 role = \"Nexo's account at Kraken; it collects customers' deposits\"\nbitcoin = [\"{A}\"]\n"
+            );
+            let mut index = LabelIndex::new();
+            index.add_pack_text(&text, "t", BUILT_IN).unwrap();
+            let label = index.lookup(&a).unwrap();
+            assert_eq!(label.entity, "Nexo");
+            assert_eq!(label.shown(), "Nexo's account at Kraken");
+            assert_eq!(index.all(&a)[0].shown(), label.shown());
+            assert_eq!(index.shown_name(&a).unwrap(), label.shown());
+            assert_eq!(
+                caution.is_empty(),
+                !label.note.unwrap().contains("Worked out")
+            );
+        }
+    }
 
     /// ADR-0165: a listed person's address goes by the service it is a deposit address at.
     #[test]

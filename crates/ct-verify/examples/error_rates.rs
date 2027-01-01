@@ -62,6 +62,15 @@ const RECEIPTS_LOOKED_AT: usize = 40;
 /// Attempts at reading an address's counts the same from both hosts (busy wallets move).
 const COUNT_ATTEMPTS: usize = 4;
 
+/// A page as the corpus can hold it: how each coin was signed and its keys came into the program
+/// after the corpus was made, and its compact form has no place for them.
+fn as_kept(mut page: Vec<UtxoTx>) -> Vec<UtxoTx> {
+    for i in page.iter_mut().flat_map(|t| &mut t.inputs) {
+        (i.signed_alone, i.signature, i.keys) = (None, None, None);
+    }
+    page
+}
+
 /// A file the population is read from, pinned by its SHA-256.
 struct Pin {
     id: &'static str,
@@ -1935,9 +1944,18 @@ impl Builder {
 
     /// An address's first history page (newest confirmed transactions) as both hosts give it.
     async fn agreed_page(&self, a: &Address) -> Result<Result<Vec<UtxoTx>, String>, String> {
+        self.agreed_page_after(a, None).await
+    }
+
+    /// The page of it that comes after the transaction `after`; the newest without one.
+    async fn agreed_page_after(
+        &self,
+        a: &Address,
+        after: Option<&str>,
+    ) -> Result<Result<Vec<UtxoTx>, String>, String> {
         let (x, y) = tokio::join!(
-            retry(|| self.mp.address_txs(a, None)),
-            retry(|| self.bs.address_txs(a, None))
+            retry(|| self.mp.address_txs(a, after)),
+            retry(|| self.bs.address_txs(a, after))
         );
         // The hosts may list one block's transactions in another order: compare, and keep,
         // newest block first, then by id (the rule does not depend on the order).
@@ -2029,11 +2047,15 @@ impl Builder {
                     };
                     if !pages.contains_key(a) {
                         eprintln!("{}: history of {a}", case.key());
+                        let (address, after) = match a.split_once(" after ") {
+                            Some((a, t)) => (a, Some(t)),
+                            None => (a, None),
+                        };
                         let page = self
-                            .agreed_page(&btc(a)?)
+                            .agreed_page_after(&btc(address)?, after)
                             .await?
                             .map_err(|e| format!("{}: {e}", case.key()))?;
-                        pages.insert(a.to_string(), page);
+                        pages.insert(a.to_string(), as_kept(page));
                     }
                     recording.histories.insert(a.to_string(), pages[a].clone());
                     progressed = true;
@@ -2464,7 +2486,7 @@ impl Builder {
                 };
             let tip = retry(|| reader.tip_height()).await?;
             // With the source that answered (on Tron TronGrid), so
-            // "Verify facts" never checks the counts against the source that gave them.
+            // "Check secondary source" never checks the counts against the source that gave them.
             let (summary, answered_by) = match retry(|| reader.account_sourced(&a)).await {
                 Ok(s) => s,
                 Err(e) => {

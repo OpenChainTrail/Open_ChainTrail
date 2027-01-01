@@ -17,8 +17,8 @@ use crate::check_time::{self, Clock};
 use crate::error::{ErrorKind, Result, ServiceError};
 use crate::evidence::Evidence;
 use crate::views::{
-    CheckPlanView, SetAlchemyKeyRequest, SetFastNearKeyRequest, SetInfuraKeyRequest,
-    SetTronKeyRequest, SettingsView, VerificationView, VerifyRequest,
+    CheckPlanView, SetAlchemyKeyRequest, SetBlockscoutKeyRequest, SetFastNearKeyRequest,
+    SetInfuraKeyRequest, SetTronKeyRequest, SettingsView, VerificationView, VerifyRequest,
 };
 use crate::{AppService, now_secs, off_the_async_workers};
 
@@ -30,7 +30,7 @@ pub const NO_INFURA_KEY: &str = "Ethereum facts are checked against Infura, whic
 pub const IMPORTED_CHECKED: &str = "its facts were checked here; its result is the file's";
 
 /// A note on a saved trace's check that its case's activity log did not record (audit ER-8).
-pub const ACTIVITY_LOG_NOT_WRITTEN: &str = "This check could not be written to the case's activity log, so the case report may still show an earlier check of this trace as its latest. Verify facts again to record it.";
+pub const ACTIVITY_LOG_NOT_WRITTEN: &str = "This check could not be written to the case's activity log, so the case report may still show an earlier check of this trace as its latest. Press “Check secondary source” again to record it.";
 
 /// The gap stated when the facts kept with a saved trace do not hold the transaction the
 /// trace starts at (none at all, or those of another trace).
@@ -70,36 +70,37 @@ pub(crate) fn facts_checked_text(
     // Never to be read as the full check (ADR-0093).
     let facts = match t.scope {
         CheckScope::Payment => {
-            "The payment and the address paid only (not the answer) of saved trace"
+            "the payment and the address paid only (not the answer) of saved trace"
         }
-        CheckScope::Answer => "Facts behind the answer only (not every fact) of saved trace",
-        CheckScope::All => "Facts of saved trace",
+        CheckScope::Answer => "the facts behind the answer only (not every fact) of saved trace",
+        CheckScope::All => "saved trace",
     };
     let what = if before_saving {
-        format!("{facts} {trace} checked before it was saved")
+        format!("Second source asked about {facts} {trace} before it was saved")
     } else {
-        format!("{facts} {trace} checked")
+        format!("Second source asked about {facts} {trace}")
     };
     if t.wrong > 0 {
-        format!("{what}: {} wrong (do not rely on it)", t.wrong)
+        format!(
+            "{what}: it differs on {} (do not rely on the trace)",
+            t.wrong
+        )
     } else if t.differs {
         format!(
-            "{what}: its result is not the one its facts give, made again from them (do not rely on it)"
+            "{what}: made again from its facts, the result is not the one saved (do not rely on it)"
         )
     } else if t.passed {
-        format!("{what}: all verified, none wrong")
+        format!("{what}: it agrees")
     } else if t.answer_passed {
-        format!(
-            "{what}: all verified, none wrong; the full check of every fact the trace read was not run"
-        )
+        format!("{what}: it agrees; the other facts the trace read were not compared")
     } else if t.stopped && t.confirmed > 0 {
-        format!("{what}: stopped before the check finished; none wrong in what it had checked")
+        format!("{what}: stopped before it finished; no difference found by then")
     } else if t.confirmed == 0 {
         // Never "none wrong" of facts nobody could check.
-        format!("{what}: no fact could be checked, so its facts are not checked")
+        format!("{what}: it could confirm no fact")
     } else {
         format!(
-            "{what}: none wrong, but not everything could be checked ({} not verified, {} kinds of fact not checked yet)",
+            "{what}: it agrees where it could be compared ({} not confirmed, {} kinds of fact not compared yet)",
             t.unverified, t.gaps
         )
     }
@@ -271,7 +272,7 @@ async fn second_sources(
         Chain::Arbitrum | Chain::Optimism | Chain::Base => {
             let Some(k) = &settings.infura_key else {
                 return Err(ServiceError::invalid(format!(
-                    "Verify facts checks {} traces against Infura, which needs your free Infura key: add it in Settings",
+                    "The second source for {} traces is Infura, which needs your free Infura key: add it in Settings",
                     chain.display_name()
                 )));
             };
@@ -780,6 +781,9 @@ impl AppService {
             fastnear_key_set: s.fastnear_key.is_some(),
             fastnear_key_end: s.fastnear_key.as_deref().map(key_end),
             fastnear_check: None,
+            blockscout_key_set: s.blockscout_key.is_some(),
+            blockscout_key_end: s.blockscout_key.as_deref().map(key_end),
+            blockscout_check: None,
             proxy: s.proxy.as_deref().map(ct_providers::proxy_for_display),
             proxy_in_use: ct_providers::configured_proxy()
                 .as_deref()
@@ -806,6 +810,7 @@ impl AppService {
         self.set_alchemy_key(s.alchemy_key.clone());
         ct_providers::set_trongrid_key(&self.host_keys, s.trongrid_key.clone());
         ct_providers::set_near_key(&self.host_keys, s.fastnear_key.clone());
+        ct_providers::set_blockscout_key(&self.host_keys, s.blockscout_key.clone());
     }
 
     /// Set a settings file that cannot be read aside, so that settings can be saved again. A run
@@ -888,6 +893,42 @@ impl AppService {
         ct_providers::set_near_key(&self.host_keys, s.fastnear_key);
         let mut v = self.settings_get();
         v.fastnear_check = check;
+        Ok(v)
+    }
+
+    /// Save the Blockscout key (optional, ADR-0193) after Blockscout accepts it; an empty key
+    /// removes it. Ethereum is read with it while Alchemy does not answer.
+    pub async fn settings_set_blockscout_key(
+        &self,
+        req: SetBlockscoutKeyRequest,
+    ) -> Result<SettingsView> {
+        let key = req.key.trim();
+        let mut check = None;
+        if !key.is_empty() {
+            if !ct_providers::is_blockscout_key(key) {
+                return Err(ServiceError::invalid(
+                    "That does not look like a Blockscout API key. Copy it from dev.blockscout.com.",
+                ));
+            }
+            // Tried with a client of its own, as the Tron keys are.
+            let keys = ct_providers::HostKeys::default();
+            ct_providers::set_blockscout_key(&keys, Some(key.to_string()));
+            let http = ct_providers::http_client_with_keys(keys)?;
+            check = Some(match ct_providers::check_blockscout_key(&http).await {
+                Ok(()) => "Blockscout accepted the key.".to_string(),
+                Err(ProviderError::Rejected { status, body, .. }) => {
+                    return Err(ServiceError::invalid(format!(
+                        "Blockscout refused this key (HTTP {status}: {body}). Nothing was saved."
+                    )));
+                }
+                Err(e) => format!("Saved, but the key could not be tried now: {e}"),
+            });
+        }
+        let value = (!key.is_empty()).then(|| key.to_string());
+        let s = self.settings.update(|s| s.blockscout_key = value)?;
+        ct_providers::set_blockscout_key(&self.host_keys, s.blockscout_key);
+        let mut v = self.settings_get();
+        v.blockscout_check = check;
         Ok(v)
     }
 
@@ -1322,11 +1363,11 @@ mod tests {
                 },
                 false
             ),
-            "Facts of saved trace t2 checked: no fact could be checked, so its facts are not checked"
+            "Second source asked about saved trace t2: it could confirm no fact"
         );
         assert_eq!(
             facts_checked_text("t2", &tally, false),
-            "Facts of saved trace t2 checked: its result is not the one its facts give, made again from them (do not rely on it)"
+            "Second source asked about saved trace t2: made again from its facts, the result is not the one saved (do not rely on it)"
         );
     }
 
@@ -1700,7 +1741,7 @@ mod tests {
         let first = saved.traces[0].id.clone();
         let entries = checks(&first);
         assert_eq!(entries.len(), 1, "{entries:?}");
-        assert!(entries[0].text.contains("checked before it was saved"));
+        assert!(entries[0].text.contains("before it was saved"));
         let data = entries[0].data.as_ref().unwrap();
         assert_eq!(data["passed"], true);
         assert_eq!(data["wrong"], 0);
@@ -1827,11 +1868,7 @@ mod tests {
         assert!(s.record_check_where_saved(&id, &tally));
         let entries = checks();
         assert_eq!(entries.len(), 1, "{entries:?}");
-        assert!(
-            entries[0]
-                .text
-                .contains("checked: all verified, none wrong")
-        );
+        assert!(entries[0].text.contains(": it agrees"));
         assert!(!entries[0].text.contains("before it was saved"));
         assert_eq!(
             entries[0].data.as_ref().unwrap()["verified_at"],
@@ -1921,6 +1958,7 @@ mod tests {
                 alchemy_key: Some("alch_ABCDEFGHIJKLMNOPQRSTUVWXYZ9876".into()),
                 trongrid_key: Some("0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3dAAAA".into()),
                 fastnear_key: Some("not-a-real-fastnear-key-CC".into()),
+                blockscout_key: Some("proapi_not-a-real-key-DD".into()),
                 ..Default::default()
             })
             .unwrap();
@@ -1984,5 +2022,15 @@ mod tests {
         assert_eq!(e.kind, ErrorKind::InvalidInput);
         assert!(!set("").await.unwrap().fastnear_key_set);
         assert!(!sent(ct_providers::NEAR_TX_HOST));
+        // Blockscout's likewise.
+        assert!(sent(ct_providers::BLOCKSCOUT_HOST));
+        assert_eq!(v.blockscout_key_end.as_deref(), Some("DD"));
+        assert!(!serde_json::to_string(&v).unwrap().contains("proapi_"));
+        let set =
+            |key: &str| s.settings_set_blockscout_key(SetBlockscoutKeyRequest { key: key.into() });
+        let e = set("not a key").await.unwrap_err();
+        assert_eq!(e.kind, ErrorKind::InvalidInput);
+        assert!(!set("").await.unwrap().blockscout_key_set);
+        assert!(!sent(ct_providers::BLOCKSCOUT_HOST));
     }
 }

@@ -216,20 +216,18 @@ export function reportSheet(doc: ReportDoc): Sheet {
         // The route as a table: a picture does not fit a sheet's cells (ADR-0047).
         line(b.title, "bold");
         rows.push(["Order", "From", "To", "Traced amount", "What", "Time and transaction"].map((v): Cell => ({ v, style: "header" })));
-        let step = 0;
         b.steps.forEach((s, i) => {
           const next = b.steps[i + 1];
           // Steps of the path left out here: said in a row of its own, in the picture's words.
           if (!s.link && next && s.gap) line(s.gap, "small");
           if (!s.link || !next) return;
-          step += 1;
           const at = (p: typeof s.point) => (p.address ? `${p.name}\n${p.address}` : p.name);
           rows.push([
-            { v: String(step), style: "cell" },
+            { v: String(s.link.n), style: "cell" },
             { v: at(s.point), style: "cell" },
             { v: at(next.point), style: "cell" },
             { v: s.link.amount, style: "cell" },
-            { v: `${s.link.what} (${s.link.basis})${s.link.inferred ? "; not wholly an on-chain fact" : ""}`, style: "cell" },
+            { v: `${s.link.what}${s.link.basis ? ` (${s.link.basis})` : ""}${s.link.inferred ? "; not wholly an on-chain fact" : ""}`, style: "cell" },
             { v: `${s.link.when}\n${s.link.tx}`, style: "cellMono" },
           ]);
         });

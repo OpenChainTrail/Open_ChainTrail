@@ -119,7 +119,7 @@ export function pointMenu(c: MenuContext): Menu {
       work.push({
         action: "follow",
         label: "Follow from here, on this board",
-        title: `${c.next.label} and draw it on from this point, as a trace of its own with its own leads and facts check${c.next.title ? `. ${c.next.title}` : ""}`,
+        title: `${c.next.label} and draw it on from this point, as a trace of its own with its own leads${c.next.title ? `. ${c.next.title}` : ""}`,
       });
   }
   if (c.next) work.push({ action: "trace", label: c.follow ? ownPageLabel(c.next.label) : c.next.label, href: c.next.href, ...(c.next.title ? { title: c.next.title } : {}) });

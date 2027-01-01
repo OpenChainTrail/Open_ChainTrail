@@ -41,7 +41,7 @@ const check = (ok, what) => {
 };
 try {
   await waitForServer();
-  const browser = await launchBrowser();
+  const browser = await launchBrowser({ parked: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -79,7 +79,7 @@ try {
   const who = await page.innerText('section[aria-labelledby="who-sees"]');
   const whoHosts = hostsIn(who);
   check(
-    ["mempool.space", "blockstream.info", "eth-mainnet.g.alchemy.com", "mainnet.infura.io", "api.4byte.sourcify.dev", "sanctionslistservice.ofac.treas.gov"].every((h) => whoHosts.has(h)),
+    ["mempool.space", "blockstream.info", "btcscan.org", "mempool.emzy.de", "eth-mainnet.g.alchemy.com", "mainnet.infura.io", "api.4byte.sourcify.dev", "sanctionslistservice.ofac.treas.gov"].every((h) => whoHosts.has(h)),
     "Who sees your lookups names the hosts of every chain",
   );
   check(who.includes("dashboard") && who.includes("sends no usage data"), "it says a key ties lookups to the account, and that nothing is collected");
@@ -223,7 +223,7 @@ try {
   const night = () => page.evaluate(() => getComputedStyle(document.querySelector(".river.night")).getPropertyValue("--night").trim());
   check((await night()) === "1", "River is drawn as night in the dark theme");
   check((await page.locator("aside.side .keep-actions").getByRole("button", { name: "Save to case…" }).count()) === 1 && (await page.locator("aside.side .keep-actions").getByRole("button", { name: "Report to hand over (PDF)" }).count()) === 1, "Save to case and the report to hand over are first in the results panel (ADR-0089)");
-  check((await page.locator("aside.side .keep-actions").getByRole("button", { name: "Verify facts" }).count()) === 1 && (await page.getByRole("button", { name: "Verify facts" }).count()) === 1, "Verify facts stands beside them, once");
+  check((await page.getByRole("button", { name: "Check secondary source" }).count()) === 0, "the second source is not offered at Standard (ADR-0189)");
   await page.goto(`${BASE}/?mock=1#/settings`);
   await page.getByRole("radio", { name: "Light", exact: true }).check();
   check((await theme()) === "light" && (await paper()) === lightPaper, "choosing Light turns it light again");

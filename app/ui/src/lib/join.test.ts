@@ -48,11 +48,11 @@ describe("one board that grows (ADR-0074)", () => {
     expect(offsets.get(2)).toBe(first.leads.length);
     expect(b.leads.length).toBe(first.leads.length + second.leads.length);
     for (let i = 0; i < second.leads.length; i++) {
-      expect(leadOrigin({ trace: b, offsets }, first.leads.length + i)).toEqual({ n: 2, index: i });
+      expect(leadOrigin({ offsets }, first.leads.length + i)).toEqual({ n: 2, index: i });
       expect(b.leads[first.leads.length + i]!.followed).toBe(2);
       expect(b.leads[first.leads.length + i]!.amount).toBe(second.leads[i]!.amount);
     }
-    expect(leadOrigin({ trace: b, offsets }, 0)).toEqual({ n: 1, index: 0 });
+    expect(leadOrigin({ offsets }, 0)).toEqual({ n: 1, index: 0 });
   });
 
   it("states its shares in the first trace's terms, its own amounts unchanged", () => {

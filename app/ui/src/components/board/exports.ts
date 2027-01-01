@@ -11,7 +11,6 @@ import { caseDrafts } from "../../lib/drafts";
 import { exportCsv, exportJson, exportPng } from "../../lib/export";
 import type { FactCheck } from "../../lib/factCheck";
 import { freezeHeld, freezeReadingFor } from "../../lib/freezeRead";
-import type { Display } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import type { PictureSource } from "../../lib/pictureSource";
 import { lookFound } from "../../lib/autoLook";
@@ -38,7 +37,7 @@ export function useExports(o: {
   followed: FollowedPart[];
   said: (text: string) => void;
   /** The graph as drawn, for its picture. */
-  graph: { controls: RefObject<GraphControls | null>; display: Display; hideBp: number };
+  graph: RefObject<GraphControls | null>;
 }) {
   const { trace, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed, said, graph } = o;
   const { verification, target } = check;
@@ -240,19 +239,10 @@ export function useExports(o: {
         })(),
       ),
     savePng: () => {
-      const png = graph.controls.current?.png() ?? "";
-      exporting(exportPng(trace, png, pngNote(trace, graph.display, graph.hideBp, followed.length), report?.imported));
+      const png = graph.current?.png() ?? "";
+      exporting(exportPng(trace, png, report?.imported));
     },
   };
 }
 
 export type Exports = ReturnType<typeof useExports>;
-
-/** What the graph's picture says under it: what it draws of the trace, and how to read its lines. */
-function pngNote(trace: Trace, display: Display, hideBp: number, followed: number): string {
-  const account = trace.chain !== "bitcoin";
-  const linesNote = account
-    ? `Amounts on lines are in the asset of the point they leave (lines out of a swap say their asset); line widths use the share of the traced ${trace.seedAsset.symbol} they stand for.`
-    : "Amounts on lines are BTC.";
-  return `Drawn: ${display.mainOnly ? "the main route and what is beside it, " : ""}${display.shown} of ${display.total} ${account ? "points (addresses, one per asset, and swaps)" : "addresses"}${display.hidden > 0 ? `; ${display.hidden} with flows under ${(hideBp / 100).toFixed(hideBp % 100 ? 1 : 0)}% of the traced amount hidden` : ""}${display.groups.size > 0 ? display.mainOnly ? "; the other routes gathered in groups" : "; smaller branches grouped and runs of addresses collapsed" : ""}. ${linesNote}${followed > 0 ? ` Dotted lines and points with a number by the name: ${followed === 1 ? "a trace" : `${followed} traces`} you followed on from its points, each its own result (in the PDF report, not in the CSV and JSON exports).` : ""} Every lead is in the CSV and JSON exports.`;
-}

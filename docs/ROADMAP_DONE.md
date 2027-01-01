@@ -21,6 +21,7 @@ Every finished item of the [roadmap](ROADMAP.md), one line each, under the headi
 - Fresh-address and fiat-round change signals measured, not adopted (0038); the change score card adopted (0123)
 - The wallet that spent the coin, and a service's own sweeps (0105, 0139, 0140)
 - "Possibly an address at" a named exchange on Tron, Ethereum and Bitcoin (0100); by who pays the fees on Tron (0150)
+- An address without a name worked out on its page, Ethereum first (0190); companies' own wallets too (0197)
 - Rule 15 on ether: a sweep that leaves an exact round reserve for fees (0173); 34 of the 37 tagged Binance addresses found
 - "Are these wallets connected?" for up to 20 addresses (0115, 0120, 0121)
 - One key's label carried between Ethereum, its rollups and Tron (0133); address-poisoning wallets labelled
@@ -55,7 +56,7 @@ Every finished item of the [roadmap](ROADMAP.md), one line each, under the headi
   StarkGate, Ronin, retryable tickets (0028), ZKsync chains (0030), Hop (0031), Synapse (0032), Wormhole (0033)
 - Arbitrum One, OP Mainnet and Base as chains, arrivals there, ether they do not list placed by balance (0026); withdrawals to Ethereum (0027)
 - Circle's CCTP (0117), THORChain (0104), NEAR Intents (0125), Bridgers and vaults by their notes (0147, 0148), Bridgers from Tron (0177),
-  Relay by the number both chains carry (0180)
+  Relay by the number both chains carry (0180), other bridges by the payer's own address, as likely (0184)
 - FixedFloat and SideShift: the payout possibly made for a payment (0134), SideShift's own list (0128, 0143)
 - Reports as PDF, HTML, CSV and Excel (0014, 0037); a saved trace runs again as of its block
 

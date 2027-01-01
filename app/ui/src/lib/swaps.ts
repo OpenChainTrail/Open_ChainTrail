@@ -8,13 +8,14 @@
 // an amount or an end of the trace: the trace still stops at the service, and "Continue on …"
 // starts a new trace on the other chain at the payment out. Of a third service, Bridgers, the Bitcoin
 // payment itself says where the money went or came from: lib/bridgers.ts (ADR-0147). A fourth, Relay, writes
-// one number on both chains: lib/relay.ts (ADR-0180).
+// one number on both chains: lib/relay.ts (ADR-0180). Where none of them has a record: lib/ownAddress.ts (ADR-0184).
 
 import type { Chain, SwapOutView, SwapView } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
 import { BRIDGERS, bridgersNote } from "./bridgers";
 import { formatUnits, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import type { Trace } from "./model";
+import { OWN_ADDRESS, ownAddressNote } from "./ownAddress";
 import { RELAY, relayNote } from "./relay";
 import type { Route } from "./route";
 
@@ -42,7 +43,7 @@ const THORCHAIN: Words = {
   read: (payment) =>
     `What was read: THORChain's own record of the payment ${payment}, from one of the network's nodes. What the record says is the network's statement, not a fact of the ledger this trace reads.`,
   pool: "A swap pays out from the network's pooled funds: the payment out is what the network paid for this payment, in another coin, not the same coins. The address paid is the one the sender of the payment in asked for; the ledgers do not say who holds it.",
-  unchecked: `The network's record is not among the facts "Verify facts" checks. No amount and no end in this result was changed by this note.`,
+  unchecked: `The network's record is not among the facts "Check secondary source" checks. No amount and no end in this result was changed by this note.`,
 };
 
 const NEAR_LEDGER = "NEAR's public ledger";
@@ -55,7 +56,7 @@ const NEAR_INTENTS: Words = {
   read: (payment) =>
     `What was read: ${NEAR_LEDGER}, on which NEAR Intents keeps its accounts, for the payment ${payment}, through FastNEAR's index of it. It is another ledger than the one this trace reads, and what it says of a payment out is what the service wrote there.`,
   pool: "The service pays out from money it holds: the payment out is what it paid for this payment, not the same coins. The address paid is the one the sender of the payment in asked for; the ledgers do not say who holds it.",
-  unchecked: `What ${NEAR_LEDGER} says is not among the facts "Verify facts" checks. No amount and no end in this result was changed by this note.`,
+  unchecked: `What ${NEAR_LEDGER} says is not among the facts "Check secondary source" checks. No amount and no end in this result was changed by this note.`,
 };
 
 const wordsOf = (s: SwapView): Words => (s.service === "NEAR Intents" ? NEAR_INTENTS : THORCHAIN);
@@ -66,6 +67,8 @@ export interface SwapOutLine {
   text: string;
   /** The chain shows a payment that fits, which the record does not name: an inference. */
   inferred: boolean;
+  /** Only "possibly" this payment's: followed when asked, never by itself. */
+  possible?: boolean;
   /** "shown": the chain shows the payment; "open": not read or not there yet; "differs". */
   state: "shown" | "open" | "differs";
   /** The trace to carry on with, where the chain shows the payment and this app reads that chain. */
@@ -80,6 +83,8 @@ export interface SwapNote {
   basis: string;
   /** The row's name under the answer, where it is not "Swapped through …". */
   label?: string;
+  /** The heading of its part of a report, where it is not "Swapped through …". */
+  heading?: string;
   /** For a table cell beside the end. */
   cell: string;
   outs: SwapOutLine[];
@@ -178,6 +183,8 @@ export function swapNotes(t: Trace): SwapNote[] {
     if ((found.back ?? false) !== back) return [];
     if (found.service === BRIDGERS) return bridgersNote(t, found);
     if (found.service === RELAY) return relayNote(t, found);
+    if (found.service === OWN_ADDRESS) return ownAddressNote(t, found);
+    if (found.record.status === "own_address") return [];
     const leads = found.leads.filter((i) => i < t.leads.length);
     const e = found.service;
     const w = wordsOf(found);

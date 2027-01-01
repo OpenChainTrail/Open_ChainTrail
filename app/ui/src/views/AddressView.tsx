@@ -78,7 +78,7 @@ function LabelMore({ l, address }: { l: LabelView; address?: string }) {
 }
 
 export function AddressView({ address, own = false }: { address: string; own?: boolean }) {
-  const { data, error, loading } = useLoad(() => call("btc_address", { address, pages: 2 }), [address]);
+  const { data, error, loading, again } = useLoad(() => call("btc_address", { address, pages: 2 }), [address]);
   /** Older pages loaded with "Show older transactions". */
   const [older, setOlder] = useState<TxBrief[]>([]);
   const [more, setMore] = useState(false);
@@ -172,7 +172,7 @@ export function AddressView({ address, own = false }: { address: string; own?: b
           </p>
         </header>
         {loading && <Loading what="Loading address…" />}
-        <ErrorBox error={error} />
+        <ErrorBox error={error} onRetry={again} />
         {data && (
           <>
             <section className="panel">

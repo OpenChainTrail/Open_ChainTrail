@@ -259,9 +259,9 @@ export function bundleReadme(p: BundleParts): string {
     "      The leads as a table.",
   ];
   if (p.facts !== null)
-    lines.push("  facts.json", "      Every fact the trace read from its data source (transactions, address histories,", "      address checks): the record that \"Verify facts\" checks against independent sources.", "      A name in it is a label: how sure it is stands beside it, where it comes from does not.");
+    lines.push("  facts.json", "      Every fact the trace read from its data source (transactions, address histories,", "      address checks): the record that \"Check secondary source\" checks against independent sources.", "      A name in it is a label: how sure it is stands beside it, where it comes from does not.");
   if (p.traceRequests) lines.push(...requestsLine("requests-trace.csv", "while the trace ran", p.traceRequests));
-  if (p.check?.requests) lines.push(...requestsLine("requests-check.csv", `for the "Verify facts" check of ${iso(new Date(p.check.at * 1000))}`, p.check.requests));
+  if (p.check?.requests) lines.push(...requestsLine("requests-check.csv", `for the "Check secondary source" check of ${iso(new Date(p.check.at * 1000))}`, p.check.requests));
   if (p.answers) lines.push(...answersLines(p.answers));
   if (p.pictures && p.pictures.length > 0)
     lines.push(
@@ -283,7 +283,7 @@ export function bundleReadme(p: BundleParts): string {
   if (p.facts === null)
     missing.push("facts.json: the facts this trace read are no longer held (a trace saved before OpenChainTrail kept them, or made in an earlier run of the app and not saved in a case).");
   if (!p.traceRequests) missing.push("requests-trace.csv: this trace was made before OpenChainTrail kept a list of its requests.");
-  if (!p.check) missing.push("requests-check.csv: no \"Verify facts\" check of this trace was run in this session before the bundle was made. trace.json then holds no check either.");
+  if (!p.check) missing.push("requests-check.csv: no \"Check secondary source\" check of this trace was run in this session before the bundle was made. trace.json then holds no check either.");
   else if (!p.check.requests) missing.push("requests-check.csv: the facts check included did not keep a list of its requests.");
   if (p.answers) missing.push(...answersMissing(p.answers));
   if (missing.length > 0) lines.push("", "Not in this bundle", "------------------", ...missing.map((m) => `  ${m}`));
@@ -325,7 +325,7 @@ export function bundleReadme(p: BundleParts): string {
           "    address of a request (an API key can be part of one). The answers in answers/ are the",
           "    bytes as received, for the main route's transactions only; what the trace took from",
           "    every answer is in facts.json. An answer shows what a host sent, not that it is true:",
-          "    \"Verify facts\" checks the facts against other sources. An answer's SHA-256 can be",
+          "    \"Check secondary source\" checks the facts against other sources. An answer's SHA-256 can be",
           "    compared with the same answer obtained again from that host, where the host still",
           "    gives the same bytes.",
         ]

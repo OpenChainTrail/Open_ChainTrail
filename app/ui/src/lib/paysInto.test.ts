@@ -42,7 +42,6 @@ const found: PaysIntoView = {
   },
 };
 const noted = { ...view, pays_into: [found] } as AccountTraceView;
-const text = (blocks: ReturnType<typeof paysIntoBlocks>) => blocks.map((b) => ("text" in b ? b.text : "")).join("\n");
 
 describe("possibly an address at a named exchange (ADR-0100)", () => {
   it("says nothing without the note, backward, or for a lead that is not at the wallet", () => {
@@ -91,7 +90,7 @@ describe("possibly an address at a named exchange (ADR-0100)", () => {
     const t = fromAccount(noted);
     const blocks = paysIntoBlocks(t);
     expect(blocks[0]).toEqual({ kind: "heading", level: 2, text: "Possibly at Binance: a busy wallet the trace ended at" });
-    expect(text(blocks)).toContain("confidence low");
+    expect(JSON.stringify(blocks)).toContain("low confidence");
     const full = traceBlocks(noted);
     const at = full.findIndex((b) => b.kind === "heading" && b.text.startsWith("Possibly at Binance"));
     const answer = full.findIndex((b) => b.kind === "heading" && b.text === "The answer");

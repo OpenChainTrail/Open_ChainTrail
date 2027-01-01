@@ -23,6 +23,15 @@ pub struct HttpConfig {
     /// Per-host overrides of `min_interval`.
     pub host_intervals: HashMap<String, Duration>,
     pub timeout: Duration,
+    /// How long connecting may take, the encrypted greeting included; `None`: as long as the
+    /// whole request. A host can take the connection and then never greet. Not kept to through a
+    /// proxy from Settings, where it also holds the proxy's own way to the host (Tor: many seconds).
+    pub connect_timeout: Option<Duration>,
+    /// Another source answers the same questions ([`crate::bitcoin::FallbackBitcoin`]): a request
+    /// that cannot connect or gets no answer in time fails at once, any other failure after one
+    /// retry, and a host that refuses for too many requests is then sent nothing for
+    /// [`REFUSED_PAUSE`] (or as long as it says), so that the caller goes on to the other.
+    pub stand_in: bool,
     /// Per-host overrides of `timeout` (a source that computes some answers on demand).
     pub host_timeouts: HashMap<String, Duration>,
     /// Retries after the first attempt for retryable failures (5xx, network).
@@ -266,6 +275,8 @@ impl Default for HttpConfig {
             min_interval: Duration::from_millis(250),
             host_intervals: HashMap::new(),
             timeout: Duration::from_secs(30),
+            connect_timeout: None,
+            stand_in: false,
             host_timeouts: HashMap::new(),
             max_retries: 4,
             max_rate_limit_retries: 6,
@@ -361,6 +372,16 @@ impl Transport for HttpClient {
     }
 }
 
+tokio::task_local! {
+    static PATIENT: ();
+}
+
+/// Runs `work` as if no other source stood in ([`HttpConfig::stand_in`]): many requests of one
+/// source that belong together, where going on to another source would begin them all again.
+pub(crate) async fn patient<F: Future>(work: F) -> F::Output {
+    PATIENT.scope((), work).await
+}
+
 /// Cheap to clone; clones share connection pool and rate-limit state.
 #[derive(Clone)]
 pub struct HttpClient {
@@ -415,6 +436,9 @@ const MAX_KEPT_GAP_TIMES: u32 = 5;
 /// The kept gap gives way by one part in this many on each answer: after about ninety answers
 /// the pace is back at the gap last refused, and tries it once more.
 const FLOOR_EASES_BY: u32 = 400;
+/// How long a host that refused is sent nothing where another source stands in
+/// ([`HttpConfig::stand_in`]) and it did not say how long.
+pub const REFUSED_PAUSE: Duration = Duration::from_secs(10);
 /// Longest wait before a retry after "too many requests".
 const MAX_BACKOFF: Duration = Duration::from_secs(30);
 
@@ -520,6 +544,9 @@ impl HttpClient {
             .redirect(redirects)
             // A URL can hold a key (Infura's path): never passed on as the referrer.
             .referer(false);
+        if let Some(t) = config.connect_timeout.filter(|_| config.proxy.is_none()) {
+            builder = builder.connect_timeout(t);
+        }
         if config.direct {
             builder = builder.no_proxy();
         }
@@ -745,6 +772,9 @@ impl HttpClient {
         // Under way until this returns, its retries included: what a check says it waits for.
         let _under_way = crate::requests::asking(source_name);
 
+        let stand_in = self.config.stand_in && PATIENT.try_with(|()| ()).is_err();
+        // Retries where another source stands in: one at most.
+        let most = |n: u32| if stand_in { n.min(1) } else { n };
         let mut backoff = self.config.initial_backoff;
         // Retries so far, each kind against its own limit: after "too many requests", and
         // after a server or network error.
@@ -755,9 +785,19 @@ impl HttpClient {
             let key = self.config.keys.get(&host);
             // A resting host is not asked, and takes no slot (checked again after the wait,
             // in case another request put it to rest meanwhile).
-            self.may_ask(source_name, &host, key.as_ref()).await?;
-            self.wait_for_turn(&host, &kinds).await;
-            self.may_ask(source_name, &host, key.as_ref()).await?;
+            let mut may = self.may_ask(source_name, &host, key.as_ref()).await;
+            if may.is_ok() {
+                self.wait_for_turn(&host, &kinds).await;
+                may = self.may_ask(source_name, &host, key.as_ref()).await;
+            }
+            if let Err(e) = may {
+                // A read that is not to be given up waits for the host's pause to end.
+                if self.config.stand_in && !stand_in && matches!(e, ProviderError::RateLimited(_)) {
+                    self.wait_out_refusal(&host).await;
+                    continue;
+                }
+                return Err(e);
+            }
             let mut request = match body {
                 Some(b) => self
                     .inner
@@ -834,7 +874,18 @@ impl HttpClient {
                     } else {
                         (other_tries, self.config.max_retries)
                     };
-                    if limited && tries >= retries {
+                    let retries = most(retries);
+                    // Told to wait longer than one pause: another source is quicker.
+                    let long = stand_in && retry_after.is_some_and(|d| d > backoff);
+                    if limited && (tries >= retries || long) {
+                        if stand_in {
+                            let until = Instant::now() + retry_after.unwrap_or(REFUSED_PAUSE);
+                            // Never sooner than an earlier refusal said.
+                            self.pace(&host, |p, _| {
+                                p.refused_until = p.refused_until.max(Some(until));
+                            })
+                            .await;
+                        }
                         return Err(ProviderError::RateLimited(source_name.to_string()));
                     }
                     if !limited && (!status.is_server_error() || tries >= retries) {
@@ -874,7 +925,8 @@ impl HttpClient {
                 Err(e) => {
                     wire.answered();
                     crate::requests::note(&host, body.is_some(), 0, None);
-                    if other_tries >= self.config.max_retries {
+                    let silent = stand_in && (e.is_connect() || e.is_timeout());
+                    if silent || other_tries >= most(self.config.max_retries) {
                         if let Some(rest) = self.config.unreachable_rest.filter(|_| !answered) {
                             self.pace(&host, |p, _| p.unanswered(Instant::now(), rest))
                                 .await;
@@ -905,7 +957,7 @@ impl HttpClient {
             }
             (_, true, _) => "no answer in time. Try again in a minute",
             (true, _, None) => {
-                "it could not be reached. Check your internet connection, then try again"
+                "it could not be reached. Try again in a minute; if other websites do not open either, check your internet connection"
             }
             _ => "the connection broke off. Try again in a minute",
         };
@@ -937,6 +989,14 @@ impl HttpClient {
             .entry(host.to_string())
             .or_insert_with(|| HostPace::new(Instant::now()));
         f(p, interval);
+    }
+
+    /// Waits until the host's pause after a refusal is over ([`HttpConfig::stand_in`]).
+    async fn wait_out_refusal(&self, host: &str) {
+        let until = (self.hosts.lock().await.get(host)).and_then(|p| p.refused_until);
+        if let Some(until) = until {
+            sleep_until(until).await;
+        }
     }
 
     /// Whether a request may be sent to the host now: not while it rests, nor, without a key,
@@ -1887,7 +1947,7 @@ mod tests {
         };
         let plain = ask(None, true).await;
         assert!(
-            plain.contains("it could not be reached. Check your internet connection"),
+            plain.contains("it could not be reached. Try again in a minute"),
             "{plain}"
         );
         assert!(!plain.contains("proxy"), "{plain}");
@@ -1960,6 +2020,76 @@ mod tests {
         assert!(again.to_ascii_lowercase().contains("timed out"), "{again}");
         assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 4);
         h.abort();
+    }
+
+    /// Where another source stands in, a host that takes the connection and never greets costs one
+    /// short wait, not five long ones.
+    #[tokio::test]
+    async fn a_host_that_never_greets_is_given_up_soon_where_another_stands_in() {
+        let (url, seen, h) = silent_host().await;
+        let client = |stand_in| {
+            HttpClient::new(HttpConfig {
+                max_retries: 2,
+                initial_backoff: Duration::from_millis(10),
+                min_interval: Duration::from_millis(1),
+                connect_timeout: Some(Duration::from_millis(200)),
+                stand_in,
+                direct: true,
+                ..HttpConfig::default()
+            })
+            .unwrap()
+        };
+        let asked = || seen.load(std::sync::atomic::Ordering::SeqCst);
+        let greeted = url.replace("http://", "https://");
+        let e = client(true).get_text("t", &greeted).await.unwrap_err();
+        assert!(e.to_string().contains("no answer in time"), "{e}");
+        assert_eq!(asked(), 1);
+        client(false).get_text("t", &greeted).await.unwrap_err();
+        assert_eq!(asked(), 4);
+        h.abort();
+    }
+
+    /// Where another source stands in, a host that refuses is asked twice, and then left alone.
+    #[tokio::test]
+    async fn a_host_that_refuses_is_left_alone_where_another_stands_in() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        for (says, tries) in [("", 2), ("retry-after: 9\r\n", 1)] {
+            let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("http://{}/x", l.local_addr().unwrap());
+            let seen = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let counter = seen.clone();
+            let h = tokio::spawn(async move {
+                while let Ok((mut s, _)) = l.accept().await {
+                    counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    let _ = s.read(&mut [0u8; 1024]).await;
+                    let answer = format!(
+                        "HTTP/1.1 429 Too Many Requests\r\n{says}content-length: 0\r\nconnection: close\r\n\r\n"
+                    );
+                    let _ = s.write_all(answer.as_bytes()).await;
+                }
+            });
+            let http = HttpClient::new(HttpConfig {
+                initial_backoff: Duration::from_millis(10),
+                min_interval: Duration::from_millis(1),
+                stand_in: true,
+                direct: true,
+                ..HttpConfig::default()
+            })
+            .unwrap();
+            for _ in 0..3 {
+                let e = http.get_text("t", &url).await.unwrap_err();
+                assert!(matches!(e, ProviderError::RateLimited(_)), "{e}");
+            }
+            assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), tries);
+            // Requests that belong together wait the pause out instead.
+            let wait = tokio::time::timeout(
+                Duration::from_millis(200),
+                patient(http.get_text("t", &url)),
+            );
+            assert!(wait.await.is_err());
+            assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), tries);
+            h.abort();
+        }
     }
 
     /// The person pressed Stop: a request waiting for an answer ends at once, and no other is

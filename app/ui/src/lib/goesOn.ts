@@ -28,7 +28,7 @@ export function goesOn(t: Trace, lead: MLead | undefined): WayOn[] {
  * follows it and the report to hand over, which could only say where it left this chain, is the second one. */
 export function wayOnFirst(t: Trace): boolean {
   return (
-    swapNotes(t).some((n) => n.outs.some((o) => o.next)) &&
+    swapNotes(t).some((n) => n.outs.some((o) => o.next && !o.possible)) &&
     t.leads.filter((l) => goesOn(t, l).length > 0).reduce((s, l) => s + l.equiv, 0n) * 2n > t.shareBase
   );
 }

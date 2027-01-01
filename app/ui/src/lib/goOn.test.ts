@@ -15,32 +15,38 @@ describe("follow it further", () => {
   it("is offered where a real part stopped at the trace's own limit, with the limit it had and the one it gets", () => {
     const g = goOn(fromBtc(colonial as unknown as TraceView), here(3))!;
     expect(g.line).toBe("15.00% stopped at this trace's own limit, after 3 steps, not at an end.");
-    expect(g.label).toBe("Follow it further (up to 8 steps)");
+    expect(g.label).toBe("Follow it further (up to 12 steps)");
     // The same trace, asked again deeper, in a link that keeps it.
     const r = parseRoute(href(g.route));
-    expect(r.page === "trace" && r.params).toMatchObject({ vout: 0, direction: "forward", maxHops: 8, run: true });
+    expect(r.page === "trace" && r.params).toMatchObject({ vout: 0, direction: "forward", maxHops: 12, run: true });
   });
 
   it("is not offered where the link already asked for that many steps: the demo's recorded trace answers with fewer", () => {
     const c = fromBtc(colonial as unknown as TraceView);
-    expect(goOn(c, here(8))).toBeNull();
+    expect(goOn(c, here(12))).toBeNull();
     expect(goOn(c, here())).toBeNull();
-    expect(goOn(c, here(5))?.label).toBe("Follow it further (up to 8 steps)");
+    expect(goOn(c, here(5))?.label).toBe("Follow it further (up to 12 steps)");
   });
 
   it("doubles the usual limit where the trace already ran at it", () => {
     const c = fromBtc(colonial as unknown as TraceView);
-    const usual = goOn({ ...c, config: { ...c.config, maxHops: 8 } }, here(8))!;
-    expect(usual.label).toBe("Follow it further (up to 16 steps)");
-    expect(usual.route.page === "trace" && usual.route.params).toMatchObject({ maxHops: 16, maxTxs: 200 });
+    const usual = goOn({ ...c, config: { ...c.config, maxHops: 12 } }, here(12))!;
+    expect(usual.label).toBe("Follow it further (up to 24 steps)");
+    expect(usual.route.page === "trace" && usual.route.params).toMatchObject({ maxHops: 24, maxTxs: 300 });
+  });
+
+  it("goes back at the limits of that direction, which are lower (ADR-0178)", () => {
+    const c = fromBtc(colonial as unknown as TraceView);
+    const params = { ...(here(3) as { params: TraceParams }).params, direction: "backward" as const };
+    expect(goOn({ ...c, direction: "backward" }, { page: "trace", params })?.label).toBe("Trace it further back (up to 8 steps)");
   });
 
   it("starts from what a trace of that many payments may read, not from one payment's (ADR-0178)", () => {
     const c = fromBtc(colonial as unknown as TraceView);
     const more = [1, 2, 3].map((n) => ({ txid: String(n).padStart(64, "0"), vout: 0 }));
-    const link = here(8);
-    const from4 = goOn({ ...c, config: { ...c.config, maxHops: 8 } }, { ...link, params: { ...(link as { params: TraceParams }).params, more } } as Route)!;
-    expect(from4.route.page === "trace" && from4.route.params).toMatchObject({ maxHops: 16, maxTxs: 2 * usualTxs(4) });
+    const link = here(12);
+    const from4 = goOn({ ...c, config: { ...c.config, maxHops: 12 } }, { ...link, params: { ...(link as { params: TraceParams }).params, more } } as Route)!;
+    expect(from4.route.page === "trace" && from4.route.params).toMatchObject({ maxHops: 24, maxTxs: 2 * usualTxs(4, "forward") });
   });
 
   it("is not offered for a small part, for a stop at a labelled address, nor on a page that is not a trace", () => {
@@ -100,7 +106,7 @@ describe("the address paid is just past what a trace reads", () => {
 
   it("says the wait on Tron, with and without its free keys, longer for a longer history", () => {
     expect(tronReadOnWait(2211)).toBe(
-      "On Tron that takes 5 to 15 minutes, or 2 to 4 minutes with a free TronGrid key (Settings). “Verify facts” on every fact can then take over half an hour.",
+      "On Tron that takes 5 to 15 minutes, or 2 to 4 minutes with a free TronGrid key (Settings).",
     );
     expect(tronReadOnWait(10_000)).toContain("On Tron that takes 10 to 20 minutes, or 7 to 9 minutes with");
     // With both saved, the one time that applies.

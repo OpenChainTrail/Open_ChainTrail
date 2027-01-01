@@ -21,7 +21,7 @@ import type { EdgeSingular, ElementDefinition, NodeSingular, StylesheetJsonBlock
 import type { AccountTraceView, TraceView } from "../api/types";
 import { CROSS_SHORT, type CrossStatus } from "./cross";
 import { distinctShortIds, formatShare, formatUnitsShort, formatUtcDate, parseUnits, shareBasisPoints, shortId } from "./format";
-import { LABELLED_GLYPH, glyphSvg, glyphUri } from "./glyphs";
+import { LABELLED_GLYPH, SIGNS, type Sign, glyphSvg, glyphUri, signOf } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, drawnStyle, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, type WeakNames, assetKey, groupByAsset, isAtStart, namedByWeak, nodeAmountText, seedAmountAt, toTrace, weakLabelled } from "./model";
 import { clipName, drawnName, shortLabel, traceNames } from "./names";
@@ -183,6 +183,15 @@ function basis(t: Trace, n: MNode): "fact" | "inference" | "attribution" | "none
   const lead = t.leads[n.lead.index];
   return lead ? lead.claim.kind : "none";
 }
+
+/** The picture a label gives a point (lib/glyphs.ts). */
+const signAt = (t: Trace, n: MNode): Sign | null => signOf(drawnStyle(t, n), n.category, basis(t, n) === "attribution");
+/** Of several drawn as one: the one they share. */
+function signOfAll(t: Trace, members: readonly MNode[]): Sign | null {
+  const first = members[0] ? signAt(t, members[0]) : null;
+  return members.every((m) => signAt(t, m) === first) ? first : null;
+}
+const signClass = (s: Sign | null) => (s ? `sign-${s}` : "");
 
 /** A name without the short address at its end that stands for `id`, however long that is written. */
 export function withoutId(name: string, id: string): string {
@@ -712,7 +721,9 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // A court caption is its first words on the graph, the whole caption in the details
     // (ADR-0068); the short id under it tells points with one name apart.
     // A point of a trace the person followed on (ADR-0074) carries that trace's number.
-    const mark = n.followed !== undefined ? `${traceMark(n.followed)} ` : "";
+    // Once, where that trace begins: on every name of it the number was most of what was read (ADR-0188).
+    const begins = n.followed !== undefined && (parents.get(id) ?? []).some((e) => byId.get(e.source === id ? e.target : e.source)?.followed !== n.followed);
+    const mark = begins ? `${traceMark(n.followed!)} ` : "";
     // Where two points read the same, the name already ends in the short address that tells them
     // apart: it is not printed a second time under it. The start has its label's name under the
     // word, where another point has its short address (one line more would widen every column).
@@ -775,6 +786,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         // Not followed, at an address a label names: in the colour of its bar, so the end the
         // answer leads with is not the palest point of its graph.
         drawnStyle(t, n) === "labelled" ? "stop-labelled" : "",
+        signClass(signAt(t, n)),
         b,
         n.cross ? `cross-${n.cross.status}` : "",
         cut.has(id) ? "cut" : "",
@@ -811,7 +823,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         isLead: 0,
         ...(o.main && g.members.some((m) => o.main!.nodes.has(m)) ? { main: fwd ? 1 : -1 } : {}),
       },
-      classes: [g.styleKey, g.kind === "bundle" ? "group bundle" : g.kind].join(" "),
+      classes: [g.styleKey, g.kind === "bundle" ? "group bundle" : g.kind, g.kind === "group" ? signClass(signOfAll(t, g.members.map((m) => byId.get(m)!))) : ""].filter(Boolean).join(" "),
     });
   }
 
@@ -1325,6 +1337,11 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
         "background-fit": "none",
       } as never,
     },
+    // What the label says it is, in place of its kind's picture.
+    ...(Object.keys(SIGNS) as Sign[]).map((s) => ({
+      selector: `node.sign-${s}`,
+      style: { "background-image": glyphSvg(SIGNS[s], p.surface), "background-width": "62%", "background-height": "62%", "background-fit": "none", "background-clip": "none" } as never,
+    })),
     { selector: "node.seed", style: { "border-width": 3, "border-color": p.ink } },
     // Who receives on another chain: its own shape; filled only where that chain shows the
     // funds delivered, hollow where the bridge's record is all there is.
@@ -1400,6 +1417,8 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
         "mid-target-arrow-shape": "none",
       },
     },
+    // A line with corners: on its middle the arrow would point down or up (lines.ts).
+    { selector: "edge.turned", style: { "target-arrow-shape": "vee", "mid-target-arrow-shape": "none" } },
     { selector: "edge.fan-in, edge.fan-out", style: { "taxi-turn": "data(turn)" as never } },
     {
       selector: "edge.lbl-src",
@@ -1420,7 +1439,7 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
     // the same in words on the line.
     // Its markers keep their full shapes (filled or hollow), a little larger than the slim heads.
     { selector: "edge.bridge", style: { "line-style": "dashed", "line-dash-pattern": [12, 4, 2, 4], "mid-target-arrow-shape": "triangle" } },
-    { selector: "edge.bridge.fan-in, edge.bridge.fan-out", style: { "mid-target-arrow-shape": "none", "target-arrow-shape": "triangle" } },
+    { selector: "edge.bridge.fan-in, edge.bridge.fan-out, edge.bridge.turned", style: { "mid-target-arrow-shape": "none", "target-arrow-shape": "triangle" } },
     {
       selector: "edge.cross-recorded, edge.cross-not_known, edge.cross-mixed",
       style: { "mid-target-arrow-fill": "hollow", "target-arrow-fill": "hollow" },
@@ -1428,11 +1447,11 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
     { selector: "edge.cross-not_delivered", style: { "mid-target-arrow-shape": "tee" } },
     { selector: "edge.cross-not_known", style: { "mid-target-arrow-shape": "circle" } },
     {
-      selector: "edge.cross-not_delivered.fan-in, edge.cross-not_delivered.fan-out",
+      selector: "edge.cross-not_delivered.fan-in, edge.cross-not_delivered.fan-out, edge.cross-not_delivered.turned",
       style: { "mid-target-arrow-shape": "none", "target-arrow-shape": "tee" },
     },
     {
-      selector: "edge.cross-not_known.fan-in, edge.cross-not_known.fan-out",
+      selector: "edge.cross-not_known.fan-in, edge.cross-not_known.fan-out, edge.cross-not_known.turned",
       style: { "mid-target-arrow-shape": "none", "target-arrow-shape": "circle" },
     },
     { selector: "edge.flat", style: { "text-rotation": "none" } },

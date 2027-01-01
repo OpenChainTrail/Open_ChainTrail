@@ -35,8 +35,10 @@ writes this table from the code and fails when a constant has no row here.
 | Lowest score that is High | 0.85 | `HIGH_SCORE` | [ct-core/claim.rs](../crates/ct-core/src/claim.rs) | [§3.2](#32-change-detection) |
 | Lowest score that is Medium | 0.60 | `MEDIUM_SCORE` | [ct-core/claim.rs](../crates/ct-core/src/claim.rs) | [§3.2](#32-change-detection) |
 | **Bitcoin: limits of a trace** | | | | |
-| Steps from the start, unless set | 8 | `TraceConfig::max_hops` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
-| Transactions read, unless set | 100 | `TraceConfig::max_txs` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Steps from the start, unless set | 12 | `MAX_HOPS_FORWARD` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Steps from the start of a trace back, unless set | 8 | `MAX_HOPS_BACKWARD` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Transactions read, unless set | 150 | `MAX_TXS_FORWARD` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Transactions read by a trace back, unless set | 100 | `MAX_TXS_BACKWARD` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Transactions more for each payment after the first, traced together | 50 | `TXS_PER_FURTHER_START` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Smallest branch followed, unless set | 0.1% of the traced amount, at least 1,000 sats (under 100,000 sats: 1%) | `btc::default_min_amount` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Peel-chain steps followed outside the budget | 250 | `MAX_CHAIN_TXS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
@@ -82,6 +84,7 @@ writes this table from the code and fails when a constant has no row here.
 | Batch payout, High: output addresses, at least | 100 | `BATCH_HIGH_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Start address in a named service's sweep: other swept addresses with its label, at least | 3 | `START_WALLET_LABELLED_MIN` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Deposit address named by what is spent with it: other addresses with the service's label, at least | 3 | `DEPOSIT_NAMED_BY_ADDRESSES` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Deposit address named by a wallet with a High label: payments out that paid it, at least | 2 | `DEPOSIT_NAMED_BY_SPENDS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Named from an address spent with it: outputs of one value, fewer than | 5 | `SAME_WALLET_EQUAL_OUTPUTS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Inputs of a transaction sampled, the largest | 5 | `SAMPLE_INPUTS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Old coins: unspent for more than | 90 days | `DORMANT_AFTER_DAYS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
@@ -104,6 +107,10 @@ writes this table from the code and fails when a constant has no row here.
 | Shared spends among its spends, at least | 80% | `DEPOSIT_CO_SPENT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Swept soon means within | 14 days | `DEPOSIT_SWEPT_WITHIN_DAYS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Payments swept soon, at least | 80% | `DEPOSIT_SWEPT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Busy address that hands everything on: spent outputs of its transactions, at least | 45% | `HANDED_ON_SPENT_FROM` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| The same, at most | 55% | `HANDED_ON_SPENT_TO` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| The same: payments out on its newest page, at least | 3 | `HANDED_ON_MIN_SPENDS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| The same: of them to the company's account at another exchange, at least | 2 | `HANDED_ON_TO_ACCOUNT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Wallet that pays in batches: coins one payment spends, at most | 3 | `BATCH_RUN_MAX_INPUTS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Wallet that pays in batches: addresses one payment pays, change included, at least | 5 | `BATCH_RUN_MIN_OUTPUTS` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
 | Wallet that pays in batches: the next payment follows within | 24 hours | `BATCH_RUN_WITHIN` | [ct-heuristics/btc/batch_chain.rs](../crates/ct-heuristics/src/btc/batch_chain.rs) | [§3.4b](#34b-a-wallet-that-pays-many-people-in-batches) |
@@ -116,10 +123,11 @@ writes this table from the code and fails when a constant has no row here.
 | Change that comes home: coins the first payment spends, unless all are of one address, at most | 3 | `HOME_MAX_INPUTS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Change that comes home: addresses the first payment pays, at least | 5 | `HOME_MIN_PAID` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Change that comes home: the change is spent within | 48 hours | `HOME_SPENT_WITHIN` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
-| Change that comes home: payments out of the change alone that are followed, at most | 8 | `HOME_RUN_STEPS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: payments out of the change alone that are followed, at most | 12 | `HOME_RUN_STEPS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Change that comes home: payments read that made the other coins, at most | 8 | `HOME_COINS_READ` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Change that comes home: one of them was made within | 72 hours | `HOME_COINS_WITHIN` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
-| Change that comes home: answers read for one payment, at most | 60 | `HOME_READS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: answers read for one payment, at most | 120 | `HOME_READS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
+| Change that comes home: payments read in one trace, at most so many times its budget | 3 | `HOME_BUDGETS` | [ct-heuristics/btc/change_home.rs](../crates/ct-heuristics/src/btc/change_home.rs) | [§3.4c](#34c-the-change-comes-home) |
 | Swap network's vault: noted payments out, at least | 10 | `VAULT_MIN_NOTED` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | Swap network's vault: orders that name one network, at least | 3 | `VAULT_MIN_ORDERS` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
 | Swap network's vault: Maya's among the orders that name either network, at least | 5% | `VAULT_MAYA_ORDERS_PERCENT` | [ct-heuristics/btc/swap_vault.rs](../crates/ct-heuristics/src/btc/swap_vault.rs) | [§3.8](#38-a-swap-networks-vault-by-the-notes-in-its-own-payments) |
@@ -196,6 +204,32 @@ writes this table from the code and fails when a constant has no row here.
 | Relay: after it, from a rollup to a rollup | 6 seconds | `RELAY_AFTER_ROLLUP` | [ct-heuristics/relay.rs](../crates/ct-heuristics/src/relay.rs) | [§4.14](#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step) |
 | Relay: what reached the payer's own address, read from before the payment's block | 60 seconds | `RELAY_OWN_BEFORE` | [ct-heuristics/relay.rs](../crates/ct-heuristics/src/relay.rs) | [§4.14](#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step) |
 | Relay: the same, until after it | 600 seconds | `RELAY_OWN_AFTER` | [ct-heuristics/relay.rs](../crates/ct-heuristics/src/relay.rs) | [§4.14](#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step) |
+| The payer's own address on another chain: before the payment, at most | 30 seconds | `OWN_ADDRESS_BEFORE` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: after it, at most | 3600 seconds | `OWN_ADDRESS_AFTER` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: like receipts counted, either side | 3660 seconds | `OWN_ADDRESS_AROUND` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: what arrived, as a part of what was paid, at least | 80% | `OWN_ADDRESS_LEAST` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: at most | 110% | `OWN_ADDRESS_MOST` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: payments worth at least | $50 | `OWN_ADDRESS_MIN_DOLLARS` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: "likely" from a chance of | 95% | `OWN_ADDRESS_LIKELY` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| The same: "possibly" from a chance of | 80% | `OWN_ADDRESS_POSSIBLY` | [ct-heuristics/own_address.rs](../crates/ct-heuristics/src/own_address.rs) | [§4.15](#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step) |
+| An account without a name: pages of its movements read, at most | 3 | `WHOSE_PAGES` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: of a coin paid out, to the one service, at least | 99% | `WHOSE_TO_SERVICE_PERCENT` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: of what came in, paid on, at least | 90% | `WHOSE_PASSED_ON_PERCENT` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: a dollar token never paid on, at most | $100 | `WHOSE_LEFT_DOLLARS` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same: "likely" from payments on of | 2 | `WHOSE_LIKELY_PAYMENTS` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same, a company's own wallet: newest payments read, each way | 1000 | `OWN_PAYMENTS_READ` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: addresses that paid it, at least | 10 | `OWN_PAYERS_LEAST` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: of them asked what else they paid, at most | 16 | `OWN_PAYERS_ASKED` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: newest payments read of each | 100 | `OWN_PAYER_PAYMENTS` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: a payer's payment, at least | $10 | `OWN_LEAST_DOLLARS` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: or in ether, at least | 0.003 ETH | `OWN_LEAST_WEI` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: a deposit address pays, at most | 3 addresses | `OWN_PAYER_PAYS_MOST` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: such payers that also paid the company, at least | 2 | `OWN_PAYERS_AGREE` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: of all that point to a company, the one, at least | 90% | `OWN_ONE_COMPANY_PERCENT` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: money one way only, recipients, at least | 20 | `OWN_RECIPIENTS_LEAST` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: of the worth it paid, to the one exchange, at least | 5% | `OWN_TO_EXCHANGE_PERCENT` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: and in dollars, at least | $1000 | `OWN_TO_EXCHANGE_DOLLARS` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: ether weighed beside dollars at | $3000 | `OWN_ETHER_DOLLARS` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -266,7 +300,7 @@ than what it read, often by minutes: it is never the height a history is complet
   the block its query ended at; TronGrid: the solidified block, its lists holding solidified
   blocks only), and a cache that serves the page later keeps it; or up to the last movement
   the history holds, if that is later. A movement a second source lists after that height
-  arrived after the trace read the address: "Verify facts" says so in a note, never as a wrong
+  arrived after the trace read the address: "Check secondary source" says so in a note, never as a wrong
   fact. One at or below it that the history lacks is wrong (when a source confirms it in its
   transaction). A recording made before pages said how far they were read is complete only up
   to the last movement each history holds; a movement after it and before the tip it recorded
@@ -377,7 +411,9 @@ A service nobody named is told by what it does. The trace stops at a gathering o
 50 or more addresses (100: High), or an address with 1,000 transactions and 100 spent outputs (10,000 and 1,000: High). Three rules say a
 gathering is one owner's instead, so it is followed: coins that lay still for more than 90 days, coins that came out of CoinJoins, and coins one
 address had funded. A deposit address is told from one page of its own history: many payers, each payment swept on
-within 14 days together with other addresses, never with change back.
+within 14 days together with other addresses, never with change back. A busy address that hands every payment on, whole and alone, to a
+company's own account at another exchange is that company's deposit address too (ADR-0195). Coins spent together with such an account are the other
+exchange's, which holds its keys.
 [Exactly](tracing/HEURISTICS_BITCOIN.md#33a-service-detection-by-behaviour).
 
 ### 3.3b The wallet that spent the coin
@@ -405,7 +441,8 @@ out what looks like one person dividing their own money.
 ### 3.4c The change comes home
 Some exchanges spend a customer's deposit alone on other customers, so nothing beside it names them. The change of that payment goes to a new
 address, and the wallet's next payment gathers it with the company's other coins. From there the trace names the wallet and ends: "Likely ‹service›:
-the change went to its wallet", at most Medium, forward only (ADR-0181).
+the change went to its wallet", at most Medium, forward only (ADR-0181). It also holds where the deposit is first moved whole into a new address, or spent beside
+the change of such a payment (ADR-0195).
 [Exactly](tracing/HEURISTICS_BITCOIN.md#34c-the-change-comes-home).
 
 ### 3.5 Are these wallets connected?
@@ -515,6 +552,21 @@ Relay's contract gives every payment in a number of 32 bytes, and the transactio
 fact, whomever it went to (ADR-0180).
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#414-a-payment-into-relay-the-number-both-chains-carry-a-note-never-a-step).
 
+### 4.15 Likely moved on to the payer's own address on another chain (a note, never a step)
+Most people bridge to themselves. Where a trace ends at a bridge, swap service or contract the app cannot read, and the payer's own address got nearly the
+same worth on another chain at about the same time, the note names it as "likely" or "possibly", never as a fact (ADR-0184).
+[Exactly](tracing/NOTES_BESIDE_A_RESULT.md#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step).
+
+### 4.16 Whose customer's deposit address an account likely is (on its page)
+The page of an account on Ethereum, Arbitrum One or Base no label names asks where its money goes on. Where all of it goes to one service's own wallets, it says
+"Likely a customer's deposit address at X", or "Possibly" after a single payment into a wallet that others than deposit addresses pay too; otherwise the owner is unknown (ADR-0190).
+[Exactly](tracing/NOTES_BESIDE_A_RESULT.md#416-whose-customers-deposit-address-an-account-likely-is-on-its-page).
+
+### 4.17 Whose own wallet an account likely is (on its page)
+An Ethereum account without a name that is no customer's deposit address (§4.16) is asked two things: which companies' wallets its payers also paid, where it has many, and which
+exchange's wallets it pays and is paid by. Where that is one company, the page says "Likely a wallet of X"; otherwise the owner is unknown (ADR-0197).
+[Exactly](tracing/NOTES_BESIDE_A_RESULT.md#417-whose-own-wallet-an-account-likely-is-on-its-page).
+
 ## 5. Allocation in mixed wallets
 
 When traced money lands in a wallet that also holds other money, a rule decides which payments carry it: **pro rata**
@@ -608,7 +660,7 @@ Each case file quotes the document and states exactly what is and is not verifie
   authorization is not a transaction it sent (a sponsor's transaction can carry it), so the
   count cannot close. The reader then refuses the history ("… its history would be short"),
   and the branch ends there with that error: nothing wrong is reported, but such a wallet's
-  ether cannot be traced through. "Verify facts" counts the nonce the same way and reports a
+  ether cannot be traced through. "Check secondary source" counts the nonce the same way and reports a
   gap. A rule that counts the authorizations is planned (ROADMAP); until then this is a gap,
   as the rollups' unlisted ether is (above). Token histories are unaffected.
 - **Two internal ether transfers between the same two addresses in one Ethereum

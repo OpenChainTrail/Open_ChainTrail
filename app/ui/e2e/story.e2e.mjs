@@ -45,7 +45,7 @@ const check = (ok, what) => {
 };
 try {
   await waitForServer();
-  const browser = await launchBrowser();
+  const browser = await launchBrowser({ parked: true });
   const errors = [];
   const fresh = async () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -147,10 +147,6 @@ try {
   await noDangling(page, "on the Story tab");
   check((await tab("Story").getAttribute("aria-selected")) === "true", "at the Standard level a trace opens on the Story tab");
   check(
-    /% was not followed further: the trace reached its limit of \d+ steps? at .+\./.test(await page.locator(".story-more").textContent()),
-    "the full answer, a click away, says how much was not followed, where the trail stopped and why",
-  );
-  check(
     ((await page.locator(".story-headline").textContent()) ?? "").split(" ").length <= 25,
     "the short answer on screen is a few words (ADR-0055: answer first, details on click)",
   );
@@ -160,20 +156,11 @@ try {
   check(/^(?:Almost all|Most|All|The largest part) of the money /.test(headline) && headline.split(". ").length === 1, `the headline is one plain sentence ("${headline}")`);
   const figure = (await page.locator(".story-answer .story-figure").textContent()) ?? "";
   check(/^(?:About [\d,.]+ of the )?75 BTC paid · [\d.]+%/.test(figure) && !/\byour\b/.test(figure), `under it the money in the payment's own asset and its share ("${figure}")`);
-  const shareNote = page.locator('.story-know [data-know="shares"]');
-  const shareMark = (await shareNote.locator("summary").textContent()) ?? "";
-  check(shareMark === "The money was mixed, so amounts are estimates.", `"Good to know" says the amounts are shares ("${shareMark}")`);
-  // Every caution is a line that opens its own sentences, and the count beside the heading is theirs.
-  const lines = page.locator(".story-know > details[data-know]");
-  check(
-    (await lines.count()) > 0 && (await lines.evaluateAll((all) => all.every((d) => !d.open && d.querySelector("summary").textContent.length <= 80))),
-    "each caution is one short line, closed",
-  );
-  check(!(await page.locator(".story-answer details.story-more").evaluate((d) => d.open)), "the rest of the answer is in a fold");
-  // Pressed, the line opens its explanation in place.
-  await shareNote.locator("summary").click();
-  check((await shareNote.locator("p").first().isVisible()) && /mixed with other money/.test((await shareNote.textContent()) ?? ""), "the line opens its explanation in place");
-  await shareNote.locator("summary").click();
+  // Each caution is one short line with nothing to open, but for a record behind it (ADR-0188).
+  const shareNote = page.locator('.story-know p[data-know="shares"]');
+  check((await shareNote.textContent()) === "The money was mixed, so amounts are estimates.", "“Good to know” says the amounts are shares");
+  const lines = page.locator(".story-know > [data-know]");
+  check((await lines.evaluateAll((all) => all.every((d) => !d.open && (d.querySelector("summary") ?? d).textContent.length <= 90))) && (await page.locator(".story-know details:not([data-know=document]):not(.story-more)").count()) === 0, "each caution is one short line");
   // The Story has the board's width; the actions are a slim bar under it, the leads one click away.
   {
     const [board, story, bar] = await Promise.all([".board", ".canvas-wrap", "aside.side"].map((s) => page.locator(s).boundingBox()));
@@ -183,10 +170,10 @@ try {
   check(
     (await page.locator(".story-todo [data-handover-report]").count()) === 1 &&
       (await page.locator("aside.side .keep-actions [data-handover-report]").count()) === 0 &&
-      (await page.locator("aside.side .keep-actions [data-verify-facts]").count()) === 1 &&
+      (await page.locator("aside.side .keep-actions [data-verify-facts]").count()) === 0 &&
       (await page.locator("aside.side details.side-leads").count()) === 1 &&
       !(await page.locator("aside.side details.side-leads").evaluate((d) => d.open)),
-    "the report stands with what to do now; under the Story the panel keeps saving and checking, the leads in a fold",
+    "the report stands with what to do now; under the Story the panel keeps saving, the leads in a fold",
   );
   check(!(await page.locator(".story-text").first().isVisible()), "a step shows one line until it is clicked");
   await page.locator(".story-line").first().click();
@@ -195,7 +182,6 @@ try {
   check((await steps.count()) >= 3, "the route to the chosen end is told step by step, with the end last");
   check(/^63\.75 BTC moved from DarkSide/.test((await page.locator(".story-text").nth(1).textContent()) ?? ""), "the first step after the payment names the amount and both ends in words");
   check((await page.locator(".story-steps > li").nth(1).locator(".basis").first().textContent()) === "Share counted by the pro-rata rule", "each step says how its amount is known (here a share, not a fact)");
-  check((await page.locator(".story-unknown li").allTextContents()).some((t) => /same coins/.test(t)), "what the trace does not establish is listed beside it");
   check((await page.locator(".story-todo .story-act .btn").first().textContent())?.startsWith("Follow it further (up to "), "what to do now offers the way on");
 
   // Choosing another end tells its route, and the results panel follows.
@@ -420,7 +406,7 @@ try {
   }
 
   // ---- The Standard level: story, graph, route, river and 3D (ADR-0041 point 10, ADR-0043, ADR-0048) -----
-  check((await page.getByRole("tab").count()) === 5, "the Standard level shows five tabs: Story, Graph, Route, River and 3D");
+  check((await page.getByRole("tab").count()) === 5, "with the parked views shown the Standard level has five tabs: Story, Graph, Route, River and 3D");
   check(
     (await page.getByRole("tab").allTextContents()).join(",") === "Story,Graph,Route,River,3D",
     "the tabs are in the order Story, Graph, Route, River, 3D",
@@ -437,11 +423,11 @@ try {
       visible: tabs.every((t) => t.getBoundingClientRect().width > 0),
     };
   });
-  check(more.label === "More views" && more.tabs.join(",") === "River,3D" && more.described && more.visible, `River and 3D are under "More views" on the tab row (${JSON.stringify(more)})`);
+  check(more.label === "More views" && more.tabs.join(",") === "Route,River,3D" && more.described && more.visible, `the parked views, when shown, are under "More views" on the tab row (${JSON.stringify(more)})`);
   check((await page.getByRole("tab", { name: "Timeline", exact: true }).count()) === 0, "the timeline stays an Advanced view");
   await tab("Story").click();
   check((await page.locator(".story-route button", { hasText: "Every transfer on this route" }).count()) === 1, "the story offers the Route table at the Standard level");
-  check((await page.locator(".story-todo > ol > li").count()) >= 1 && (await page.locator(".story-todo > ol > li").count()) <= 3 && (await page.locator(".story-todo .next-steps").count()) === 1, "at most three short steps say what can be done now, the whole of it one click away");
+  check((await page.locator(".story-todo > ol > li").count()) >= 1 && (await page.locator(".story-todo > ol > li").count()) <= 3, "at most three short steps say what can be done now");
   await page.keyboard.press("ArrowRight");
   check((await tab("Graph").getAttribute("aria-selected")) === "true", "ArrowRight moves from Story to Graph");
   await page.keyboard.press("Home");
@@ -572,10 +558,13 @@ try {
   // One list of what to do: the words to send are the main button, the report the second one, and the ways to
   // a name stand once, with the end itself.
   check(offerAt.first === "Copy what to report" && offerAt.main && offerAt.bottom < offerAt.win, "the first and main button copies what to report, in the first screen");
-  check(offerAt.withdrawals === 1, `naming it from a withdrawal is offered once (${offerAt.withdrawals})`);
+  check(offerAt.withdrawals === 0 && (await unnamed.locator(".story-todo .next-steps ol").count()) === 0, "the steps are said once, without a longer text behind them (ADR-0188)");
   check((await unnamed.locator(".board .btn.primary:visible").count()) === 1, "one main button on the screen");
-  const lookups = unnamed.locator(".next-steps .lookups").first();
-  await unnamed.locator(".story-more-actions > summary").click();
+  // The ways to a name are in the end's own details.
+  await openLeads(unnamed);
+  await unnamed.locator(".side-scroll .lead").first().click();
+  await unnamed.locator(".details-fold > summary", { hasText: "What you can do now" }).click();
+  const lookups = unnamed.locator(".details .next-steps .lookups").first();
   await lookups.waitFor({ timeout: 30000 });
   const explorer = lookups.locator("a", { hasText: "Look it up on Etherscan" });
   check(
@@ -603,7 +592,11 @@ try {
     const suggest = await fresh();
     await suggest.goto(`${BASE}/?mock=1&suggest=1${batch}`);
     await suggest.locator(".story-todo").waitFor({ timeout: 30000 });
-    await suggest.locator(".story-more-actions > summary").click();
+    check((await suggest.locator(".story-view .suggest-name").count()) === 0, "the Story itself asks for no name (ADR-0188)");
+    const now = suggest.locator(".details-fold", { hasText: "What you can do now" });
+    await openLeads(suggest);
+    await suggest.locator(".side-scroll .lead").first().click();
+    await now.locator("summary").first().click();
     /** What the link hands over: the page it opens, and each thing it fills in. */
     const handed = async (link) => {
       const u = new URL(await link.getAttribute("href"));
@@ -611,9 +604,9 @@ try {
     };
     const filled = (address) =>
       JSON.stringify(["https://github.com/OpenChainTrail/Open_ChainTrail/issues/new", ["template", "suggest-a-name.yml"], ["address", address], ["chain", "Bitcoin"]]);
-    const line = suggest.locator(".story-todo .suggest-name");
+    const line = suggest.locator(".details .suggest-name");
     const link = line.locator("a");
-    check((await suggest.locator(`.story-view ${forms}`).count()) === 1 && (await link.textContent())?.trim() === "Suggest a name", "the unnamed answer offers once to suggest a name");
+    check((await suggest.locator(`.details ${forms}`).count()) === 1 && (await link.textContent())?.trim() === "Suggest a name", "the unnamed answer offers once to suggest a name");
     const gives = await handed(link);
     check(gives === filled("bc1qcef69n436uwnfh2t8xnxznryrracnrqdqfmyyg"), `the link fills in the end's address and its chain, and nothing else (${gives})`);
     check((await link.getAttribute("target")) === "_blank" && /noopener/.test((await link.getAttribute("rel")) ?? ""), "and opens in the browser");
@@ -622,27 +615,9 @@ try {
     check(await link.evaluate((a) => /anybody can read/.test(document.getElementById(a.getAttribute("aria-describedby"))?.textContent ?? "")), "to a screen reader with the link");
     // A quiet line after the other offers, reached with the keyboard after them; the main button stays the main button.
     check((await suggest.locator(".story-todo .main-action .btn").first().textContent())?.trim() === "Copy what to report" && (await suggest.locator(".story-view .btn.primary:visible").count()) === 1, "what to report comes first, the one dark button");
-    await suggest.locator(".story-todo .lookups summary").last().focus();
+    await suggest.locator(".details .lookups summary").last().focus();
     await suggest.keyboard.press("Tab");
     check(await link.evaluate((a) => a === document.activeElement), "the Tab key goes on to it after the withdrawal line");
-    // Another unnamed end's own card has its own link; an end where the money rests has none.
-    const pick = async (text) => {
-      const o = suggest.locator(".story-route-for option", { hasText: text }).first();
-      await suggest.locator(".story-route-for select").selectOption(await o.getAttribute("value"));
-      await suggest.waitForTimeout(200);
-    };
-    const card = suggest.locator(`.story-todo ${forms}`);
-    await pick("bc1q4t…07wv");
-    check((await card.count()) === 1 && (await handed(card)) === filled("bc1q4t57k42t66qwer8r4dmq0yfvtn99trttqj07wv"), "another unnamed end offers it for its own address");
-    await suggest.locator("button.story-outcome", { hasText: "Still held where it arrived" }).click();
-    await suggest.waitForTimeout(200);
-    check((await card.count()) === 0, "an address where the money rests is never asked about: it may be a private person's");
-    // The lead's details say it too, after the ways to look the name up.
-    await openLeads(suggest);
-    await suggest.locator(".side-scroll .lead").first().click();
-    const now = suggest.locator(".details-fold", { hasText: "What you can do now" });
-    await now.locator("summary").first().click();
-    check((await handed(now.locator(forms))) === filled("bc1qcef69n436uwnfh2t8xnxznryrracnrqdqfmyyg"), "the lead's details offer it for the same address");
     // Not where a label names the end, nor in a documented case, which everybody opens.
     for (const [what, route, answer] of [
       ["a trace that ends at a named exchange", "#/trace?txid=409803bb5e124fd028c0482027c7722e84ce55b78204b279d3a44aba5e7c1698&dir=forward&run=1", ".story-headline"],
@@ -651,13 +626,18 @@ try {
       const p = await fresh();
       await p.goto(`${BASE}/?mock=1&suggest=1${route}`);
       await p.locator(answer).waitFor({ timeout: 30000 });
-      await p.locator(".story-todo .next-steps").waitFor({ state: "attached" });
+      await openLeads(p);
+      await p.locator(".side-scroll .lead").first().click();
+      await p.locator(".details .next-steps").first().waitFor({ state: "attached" });
       check((await p.locator(".suggest-name").count()) === 0 && (await p.locator(forms).count()) === 0, `${what} asks for no name`);
       await p.close();
     }
     // The demo's addresses are recorded or made up: it says what the app offers and opens no form.
     await suggest.goto(`${BASE}/?mock=1${batch}`);
     await suggest.reload();
+    await suggest.locator(".story-todo").waitFor({ timeout: 30000 });
+    await openLeads(suggest);
+    await suggest.locator(".side-scroll .lead").first().click();
     await line.waitFor({ state: "attached", timeout: 30000 });
     check(/Suggest a name \(not in the demo\)$/.test(((await line.textContent()) ?? "").trim()) && (await suggest.locator(forms).count()) === 0, "the demo names the offer and has no link to the public form");
     await suggest.close();
@@ -710,17 +690,17 @@ try {
   await limited.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=0&dir=forward&hops=3&run=1`);
   await limited.locator(".story-further").waitFor({ timeout: 30000 });
   const go = await limited.locator(".story-todo").innerText();
-  check(/92\.72% stopped at this trace's own limit, after 3 steps/.test(go) && /Follow it further \(up to 8 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
+  check(/92\.72% stopped at this trace's own limit, after 3 steps/.test(go) && /Follow it further \(up to 12 steps\)/.test(go), `a real part stopped at the limit has its way on (${go.replace(/\n+/g, " | ")})`);
 
   // ---- Whom to tell, where no exchange is named; and what a stop at the trace's limit means -------
   {
     const page = await fresh();
     await page.goto(`${BASE}/?mock=1#/trace?chain=tron&hash=5c08b1f7e92da346701bce58d3f94a6207e1bd85c6ea3f1940572bd86cf0a913&to=TFmSAxJXpHdHrB1GD3BGEefyctzSJ7LxJ1&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=forward&run=1`);
     await page.locator(".story-headline").waitFor({ timeout: 30000 });
-    check(/^Who to tell: if this money was stolen, report the theft/.test(await page.locator(".story-tell").textContent({ timeout: 5000 }).catch(() => "")), "where the trace names no exchange, what you can do says whom to tell");
+    check(/If the money was stolen, report it in your country and attach this report\. If you sent it from an exchange or an app, tell them too\./.test(await page.locator(".story-todo").innerText()), "where the trace names no exchange, what to do says whom to tell in one plain line");
     await page.goto(`${BASE}/?mock=1#/trace?chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=backward&hops=3&addrs=20&run=1`);
     await page.locator(".story-headline").waitFor({ timeout: 30000 });
-    check((await page.locator(".story-tell").count()) === 0, "and a trace backward tells nobody to report");
+    check(!/report it/.test(await page.locator(".story-todo").innerText()), "and a trace backward tells nobody to report");
     await page.goto(`${BASE}/?mock=1${trace(2)}`);
     const limit = page.locator(".story-outcome", { hasText: "Stopped at an address labelled" }).getByText("it may have moved on").first();
     check(await limit.waitFor({ timeout: 30000 }).then(() => true, () => false), "a stop at the trace's limit says what that means for the money, in sight beside its share");
@@ -737,7 +717,7 @@ try {
     const next = swapped.locator(".story-after");
     await next.waitFor({ timeout: 20000 });
     check((await swapped.locator(".story-view .btn.primary").count()) === 1 && (await swapped.locator(".story-route").count()) === 0 && !(await swapped.locator(".story-outcomes").first().isVisible()), "with every owner unknown the Story is what to report, with one main button and no rows of unknown wallets");
-    check((await swapped.locator(".story-tell").count()) === 1 && (await next.evaluate((e) => e.getBoundingClientRect().bottom)) < 900 - 60, "who to tell is still said, and the fold is on the first screen");
+    check(/tell them too|report it/.test(await swapped.locator(".story-todo").innerText()) && (await next.evaluate((e) => e.getBoundingClientRect().bottom)) < 900 - 60, "who to tell is still said, and the fold is on the first screen");
     await next.locator("summary").click();
     await swapped.locator(".story-route").waitFor({ timeout: 5000 }).catch(() => {});
     check((await swapped.locator(".story-route").count()) === 1, "opened, the shares stand with the route to them");
@@ -769,11 +749,6 @@ try {
   check(/^Report the address (you )?paid first\. It is a busy wallet, and we could not find out whose: a service's, such as an exchange's, or one that whoever (you paid|was paid) collects money in \(inferred\)/.test(clause), `the answer opens with what to report, the busy wallet an inference (${clause})`);
   const after = (await busy.locator(".story-answer .story-after-busy").textContent()) ?? "";
   check(/^Past that address(, as estimated shares| the trace could not go):/.test(after), `the shares follow as the second sentence (${after.slice(0, 80)})`);
-  await busy.locator(".story-answer details.story-more > summary").click();
-  const busyFold = busy.locator(".story-answer .story-more .busy-start-fold");
-  const busyText = (await busyFold.textContent()) ?? "";
-  check(/is a busy wallet: .*also a collecting wallet of whoever was paid \(inferred\)/.test(busyText), "a busy wallet at the start is said as an inference");
-  check(/2,002 transactions/.test(busyText) && /this address and this payment/.test(busyText), "with the counts and what to report");
   check(
     await busy.evaluate(() => {
       const line = document.querySelector(".story-view .freeze-route");
@@ -930,7 +905,7 @@ try {
     check(/^A lead\s*Looked one step further: /.test(said.trim()), `its outcome is one line under the headline, marked a lead (${said.slice(0, 120)})`);
     check(/not labelled either|\(a label, not proof\)|too busy/.test(said), "the line says a label as a label, or that nothing is labelled");
     check((await p.locator(".story-view a", { hasText: "Look one step past the sweep" }).count()) === 0, "the button is not shown a second time at that end");
-    check((await p.locator(".story-more .auto-look-read a", { hasText: "Open the short trace" }).count()) === 1, "the short trace itself opens from “More about this answer”");
+    check((await p.locator(".story-more .auto-look-read a", { hasText: "Open the short trace" }).count()) === 1, "the short trace itself opens from “Details”");
     const head = (await p.locator(".story-headline").textContent()) ?? "";
     check(!/Looked one step/.test(head) && /reached unnamed wallets that behave like a service/.test(head), "the trace's own answer is unchanged");
     // Saved into a case, the look is still there (before: gone, with the button offering it again).
@@ -972,7 +947,7 @@ try {
       }
     }
     check(/dir=backward/.test(link) && /via=service/.test(link), "a backward end at a likely service offers “Trace further back anyway”, marked as past a service");
-    check(/pools many customers' funds/.test(title), "with the pooled-funds warning before it is pressed");
+    check(/mixes many customers' money/.test(title), "with the pooled-funds warning before it is pressed");
     if (link) {
       await p.goto(`${BASE}/?mock=1${link}`);
       await p.waitForSelector(".story-view .callout.look-past", { timeout: 30000 });
@@ -1067,10 +1042,13 @@ try {
     await p.goto(`${BASE}/?mock=1#/tx/${tx}`);
     await p.waitForSelector(".which-paid", { timeout: 20000 });
     const main = p.locator(".which-paid a.btn.primary");
-    check((await main.count()) === 1 && /^Follow the payment to /.test((await main.textContent()) ?? ""), "the transaction page asks which address was paid, the payment its main button");
+    check((await main.count()) === 1 && /^Follow [\d.,]+ BTC to /.test((await main.textContent()) ?? ""), "the transaction page asks which address was paid, the payment its main button");
     check(/vout=0(&|$)/.test((await main.getAttribute("href")) ?? ""), "and that button traces the payment output alone, not the likely change");
     check((await p.locator(".page a.btn.primary", { hasText: "Follow it" }).count()) === 0, "every output is no longer the main button");
-    check((await p.locator(".which-paid a", { hasText: "Trace every output, the likely change too" }).count()) === 1, "every output is still there, said as including the change");
+    check((await p.locator(".which-paid a", { hasText: "the likely change too" }).count()) === 1, "every output is still there, said as including the change");
+    const box = (await p.locator(".which-paid").textContent()) ?? "";
+    check(/likely the sender’s own change/.test(box) && !/Output #/.test(box), "in plain words, the change still said as likely");
+    check((await p.locator(".looks-like p").count()) === 1 && (await p.locator(".looks-like details").count()) === 0, "and what the transaction looks like in one sentence, the rest at Advanced");
     // The trace form warns when every output, the change too, is asked for.
     await p.goto(`${BASE}/?mock=1#/trace?txid=${tx}&dir=forward`);
     await p.waitForSelector(".change-warning", { timeout: 20000 });
@@ -1155,11 +1133,12 @@ try {
       await p.locator(".story-outcomes li").first().waitFor({ timeout: 20000 });
       let bar = await firstBar();
       check(bar.y + bar.height <= h, `${w} x ${h}: the answer's first bar is in view when the trace opens`);
-      await p.getByRole("button", { name: /^Verify facts/ }).first().click();
+      await p.locator("[data-handover-report]:visible").first().click();
+      await p.locator("[data-about-skip]").click();
       await p.locator(".verify-panel, .verdict").first().waitFor({ timeout: 20000 });
       await p.waitForTimeout(1500);
       bar = await firstBar();
-      check(bar.y + bar.height <= h, `${w} x ${h}: and still after "Verify facts" has run (its bottom at ${Math.round(bar.y + bar.height)})`);
+      check(bar.y + bar.height <= h, `${w} x ${h}: and still after the report has asked a second source (its bottom at ${Math.round(bar.y + bar.height)})`);
     }
     // A look-alike address is said before the bars, in one line, and both are on the first screen.
     for (const [w, h] of [
@@ -1180,7 +1159,8 @@ try {
       check(bar.y + bar.height <= h, `${w} x ${h}: and the first bar is still in view under it`);
       await p.locator(".story-alike button").click();
       check(await p.locator("#story-lookalike").evaluate((e) => e.contains(document.activeElement) || e === document.activeElement), "its button goes to the two addresses");
-      await p.getByRole("button", { name: /^Verify facts/ }).first().click();
+      await p.locator("[data-handover-report]:visible").first().click();
+      await p.locator("[data-about-skip]").click();
       await p.locator(".verify-panel").first().waitFor({ timeout: 20000 });
       check(/demo/i.test((await p.locator(".verify-panel > h3").first().textContent().catch(() => "")) ?? ""), `${w} x ${h}: a check that confirmed nothing says why without a press`);
     }

@@ -5,7 +5,7 @@ import type { Claim, CompanyLinkView, Confidence, EntityCategory, LabelView } fr
 import { ApiError } from "../api/client";
 import { btcParts, shortId, tokenSymbol, unitsParts } from "../lib/format";
 import { safeHref } from "../lib/route";
-import { shortMessage } from "../lib/errorText";
+import { messageParts, shortMessage } from "../lib/errorText";
 import {
   CONFIDENCE_MEANING,
   CONFIDENCE_NAMES,
@@ -14,6 +14,7 @@ import {
   categoryStyle,
   describeClaim,
 } from "../lib/meaning";
+import { categoryGlyph } from "../lib/glyphs";
 import { basisTag, labelCaution, labelTooltip } from "../lib/labelBasis";
 import { Term } from "./Term";
 import { KeySetup } from "./KeySetup";
@@ -118,17 +119,37 @@ export function categoryColor(c: EntityCategory | null | undefined): string {
   return key ? `var(--n-${key})` : "var(--n-address)";
 }
 
+/** A label's colour: one that names no kind of service (a forfeiture case, a person) takes the label's own,
+ * a plain address's grey beside "not followed" read as one bar. */
+export function labelColour(category: EntityCategory | null): string {
+  return category !== null && categoryStyle(category) === null ? "var(--n-labelled)" : categoryColor(category);
+}
+
 /** The kind of a label whose source names a company and not what it does: "Unidentified service" beside
  * a name reads as if nobody knew it. */
 export function labelKind(category: EntityCategory): string | undefined {
   return category === "unknown_service" ? "Kind of service not stated" : undefined;
 }
 
+/** The colour of a row or a tag, with the picture of its kind as on the graph. `named`: a label names it. */
+export function KindIcon({ category, named = true, colour }: { category: EntityCategory | null | undefined; named?: boolean; colour: string }) {
+  const glyph = category ? categoryGlyph(category, named) : undefined;
+  return (
+    <span className={`swatch${glyph ? " kind-icon" : ""}`} style={{ background: colour }} aria-hidden="true">
+      {glyph && (
+        <svg viewBox="0 0 24 24">
+          <path d={glyph} />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 /** `busy`: a wallet only its activity tells of, in the colour it has on the graph and in the bars. `words`: what an end is called where its category alone says too much (`leadCategory`). */
 export function CategoryTag({ category, words, busy }: { category: EntityCategory; words?: string; busy?: boolean }) {
   return (
     <span className="tag">
-      <span className="swatch" style={{ background: busy ? "var(--n-busy)" : categoryColor(category) }} />
+      <KindIcon category={category} named={words !== undefined && !busy} colour={busy ? "var(--n-busy)" : labelColour(category)} />
       {words ?? categoryName(category)}
     </span>
   );
@@ -241,16 +262,29 @@ function friendlyError(message: string): string {
   return message;
 }
 
-/** `id`: for the field the message is about to name it as its description (`aria-describedby`). */
-export function ErrorBox({ error, id }: { error: unknown; id?: string }) {
+/** `id`: for the field the message is about to name it as its description (`aria-describedby`).
+ *  `onRetry`: asks the same again; offered where a source did not answer. */
+export function ErrorBox({ error, id, onRetry }: { error: unknown; id?: string; onRetry?: () => void }) {
   if (!error) return null;
   // A missing key is not a dead end: its setup is shown here, and the page carries on once the
   // key is saved (ADR-0042; `useLoad` and the trace pages listen for it).
   if (isKeyRequired(error)) return <KeySetup which="alchemy" />;
-  const message = friendlyError(shortMessage(error instanceof ApiError || error instanceof Error ? error.message : String(error)));
+  const { said, detail } = messageParts(shortMessage(error instanceof ApiError || error instanceof Error ? error.message : String(error)));
+  const again = onRetry && error instanceof ApiError && error.kind === "unavailable";
   return (
     <div className="error" role="alert" id={id}>
-      {message}
+      {friendlyError(said)}
+      {again && (
+        <button type="button" className="btn small error-again" onClick={onRetry}>
+          Try again
+        </button>
+      )}
+      {detail && (
+        <details className="small">
+          <summary>Details</summary>
+          {detail}
+        </details>
+      )}
     </div>
   );
 }
@@ -280,7 +314,7 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
     // The caller's `deps` say when `load` asks for something new; `load` itself is a new function each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, retry]);
-  return state;
+  return { ...state, again: () => setRetry((r) => r + 1) };
 }
 
 /** Where a page sits: "Cases / <case> / Saved trace t1". The last item is this page. */

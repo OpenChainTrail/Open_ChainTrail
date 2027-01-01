@@ -72,8 +72,8 @@ describe("Bitcoin trace form checks", () => {
       message: expect.stringContaining("between 1 and 5000"),
     });
     expect(toRequest(form({ maxHops: "", maxTxs: "" }))).toMatchObject({
-      max_hops: 8,
-      max_txs: 100,
+      max_hops: 12,
+      max_txs: 150,
     });
   });
 
@@ -102,8 +102,8 @@ describe("Bitcoin trace form checks", () => {
       vout: "",
       to: "",
       direction: "forward",
-      maxHops: "8",
-      maxTxs: "100",
+      maxHops: "12",
+      maxTxs: "150",
       minBtc: "",
       checkAddresses: true,
       linkLimits: false,
@@ -112,8 +112,8 @@ describe("Bitcoin trace form checks", () => {
     expect(fromParams({
       txid: TX,
       direction: "forward",
-      maxHops: 8,
-      maxTxs: 100,
+      maxHops: 12,
+      maxTxs: 150,
       minBtc: "",
       checkAddresses: true,
     }).linkLimits).toBe(false);

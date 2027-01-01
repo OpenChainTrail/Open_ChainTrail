@@ -10,6 +10,7 @@ import { endingKind, nameOffer, nextSteps } from "./nextSteps";
 import { traceBlocks } from "./report";
 import { oneService, storyAnswer } from "./story";
 import { moneyAnswer } from "./storyMoney";
+import { ALL_SECTIONS } from "./reportSections";
 
 // The service's own answer for a payment into such a contract (ADR-0127), all of it made up.
 const view = deposit as unknown as AccountTraceView;
@@ -101,7 +102,7 @@ describe("a contract known by its code", () => {
   });
 
   it("a report says what was counted, never in which list", () => {
-    const said = JSON.stringify(traceBlocks(view));
+    const said = JSON.stringify(traceBlocks(view, { sections: ALL_SECTIONS }));
     expect(said).toContain("Likely Example Exchange (exchange): deposit address");
     expect(said).toContain("as that of 52,400 contracts on Ethereum");
     expect(said).not.toContain("synthetic-codes");

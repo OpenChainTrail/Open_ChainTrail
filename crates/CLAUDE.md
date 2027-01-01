@@ -14,15 +14,16 @@ A new file worth finding gets a row here; CI fails when a named file is gone.
 | Bridge deposits from receipts, a file per bridge | `bridges.rs`, `bridges/zksync.rs`, `bridges/hop.rs`, `bridges/synapse.rs`, `bridges/wormhole.rs`, `alchemy/zk_chains.rs`, `alchemy/synapse.rs`, `alchemy/wormhole.rs` | 0025, 0028, 0030 to 0033 |
 | Arrivals on the rollups; withdrawals and their finalization | `alchemy/arrivals.rs`, `withdrawals.rs`, `alchemy/finalizations.rs` | 0026, 0027 |
 | Circle's CCTP | `bridges/cctp.rs`, `alchemy/cctp.rs` | 0117 |
+| Ethereum's backup, since January 2024 only: Alchemy's list made from Blockscout's | `blockscout.rs` | 0193 |
 | Tron; block heights from times; who signed | `trongrid.rs`, `trongrid/blocks.rs`, `trongrid/counts.rs`, `trongrid/node.rs`, `trongrid/slots.rs`, `trongrid/signer.rs`, `trongrid/loans.rs` | 0020, 0039, 0121, 0150, 0179 |
 | Relay's payments and their answers, by call data | `alchemy/relay.rs` | 0180 |
 | Issuer freeze lists | `alchemy/freezes.rs`, `trongrid.rs` | 0051 |
-| Bitcoin: two Esplora hosts, reading ahead, payments between two times | `esplora.rs`, `bitcoin.rs`, `ahead.rs`, `esplora/between.rs`, `esplora/raw_block.rs` | 0113, 0119, 0134 |
+| Bitcoin: two Esplora hosts, reading ahead, payments between two times | `esplora.rs`, `bitcoin.rs`, `ahead.rs`, `esplora/between.rs`, `esplora/raw_block.rs` | 0113, 0119, 0134, 0194 |
 | Account traces: reading ahead | `account_ahead.rs` | 0160 |
 | Swap services' own records | `thornode.rs`, `near.rs`, `saved_swaps.rs` | 0104, 0125, 0143 |
 | Prices | `prices.rs`, `coin_price.rs` | 0134, 0164 |
 | The one HTTP client: pace per host, keys in headers, proxy | `http.rs` | 0020 |
-| Several sources of one answer; a list of the requests sent | `race.rs`, `requests.rs` | 0155, 0060 |
+| Several sources of one answer, giving one up soon; a list of the requests sent | `race.rs`, `bitcoin.rs`, `requests.rs` | 0155, 0185, 0060 |
 | What our tools may use of the shared keys (a new tool calls `allowance::watch` first) | `allowance.rs` | |
 | Damaged answers for the tests (a new reader or checker gets its line in both `tests/damaged_answers.rs`) | `damage.rs` | 0118 |
 
@@ -61,14 +62,16 @@ contract with the UI. A note beside a trace changes no lead and no amount.
 |---|---|---|
 | A busy start; look-alikes; what labels say | `busy_start.rs`, `lookalike.rs`, `label_notes.rs` | 0066, 0059, 0083 |
 | "Possibly an address at"; who pays the fees; payout chains; round shares | `pays_into.rs`, `fee_payer.rs`, `payout_chain.rs`, `splits.rs` | 0100, 0150, 0098, 0144 |
-| Swaps through THORChain, NEAR Intents, Bridgers, Relay; vaults; who got the other coin | `swaps.rs`, `swaps/intents.rs`, `swaps/bridgers.rs`, `swaps/bridgers/orders.rs`, `swaps/relay.rs`, `swap_vault.rs`, `swap_payees.rs` | 0104, 0125, 0147, 0148, 0161, 0177, 0180 |
+| Swaps through THORChain, NEAR Intents, Bridgers, Relay; vaults; who got the other coin | `swaps.rs`, `swaps/intents.rs`, `swaps/bridgers.rs`, `swaps/bridgers/orders.rs`, `swaps/relay.rs`, `swaps/own_address.rs`, `swap_vault.rs`, `swap_payees.rs` | 0104, 0125, 0147, 0148, 0161, 0177, 0180, 0184 |
+| Whose deposit address an account without a name likely is | `whose.rs`; the rule in `ct-heuristics/src/whose.rs`, the wallets only deposit addresses pay in `ct-labels/src/paid_by.rs` | 0190 |
+| Which company's own wallet it likely is | `whose.rs`; the rule in `ct-heuristics/src/own_wallet.rs` | 0197 |
 | FixedFloat and SideShift | `payout_match.rs`, `payout_match/listed.rs` | 0134, 0143 |
 | "Are these wallets connected?" | `connect.rs`, `connect/accounts.rs`, `connect/outward.rs`; the rules in `ct-heuristics/src/btc/connect.rs`, `connect/web.rs`, `account/connect.rs` | 0115, 0120, 0121, 0142 |
 | Freeze lists; worth in dollars; the payment a report opens with | `freezes.rs`, `worth.rs`, `start_payment.rs` | 0051, 0164 |
 | Case files, findings, activity, search, pictures | `cases.rs`, `cases/memory.rs`, `cases/activity.rs`, `cases/search.rs`, `cases/pictures.rs` | 0013, 0036, 0075 |
 | Imported text checked; does a saved result hang together; its kept check | `cases/imported_text.rs`, `cases/integrity.rs`, `cases/kept_check.rs` | 0090, 0088 |
 | What a trace read, recent traces, the answers as received, the timestamp | `evidence.rs`, `recent.rs`, `answers.rs`, `timestamp.rs` | 0016, 0072 |
-| "Verify facts": scopes, time, a result made again from its facts | `verify.rs`, `check_time.rs`, `remake.rs` | 0016, 0093, 0160 |
+| "Check secondary source" ("Verify facts" in comments and older records): scopes, time, a result made again from its facts | `verify.rs`, `check_time.rs`, `remake.rs` | 0016, 0093, 0160 |
 | Keys, settings, proxy, "Forget my data", the log | `settings.rs`, `keychain.rs`, `privacy.rs`, `work.rs`, `logfile.rs` | 0172 |
 | A label from one's own withdrawal; new labels; a newer version | `withdrawal.rs`, `label_update.rs`, `update.rs` | 0050, 0130, 0065 |
 | No sources in what is handed out | `quiet.rs` | 0170 |

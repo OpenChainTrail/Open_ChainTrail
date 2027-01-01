@@ -394,12 +394,7 @@ describe("a trace from several starts (ADR-0095): the reports", () => {
     expect(said.indexOf(NOTE)).toBeGreaterThanOrEqual(0);
     expect(said.indexOf(NOTE)).toBeLessThan(said.indexOf(storyAnswer(fwd()).headline));
     const rows = fields(blocks);
-    expect(rows.find((r) => r.label === "Starts")?.value).toBe(`${NOTE} Each is listed under “The payments traced” at the start.`);
-    expect(rows.some((r) => r.label === "Start")).toBe(false);
-    expect(rows.find((r) => r.label === "Traced amount")?.value).toContain("(the starts added up)");
-    expect(rows.find((r) => r.label === "Counted at another start")?.value).toMatch(/^25,000\.00 USDT in 1 payment /);
-    expect(rows.find((r) => r.label === "Leads (4)")?.value).toBe("40,000.00 USDT (100.00%)");
-    expect(rows.find((r) => r.label === "Total")?.value).toBe("65,000.00 USDT, the traced amount (the starts added up)");
+    expect(rows.find((r) => r.label === "Counted at another start")?.value).toBe("25,000.00 USDT, followed from that start and counted once");
     const at = blocks.findIndex((b) => b.kind === "heading" && b.text === "The payments traced");
     const table = blocks[at + 2]!;
     if (table.kind !== "table") throw new Error("no table of the starts");
@@ -417,8 +412,8 @@ describe("a trace from several starts (ADR-0095): the reports", () => {
     expect(rows.some((r) => r.label === "Starts")).toBe(false);
     // Said once: with the payments, first, and not again over the answer.
     expect(texts(doc.blocks).filter((x) => x === NOTE)).toHaveLength(1);
-    const table = doc.blocks[3]!;
-    expect(doc.blocks[1]).toMatchObject({ kind: "heading", text: "The payments traced" });
+    const table = doc.blocks[4]!;
+    expect(doc.blocks[2]).toMatchObject({ kind: "heading", text: "The payments traced" });
     expect(table.kind === "table" && table.rows.length).toBe(3);
     const t = fwd();
     expect(isAtStart(t.leads[mainRouteLead(t)!]!)).toBe(false);
@@ -444,10 +439,9 @@ describe("a trace from several starts (ADR-0095): the reports", () => {
     expect(starts.rows).toHaveLength(4);
     expect(starts.rows[0]!.map((c) => (typeof c === "object" && c !== null ? c.v : c))).toContain("Paid to");
     expect(startsTable(view).rows.map((r) => r[6])).toEqual(["30000.000000", "25000.000000", "10000.000000"]);
-    // A trace from one start: no such sheet, and its report still says "Start".
+    // A trace from one start: no such sheet.
     const single = toTrace(one as unknown as AccountTraceView);
     expect(traceWorkbook(one as unknown as AccountTraceView, {}, provenance(single, null, when), when).sheets.some((s) => s.name === "Starts")).toBe(false);
-    expect(fields(traceBlocks(one as unknown as AccountTraceView)).some((r) => r.label === "Start")).toBe(true);
   });
 
   it("the leads CSV gives the counted-twice money an amount and no share", () => {

@@ -56,15 +56,15 @@ describe("the verdict of a verification", () => {
     const quick: Verification = { ...base, chain: "tron", scope: "answer" };
     const v = verdict(quick);
     expect(v.kind).toBe("answer");
-    expect(v.title).toBe("The facts behind the answer: checked, none wrong");
-    expect(v.text).toContain("Only the facts behind the answer were checked");
+    expect(v.title).toBe("Two sources agree on the facts behind the answer");
+    expect(v.text).toContain("The other facts the trace read were not compared.");
     expect(v.title).not.toMatch(/every fact|verified/i);
     // Its wrong fact, its unverified fact and its gap say they come from that check.
     const wrong = verdict({ ...quick, findings: [{ severity: "mismatch", subject: "t", detail: "d" }] });
     expect(wrong.kind).toBe("wrong");
-    expect(wrong.title).toBe("1 fact behind the answer is wrong");
-    expect(verdict({ ...quick, gaps: ["g"] }).text).toContain("Only the facts behind the answer");
-    expect(verdict({ ...quick, findings: [{ severity: "unverified", subject: "t", detail: "d" }] }).text).toContain("Only the facts behind the answer");
+    expect(wrong.title).toBe("The sources differ on 1 fact behind the answer");
+    expect(verdict({ ...quick, gaps: ["g"] }).text).toContain("The other facts the trace read were not compared.");
+    expect(verdict({ ...quick, findings: [{ severity: "unverified", subject: "t", detail: "d" }] }).text).toContain("The other facts the trace read were not compared.");
     // The full check is never said as the answer's.
     expect(verdict({ ...base, scope: "all" }).kind).toBe("passed");
   });
@@ -110,7 +110,7 @@ describe("the verdict of a verification", () => {
   it("says how each kind of fact was checked, leaving out kinds the trace did not read", () => {
     const t = tallies(base);
     expect(t.map((x) => x.label)).toEqual(["Transactions", "Addresses (activity, contract or not)"]);
-    expect(t[0]!.text).toBe("27 checked: 27 proved from the chain's own data");
+    expect(t[0]!.text).toBe("27 compared: 27 proved from the chain's own data");
   });
 });
 
@@ -141,8 +141,8 @@ describe("which check stands when another ends", () => {
     expect(laterCheck(stopped, quick)).toBe(quick);
     // The payment alone says less than either, and is never said as either.
     const payment = right({ scope: "payment" });
-    expect(verdict(payment)).toMatchObject({ kind: "payment", title: "The payment and the address paid: checked, none wrong" });
-    expect(verdict(payment).text).toContain("not the way the money went from there");
+    expect(verdict(payment)).toMatchObject({ kind: "payment", title: "Two sources agree on the payment and the address paid" });
+    expect(verdict(payment).text).toContain("The way the money went from there was not compared");
     expect([laterCheck(quick, payment), laterCheck(full, payment), laterCheck(payment, quick)]).toEqual([quick, full, quick]);
     expect(sinceReport(payment)).toBeNull();
     // A wrong fact found before the stop is always shown.
@@ -230,18 +230,18 @@ describe("the progress of a facts check", () => {
   it("offers the check of the answer's facts only before a long check", () => {
     const answer = { low: 10, high: 30 };
     const with_keys = null;
-    expect(beforeCheck({ all: { low: 300, high: 700 }, answer, payment: null, with_keys })).toEqual({ all: "Checking every fact takes 5 to 15 minutes.", answer: "under a minute", payment: null, keys: null });
+    expect(beforeCheck({ all: { low: 300, high: 700 }, answer, payment: null, with_keys })).toEqual({ all: "Asking a second source about every fact takes 5 to 15 minutes.", answer: "under a minute", payment: null, keys: null });
     expect(beforeCheck({ all: { low: 30, high: 70 }, answer, payment: null, with_keys }).answer).toBeNull();
     expect(beforeCheck({ all: { low: 300, high: 700 }, answer: null, payment: null, with_keys }).answer).toBeNull();
     // A long Tron check without the two free keys says what they would make of it.
     expect(beforeCheck({ all: { low: 584, high: 1636 }, answer: null, payment: null, with_keys: { low: 234, high: 701 } }, "tron").keys).toBe("With the free TronGrid and Alchemy keys: 3 to 15 minutes.");
     // A Tron check says before it starts that a busy wallet can make it long; the others do not.
-    expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, payment: null, with_keys }, "tron").all).toBe("Checking every fact takes 1 to 3 minutes. A busy Tron wallet can make it much longer, up to about an hour.");
+    expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, payment: null, with_keys }, "tron").all).toBe("Asking a second source about every fact takes 1 to 3 minutes. A busy Tron wallet can make it much longer, up to about an hour.");
     expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, payment: null, with_keys }, "bitcoin").all).not.toMatch(/longer/);
   });
   it("offers the payment alone where even the answer's facts take minutes, and says a long time once", () => {
     const busy = { all: { low: 834, high: 2501 }, answer: { low: 499, high: 1498 }, payment: { low: 14, high: 42 }, with_keys: null };
-    expect(beforeCheck(busy, "tron")).toEqual({ all: "Checking every fact takes 10 to 50 minutes.", answer: "8 to 25 minutes", payment: "under a minute", keys: null });
+    expect(beforeCheck(busy, "tron")).toEqual({ all: "Asking a second source about every fact takes 10 to 50 minutes.", answer: "8 to 25 minutes", payment: "under a minute", keys: null });
     expect(shortCheck(busy)).toEqual({ scope: "payment", time: busy.payment });
     expect(shortCheck({ ...busy, payment: null })?.scope).toBe("answer");
     expect(shortCheck({ ...busy, payment: null, answer: null })).toBeNull();
@@ -256,12 +256,12 @@ describe("the progress of a facts check", () => {
   });
 });
 
-describe("what a screen reader hears when Verify facts ends", () => {
+describe("what a screen reader hears when Check secondary source ends", () => {
   it("is the verdict's title in one sentence, with the warning when a fact is wrong", () => {
-    expect(verifySpoken(base)).toBe("Verify facts finished: Every fact this trace read was checked: none is wrong.");
-    expect(verifySpoken({ ...base, gaps: ["g"] })).toBe("Verify facts finished: No wrong fact found, but not everything could be checked.");
+    expect(verifySpoken(base)).toBe("Check secondary source finished: Two sources agree on every fact.");
+    expect(verifySpoken({ ...base, gaps: ["g"] })).toBe("Check secondary source finished: Two sources agree on everything that could be compared.");
     const wrong = verifySpoken({ ...base, findings: [{ severity: "mismatch", subject: "t", detail: "d" }] });
-    expect(wrong).toBe("Verify facts finished: 1 fact the trace used is wrong. Do not rely on this trace.");
+    expect(wrong).toBe("Check secondary source finished: The sources differ on 1 fact the trace used. Do not rely on this trace.");
   });
 });
 
@@ -284,18 +284,18 @@ describe("findings that say the same thing", () => {
 });
 
 describe("when and where, for a check that confirmed nothing", () => {
-  it("never says Checked beside Not checked", async () => {
+  it("never says Compared where nothing was", async () => {
     const { whenAndWhere } = await import("./verification");
     const none: Verification = { ...base, transactions: zero, addresses: zero, gaps: ["the demo reads nothing"] };
     expect(verdict(none).kind).toBe("nothing");
-    expect(whenAndWhere(none)).toMatch(/^Tried .* against mempool\.space, blockstream\.info: no fact could be checked\.$/);
-    expect(whenAndWhere(base)).toMatch(/^Checked /);
+    expect(whenAndWhere(none)).toMatch(/^Tried .* with mempool\.space, blockstream\.info\.$/);
+    expect(whenAndWhere(base)).toMatch(/^Compared /);
   });
 
   it("advises another run only where one can help: never in the demo", () => {
     const none: Verification = { ...base, transactions: zero, addresses: zero, gaps: ["the demo reads nothing"] };
-    expect(verdict(none, false).text).toContain("run the check again");
-    expect(verdict(none, true).text).not.toMatch(/check again/);
-    expect(verdict(none, true).text).toContain("This is the demo");
+    expect(verdict(none, false).text).toContain("Try again later");
+    expect(verdict(none, true).text).not.toMatch(/again/);
+    expect(verdict(none, true).text).toContain("The demo");
   });
 });

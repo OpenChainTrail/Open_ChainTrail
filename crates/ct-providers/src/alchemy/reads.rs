@@ -11,8 +11,8 @@ use ct_core::{
 };
 use serde_json::{Value, json};
 
-use super::{Alchemy, CURSOR_TAG, Cat, Row, sort, take};
-use crate::account::normalize_tx_hash;
+use super::{Alchemy, Cat, Row, sort, take};
+use crate::account::{Paid, normalize_tx_hash};
 use crate::error::{ProviderError, Result};
 use crate::evm::{self, hex_u64, hex_u128};
 use crate::window::{self, Dir};
@@ -514,6 +514,52 @@ impl Alchemy {
         Ok(Some(row.hash))
     }
 
+    /// [`AccountProvider::newest_paid`](crate::AccountProvider::newest_paid), one request.
+    pub(super) async fn read_newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        self.need_key()?;
+        let tokens: Vec<&str> = tokens.iter().map(Address::as_str).collect();
+        let side = if out { "fromAddress" } else { "toAddress" };
+        let mut q = json!({"category": ["external", "erc20"], "contractAddresses": tokens,
+                           "excludeZeroValue": true, "fromBlock": "0x0", "toBlock": "latest",
+                           "order": "desc", "withMetadata": true,
+                           "maxCount": format!("0x{:x}", rows.clamp(1, super::PAGE_ROWS))});
+        q[side] = json!(address.as_str());
+        let v = self.call("alchemy_getAssetTransfers", json!([q])).await?;
+        let list = v["transfers"]
+            .as_array()
+            .ok_or_else(|| self.bad(format!("alchemy_getAssetTransfers: {v}")))?;
+        let mut paid = Vec::new();
+        for r in list {
+            let row = self.row(r)?;
+            let asked = if out {
+                Some(&row.from)
+            } else {
+                row.to.as_ref()
+            };
+            let listed = (row.token.as_ref()).is_none_or(|t| tokens.contains(&t.as_str()));
+            if (asked.is_some() && asked != Some(address)) || !listed {
+                return Err(self.bad(format!(
+                    "alchemy_getAssetTransfers: a row not of {address} or of another token"
+                )));
+            }
+            // A contract made, or a sum beyond 128 bits: no payment.
+            if let (Some(to), Some(raw)) = (row.to, row.raw) {
+                paid.push(Paid {
+                    other: if out { to } else { row.from },
+                    contract: row.token,
+                    raw,
+                });
+            }
+        }
+        Ok(paid)
+    }
+
     /// Facts about an address: contract code (and its hash), ether balance, the name in a
     /// contract's verified source (Sourcify), activity counted from the nonce and the Transfers API (exact below 1,000;
     /// "at least 1,000" or "at least 10,000" above, the busy-wallet bands), first and last
@@ -792,7 +838,7 @@ impl Alchemy {
     ) -> Result<HistoryPage> {
         self.need_key()?;
         let dir = Dir::Desc;
-        let from = window::decode_cursor(&self.name, CURSOR_TAG, dir, cursor)?;
+        let from = self.cursor_block(dir, cursor)?;
         let tip = self.tip().await?;
         let filter = json!({"category": self.categories(&["external", "internal", "erc20"]),
                             "excludeZeroValue": true});
@@ -858,7 +904,7 @@ impl Alchemy {
             unaddressed: Vec::new(),
             transfers,
             fees: Vec::new(),
-            next: super::next_of_blocks(dir, from, &blocks, h),
+            next: super::next_of_blocks(dir, from, &blocks, h, self.tag()),
             unlisted: Vec::new(),
             complete_to: None,
         })

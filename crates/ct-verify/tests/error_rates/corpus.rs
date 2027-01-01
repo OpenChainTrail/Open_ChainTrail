@@ -456,12 +456,16 @@ impl CourtCase {
 /// are still checked for busy wallets before the hop limit stops them.
 pub const COURT_MAX_HOPS: u32 = 2;
 
+/// The budget the recorded court cases were read with (the app allows a trace forward more, ADR-0178).
+pub const COURT_MAX_TXS: u32 = 100;
+
 /// How every court case is traced: the app's defaults (`TraceConfig::default()`: budget,
-/// minimum amount, stop level, address checks, peel-chain steps) except the hop limit.
+/// minimum amount, stop level, address checks, peel-chain steps) except the hop limit and the budget.
 /// Labels are off (`NoLabels`).
 pub fn court_config() -> TraceConfig {
     TraceConfig {
         max_hops: COURT_MAX_HOPS,
+        max_txs: COURT_MAX_TXS,
         ..TraceConfig::default()
     }
 }
@@ -677,7 +681,7 @@ pub struct AccountBusyCase {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answered_by: Option<String>,
     pub tip: u64,
-    /// The sources "Verify facts" checked the summary against, each of another operator, and
+    /// The sources "Check secondary source" checked the summary against, each of another operator, and
     /// what it noted (the address was admitted only with no finding against it).
     pub checked_by: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -747,7 +751,7 @@ pub struct AccountCourtCase {
     /// What the engine decided at D when the case was recorded, for reading the file: the test
     /// recomputes every case and does not use this.
     pub recorded: String,
-    /// The sources "Verify facts" checked the recording against, and what it noted (a case is
+    /// The sources "Check secondary source" checked the recording against, and what it noted (a case is
     /// admitted only with no wrong fact).
     pub checked_by: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -931,7 +935,7 @@ pub struct OkxTronCase {
     /// What the check said when the case was recorded, for reading the file: the test
     /// recomputes every case and does not use this.
     pub recorded: String,
-    /// The sources "Verify facts" checked the recording against, and what it noted.
+    /// The sources "Check secondary source" checked the recording against, and what it noted.
     pub checked_by: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,

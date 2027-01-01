@@ -219,7 +219,7 @@ export function mockCaseCount(): number {
   return Object.keys(load().cases).length;
 }
 
-/** As the service does after "Verify facts" on a saved trace (verify.rs): the outcome goes into
+/** As the service does after "Check secondary source" on a saved trace (verify.rs): the outcome goes into
  * the case's activity. Nothing when the case or the trace is not there. */
 export function mockLogVerification(caseId: string, trace: string, v: Verification): void {
   const s = load();
@@ -236,12 +236,12 @@ export function mockLogVerification(caseId: string, trace: string, v: Verificati
   }
   const text =
     wrong > 0
-      ? `Facts of saved trace ${trace} checked: ${wrong} wrong (do not rely on it)`
+      ? `Second source asked about saved trace ${trace}: it differs on ${wrong} (do not rely on the trace)`
       : passed
-        ? `Facts of saved trace ${trace} checked: all verified, none wrong`
+        ? `Second source asked about saved trace ${trace}: it agrees`
         : confirmed(v) === 0
-        ? `Facts of saved trace ${trace} checked: no fact could be checked, so its facts are not checked`
-        : `Facts of saved trace ${trace} checked: none wrong, but not everything could be checked (${unverified} not verified, ${v.gaps.length} kinds of fact not checked yet)`;
+        ? `Second source asked about saved trace ${trace}: it could confirm no fact`
+        : `Second source asked about saved trace ${trace}: it agrees where it could be compared (${unverified} not confirmed, ${v.gaps.length} kinds of fact not compared yet)`;
   append(s, caseId, [
     { kind: "facts_verified", subject: `trace:${trace}`, text, data: { passed, confirmed: confirmed(v), wrong, unverified, gaps: v.gaps.length, verified_at: v.verified_at } },
   ]);
@@ -614,7 +614,7 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
       for (const e of b.case!.traces) {
         const saved = b.traces?.find((t) => t.id === e.id);
         if (!saved) fail("invalid_input", `This case file lacks its trace ${e.id}.`);
-        // Marked until Verify facts passes on this computer (cases.rs `import`).
+        // Marked until Check secondary source passes on this computer (cases.rs `import`).
         out.traces.push({ ...e, imported: true });
         s.traces[`${c.id}/${e.id}`] = { kind: saved!.kind, saved_at: saved!.saved_at, request: saved!.request, view: saved!.view, view_state: saved!.view_state };
       }

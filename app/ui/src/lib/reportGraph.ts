@@ -9,7 +9,7 @@ import { formatInt } from "./format";
 import { type AnyTrace, type EdgeWords, NODE_SHAPES, buildDisplay, defaultMinShareBp, leadSpine, opensOnMainRoute } from "./graph";
 import { SMALL_GRAPH_NODES } from "./graphFit";
 import { rowsByColumn } from "./mainRows";
-import { drawnGlyph, glyphPath } from "./glyphs";
+import { SIGNS, type Sign, drawnGlyph, glyphPath, signIn, signName } from "./glyphs";
 import { type DrawnStyle, NODE_STYLES, type NodeStyleKey } from "./meaning";
 import { type Trace, toTrace } from "./model";
 import { LABELLED, NODE_COLOURS } from "./reportStyle";
@@ -33,7 +33,9 @@ export interface GraphPoint {
   colour: string;
   /** The shape's outline as an SVG path around (0, 0). */
   shape: string;
-  /** Lines drawn in white inside it (`signOf`); null: none. */
+  /** What a label says it is (lib/glyphs.ts). */
+  means: Sign | null;
+  /** Lines drawn in white inside it (`pictureOf`); null: none. */
   sign: string | null;
   /** Name, short id and amount, as on the graph; drawn centred under the shape. */
   lines: string[];
@@ -101,8 +103,8 @@ function roundRect(w: number, h: number, r: number): string {
 
 /** The picture inside a point, as on screen (lib/glyphs.ts): in a grey print a colour does not tell
  * one kind from another. Lines without a fill, around (0, 0); null where a kind has none. */
-function signOf(kind: DrawnStyle, size: number): string | null {
-  const d = drawnGlyph(kind);
+function pictureOf(kind: DrawnStyle, sign: Sign | null, size: number): string | null {
+  const d = sign ? SIGNS[sign] : drawnGlyph(kind);
   return d ? glyphPath(d, size * 0.66) : null;
 }
 
@@ -264,7 +266,8 @@ function drawn(t: Trace, narrow: boolean, dated: boolean): GraphPicture | null {
       key,
       colour: labelled ? LABELLED : NODE_COLOURS[key],
       shape: chain ? roundRect(size * 1.5, size * 0.55, size * 0.27) : shapePath(key, size),
-      sign: chain ? null : signOf(labelled ? "labelled" : key, size),
+      means: signIn(classes),
+      sign: chain ? null : pictureOf(labelled ? "labelled" : key, signIn(classes), size),
       lines,
       lead: classes.has("lead"),
       outline: classes.has("inference")
@@ -448,7 +451,8 @@ function drawn(t: Trace, narrow: boolean, dated: boolean): GraphPicture | null {
     if (p.lead) marks.lead = true;
   }
   const right = x[last]! + half[last]! + turnRoom(last, "left") + MARGIN;
-  const seen = new Set(points.filter((p) => p.colour !== LABELLED).map((p) => p.key));
+  const seen = new Map<NodeStyleKey, Set<Sign | null>>();
+  for (const p of points) if (p.colour !== LABELLED) seen.set(p.key, (seen.get(p.key) ?? new Set()).add(p.means));
   const labelledEnd = points.some((p) => p.colour === LABELLED);
   return {
     width: Math.ceil(right),
@@ -456,8 +460,10 @@ function drawn(t: Trace, narrow: boolean, dated: boolean): GraphPicture | null {
     points,
     lines: drawnLines,
     kinds: [
-      ...(Object.keys(NODE_STYLES) as NodeStyleKey[]).filter((k) => seen.has(k)).map((key) => ({ key, colour: NODE_COLOURS[key], name: NODE_STYLES[key].name, shape: shapePath(key, 10), sign: signOf(key, 10) })),
-      ...(labelledEnd ? [{ key: "unexplored" as const, colour: LABELLED, name: "Not followed, at a labelled address", shape: shapePath("unexplored", 10), sign: signOf("labelled", 10) }] : []),
+      ...(Object.keys(NODE_STYLES) as NodeStyleKey[]).flatMap((key) =>
+        [...(seen.get(key) ?? [])].map((s) => ({ key, colour: NODE_COLOURS[key], name: s ? signName(s) : NODE_STYLES[key].name, shape: shapePath(key, 10), sign: pictureOf(key, s, 10) })),
+      ),
+      ...(labelledEnd ? [{ key: "unexplored" as const, colour: LABELLED, name: "Not followed, at a labelled address", shape: shapePath("unexplored", 10), sign: pictureOf("labelled", null, 10) }] : []),
     ],
     marks,
     mainOnly,
@@ -471,22 +477,15 @@ function drawn(t: Trace, narrow: boolean, dated: boolean): GraphPicture | null {
 /** What the picture shows and what it leaves out, in words under it. `inTable`: the report's own
  * transfer table holds every transfer. No longer in either form than before: a line more made the picture
  * smaller, and it lost its amounts. */
-export function graphCaption(p: GraphPicture, forward: boolean, inTable: boolean): string[] {
-  const out: string[] = [];
-  const grouped = p.total - p.shown - p.hidden;
-  const route = p.mainOnly ? "The main route, straight across, with what leaves it in groups: the trace as the app's Graph tab opens it" : `The trace as the app's Graph tab draws it${p.lines.some((l) => l.main) ? ", its main route straight across" : ""}`;
-  out.push(
-    `${route}, ${forward ? "from the start on the left to where the funds went" : "from the sources on the left to the traced funds on the right"}: ${formatInt(p.shown)} of its ${formatInt(p.total)} points drawn one by one${grouped > 0 ? `, ${formatInt(grouped)} standing in a group or a run of addresses` : ""}${p.hidden > 0 ? `, ${formatInt(p.hidden)} not drawn${p.minShareBp > 0 ? ` (flows under ${p.minShareBp / 100}% of the traced amount)` : ""}` : ""}. A line is as thick as its share of the traced amount; the amount on it is the traced amount it carried. ${inTable ? "Every transfer is in the transfer table." : "Every transfer is in the Excel workbook."}`,
-  );
-  const marks: string[] = ["Solid line: a transfer."];
-  if (p.marks.change) marks.push("Long dashes: likely change returned to the sender (inferred).");
-  if (p.marks.swap) marks.push("Dots: a swap into another asset.");
-  if (p.marks.bridge) marks.push("Dash-dot: a cross-chain link, as the bridge's record states it.");
-  if (p.marks.lead) marks.push("Dark outline: an end of the trace (a lead).");
-  if (p.marks.inferred) marks.push("Dashed outline: identified by inference, not a fact.");
-  if (p.marks.ring) marks.push("Outer ring: named by a label, a lead and not proof of ownership.");
-  out.push(marks.join(" "));
-  return out;
+export function graphCaption(p: GraphPicture): string[] {
+  const left = p.total - p.shown;
+  const marks: string[] = [];
+  if (p.marks.change) marks.push("Long dashes: likely change, back to the sender.");
+  if (p.marks.swap) marks.push("Dots: a swap into another coin.");
+  if (p.marks.bridge) marks.push("Dash-dot: on to another chain.");
+  if (p.marks.inferred) marks.push("Dashed outline: inferred.");
+  if (left > 0) marks.push(`${formatInt(left)} smaller points are in groups or left out.`);
+  return marks.length > 0 ? [marks.join(" ")] : [];
 }
 
 // ---- The words of the picture, printed where they do not cover each other (ADR-0085) ------------

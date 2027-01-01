@@ -101,19 +101,18 @@ describe("a check that could check nothing", () => {
   it("is said as not checked, never as partly checked with nothing wrong", () => {
     expect(verdict(nothing).kind).toBe("nothing");
     // In the demo the title itself says why: under the Story its sentence is a press away.
-    expect(verdict(nothing, true).title).toBe("Not checked: no fact could be checked in the demo");
-    // And a check of less than every fact says of which.
-    expect(verdict({ ...nothing, scope: "answer" }, true).title).toBe("Not checked: no fact behind the answer could be checked in the demo");
-    expect(verdict({ ...nothing, scope: "payment" }, false).title).toBe("Not checked: no fact of the payment and the address paid could be checked");
-    expect(verdict(nothing, false).title).toBe("Not checked: no fact could be checked");
+    expect(verdict(nothing, true).title).toBe("No second source in the demo");
+    expect(verdict({ ...nothing, scope: "answer" }, true).title).toBe("No second source in the demo");
+    expect(verdict({ ...nothing, scope: "payment" }, false).title).toBe("No second source could confirm a fact");
+    expect(verdict(nothing, false).title).toBe("No second source could confirm a fact");
     expect(verdict({ ...nothing, gaps: [], findings: [{ severity: "unverified", subject: "a", detail: "no answer" }] } as Verification).kind).toBe("nothing");
     expect(verdict({ ...nothing, transactions: { ...zero, checked: 1, agreed: 1 } }).kind).toBe("incomplete");
-    expect(factsFigure({ verification: nothing }).value).toBe("Not checked");
+    expect(factsFigure({ verification: nothing }).value).toBe("No answer");
     const entry = (confirmed?: number) =>
       verificationRecord({ at: 5, kind: "facts_verified", subject: "trace:t1", text: "", data: { passed: false, confirmed, wrong: 0, unverified: 2, gaps: 0, verified_at: 5 } } as never);
     const r = entry(0)!;
     expect(r.outcome).toBe("nothing");
-    expect(factsFigure({ recorded: r }).value).toBe("Not checked");
+    expect(factsFigure({ recorded: r }).value).toBe("No answer");
     // An entry written before the count was kept is read as it was.
     expect(entry()!.outcome).toBe("incomplete");
   });
@@ -221,7 +220,7 @@ describe("the short report's two pages", () => {
       expect(freezeAt).toBeLessThan(at((b) => b.kind === "answer"));
       expect(blocks.some((b) => b.kind === "place" && b.title.startsWith("Example Exchange"))).toBe(true);
       // With the answer, on page one: never the last of the cautions.
-      expect(at((b) => b.kind === "text" && b.text.startsWith("Were the facts checked?"))).toBe(at((b) => b.kind === "answer") + 1);
+      expect(at((b) => b.kind === "text" && b.text.startsWith("Second source:"))).toBe(at((b) => b.kind === "answer") + 1);
     }
     // With no room for the wide table, the services are still rows, the address paid above them.
     const words = JSON.stringify(shortReport(busy as never, { freeze }, when, { steps: 0, services: 0 }).blocks);
@@ -250,9 +249,9 @@ describe("the short report's two pages", () => {
   it("does not tell a demo's reader to check the facts and hand it over", () => {
     const real = shortFacts(toTrace(btc as never), {}, false);
     const demo = shortFacts(toTrace(btc as never), {}, true);
-    expect(real.text).toMatch(/Hand it over now; one checked with “Verify facts” can follow/);
-    expect(demo.line).toBe("Were the facts checked? Not checked.");
-    expect(demo.text).not.toMatch(/Verify facts|handing/);
+    expect(real.text).toBe("No second source was asked before this report was made.");
+    expect(demo.line).toBe("Second source: not asked.");
+    expect(demo.text).not.toMatch(/Check secondary source|handing/);
   });
   it("say who to ask before the route, and take the graph only where it can be read", async () => {
     const heads = shortReport(tron, {}, when).blocks.flatMap((b) => (b.kind === "heading" ? [b.text.replace(/: .+$/, "")] : []));

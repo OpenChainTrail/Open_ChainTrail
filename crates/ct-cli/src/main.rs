@@ -215,10 +215,10 @@ enum BtcCommand {
         /// Trace backwards: where did the funds come from?
         #[arg(long)]
         backward: bool,
-        /// Maximum transactions between the start and a lead.
-        #[arg(long, default_value_t = 8)]
-        max_hops: u32,
-        /// Maximum transactions to fetch (default: 100, and 50 more for each `--also`).
+        /// Maximum transactions between the start and a lead (default: 12, backward 8).
+        #[arg(long)]
+        max_hops: Option<u32>,
+        /// Maximum transactions to fetch (default: 150, backward 100, and 50 more for each `--also`).
         #[arg(long)]
         max_txs: Option<u32>,
         /// Ignore branches smaller than this many BTC (default: 0.1% of the start amount).
@@ -435,7 +435,8 @@ async fn main() -> Result<()> {
             match cmd {
                 BtcCommand::Address { address, pages } => {
                     let labels = labels_cmd::load_index(cli.labels.as_deref())?;
-                    lookup::btc_address(provider, &labels, &address, pages, cli.json).await?
+                    let page = lookup::btc_address(provider, &labels, &address, pages, cli.json);
+                    ct_providers::one_round(page).await?
                 }
                 BtcCommand::Connect {
                     addresses,
@@ -457,7 +458,8 @@ async fn main() -> Result<()> {
                 }
                 BtcCommand::Tx { txid } => {
                     let labels = labels_cmd::load_index(cli.labels.as_deref())?;
-                    lookup::btc_tx(provider, &labels, &txid, cli.json).await?
+                    ct_providers::one_round(lookup::btc_tx(provider, &labels, &txid, cli.json))
+                        .await?
                 }
                 BtcCommand::Trace {
                     txid,
@@ -649,14 +651,14 @@ fn account_provider(
                     c.display_name()
                 );
             };
-            Box::new(
-                ct_providers::evm_provider(
-                    c,
-                    ct_providers::default_http_client()?,
-                    std::sync::Arc::new(move || Some(key.clone())),
-                )
-                .expect("an EVM chain"),
-            )
+            let http = verify_cmd::keyed_http_client()?;
+            let key: ct_providers::KeySource = std::sync::Arc::new(move || Some(key.clone()));
+            match c {
+                ct_core::Chain::Ethereum => {
+                    Box::new(ct_providers::ethereum_with_stand_in(http, key))
+                }
+                _ => Box::new(ct_providers::evm_provider(c, http, key).expect("an EVM chain")),
+            }
         }
         ct_core::Chain::Tron => {
             Box::new(ct_providers::tron_provider(verify_cmd::keyed_http_client()?))

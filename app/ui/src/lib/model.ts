@@ -622,10 +622,10 @@ function withoutAtStart(lead: MNodeLead | null, leads: MLead[]): MNodeLead | nul
 const big = (n: number | string | null | undefined): bigint => BigInt(n ?? 0);
 
 /** An end the trace knew only as a busy wallet, as the vault its own payments show it to be. The payments were
- * read beside the trace, so its record, and with it "Verify facts", knows nothing of them: said in the evidence. */
+ * read beside the trace, so its record, and with it "Check secondary source", knows nothing of them: said in the evidence. */
 function asVault(l: MLead, v: SwapVaultView): MLead {
   if (v.claim.kind !== "inference") return l;
-  const evidence = [...v.claim.evidence, "those payments were read beside the trace: “Verify facts” does not check them"];
+  const evidence = [...v.claim.evidence, "those payments were read beside the trace: “Check secondary source” does not check them"];
   return { ...l, title: v.title, category: "bridge", confidence: v.claim.confidence, claim: { ...v.claim, evidence } };
 }
 

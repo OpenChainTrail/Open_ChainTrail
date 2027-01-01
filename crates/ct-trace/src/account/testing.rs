@@ -4,7 +4,7 @@
 //! A graph is built by listing transactions: every address's history (oldest first, with
 //! the fees it paid) and activity counts are derived from them.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Mutex;
 
 use async_trait::async_trait;
@@ -13,7 +13,8 @@ use ct_core::{
     HistoryPage, Label, LabelLookup, Transfer, TransferKind,
 };
 use ct_providers::{
-    AccountProvider, Moment, Payment, Payments, PaymentsAsked, Prices, ProviderError, TransfersPast,
+    AccountProvider, Moment, Paid, Payment, Payments, PaymentsAsked, Prices, ProviderError,
+    TransfersPast,
 };
 
 use crate::testing::twin_key;
@@ -378,6 +379,34 @@ impl AccountProvider for MemoryAccount {
     }
 
     /// Tron: by the keys it was given. Elsewhere the sender's own key signs.
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>, ProviderError> {
+        self.count("newest_paid");
+        self.fail(address)?;
+        let mut items: Vec<&Transfer> = (self.txs.iter())
+            .filter(|t| t.success)
+            .flat_map(|t| &t.transfers)
+            .filter(|x| if out { &x.from } else { &x.to } == address)
+            .filter(|x| x.kind != TransferKind::Internal)
+            .filter(|x| x.asset.contract.as_ref().is_none_or(|c| tokens.contains(c)))
+            .collect();
+        items.sort_by_key(|t| std::cmp::Reverse(t.position()));
+        Ok(items
+            .into_iter()
+            .take(rows)
+            .map(|x| Paid {
+                other: if out { &x.to } else { &x.from }.clone(),
+                contract: x.asset.contract.clone(),
+                raw: x.amount.raw,
+            })
+            .collect())
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>, ProviderError> {
         self.fail(address)?;
         *self
@@ -394,6 +423,11 @@ impl AccountProvider for MemoryAccount {
         }
         let sent = self.txs.iter().rev().find(|t| t.from == *address);
         Ok(sent.map(|t| t.hash.clone()))
+    }
+
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>, ProviderError> {
+        self.fail(address)?;
+        Ok(self.codes.get(address).cloned())
     }
 
     async fn history(
@@ -732,12 +766,15 @@ fn history_key(address: &Address, token: Option<&Address>, cursor: Option<&str>)
 pub struct AccountRecorder<'a> {
     inner: &'a dyn AccountProvider,
     recording: Mutex<AccountRecording>,
+    /// Every source that gave a history.
+    answered_by: Mutex<BTreeSet<String>>,
 }
 
 impl<'a> AccountRecorder<'a> {
     pub fn new(inner: &'a dyn AccountProvider) -> Self {
         AccountRecorder {
             inner,
+            answered_by: Mutex::default(),
             recording: Mutex::new(AccountRecording {
                 chain: Some(inner.chain()),
                 tx_sources: Some(Default::default()),
@@ -745,6 +782,19 @@ impl<'a> AccountRecorder<'a> {
                 ..Default::default()
             }),
         }
+    }
+
+    /// The sources the trace read, the usual one first: one that stood in is named too.
+    pub fn read_from(&self) -> String {
+        let first = self.inner.name().to_string();
+        let mut all = self.answered_by.lock().unwrap().clone();
+        let r = self.recording.lock().unwrap();
+        all.extend(r.tx_sources.iter().flat_map(|m| m.values().cloned()));
+        all.remove(&first);
+        std::iter::once(first)
+            .chain(all)
+            .collect::<Vec<_>>()
+            .join(", ")
     }
 
     /// What was recorded. The sources' names are set from the wrapped source unless the
@@ -923,7 +973,8 @@ impl AccountProvider for AccountRecorder<'_> {
         token: Option<&Address>,
         cursor: Option<&str>,
     ) -> Result<HistoryPage, ProviderError> {
-        let page = self.inner.history(address, token, cursor).await?;
+        let (page, by) = self.inner.history_sourced(address, token, cursor).await?;
+        self.answered_by.lock().unwrap().insert(by);
         self.recording
             .lock()
             .unwrap()
@@ -1314,6 +1365,8 @@ mod tests {
         let a = trace_account(&rec, &NoLabels, seed.clone(), config.clone(), &mut |_| {})
             .await
             .unwrap();
+        // One source gave it all: it is named once.
+        assert_eq!(rec.read_from(), p.name());
         let json = serde_json::to_string(&rec.into_recording()).unwrap();
         let replay = AccountReplay::new(serde_json::from_str(&json).unwrap());
         let b = trace_account(&replay, &NoLabels, seed, config, &mut |_| {})

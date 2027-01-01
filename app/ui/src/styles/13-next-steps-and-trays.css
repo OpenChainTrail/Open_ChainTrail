@@ -220,12 +220,12 @@
 .graph-name {
   position: absolute;
   display: grid;
-  max-width: 178px;
+  max-width: calc(170px * var(--big, 1) + 8px);
   padding: 1px 4px;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   border-radius: var(--radius-s);
-  font-size: var(--text-xs);
-  line-height: 16px;
+  font-size: calc(var(--text-xs) * var(--big, 1));
+  line-height: calc(16px * var(--big, 1));
   /* As the canvas measures it (GraphCanvas): figures of one width would make a name wider than
      the place worked out for it. */
   font-variant-numeric: normal;
@@ -594,4 +594,50 @@ table.ledger td.tick-cell input {
 .update-newer {
   font-weight: 600;
   color: var(--amber-text);
+}
+
+/* The graph alone on the whole screen (board/fullScreen.ts): nothing but the picture, the few tools
+   to move it, and the details of what is clicked. */
+.board.full {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  background: var(--paper);
+}
+.full-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* On a narrow board the picture alone, so that the row stays one row. */
+@media (max-width: 1100px) {
+  .full-btn > span {
+    display: none;
+  }
+}
+.board.full .view-bar {
+  display: contents;
+}
+.board.full .view-bar > :not(.point-menu, [role="dialog"]),
+.board.full .view-note,
+.board.full > .board-rail,
+.board.full > .side > :not(.side-details, .sr-fixed),
+.board.full .canvas-tools > :not(.in-full) {
+  display: none;
+}
+/* Beside the picture, never over the point it tells of. */
+.board.full:has(> .side .side-details .details) {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);
+}
+.board.full > .side {
+  display: block;
+  grid-column: 2;
+  overflow: auto;
+  border-left: 1px solid var(--rule);
+}
+.board.full > .side:not(:has(.side-details .details)) {
+  display: none;
 }

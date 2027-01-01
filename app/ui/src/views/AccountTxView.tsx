@@ -173,7 +173,7 @@ function FollowBox({ chain, tx, own }: { chain: AccountChain; tx: View; own: boo
 }
 
 export function AccountTxView({ chain, hash, own = false }: { chain: AccountChain; hash: string; own?: boolean }) {
-  const { data: tx, error, loading } = useLoad(() => call("account_tx", { chain, hash }), [chain, hash]);
+  const { data: tx, error, loading, again } = useLoad(() => call("account_tx", { chain, hash }), [chain, hash]);
   const sender = tx ? netChanges(tx, tx.from) : [];
   const gave = sender.filter((r) => r.net < 0n);
   const got = sender.filter((r) => r.net > 0n);
@@ -194,7 +194,7 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
           <OtherEvmChains chain={chain} hash={hash} />
         </header>
         {loading && <Loading what="Loading transaction…" />}
-        <ErrorBox error={error} />
+        <ErrorBox error={error} onRetry={again} />
         {tx && (
           <>
             <FollowBox chain={chain} tx={tx} own={own} />

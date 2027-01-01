@@ -15,9 +15,9 @@
 import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { payoutChainNotes } from "./payoutChain";
 import { feePayerNotes } from "./feePayer";
-import { SWAP_PAYEES_HEADING, SWAP_PAYEES_MEANS, swapPayeeNotes, swapPayeesLine } from "./swapPayees";
+import { SWAP_PAYEES_HEADING, swapPayeeNotes, swapPayeesLine } from "./swapPayees";
 import { paysIntoNotes } from "./paysInto";
-import { restoreWorth } from "./worth";
+import { restoreWorth, worthSource } from "./worth";
 import { type CasePayment, caseGlance, casePaymentBlocks } from "./reportCase";
 import { answerBlock, factsWarning } from "./reportShort";
 import { type Place, pastChainPlaces, placeBlocks } from "./reportPlaces";
@@ -32,7 +32,7 @@ import { OWN_GUIDE, OWN_HEADING, SUPPLIED_GUIDE, SUPPLIED_HEADING, inOrder, pict
 import { DEMO_TEXT, DEMO_TITLE, isDemo } from "./demo";
 import { aboutBlocks, traceAboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
-import { ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection, routeLeads } from "./reportSections";
+import { ALWAYS_IN_REPORT, ALL_SECTIONS, REPORT_SECTIONS, ONE_TRACE, type ReportSection, routeLeads } from "./reportSections";
 import { answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
 import { listedCustomerText, startLabelText } from "./labelNotes";
 import { type PastService, RECOVERY_SCAM, pastServiceNote, warnsOfRecovery, pastByTrail } from "./nextSteps";
@@ -41,35 +41,33 @@ import type { BarTone, Tone } from "./reportStyle";
 import { savedLook } from "./autoLook";
 import { type ImportedMark, importedMark, importedReportText } from "./imported";
 import { type CaseCheck, type CaseVerifications, CHECKED, LEVEL_NAMES, type VerificationRecord, byLevel, checkLine, verificationText } from "./caseChecks";
-import { exactAmount, otherLimitNotes, partialNotes, settingsText } from "./export";
-import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from "./format";
+import { exactAmount, otherLimitNotes, partialNotes } from "./export";
+import { formatInt, formatUnits, formatUtc, formatUtcDate } from "./format";
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
 import { versionText } from "./madeWith";
 import { AT_START_NAME, CONFIDENCE_NAMES, categoryName, describeClaim } from "./meaning";
-import { amountAbove, PAYMENTS_HEADING, paymentBlocks } from "./reportPayment";
+import { amountAbove, paymentBlocks } from "./reportPayment";
 import { readInPartLines } from "./readInPart";
-import { startsNote } from "./starts";
+
 import {
   type MLead,
   type Trace,
   LABEL_PLACE_WORDS,
-  RULE_HELP,
-  RULE_NAMES,
+    RULE_NAMES,
   labelPlace,
   labelRecord,
   toTrace,
   traceLabels,
   countedTwice,
-  isAtStart,
-  severalStarts,
+    severalStarts,
 } from "./model";
 import { notesFor } from "./reportNotes";
 import { basisTag, labelCaution } from "./labelBasis";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
 import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";
 import { type Rule, claimRule, edgeReasons, leadReasons, ruleById, rulesVersionNote, sectionText } from "./rules";
-import { SEVERITY_NAMES, VERIFICATION_GUIDE, notRemadeText, tallies, verdict, whenAndWhere } from "./verification";
+import { SEVERITY_NAMES, notRemadeText, tallies, verdict, whenAndWhere } from "./verification";
 import { fetchedPacksText } from "./labelUpdate";
 
 export type TextStyle = "normal" | "bold" | "small" | "warn";
@@ -117,7 +115,7 @@ export type Block =
   | { kind: "list"; items: string[]; mono?: boolean }
   /** One place a trace found (`reportPlaces.ts`): its number and name with what reached it, its address, a
    * line of plain facts, then what is known of it, each with the word that says what it is. */
-  | { kind: "place"; n: string; title: string; figure: string; address: string | null; meta: string; lines: { label: string; text: string }[] }
+  | { kind: "place"; n: string; title: string; figure: string; address: string | null; meta: string; lines: { label: string; text: string }[]; compact?: boolean }
   | {
       kind: "table";
       /** `strong`: a cell's first line is its name, the lines under it say more about it. */
@@ -152,6 +150,8 @@ export interface RouteStep {
   /** Said in a gap after this point. */
   gap?: string;
   link: {
+    /** Its place on the whole route, from 1: steps left out of the picture keep their numbers. */
+    n: number;
     amount: string;
     what: string;
     when: string;
@@ -181,32 +181,22 @@ export function labelBasisText(t: Trace, s: { address: string; claim: MLead["cla
   if (s.claim.kind !== "attribution") return describeClaim(s.claim).kind;
   const record = labelRecord(t, s.address, s.claim);
   const tag = record ? basisTag(record) : "Label";
-  const words = record ? labelCaution(record) : null;
-  // The same caution stands on many labels: once in a table.
-  const key = words ?? "";
-  const caution = words && said?.has(key) ? "the same as at the first such label, above" : words;
-  if (words) said?.add(key);
+  // The caution only where the reasons are asked for, and once in a table: many labels have the same.
+  const words = said && record ? labelCaution(record) : null;
+  const caution = words && !said?.has(words) ? words : null;
+  if (words) said?.add(words);
   return (
-    `Label, ${CONFIDENCE_NAMES[s.claim.confidence].toLowerCase()} confidence` +
-    (tag !== "Label" ? ` (${tag.toLowerCase()})` : "") +
-    (caution ? `. Caution: ${caution}` : "")
+    `Label, ${CONFIDENCE_NAMES[s.claim.confidence].toLowerCase()} confidence` + (tag !== "Label" ? ` (${tag.toLowerCase()})` : "") + (caution ? `. Caution: ${caution}` : "")
   );
 }
 
 /** The label on every note in the investigator's own words. */
 export const INVESTIGATOR_NOTE = "Note: the words of the person who made this report, not from the blockchain or a label";
 
-/** Shown at the start of every report. */
+/** The one line on how to take a report's words (ADR-0188). */
 export const READING_GUIDE = [
-  "Leads are leads, not proof. Each states how it is known: an on-chain fact (read from the blockchain), inferred (by a named heuristic, with its confidence and evidence) or a label (a name an address is known by, with how sure it is). An inference or a label is never presented as a fact.",
-  "Each amount states its basis too: on-chain where the traced funds were never mixed with other funds, otherwise an allocation under the trace's rule (a share, not an on-chain fact).",
-  "Notes are the words of the person who made this report; they are not data and never changed the trace.",
+  "Names are leads, not proof.",
 ];
-
-const DIRECTION_TEXT = {
-  forward: "Forward: where did the funds go?",
-  backward: "Backward: where did the funds come from?",
-} as const;
 
 function noteTitle(a: Annotation): string {
   return `${INVESTIGATOR_NOTE}. On ${a.target === "address" ? "address" : "transaction"} ${a.item} (written ${formatUtc(a.updated_at)})`;
@@ -236,7 +226,7 @@ export interface TraceContext {
   annotations?: Annotation[];
   /** In a whole-case report the case's notes come once, at the start and the end. */
   inCase?: boolean;
-  /** The result of "Verify facts" on this trace, if it was run (ADR-0016). */
+  /** The result of "Check secondary source" on this trace, if it was run (ADR-0016). */
   verification?: Verification;
   /** A saved trace whose check was not run just now (`verification`): its latest check as the
    * case's activity log records it (null: none recorded; "unknown": the log could not be read). */
@@ -320,7 +310,7 @@ export interface FollowedPart {
   /** The name of the point it was followed from. */
   from: string;
   trace: Trace;
-  /** Its own "Verify facts", if it was run. */
+  /** Its own "Check secondary source", if it was run. */
   verification?: Verification;
   /** The investigator's pictures of its leads (ADR-0075). */
   pictures?: ReportPicture[];
@@ -349,32 +339,32 @@ export function traceHeading(t: Trace): string {
 }
 
 /** Whether the trace's facts were checked, in a few words for the key figures; the part
- * "Verification of the facts" says it in full. */
+ * "Second source" says it in full. */
 export function factsFigure(ctx: TraceContext): { value: string; detail: string; accent: string } {
   const figure = (kind: "passed" | "answer" | "payment" | "wrong" | "differs" | "incomplete" | "unverified" | "nothing" | "unclear" | "none" | "unknown", when: string) => {
     switch (kind) {
-      // The check of the answer only (ADR-0093): never "Checked", which says every fact was.
+      // The check of the answer only (ADR-0093): never "Agrees", which says every fact was compared.
       case "answer":
-        return { value: "Answer's facts checked", detail: `The facts the answer rests on were checked against independent sources${when}: none was wrong. The other facts the trace read were not.`, accent: OK };
+        return { value: "Agrees on the answer", detail: `A second source, asked${when || " before this report was made"}, gives the same for the facts the answer rests on. The other facts the trace read were not compared.`, accent: OK };
       case "payment":
-        return { value: "Payment checked", detail: `The payment and the address paid were checked against independent sources${when}: neither was wrong. The way the money went from there was not checked.`, accent: AMBER };
+        return { value: "Agrees on the payment", detail: `A second source, asked${when || " before this report was made"}, gives the same payment and address paid. The way the money went from there was not compared.`, accent: AMBER };
       case "differs":
         return { value: "Result differs", detail: `Made again from its facts${when}, its result is not the one shown: do not rely on this trace.`, accent: DANGER };
       case "passed":
-        return { value: "Checked", detail: `Every fact the trace read was checked against independent sources${when}: none was wrong.`, accent: OK };
+        return { value: "Agrees", detail: `A second source, asked${when || " before this report was made"}, gives the same for every fact the trace read.`, accent: OK };
       case "wrong":
-        return { value: "Wrong facts", detail: `The check of its facts${when} found wrong ones: do not rely on this trace.`, accent: DANGER };
+        return { value: "Differs", detail: `A second source, asked${when || " before this report was made"}, does not give the same facts: do not rely on this trace.`, accent: DANGER };
       case "incomplete":
       case "unverified":
-        return { value: "Partly checked", detail: `No wrong fact was found${when}, but not everything could be checked.`, accent: AMBER };
+        return { value: "Agrees in part", detail: `A second source, asked${when || " before this report was made"}, gives the same where it could be compared; not everything could.`, accent: AMBER };
       case "nothing":
-        return { value: "Not checked", detail: `A check was started${when}, but no fact could be checked against an independent source.`, accent: MUTED };
+        return { value: "No answer", detail: `A second source was asked${when}, but could confirm no fact.`, accent: MUTED };
       case "unclear":
-        return { value: "Not clear", detail: "A check is recorded, but its outcome cannot be read by this version.", accent: AMBER };
+        return { value: "Not clear", detail: "A second source was asked, but the outcome cannot be read by this version.", accent: AMBER };
       case "unknown":
         return { value: "Not known", detail: "The case's activity log, where a check is recorded, could not be read.", accent: AMBER };
       case "none":
-        return { value: "Not checked", detail: "The facts were not checked against independent sources before this report was made.", accent: MUTED };
+        return { value: "Not asked", detail: "No second source was asked before this report was made.", accent: MUTED };
     }
   };
   if (ctx.verification) return figure(verdict(ctx.verification).kind, "");
@@ -385,7 +375,7 @@ export function factsFigure(ctx: TraceContext): { value: string; detail: string;
 
 /** Beside a check that found no wrong fact: that it does not cover the name the answer rests on. */
 export function nameNotChecked(t: Trace, ctx: TraceContext): string | null {
-  if (!["Checked", "Answer's facts checked", "Payment checked"].includes(factsFigure(ctx).value)) return null;
+  if (!["Agrees", "Agrees on the answer", "Agrees on the payment"].includes(factsFigure(ctx).value)) return null;
   return nameOutsideCheck(t);
 }
 
@@ -431,7 +421,6 @@ export function lookalikeBlocks(t: Trace): Block[] {
     { kind: "fields", rows: l.addresses.map((r) => ({ ...r, mono: true })) },
     { kind: "text", text: l.reading, style: "warn" },
     { kind: "list", items: l.moves },
-    { kind: "text", text: l.limits, style: "small" },
   ];
 }
 
@@ -443,10 +432,8 @@ export function busyStartBlocks(t: Trace): Block[] {
   const l = busyStartReportLines(n);
   return [
     { kind: "text", text: l.reading, style: "warn" },
-    { kind: "text", text: l.means },
     // One payment has its address right above, in full.
     ...(severalStarts(t) ? [{ kind: "fields", rows: [{ label: "Address", value: n.found.address, mono: true }] } as Block] : []),
-    { kind: "text", text: l.basis, style: "small" },
   ];
 }
 
@@ -458,20 +445,15 @@ export function payoutChainBlocks(t: Trace): Block[] {
     const c = n.found.claim;
     return [
       { kind: "heading", level: 2, text: "Possibly a service on the way" },
-      { kind: "text", text: n.short, style: "warn" },
-      ...n.means.map((text): Block => ({ kind: "text", text })),
+      // The answer, on the first page, has its sentence.
       {
         kind: "fields",
         rows: [
           { label: "Address paid", value: n.found.address, mono: true },
           { label: "Paid by transaction", value: n.found.paid_in, mono: true },
           { label: "Run starts at", value: n.found.first, mono: true },
+          ...(c.kind === "inference" ? [{ label: "How sure", value: `Inferred, ${CONFIDENCE_NAMES[c.confidence].toLowerCase()} confidence` }] : []),
         ],
-      },
-      {
-        kind: "text",
-        text: c.kind === "inference" ? `Inferred from the shape of the transactions (confidence ${c.confidence}); no label names this address here and this is not a finding about who owns it.` : "",
-        style: "small",
       },
     ];
   });
@@ -486,13 +468,7 @@ export function paysIntoBlocks(t: Trace): Block[] {
     return [
       { kind: "heading", level: 2, text: `Possibly at ${n.found.entity}: a busy wallet the trace ended at` },
       { kind: "text", text: n.short, style: "warn" },
-      ...n.means.map((text): Block => ({ kind: "text", text })),
-      { kind: "fields", rows: [{ label: "Busy wallet", value: n.found.address, mono: true }] },
-      {
-        kind: "text",
-        text: c.kind === "inference" ? `Inferred from the wallet's own payments (confidence ${c.confidence}); no label names this address and this is not a finding about who owns it.` : "",
-        style: "small",
-      },
+      { kind: "fields", rows: [{ label: "Busy wallet", value: n.found.address, mono: true }, ...(c.kind === "inference" ? [{ label: "How sure", value: `Inferred, ${CONFIDENCE_NAMES[c.confidence].toLowerCase()} confidence` }] : [])] },
     ];
   });
 }
@@ -503,19 +479,14 @@ export function feePayerBlocks(t: Trace): Block[] {
   return feePayerNotes(t).flatMap((n): Block[] => [
     { kind: "heading", level: 2, text: n.title },
     { kind: "text", text: n.short, style: "warn" },
-    ...n.means.map((text): Block => ({ kind: "text", text })),
     {
       kind: "fields",
       rows: [
         { label: "Address", value: n.found.address, mono: true },
         { label: "The lender", value: n.found.lender, mono: true },
         { label: "The loan", value: n.found.loan_tx, mono: true },
+        ...(n.found.claim.kind === "inference" ? [{ label: "How sure", value: `Inferred, ${CONFIDENCE_NAMES[n.found.claim.confidence].toLowerCase()} confidence` }] : []),
       ],
-    },
-    {
-      kind: "text",
-      text: n.found.claim.kind === "inference" ? `Inferred, confidence ${n.found.claim.confidence}: no label names this address, and this is not a finding about who owns it.` : "",
-      style: "small",
     },
   ]);
 }
@@ -529,7 +500,6 @@ export function swapPayeeBlocks(t: Trace): Block[] {
     { kind: "text", text: swapPayeesLine(t, notes) ?? "" },
     ...notes.map((n): Block => ({ kind: "text", text: n.text })),
     { kind: "fields", rows: notes.map((n) => ({ label: "Paid to", value: n.found.address, mono: true })) },
-    { kind: "text", text: SWAP_PAYEES_MEANS, style: "small" },
   ];
 }
 
@@ -538,10 +508,8 @@ export function swapPayeeBlocks(t: Trace): Block[] {
  * out on shows. The record is the service's statement and is said as such; the trace's own ends and amounts are as they were. */
 export function swapBlocks(t: Trace): Block[] {
   return swapNotes(t).flatMap((n): Block[] => [
-    { kind: "heading", level: 2, text: `Swapped through ${n.found.service}: where ${n.basis} says the ${n.found.back ? "money came from" : "payment went"}` },
+    { kind: "heading", level: 2, text: n.heading ?? `Swapped through ${n.found.service}: where ${n.basis} says the ${n.found.back ? "money came from" : "payment went"}` },
     { kind: "text", text: n.short, style: "warn" },
-    ...n.outs.map((o): Block => ({ kind: "text", text: o.text })),
-    ...n.means.map((text): Block => ({ kind: "text", text })),
     {
       kind: "fields",
       rows: [
@@ -566,7 +534,6 @@ export function payoutMatchBlocks(t: Trace): Block[] {
     return [
       { kind: "heading", level: 2, text: n.claim ? `Possibly paid out by ${n.found.service}` : `Swapped through ${n.found.service}` },
       { kind: "text", text: n.short, style: "warn" },
-      ...n.means.map((text): Block => ({ kind: "text", text })),
       {
         kind: "fields",
         rows: [
@@ -591,10 +558,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   // A saved or followed trace knows it from the trail it carries (ADR-0098).
   const past = ctx.past ?? pastByTrail(t);
   const known = past === null || past === "chain";
-  const account = t.chain !== "bitcoin";
   const out: Block[] = [];
-  const has = (part: ReportSection) => !ctx.sections || ctx.sections.has(part);
-  const amount = (a: bigint, asset = t.seedAsset) => exactAmount(t, a, asset);
+  const has = (part: ReportSection) => (ctx.sections ?? ONE_TRACE).has(part);
   // The payment the trace is about, before anything said of it (a covered report has it right
   // under its cover).
   if (!ctx.covered) out.push({ kind: "heading", level: 1, text: ctx.heading ?? traceHeading(t) }, ...paymentBlocks(t));
@@ -606,7 +571,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 
   // The key figures, the answer, then the pictures: the route that carries most of the funds,
   // the whole graph and the scene (ADR-0047, ADR-0058).
-  out.push(...statBlocks(t, factsFigure(ctx), !amountAbove(t)));
+  const facts = factsFigure(ctx);
+  out.push(...statBlocks(t, ["Not asked", "No answer"].includes(facts.value) ? null : facts, !amountAbove(t)));
   const named = nameNotChecked(t, ctx);
   if (named) out.push({ kind: "text", style: "small", text: named });
   // The urgent part first, as in the Story: a token that can still be frozen (ADR-0084).
@@ -616,9 +582,9 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   if (!ctx.answered) {
     // That a service may stand on the way is said with the answer, on its page: its own part, with the reasons,
     // can come a page later.
-    const answer = answerBlocks(t, { level: 2, text: "The answer" }, true, past);
+    const answer = answerBlocks(t, { level: 2, text: "The answer" }, false, past);
     const at = answer.findIndex((b) => b.kind === "callout") + 1;
-    const onTheWay = payoutChainBlocks(t).filter((b) => b.kind === "text" && b.style === "warn");
+    const onTheWay = payoutChainNotes(t).map((n): Block => ({ kind: "text", text: n.short, style: "warn" }));
     const rest = answer.slice(at).map((b): Block => (b.kind === "bars" && onTheWay.length > 0 ? { ...b, flow: true } : b));
     out.push(...answer.slice(0, at), ...onTheWay, ...rest);
   }
@@ -632,10 +598,12 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...listingBlocks(t));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
   // view's after the scene, a lead's in its details, the rest under "Your pictures".
-  const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("leads") && has("lead_details"));
+  const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("leads"));
   const partName = ctx.heading ?? traceHeading(t);
   out.push(...routeBlocks(t, (i) => (placed.main.get(i) ?? []).flatMap((p) => pictureBlocks(p, `${partName}: the main route`)), has("transfers")));
-  out.push(...graphBlocks(t, ctx.scene ?? null, false, has("transfers")));
+  // The person's own picture of the graph stands for it: not the same points drawn twice (ADR-0188).
+  const pictured = [...placed.main.values()].flat().some((p) => p.image && p.kind !== "supplied" && /^graph/i.test(p.shows));
+  out.push(...graphBlocks(t, ctx.scene ?? null).filter((b) => !(pictured && b.kind === "graph")));
   out.push(...placed.space.flatMap((p) => pictureBlocks(p, `${partName}: the 3D view`)));
   out.push(...(ctx.guide ?? []));
   if (has("request") && past !== "service") out.push(...requestBlocks(t, past));
@@ -643,115 +611,41 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 
   out.push(...lookalikeBlocks(t));
 
-  // What was traced.
-  out.push({ kind: "heading", level: 2, text: "What was traced" });
-  out.push({
-    kind: "fields",
-    rows: [
-      ...(ctx.caseTitle && !ctx.inCase ? [{ label: "Case", value: ctx.caseTitle }] : []),
-      { label: "Direction", value: DIRECTION_TEXT[t.direction] },
-      { label: "Chain", value: CHAIN_NAMES[t.chain] },
-      ...(startsNote(t) !== null
-        ? [{ label: "Starts", value: `${startsNote(t)} Each is listed under “${PAYMENTS_HEADING}” at the start.` }]
-        : [{ label: "Start", value: t.seed, mono: true }]),
-      // The start's label where the record has none (a backward trace's start).
-      ...(startLabelText(t) ? [{ label: "Start address", value: startLabelText(t)! }] : []),
-      {
-        label: "Traced amount",
-        value: `${amount(t.seedAmount)}${severalStarts(t) ? " (the starts added up)" : ""}${t.seedAsset.contract ? ` (token contract ${t.seedAsset.contract})` : ""}`,
-      },
-      {
-        label: "Allocation",
-        value: account
-          ? `${RULE_NAMES[t.rule]}: ${RULE_HELP[t.rule]}`
-          : "pro-rata: where traced funds were mixed with other funds, each output carries the traced share of the inputs",
-      },
-      { label: "Settings", value: settingsText(t) },
-    ],
-  });
-
-  // The record: what it was made with.
-  out.push({ kind: "heading", level: 2, text: "Record: what this trace was made with" });
-  const d = t.source.view.data;
-  const at = t.source.view.generated_at;
-  const fetched = d ? fetchedPacksText(d.labels) : null;
-  if (!d) {
-    out.push({
-      kind: "text",
-      text: `Traced ${at ? formatUtc(at) : "at a time that was not recorded"}, by a version of OpenChainTrail that did not yet record the data source, the chain height or the label data used.`,
-    });
-  } else {
-    out.push({
-      kind: "fields",
-      rows: [
-        { label: "Traced", value: at ? formatUtc(at) : "not recorded" },
-        ...(ctx.savedAt ? [{ label: "Saved into the case", value: formatUtc(ctx.savedAt) }] : []),
-        { label: "OpenChainTrail", value: `version ${versionText(d.app_version, d.build)}` },
-        { label: "Data source", value: `${d.source}${d.cached ? " (through the local cache)" : ""}` },
-        {
-          label: "Chain tip",
-          value:
-            d.tip_height !== null
-              ? `block ${formatInt(d.tip_height)} when the trace finished: nothing it read is in a later block${d.cached ? " (spend status served from the local cache can be up to its lifetime older)" : ""}`
-              : "not known when the trace finished",
-        },
-        ...(d.as_of_height !== null && d.as_of_height !== undefined
-          ? [
-              {
-                label: "As of",
-                value: `block ${formatInt(d.as_of_height)}: transactions in later blocks were ignored; address activity counts, contract checks and labels were those current when the trace ran`,
-              },
-            ]
-          : []),
-        {
-          label: "Label data",
-          value: `${formatInt(d.labels.labelled_addresses)} labelled addresses`,
-        },
-        { label: "Label data SHA3-256", value: d.labels.digest, mono: true },
-        ...(fetched ? [{ label: "Label file", value: fetched }] : []),
-      ],
-    });
-  }
-
-  // Verification of the facts: its verdict as on screen, or that it was not run.
-  out.push({ kind: "heading", level: 2, text: "Verification of the facts" });
+  // The second source: its verdict as on screen. That none was run is a line of "Details".
   const v = ctx.verification;
-  if (!v && ctx.recorded !== undefined) {
+  const checked = Boolean(v) || ctx.recorded === "unknown" || Boolean(ctx.recorded) || Boolean(ctx.recorded !== undefined && ctx.logDamaged);
+  if (checked) out.push({ kind: "heading", level: 2, text: "Second source" });
+  if (!v && checked) {
     // A saved trace: what the case's activity log records of its latest check.
     if (ctx.recorded === "unknown")
       out.push({
         kind: "text",
         style: "warn",
-        text: "Not known: the case's activity log, where a check of this trace's facts is recorded, could not be read when this report was made.",
+        text: "Not known: the case's activity log, where this is recorded, could not be read when this report was made.",
       });
     else {
-      out.push({ kind: "text", text: verificationText(ctx.recorded), ...(["passed", "answer", "payment"].includes(ctx.recorded?.outcome ?? "") ? {} : { style: "warn" as const }) });
+      out.push({ kind: "text", text: verificationText(ctx.recorded ?? null), ...(["passed", "answer", "payment"].includes(ctx.recorded?.outcome ?? "") ? {} : { style: "warn" as const }) });
       // A damaged log can have lost a check, or a later one than the check named here.
       if (ctx.logDamaged)
         out.push({
           kind: "text",
           style: "warn",
-          text: `The activity log has ${formatInt(ctx.logDamaged)} line${ctx.logDamaged === 1 ? "" : "s"} that could not be read: a check of this trace's facts recorded there${ctx.recorded ? ", later than the one above," : ""} would be missing here.`,
+          text: `The activity log has ${formatInt(ctx.logDamaged)} line${ctx.logDamaged === 1 ? "" : "s"} that could not be read: a check of a second source recorded there${ctx.recorded ? ", later than the one above," : ""} would be missing here.`,
         });
       if (ctx.recorded)
         out.push({
           kind: "text",
           style: "small",
-          text: 'From the case\'s activity log, which keeps the outcome of each check, not every fact checked ("Verify facts" on the saved trace in OpenChainTrail shows those). The check covers the on-chain facts the trace read, not its inferences or labels.',
+          text: 'From the case\'s activity log, which keeps the outcome. It covers the on-chain facts the trace read, not its inferences or labels.',
         });
     }
-  } else if (!v) {
-    out.push({
-      kind: "text",
-      text: "Not verified: the facts this trace read were not checked against independent sources before this report was made (\"Verify facts\" in OpenChainTrail does this).",
-    });
-  } else {
+  } else if (v) {
     const d = verdict(v);
     out.push({ kind: "text", text: `${d.title}. ${d.text}`, ...(["passed", "answer", "payment"].includes(d.kind) ? {} : { style: "warn" as const }) });
     const notRemade = notRemadeText(v);
     if (notRemade) out.push({ kind: "text", style: "small", text: notRemade });
     out.push({ kind: "fields", rows: tallies(v).map((x) => ({ label: x.label, value: x.text })) });
-    if (v.gaps.length > 0) out.push({ kind: "text", text: "Not checked yet:" }, { kind: "list", items: v.gaps });
+    if (v.gaps.length > 0) out.push({ kind: "text", text: "Not compared yet:" }, { kind: "list", items: v.gaps });
     if (v.findings.length > 0)
       out.push({
         kind: "table",
@@ -762,44 +656,12 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         ],
         rows: v.findings.map((f) => [SEVERITY_NAMES[f.severity], f.subject, f.detail]),
       });
-    out.push({ kind: "text", style: "small", text: `${whenAndWhere(v)} ${VERIFICATION_GUIDE}` });
+    out.push({ kind: "text", style: "small", text: whenAndWhere(v) });
   }
-
-  // Accounting: leads + fees + small branches = the traced amount.
-  out.push({ kind: "heading", level: 2, text: "Accounting" });
-  // Money counted at another start is no end (ADR-0095): its own row, never a share.
-  const atStart = t.leads.filter(isAtStart);
-  const twice = countedTwice(t);
-  const leadsTotal = t.leads.reduce((a, l) => (isAtStart(l) ? a : a + l.equiv), 0n);
-  const total = leadsTotal + twice + t.fees + t.belowThreshold - t.overAllocated;
-  out.push({
-    kind: "fields",
-    rows: [
-      { label: `Leads (${formatInt(t.leads.length - atStart.length)})`, value: `${amount(leadsTotal)} (${formatShare(leadsTotal, t.shareBase)})` },
-      ...(atStart.length > 0
-        ? [{ label: AT_START_NAME, value: `${amount(twice)} in ${formatInt(atStart.length)} payment${atStart.length === 1 ? "" : "s"} from one start into another: followed from that start, so not counted or followed twice` }]
-        : []),
-      { label: "Fees", value: t.chain === "bitcoin" && t.fees > 0n ? `${amount(t.fees)} (transaction fees, and the few satoshis rounding leaves)` : amount(t.fees) },
-      { label: "Small branches", value: `${amount(t.belowThreshold)} in branches under ${amount(t.minAmount)}, not followed` },
-      ...readInPartLines(t).map((value) => ({ label: "Read in part", value })),
-      ...(t.overAllocated > 0n
-        ? [{ label: "Counted twice", value: `-${amount(t.overAllocated)} (replay corrections: a branch already followed got slightly less on a later replay)` }]
-        : []),
-      {
-        label: "Total",
-        value:
-          total === t.seedAmount
-            ? `${amount(total)}, the traced amount${severalStarts(t) ? " (the starts added up)" : ""}`
-            : t.rule === "poison"
-              ? `${amount(total)}: more than the traced amount ${amount(t.seedAmount)}, as the Poison rule counts every payment made while traced funds are held (upper bounds)`
-              : `${amount(total)} (the traced amount is ${amount(t.seedAmount)})`,
-      },
-    ],
-  });
 
   // Every place, largest first, then the transfers their ways are told in (ADR-0167).
   if (has("leads")) {
-    const notes = has("item_notes") && has("lead_details") ? (ctx.annotations ?? []).filter((a) => a.chain === t.chain && a.target === "address") : [];
+    const notes = has("item_notes") ? (ctx.annotations ?? []).filter((a) => a.chain === t.chain && a.target === "address") : [];
     const on = (p: Place) => notes.filter((a) => a.item === p.first.address);
     const pictures = (p: Place) => p.members.flatMap((x) => placed.lead.get(x.index) ?? []);
     out.push(
@@ -817,15 +679,11 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   if (has("transfers")) out.push(...transferBlocks(t));
 
   // Labels the trace met: on the way, at its ends and at its start (ADR-0083).
-  const met = traceLabels(t);
+  // Those the trace stopped at are places already, each with its name: only the others, unless all is asked for.
+  const met = traceLabels(t).filter((s) => has("lead_details") || !has("leads") || !t.leads.some((l) => l.address === s.address));
   if (has("labels") && met.length > 0) {
-    const cautions = new Set<string>();
+    const cautions = has("lead_details") ? new Set<string>() : undefined;
     out.push({ kind: "heading", level: 2, text: "Labelled addresses the trace met" });
-    out.push({
-      kind: "text",
-      style: "small",
-      text: "Who each address is thought to belong to, and how sure that is. A label is a lead, not proof of ownership.",
-    });
     out.push({
       kind: "table",
       columns: [
@@ -853,10 +711,48 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push(...placed.own.flatMap((p) => pictureBlocks(p, `${partName}: ${OWN_HEADING}`)));
   }
 
-  if (has("request") && past !== "service") out.push(...requestBlocks(t, past, "past_chain", has("transfers") && has("leads") ? pastChainPlaces(t) : []));
+  if (has("request") && past !== "service") out.push(...requestBlocks(t, past, "past_chain", has("leads") ? pastChainPlaces(t) : []));
   out.push(...noteBlocks(t, ctx, has("item_notes")));
+  out.push(...detailBlocks(t, ctx, checked, has("transfers")));
 
   return out;
+}
+
+/** The end of a trace's part: when and how far it was traced, what is in no place above, and the record it
+ * can be checked by later. The whole record is in the evidence bundle and the data files (ADR-0188). */
+function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean, listed: boolean): Block[] {
+  const amount = (a: bigint) => exactAmount(t, a, t.seedAsset);
+  const d = t.source.view.data;
+  const at = t.source.view.generated_at;
+  const fetched = d ? fetchedPacksText(d.labels) : null;
+  const twice = countedTwice(t);
+  const block = d?.as_of_height ?? d?.tip_height ?? null;
+  return [
+    { kind: "heading", level: 2, text: "Details" },
+    {
+      kind: "fields",
+      rows: [
+        ...(ctx.caseTitle && !ctx.inCase ? [{ label: "Case", value: ctx.caseTitle }] : []),
+        { label: "Traced", value: `${at ? formatUtc(at) : "time not recorded"}${block !== null ? `, up to block ${formatInt(block)}` : ""}` },
+        ...(ctx.savedAt ? [{ label: "Saved", value: formatUtc(ctx.savedAt) }] : []),
+        ...(startLabelText(t) ? [{ label: "Start address", value: startLabelText(t)! }] : []),
+        ...(t.seedAsset.contract ? [{ label: "Token contract", value: t.seedAsset.contract, mono: true }] : []),
+        { label: "Followed", value: `up to ${formatInt(t.config.maxHops)} steps, amounts of ${amount(t.minAmount)} or more${t.chain === "bitcoin" ? "" : `, by the rule “${RULE_NAMES[t.rule]}”`}` },
+        ...(listed || t.flows.length === 0 ? [] : [{ label: "Transfers", value: `${formatInt(t.flows.length)}, each in the ${ctx.inCase ? "" : "Excel report and the "}CSV export` }]),
+        { label: "Fees", value: amount(t.fees) },
+        ...(t.belowThreshold > 0n ? [{ label: "Too small to follow", value: amount(t.belowThreshold) }] : []),
+        ...(twice > 0n ? [{ label: AT_START_NAME, value: `${amount(twice)}, followed from that start and counted once` }] : []),
+        ...readInPartLines(t).map((value) => ({ label: "Read in part", value })),
+        ...(t.overAllocated > 0n ? [{ label: "Counted twice", value: `-${amount(t.overAllocated)}` }] : []),
+        ...(worthSource(t) ? [{ label: "Price used", value: worthSource(t)! }] : []),
+        ...(checked ? [] : [{ label: "Second source", value: "Not asked" }]),
+        {
+          label: "Made with",
+          value: d ? `OpenChainTrail ${versionText(d.app_version, d.build)}; ${formatInt(d.labels.labelled_addresses)} labelled addresses (${d.labels.digest.slice(0, 16)})${fetched ? `; ${fetched}` : ""}` : "a version of OpenChainTrail that did not record it",
+        },
+      ],
+    },
+  ];
 }
 
 /** The cover's line on the ChainTrail that made the report, where it is known. */
@@ -865,7 +761,7 @@ export function madeWithMeta(app: string | undefined): { label: string; value: s
 }
 
 export function footerText(title: string, generatedAt: Date): string {
-  return `OpenChainTrail · ${title} · made ${formatUtc(generatedAt.getTime() / 1000)} · Leads are leads, not proof: inferences and labels are marked as such`;
+  return `OpenChainTrail · ${title} · made ${formatUtc(generatedAt.getTime() / 1000)} · Names are leads, not proof`;
 }
 
 /** Every report is finished here: one made in the demo says so in its title (the cover, every
@@ -888,7 +784,6 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   const t = toTrace(view);
   const title = "Trace report";
   const followed = ctx.followed ?? [];
-  const all = [{ id: "1", view }, ...followed.map((f) => ({ id: String(f.n), view: f.trace }))];
   return finishReport(
     title,
     generatedAt,
@@ -906,7 +801,6 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
           { label: "Traced", value: t.source.view.generated_at ? formatUtc(t.source.view.generated_at) : "not recorded" },
           ...(followed.length > 0 ? [{ label: "And", value: followedCover(followed) }] : []),
           { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
-          ...madeWithMeta(ctx.app),
         ],
       },
       ...paymentBlocks(t),
@@ -926,7 +820,6 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
           pictures: f.pictures,
         }),
       ]),
-      ...accuracyBlocks(all),
     ],
   );
 }
@@ -1073,7 +966,7 @@ export function methodBlocks(traces: { id: string; view: AnyTrace }[], appVersio
  * these traces used, how it did where it was tested, or that it was not measured. Every count
  * comes from the generated measurement files (lib/accuracy.ts); nothing is said about this
  * report's own leads beyond what each lead states. */
-function accuracyBlocks(traces: { id: string; view: AnyTrace }[]): Block[] {
+export function accuracyBlocks(traces: { id: string; view: AnyTrace }[]): Block[] {
   const used = rulesUsed(traces).map((u) => u.rule);
   if (used.length === 0) return [];
   const items = itemsForRules(used.map((r) => r.id));
@@ -1181,7 +1074,6 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
             { label: "Findings", value: formatInt(file.findings?.length ?? 0) },
             { label: "Case started", value: formatUtc(file.created_at) },
             { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
-            ...madeWithMeta(options.app),
           ],
         },
   ];
@@ -1294,7 +1186,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
         inCase: true,
         answered: true,
         scene: options.scenes?.get(e.id) ?? null,
-        sections: options.sections,
+        sections: options.sections ?? ALL_SECTIONS,
         recorded: options.verifications?.byTrace.has(e.id) ? (options.verifications.byTrace.get(e.id) ?? null) : "unknown",
         logDamaged: options.verifications?.damaged,
         pictures: (options.pictures ?? []).filter((p) => p.trace === e.id),
@@ -1349,4 +1241,4 @@ export function withContents(blocks: Block[]): Block[] {
 }
 
 /** The parts of a trace the contents list names under it. */
-const CONTENTS_PARTS = ["The main route", "For a records request", "Every place it", "Transfers ("];
+const CONTENTS_PARTS = ["The main route", "Who to ask", "Every place it", "Transfers ("];

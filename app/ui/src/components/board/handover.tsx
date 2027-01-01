@@ -1,18 +1,19 @@
 // "Report to hand over" on the board (ADR-0089, `lib/handoverReport.ts`): the action, first in
 // the results panel and the Export menu, and its line: what the report waits for (the check's own
-// progress stands above it, `components/CheckProgress.tsx`), "Save it now, without the check", and
+// progress stands above it, `components/CheckProgress.tsx`), "Save it now", and
 // where the report went.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CaseAbout } from "../../api/types";
 import { aboutAsked, aboutEmpty, asksAboutFirst } from "../../lib/reportAbout";
 import { type FactCheck, checkKeyOf } from "../../lib/factCheck";
+import { useAdvanced } from "../../lib/level";
 import type { Trace } from "../../lib/model";
 import { isMock } from "../../api/client";
 import { readsOnFirst } from "../../lib/goOn";
 import { pastService } from "../NextSteps";
 import { HANDOVER_TITLE, type ReportCheck, SAVE_NOW_AFTER, WAITING_TEXT, handoverReports, handoverText, saveNowFirst } from "../../lib/handoverReport";
-import { bandText, checksAll, shortCheck } from "../../lib/verification";
+import { NO_SECOND_SOURCE, bandText, checksAll, shortCheck } from "../../lib/verification";
 import type { Exports } from "./exports";
 
 export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, said: (text: string) => void) {
@@ -20,7 +21,7 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
   const key = checkKeyOf(trace, check.target) ?? `handover:${trace.chain}:${trace.direction}:${trace.seed}`;
   const state = useSyncExternalStore(handoverReports.subscribe, () => handoverReports.state(key));
   // The check the report waits for (ADR-0093 point 5): of the answer's facts where that is much
-  // less work, of the payment and the address paid where even that takes minutes, else "Verify facts" in full. It is for the page the report was asked on.
+  // less work, of the payment and the address paid where even that takes minutes, else "Check secondary source" in full. It is for the page the report was asked on.
   const reportCheck = (): ReportCheck => {
     const href = window.location.hash || "#/";
     return {
@@ -114,6 +115,8 @@ export function HandoverButton({ handover, className = handover.second ? "btn" :
  * of every fact has ended since a report with the quick check was saved, so none is offered again. */
 export function HandoverStatus({ handover, started, after = null }: { handover: Handover; started: number | null; after?: "passed" | "other" | null }) {
   const s = handover.state;
+  // More checking is offered where the check itself is (ADR-0189).
+  const advanced = useAdvanced();
   // A check that has run for a minute: saving without it stops being the small button.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -137,10 +140,10 @@ export function HandoverStatus({ handover, started, after = null }: { handover: 
       {s.kind === "asking" && (
         <div className="actions">
           <button type="button" className="btn" onClick={handover.wait}>
-            Check first, then save it
+            Ask first, then save it
           </button>
           <button type="button" className="btn" onClick={handover.saveNow}>
-            Save it now, not checked
+            Save it now
           </button>
           <button type="button" className="linklike small" onClick={handover.forget}>
             Cancel
@@ -149,32 +152,31 @@ export function HandoverStatus({ handover, started, after = null }: { handover: 
       )}
       {s.kind === "checking" && (
         <>
-          {long && <p>You need not wait: the report can be saved now. It then says its facts were not checked.</p>}
+          {long && <p>You need not wait: the report can be saved now.</p>}
           <div className="actions">
             <button type="button" className={long ? "btn primary" : "btn small"} onClick={handover.saveNow}>
-              Save it now, without the check
+              Save it now
             </button>
             <button type="button" className="linklike small" onClick={handover.forget}>
-              Do not save it when the check ends
+              Do not save it
             </button>
           </div>
         </>
       )}
-      {s.kind === "saved" && s.made !== null && started === null && (
+      {advanced && s.kind === "saved" && s.made !== null && started === null && (
         <p>
-          {s.verdict?.startsWith("Not checked") ? "" : "Nothing was asked again: that check is of exactly this result. "}
+          {s.verdict?.startsWith(NO_SECOND_SOURCE) ? "" : "Nothing was asked again. "}
           <button type="button" className="linklike small" onClick={handover.checkAgain} data-check-again>
-            Check again and save a new report
+            Ask again and save a new report
           </button>
           {handover.againTime ? ` (${handover.againTime})` : ""}
         </p>
       )}
-      {s.kind === "saved" && s.all !== null && after === "passed" && <p>Every fact has been checked since: make the report again for a copy that says so.</p>}
-      {s.kind === "saved" && s.all !== null && started === null && after === null && (
+      {s.kind === "saved" && s.all !== null && after === "passed" && <p>A second source has agreed on every fact since: make the report again for a copy that says so.</p>}
+      {advanced && s.kind === "saved" && s.all !== null && started === null && after === null && (
         <p>
-          Not every fact the trace read was checked.{" "}
           <button type="button" className="linklike small" onClick={handover.checkAll}>
-            Check every fact too
+            Ask about every fact too
           </button>
           {s.all ? ` (${s.all})` : ""}; then make the report again for a copy that says so.
         </p>

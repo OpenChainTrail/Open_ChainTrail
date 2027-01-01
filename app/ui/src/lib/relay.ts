@@ -55,7 +55,7 @@ export function relayNote(t: Trace, found: SwapView): SwapNote[] {
     ...(shown
       ? [
           `The number stands on both ledgers, so which payment out is this one's is a fact and not a guess from amounts or times. ${RELAY} pays out from money it holds: these are not the same coins, and the ledgers do not say who holds the address paid.`,
-          `"Verify facts" reads the number on both chains again, from another source.`,
+          `"Check secondary source" reads the number on both chains again, from another source.`,
         ]
       : []),
     ...(first.next && BigInt(found.traced) < BigInt(found.amount)

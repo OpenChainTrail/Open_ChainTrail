@@ -4,12 +4,15 @@ React and TypeScript, drawing what the Rust side returns; it works out no fact, 
 mirrors `crates/ct-service/src/views.rs`. The why is in the decision record of the number given. A new file worth finding gets a
 row here; CI fails when a named file is gone.
 
-At the Standard level the board shows <!-- tabs:standard -->Story, Graph and Route<!-- /tabs -->, with <!-- tabs:standard-more -->River and 3D<!-- /tabs -->
-under "More views" (`lib/boardView.ts`; the lists here are written by `tools/check_architecture.py --write`).
+At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- /tabs -->, at Advanced <!-- tabs:advanced -->Story, Graph and Timeline<!-- /tabs -->
+(`lib/boardView.ts`; the lists here are written by `tools/check_architecture.py --write`). Route, River and 3D are **parked**
+(ADR-0186): `localStorage["chaintrail-parked-views"] = "1"` shows them, and `launchBrowser({ parked: true })` in a browser check.
 
 ## Rules for a screen
-- Answer first, details on a click: longer sentences go into a `<details className="fold">` (ADR-0055). A new fold under
-  the Story's answer goes into "More about this answer" as a `.story-more-part`.
+- Say what was found and what to do, in plain words: "This looks like a peel chain", "Likely ProBit exchange". Never how the app
+  works or why it is right, at Advanced either (it adds data and tools); that is in the glossary and in the documents. A guess keeps its "likely" and its mark (ADR-0188).
+- Answer first, details on a click: longer sentences go into a `<details className="fold">` (ADR-0055). Under
+  the Story's answer a caution is one line; only records open, in "Details" as a `.story-more-part`.
 - One name, one share and one set of words for an end everywhere: take them from `lib/leadNames.ts`, `lib/meaning.ts` and
   `lib/story.ts`, never word them again (ADR-0080, ADR-0166). A step is a "step"; "hop" only at Advanced and in the glossary.
 - Nothing on screen, in a report or an export says where a name comes from (`lib/quiet.ts`; `lib/noSources.test.ts` reads
@@ -29,16 +32,16 @@ under "More views" (`lib/boardView.ts`; the lists here are written by `tools/che
 | Subject | Files | ADR |
 |---|---|---|
 | One model for Bitcoin and account traces | `lib/model.ts` | |
-| The board and its parts | `components/TraceBoard.tsx`, `components/board/` (`viewState.ts` what is kept, `exports.ts` what each export saves) | 0036 |
+| The board and its parts | `components/TraceBoard.tsx`, `components/board/` (`viewState.ts` what is kept, `exports.ts` what each export saves, `fullScreen.ts`) | 0036 |
 | The answer: headline, money, steps, short words, what is unknown | `lib/story.ts`, `lib/storyMoney.ts`, `lib/shortAnswer.ts`, `lib/onTheWay.ts`, `components/StoryView.tsx`, `components/story/` | 0041, 0064, 0141, 0163, 0167 |
 | What to do now, and what to copy (a new kind of end needs its words here) | `lib/nextSteps.ts`, `components/NextSteps.tsx`, `components/MainAction.tsx` | 0048, 0153 |
 | Going on: further, to another chain, past a sweep, from a carried share | `lib/goOn.ts`, `lib/goesOn.ts`, `lib/carryOn.ts`, `lib/autoLook.ts`, `lib/carriedShare.test.ts` | 0077, 0089, 0104 |
 | Several starts; which address was paid | `lib/starts.ts`, `lib/tickStarts.ts`, `components/MorePayments.tsx`, `components/ChangeWarning.tsx` | 0095, 0081 |
 | Links and forms; asking before a trace that a link starts | `lib/route.ts`, `lib/btcForm.ts`, `lib/accountForm.ts`, `lib/formFold.ts`, `lib/linkIntent.ts` | |
 | Names: confirmed or not, by key, by code, cautions, linked companies | `lib/namedBy.ts`, `lib/keyName.ts`, `lib/depositCode.ts`, `lib/labelNotes.ts`, `lib/links.ts`, `components/bits.tsx` | 0083, 0132, 0127, 0151 |
-| Notes beside a trace, each a `lib` file with a component of the same name | `lib/busyStart.ts`, `lib/lookalike.ts`, `lib/paysInto.ts`, `lib/feePayer.ts`, `lib/payoutChain.ts`, `lib/payoutMatch.ts`, `lib/swaps.ts`, `lib/relay.ts`, `lib/swapPayees.ts` | 0066, 0059, 0100, 0150, 0098, 0134, 0104, 0180, 0161 |
+| Notes beside a trace, each a `lib` file with a component of the same name | `lib/busyStart.ts`, `lib/lookalike.ts`, `lib/paysInto.ts`, `lib/feePayer.ts`, `lib/payoutChain.ts`, `lib/payoutMatch.ts`, `lib/swaps.ts`, `lib/relay.ts`, `lib/ownAddress.ts`, `lib/swapPayees.ts` | 0066, 0059, 0100, 0150, 0098, 0134, 0104, 0180, 0184, 0161 |
 | Freeze lists and the freeze route; worth in dollars | `lib/freezes.ts`, `lib/freezeRoute.ts`, `lib/freezeRead.ts`, `lib/worth.ts` | 0051, 0084, 0164 |
-| "Verify facts": state, words, progress | `lib/factCheck.ts`, `lib/verification.ts`, `components/CheckProgress.tsx`, `lib/nameOutsideCheck.ts` | 0093, 0160 |
+| "Check secondary source": state, words, progress | `lib/factCheck.ts`, `lib/verification.ts`, `components/CheckProgress.tsx`, `lib/nameOutsideCheck.ts` | 0093, 0160 |
 | Why, glossary, accuracy (numbers only from the generated `rules.json`, `errorRates.json`, `factChecks.json`) | `lib/rules.ts`, `components/Why.tsx`, `lib/glossary.ts`, `lib/accuracy.ts` | 0036, 0040 |
 
 ## The views
@@ -48,10 +51,11 @@ under "More views" (`lib/boardView.ts`; the lists here are written by `tools/che
 | Graph: what is drawn, where points stand, captions, lines | `lib/graph.ts`, `lib/graphFit.ts`, `lib/mainRows.ts`, `lib/bundles.ts`, `lib/names.ts`, `lib/legend.ts`, `components/GraphCanvas.tsx`, `components/graph/` | 0011, 0116 |
 | Hide, light, mark, gather, undo; the menu on a point | `lib/workspace.ts`, `lib/pointMenu.ts`, `components/PointBar.tsx` | 0073 |
 | "Find and filter", several points at once | `lib/ends.ts`, `components/board/ends.tsx`, `components/board/several.ts` | 0146 |
-| "Follow from here" | `lib/join.ts`, `lib/follow.ts`, `components/Follows.tsx` | 0074 |
-| Route table and its map; bridges and swaps across chains | `lib/routeTable.ts`, `lib/transit.ts`, `lib/cross.ts` | 0056 |
-| River, Timeline | `lib/river.ts`, `lib/timeline.ts` | 0056, 0067, 0085 |
-| 3D: layout, first person, the stage | `lib/scene3d.ts`, `lib/firstPerson.ts`, `components/Scene3D.tsx`, `components/scene3d/` | 0054, 0076 |
+| "Follow from here" | `lib/join.ts`, `lib/mainWay.ts` (the straight route through them), `lib/follow.ts`, `components/Follows.tsx` | 0074, 0186 |
+| The list of a route's transfers (under the Story, or under the graph); bridges and swaps across chains | `lib/routeTable.ts`, `components/RouteView.tsx`, `lib/cross.ts` | 0186 |
+| Parked: the Route map | `lib/transit.ts`, `components/TransitMap.tsx` | 0056, 0186 |
+| Timeline; parked: River | `lib/timeline.ts`; `lib/river.ts` | 0056, 0067, 0085, 0186 |
+| Parked: 3D: layout, first person, the stage | `lib/scene3d.ts`, `lib/firstPerson.ts`, `components/Scene3D.tsx`, `components/scene3d/` | 0054, 0076, 0186 |
 | Theme, motion, layout | `lib/theme.ts`, `lib/motion.ts`, `lib/layout.ts` | 0065 |
 
 ## Reports and exports

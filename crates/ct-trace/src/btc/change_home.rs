@@ -1,13 +1,14 @@
 //! Forward: whose wallet spent a coin, by the company its change goes home to (TRACING.md §3.4c,
-//! ADR-0181). What the payments must look like is [`ct_heuristics::btc::change_home`]; here
+//! ADR-0181, ADR-0195). What the payments must look like is [`ct_heuristics::btc::change_home`]; here
 //! they are read and the labels are asked.
 
 use std::collections::{HashSet, VecDeque};
 
 use ct_core::{Address, Confidence, EntityCategory, Label, ScriptType, UtxoTx};
 use ct_heuristics::btc::change_home::{
-    HOME_READS, HOME_RUN_STEPS, MaybeChange, Next, asked, beside, counts, made_alike, maybe_change,
-    next, old_type,
+    HOME_BUDGETS, HOME_READS, HOME_RUN_STEPS, MaybeChange, Next, Start, asked, beside,
+    change_beside, counts, made_alike, maybe_change, next, old_type, paid_before, pays_several,
+    soon_after,
 };
 
 use super::batches::unread;
@@ -29,6 +30,9 @@ struct Run {
     own: HashSet<Address>,
     /// The type of the change, once one was followed.
     change: Option<ScriptType>,
+    /// How the payment that spent the coin belongs to the run, where it is not itself its first
+    /// payment to several customers.
+    begins: Option<String>,
 }
 
 impl Tracer<'_> {
@@ -54,17 +58,17 @@ impl Tracer<'_> {
             return Ok(None);
         };
         let from = tx.input_addresses();
-        if !asked(tx)
-            || (from.iter())
-                .any(|a| self.start_addresses.contains(*a) || self.label_of(a).is_some())
-        {
+        let Some(start) = asked(tx) else {
+            return Ok(None);
+        };
+        if (from.iter()).any(|a| self.start_addresses.contains(*a) || self.label_of(a).is_some()) {
             return Ok(None);
         }
         let key = (tx.txid.clone(), deposit);
         if let Some(found) = self.homes.get(&key) {
             return Ok(found.clone());
         }
-        let found = self.find_home(tx, &key.1).await?;
+        let found = self.find_home(tx, start, &key.1).await?;
         self.homes.insert(key, found.clone());
         Ok(found)
     }
@@ -72,15 +76,14 @@ impl Tracer<'_> {
     async fn find_home(
         &mut self,
         tx: &UtxoTx,
+        start: Start,
         deposit: &ScriptType,
     ) -> Result<Option<Home>, StopReason> {
         let mut reads = 0;
-        let mut runs = VecDeque::from([Run {
-            last: tx.clone(),
-            payments: vec![tx.txid.clone()],
-            own: tx.input_addresses().into_iter().cloned().collect(),
-            change: None,
-        }]);
+        let Some(first) = self.run_begins(tx, start, deposit, &mut reads).await? else {
+            return Ok(None);
+        };
+        let mut runs = VecDeque::from([first]);
         while let Some(run) = runs.pop_front() {
             if reads >= HOME_READS {
                 return Ok(None);
@@ -103,7 +106,7 @@ impl Tracer<'_> {
                     Next::GoesOn => {
                         // The run's first payment and as many after it as are followed.
                         if run.payments.len() <= HOME_RUN_STEPS
-                            && self.new_address(&c.address, &mut reads).await?
+                            && self.new_address(&c.address).await?
                         {
                             runs.push_back(run.goes_on(n, c));
                         }
@@ -121,6 +124,84 @@ impl Tracer<'_> {
             }
         }
         Ok(None)
+    }
+
+    /// The run's first payment: `tx` itself, which spent the coin, or the one it leads to.
+    async fn run_begins(
+        &mut self,
+        tx: &UtxoTx,
+        start: Start,
+        deposit: &ScriptType,
+        reads: &mut usize,
+    ) -> Result<Option<Run>, StopReason> {
+        let mut run = Run {
+            last: tx.clone(),
+            payments: vec![tx.txid.clone()],
+            own: tx.input_addresses().into_iter().cloned().collect(),
+            change: None,
+            begins: None,
+        };
+        match start {
+            Start::Pays => Ok(Some(run)),
+            Start::Moves => {
+                let Some(into) = tx.outputs[0].address.clone() else {
+                    return Ok(None);
+                };
+                *reads += 1;
+                let spends = (self.spends_of(&tx.txid).await).map_err(|e| unread(&e))?;
+                let Some(by) = (spends.first())
+                    .filter(|s| s.spent)
+                    .and_then(|s| s.spending_txid.clone())
+                else {
+                    return Ok(None);
+                };
+                *reads += 1;
+                let Some(pays) = self.home_tx(&by).await? else {
+                    return Ok(None);
+                };
+                if inconsistent(&pays)
+                    || self.not_the_wallets(&pays)
+                    || !made_alike(tx, &pays)
+                    || !pays_several(&pays)
+                    || !soon_after(tx, &pays)
+                    || !self.new_address(&into).await?
+                {
+                    return Ok(None);
+                }
+                run.begins = Some(format!(
+                    "this payment moves everything to {into}, a new address that received nothing \
+                     else, and payment {by} spends that alone on several others"
+                ));
+                run.own.insert(into);
+                run.payments = vec![by];
+                run.last = pays;
+                Ok(Some(run))
+            }
+            Start::Gathers => {
+                for (address, txid) in change_beside(tx) {
+                    if *reads >= HOME_READS {
+                        return Ok(None);
+                    }
+                    *reads += 1;
+                    let Some(before) = self.home_tx(&txid).await? else {
+                        return Ok(None);
+                    };
+                    if inconsistent(&before)
+                        || !paid_before(tx, &before, deposit)
+                        || !self.new_address(&address).await?
+                    {
+                        continue;
+                    }
+                    run.begins = Some(format!(
+                        "this payment also spends the coin at {address}, a new address that received \
+                         nothing else: the change of payment {txid}, put together the same way, which \
+                         spends another such address alone on several others"
+                    ));
+                    return Ok(Some(run));
+                }
+                Ok(None)
+            }
+        }
     }
 
     /// What `home`, which gathers the change `c` with other coins, says of whose wallet it is.
@@ -159,13 +240,16 @@ impl Tracer<'_> {
                 payers.extend(other.input_addresses().into_iter().min().cloned());
             }
         }
-        if payers.is_empty() || !self.new_address(&c.address, reads).await? {
+        if payers.is_empty() || !self.new_address(&c.address).await? {
             return Ok(None);
         }
         let later = run.payments.len() - 1;
-        let mut evidence = vec![format!(
+        let mut evidence: Vec<String> = run.begins.iter().cloned().collect();
+        evidence.push(format!(
             "the change of {} went to {}, a new address that received nothing else",
-            if later == 0 {
+            if later == 0 && first.txid != run.last.txid {
+                format!("payment {}", run.last.txid)
+            } else if later == 0 {
                 "this payment".to_string()
             } else {
                 format!(
@@ -174,7 +258,7 @@ impl Tracer<'_> {
                 )
             },
             c.address
-        )];
+        ));
         if later > 0 {
             evidence.push(format!(
                 "those payments each spend only the change of the one before: {}",
@@ -205,7 +289,7 @@ impl Tracer<'_> {
         if let Some(t) = known.iter().find_map(|m| m.get(txid)) {
             return Ok(Some(t.clone()));
         }
-        if self.home_txs.len() as u32 >= self.config.max_txs {
+        if self.home_txs.len() as u32 >= self.config.max_txs.saturating_mul(HOME_BUDGETS) {
             return Ok(None);
         }
         let t = (self.provider.tx(txid).await).map_err(|e| unread(&e))?;
@@ -227,7 +311,7 @@ impl Tracer<'_> {
             let Some(a) = i.address.as_ref().filter(|a| !own.contains(*a)) else {
                 continue;
             };
-            let Some(l) = self.label_of(a).filter(|l| self.names_a_service(l)) else {
+            let Some(l) = self.spender_label(a).filter(|l| self.names_a_service(l)) else {
                 continue;
             };
             on_its_type |= i.script_type.as_ref() == Some(deposit);
@@ -259,20 +343,12 @@ impl Tracer<'_> {
         label: &Label,
     ) -> bool {
         (addresses.into_iter())
-            .filter_map(|a| self.label_of(a))
+            .filter_map(|a| self.spender_label(a))
             .any(|l| !l.entity.eq_ignore_ascii_case(&label.entity))
     }
 
-    /// Whether `address` ever received one payment only. False past the allowances too.
-    async fn new_address(
-        &mut self,
-        address: &Address,
-        reads: &mut usize,
-    ) -> Result<bool, StopReason> {
-        if *reads >= HOME_READS {
-            return Ok(false);
-        }
-        *reads += 1;
+    /// Whether `address` ever received one payment only. False past the address checks' budget.
+    async fn new_address(&mut self, address: &Address) -> Result<bool, StopReason> {
         Ok(self.read_activity(address).await?
             && (self.summaries.get(address).and_then(Option::as_ref))
                 .is_some_and(|s| s.received_outputs == 1))
@@ -287,6 +363,7 @@ impl Run {
             own: self.own.clone(),
             change: Some(c.script_type),
             last: next,
+            begins: self.begins.clone(),
         };
         run.payments.push(run.last.txid.clone());
         run.own.insert(c.address);

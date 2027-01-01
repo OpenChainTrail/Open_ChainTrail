@@ -2,6 +2,8 @@
 // 6). Each line is a shortcut some component really handles: a new one is added here in the
 // same change as its handler, and one that is removed leaves this list with it.
 
+import { parkedShown } from "./boardView";
+
 export interface Shortcut {
   /** Ways to do it; each is the keys pressed together. "Mod" is Ctrl, ⌘ on a Mac. */
   keys: string[][];
@@ -46,14 +48,14 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: [["F"]], does: "Brings what is selected into view (an address, a transfer, or where the selected lead ends); the whole graph when nothing is selected." },
       { keys: [["R"]], does: "Lays the graph out again (addresses you moved go back), as “Reset layout” does." },
       { keys: [["+"], ["-"]], does: "Closer, or further away." },
-      { keys: [["Esc"]], does: "Clears the selection and closes its details." },
+      { keys: [["Esc"]], does: "Clears the selection and closes its details; with nothing selected, leaves the full screen." },
     ],
   },
   {
     where: "Trace board",
     items: [
-      { keys: [["←"], ["→"]], does: "On the Story, Graph, Route, River, 3D and Timeline tabs: the tab before or after." },
-      { keys: [["Home"], ["End"]], does: "On the Story, Graph, Route, River, 3D and Timeline tabs: the first or the last tab." },
+      { keys: [["←"], ["→"]], does: "On the Story, Graph and Timeline tabs: the tab before or after." },
+      { keys: [["Home"], ["End"]], does: "On the Story, Graph and Timeline tabs: the first or the last tab." },
       { keys: [["↑"], ["↓"]], does: "In the list of leads: the lead above or below, and selects it." },
       { keys: [["Home"], ["End"]], does: "In the list of leads: the first or the last lead." },
       { keys: [["Esc"]], does: "In the list of leads: clears the selection." },
@@ -63,6 +65,25 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: [["Mod", "Shift", "S"]], does: "Snip: keeps a picture of the tab in view as it is now, for the reports, outside a text box." },
     ],
   },
+  {
+    where: "Bars between panels",
+    when: "With a bar in focus (Tab to it): the one beside the results panel, the one under the details, or (Advanced) the one above the view under the graph.",
+    items: [
+      { keys: [["←"], ["→"]], does: "Beside the results panel: makes it wider or narrower." },
+      { keys: [["↑"], ["↓"]], does: "Under the details: gives them less or more of the panel. Above the view under the graph: makes that view taller or shorter." },
+      { keys: [["Home"], ["End"]], does: "The smallest or the largest size." },
+      { keys: [["Enter"]], does: "Back to the size it had before any change." },
+    ],
+  },
+  {
+    where: "Case notes",
+    when: "While writing a note.",
+    items: [{ keys: [["Mod", "Enter"]], does: "Saves the note." }],
+  },
+];
+
+/** The 3D view's, listed only while that view is shown (`parkedShown`, ADR-0186). */
+const PARKED_SHORTCUTS: ShortcutGroup[] = [
   {
     where: "3D view",
     when: "With the 3D picture in focus: click it, or Tab to it.",
@@ -101,22 +122,12 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: [["Esc"]], does: "Leaves the ride." },
     ],
   },
-  {
-    where: "Bars between panels",
-    when: "With a bar in focus (Tab to it): the one beside the results panel, the one under the details, or (Advanced) the one above the view under the graph.",
-    items: [
-      { keys: [["←"], ["→"]], does: "Beside the results panel: makes it wider or narrower." },
-      { keys: [["↑"], ["↓"]], does: "Under the details: gives them less or more of the panel. Above the view under the graph: makes that view taller or shorter." },
-      { keys: [["Home"], ["End"]], does: "The smallest or the largest size." },
-      { keys: [["Enter"]], does: "Back to the size it had before any change." },
-    ],
-  },
-  {
-    where: "Case notes",
-    when: "While writing a note.",
-    items: [{ keys: [["Mod", "Enter"]], does: "Saves the note." }],
-  },
 ];
+
+/** What the sheet lists. */
+export function shownShortcuts(): ShortcutGroup[] {
+  return parkedShown() ? [...SHORTCUTS, ...PARKED_SHORTCUTS] : SHORTCUTS;
+}
 
 /** A key as the sheet prints it on this computer. */
 export function keyName(key: string, mac: boolean): string {

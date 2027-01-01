@@ -20,12 +20,15 @@ const ALPHA: Put = ("Alpha", Exchange, High);
 const ALPHA_CASE: Put = ("ALPHA", Exchange, Medium);
 const BETA: Put = ("Beta Pay", EntityCategory::PaymentProcessor, High);
 const BETA_MEDIUM: Put = ("Beta Pay", EntityCategory::PaymentProcessor, Medium);
+const BETA_LOW: Put = ("Beta Pay", EntityCategory::PaymentProcessor, Low);
 const ALPHA_LOW: Put = ("Alpha", Exchange, Low);
 const SCAM: Put = ("Pretender", Scam, High);
 const COMPANY: Put = ("Listed Exchange", Sanctioned, Certain);
 /// A sanctioned person's (the note says so, [`label`]).
 const PERSON: Put = ("PERSON, Listed", Sanctioned, Certain);
 /// A sanctioned person's deposit address at a service (the note says so, [`label`]).
+/// A company's own account at another exchange (the note says so, [`label`]).
+const ACCOUNT: Put = ("Alpha", EntityCategory::WalletService, Medium);
 const LISTED_DEPOSIT: Put = ("Alpha", EntityCategory::PaymentProcessor, Medium);
 /// Named as the property in a court record: no crime, no holder.
 const FORFEITED: Put = ("Someone", EntityCategory::Forfeiture, High);
@@ -54,6 +57,8 @@ fn label(a: &Address, (entity, category, confidence): Put) -> Label {
         },
         note: if person {
             Some("program; Individual".into())
+        } else if (entity, category, confidence) == ACCOUNT {
+            Some("Alpha's account at Elsewhere; it collects customers' deposits".into())
         } else if (entity, category, confidence) == LISTED_DEPOSIT {
             Some("deposit address; on a sanctions list for the person paying in here".into())
         } else {
@@ -76,7 +81,9 @@ pub fn case(i: usize, base: u64) -> Case {
         5 if turn.is_multiple_of(3) => start_spent(&mut w, turn / 3),
         5 => start_sweep(&mut w, turn - turn / 3 - 1),
         6 if !turn.is_multiple_of(4) => homes(&mut w, turn - turn / 4 - 1),
-        6 => ends(&mut w),
+        6 if turn.is_multiple_of(8) => ends(&mut w),
+        6 => deposit_two_pages(&mut w, turn / 8),
+        8 if turn % 4 == 1 => busy_hands_on(&mut w, turn / 4),
         7 if turn.is_multiple_of(4) => deposit(&mut w, turn / 4),
         7 if turn % 4 == 1 => vault(&mut w, turn / 4),
         7 => batches(&mut w, turn / 2 - 1 + turn % 2),
@@ -174,7 +181,9 @@ const OWN_PLANS: &[Own] = &[
         other: Some(ALPHA_CASE),
         ..OWN
     },
+    // Its account at another company: that one spends the coins, so two names.
     Own {
+        hot: Some(ACCOUNT),
         other: Some(ALPHA_CASE),
         back: false,
         ..OWN
@@ -1115,9 +1124,25 @@ fn deposit(w: &mut World, turn: usize) -> Case {
         .collect();
     sweeps.sort_by_key(|id| c.txs[id].block.as_ref().map(|b| b.height));
     if mode == 1 {
-        // The service gathers into two wallets; now and then the second is another's, or nobody's.
+        // The service gathers into two wallets; now and then the second is another's, or nobody's. Every
+        // second sweep goes there, or all but the last one (the first wallet's label names one sweep only).
+        let plans: [(Put, Option<Put>, bool); 7] = [
+            (ALPHA_CASE, None, false),
+            (ALPHA, Some(BETA), false),
+            (ALPHA, None, false),
+            (ALPHA, None, true),
+            (ALPHA, Some(ALPHA_CASE), false),
+            (ALPHA, Some(BETA_LOW), false),
+            (ALPHA, Some(ALPHA_LOW), false),
+        ];
+        let (of, other, all_but_one) = plans[(turn % 5 + turn / 20 * 5) % 7];
         let second = w.addr();
-        for id in sweeps.iter().step_by(2) {
+        let last = sweeps.len() - 1;
+        for (_, id) in sweeps
+            .iter()
+            .enumerate()
+            .filter(|(k, _)| if all_but_one { *k != last } else { k % 2 == 0 })
+        {
             let t = c.txs.get_mut(id).expect("a sweep");
             for o in t
                 .outputs
@@ -1127,10 +1152,8 @@ fn deposit(w: &mut World, turn: usize) -> Case {
                 o.address = Some(second.clone());
             }
         }
-        c.labels.insert(e.clone(), label(&e, ALPHA));
-        if let Some(l) =
-            [Some(ALPHA_CASE), Some(BETA), None, Some(BETA)][(turn % 5 + turn / 20) % 4]
-        {
+        c.labels.insert(e.clone(), label(&e, of));
+        if let Some(l) = other {
             c.labels.insert(second.clone(), label(&second, l));
         }
         c.name = "labels-deposit-wallets".into();
@@ -1149,6 +1172,103 @@ fn deposit(w: &mut World, turn: usize) -> Case {
         c.labels.insert(a.clone(), label(&a, l));
     }
     c.name = "labels-deposit-beside".into();
+    c
+}
+
+/// §3.3a "A busy address that hands everything on": five payments in and out again, whole and alone, at an
+/// address said to be busy; who is paid, and how, differs in one thing each.
+fn busy_hands_on(w: &mut World, turn: usize) -> Case {
+    w.used.push("labels-busy-hands-on");
+    let (d, one, two) = (w.addr(), w.addr(), w.addr());
+    // Labels of the two wallets; which payments go to the second; a payment with change, or others' coins.
+    let plans: [(Put, Option<Put>, &[usize], u8); 9] = [
+        (ACCOUNT, None, &[], 0),
+        (ACCOUNT, Some(ALPHA), &[1, 2, 3], 0),
+        (ACCOUNT, Some(ALPHA), &[0, 1, 2, 3], 0),
+        (ACCOUNT, Some(BETA), &[2], 0),
+        (ACCOUNT, None, &[2], 0),
+        (ACCOUNT, None, &[], 1),
+        (ACCOUNT, None, &[], 2),
+        (ALPHA, None, &[], 0),
+        (ACCOUNT, Some(ALPHA_LOW), &[4], 0),
+    ];
+    let (of, other, second, odd) = plans[if turn % 13 < 9 { turn % 13 } else { 0 }];
+    let (mut h, mut seed) = (100u64, String::new());
+    for k in 0..5 {
+        let s = w.addr();
+        let c = boundaries::coin_at(w, &s, 90_000 + 10 * k as u64, h, true);
+        let v = c.value - 1_000;
+        let (r, rc) = w.make(&[c], vec![out(&d, v)], Some(h + 1), |_| {});
+        let mut ins = vec![rc[0].clone()];
+        if odd == 2 && k == 2 {
+            let a = w.addr();
+            ins.push(boundaries::coin_at(w, &a, 20_000, h + 1, true));
+        }
+        let total: u64 = ins.iter().map(|c| c.value).sum();
+        let to = if second.contains(&k) { &two } else { &one };
+        let mut outs = vec![out(to, total - 2_000)];
+        if odd == 1 && k == 2 {
+            outs[0].value -= 10_000;
+            let a = w.addr();
+            outs.push(out(&a, 9_000));
+        }
+        w.make(&ins, outs, Some(h + 2), |_| {});
+        (h, seed) = (h + 4, r);
+    }
+    // At the edges of the counts, and past them.
+    let spent = [450, 550, 449, 551, 500][(turn % 13).checked_sub(9).unwrap_or(4)];
+    w.busy.push((d.clone(), (1_000, spent)));
+    let mut cfg = boundaries::config(Direction::Forward);
+    cfg.check_addresses = true;
+    let mut c = boundaries::fixed(w, "labels-busy-hands-on", Seed::Tx { txid: seed }, cfg);
+    c.labels.insert(one.clone(), label(&one, of));
+    if let Some(l) = other {
+        c.labels.insert(two.clone(), label(&two, l));
+    }
+    c
+}
+
+/// §3.3a deposit forwarding, a history longer than a page: 17 payments in, each swept with two other
+/// addresses before the next. The newest sweeps pay a wallet nobody named, some of the older ones, off the
+/// first page, a wallet with a label.
+fn deposit_two_pages(w: &mut World, turn: usize) -> Case {
+    w.used.push("labels-deposit-two-pages");
+    let (d, now, before) = (w.addr(), w.addr(), w.addr());
+    // Which of the sweeps, counted from the oldest, paid the labelled wallet; what the other wallet is.
+    let plans: [(&[usize], Put, Option<Put>); 5] = [
+        (&[1, 2], ALPHA, None),
+        (&[2], ALPHA, None),
+        (&[1, 3], BETA_MEDIUM, None),
+        (&[0, 2], ALPHA, Some(BETA_LOW)),
+        (&[0, 3], ALPHA, Some(ALPHA_LOW)),
+    ];
+    let (older, of, other) = plans[turn % 5];
+    let (mut h, mut time, mut seed) = (100u64, 1_700_000_000u64, String::new());
+    for k in 0..17 {
+        let s = w.addr();
+        let c = boundaries::coin_at(w, &s, 90_000 + 10 * k as u64, h, true);
+        let v = c.value - 1_000;
+        let (r, rc) = w.make(&[c], vec![out(&d, v)], Some(h + 1), |_| {});
+        boundaries::set_time(w, &r, time);
+        let mut ins = vec![rc[0].clone()];
+        for _ in 0..2 {
+            let a = w.addr();
+            ins.push(boundaries::coin_at(w, &a, 20_000, h + 1, true));
+        }
+        let total: u64 = ins.iter().map(|c| c.value).sum();
+        let to = if older.contains(&k) { &before } else { &now };
+        let (x, _) = w.make(&ins, vec![out(to, total - 2_000)], Some(h + 2), |_| {});
+        boundaries::set_time(w, &x, time + 86_400);
+        (h, time, seed) = (h + 4, time + 2 * 86_400, r);
+    }
+    w.busy.push((d.clone(), (34, 17)));
+    let mut cfg = boundaries::config(Direction::Forward);
+    cfg.check_addresses = true;
+    let mut c = boundaries::fixed(w, "labels-deposit-two-pages", Seed::Tx { txid: seed }, cfg);
+    c.labels.insert(before.clone(), label(&before, of));
+    if let Some(l) = other {
+        c.labels.insert(now.clone(), label(&now, l));
+    }
     c
 }
 
@@ -1399,7 +1519,7 @@ fn batches(w: &mut World, turn: usize) -> Case {
 /// coins at once or some payments later; one condition decides per variant.
 fn homes(w: &mut World, turn: usize) -> Case {
     use ScriptType::{P2pkh, P2sh, P2tr, P2wpkh};
-    let v = turn % 50;
+    let v = turn % 68;
     let old = if turn.is_multiple_of(3) { P2sh } else { P2pkh };
     let mut h = 1_000;
     let mut put: Vec<(Address, Put)> = Vec::new();
@@ -1454,12 +1574,85 @@ fn homes(w: &mut World, turn: usize) -> Case {
     if v == 5 {
         put.push((d.clone(), ALPHA_LOW));
     }
+    // 50 to 57: everything goes into one new address, and the payment that spends that pays people.
+    if (50..58).contains(&v) {
+        if v == 51 {
+            for _ in 0..4 {
+                let a = w.addr();
+                ins.push(boundaries::pay_to(w, &a, 400_000, h));
+            }
+        }
+        h += 2;
+        let n = w.addr();
+        let to = OutSpec {
+            script: if v == 52 { P2sh } else { P2wpkh },
+            ..out(&n, ins.iter().map(|c| c.value).sum::<u64>() - 3_000)
+        };
+        let made = w.make(&ins, vec![to], Some(h), |t| {
+            if v == 57 {
+                t.version = 1;
+            }
+        });
+        ins = vec![made.1[0].clone()];
+        match v {
+            53 => w.busy.push((n, (2, 1))),
+            54 => {
+                let a = w.addr();
+                ins.push(boundaries::pay_to(w, &a, 400_000, h));
+            }
+            56 => h += 287,
+            _ => {}
+        }
+    }
+    // 58 to 67: the payment that spends the deposit pays few, and spends the change of one that paid many.
+    let gathers = (58..68).contains(&v);
+    if gathers {
+        let made = match v {
+            62 => h - 431,
+            63 => h - 430,
+            _ => h,
+        };
+        let kind = if v == 61 { P2wpkh } else { old.clone() };
+        let mut paid = vec![coin(w, kind, 3_000_000, made - 3, |_| {})];
+        if v == 65 {
+            paid.push(coin(w, old.clone(), 3_000_000, made - 3, |_| {}));
+        }
+        let mut outs: Vec<OutSpec> = Vec::new();
+        for _ in 0..if v == 60 { 3 } else { 4 } {
+            let x = w.addr();
+            outs.push(out(&x, 50_000));
+        }
+        let c = w.addr();
+        outs.push(OutSpec {
+            script: P2wpkh,
+            ..out(&c, paid.iter().map(|c| c.value).sum::<u64>() - 400_000)
+        });
+        let (id, coins) = w.make(&paid, outs, Some(made), |t| {
+            if v == 59 {
+                t.version = 1;
+            }
+        });
+        ins.extend(coins.last().cloned());
+        match v {
+            64 => w.busy.push((c, (2, 1))),
+            66 => {
+                for _ in 0..2 {
+                    let a = w.addr();
+                    ins.push(boundaries::pay_to(w, &a, 400_000, h));
+                }
+            }
+            67 => {
+                w.missing.insert(id);
+            }
+            _ => {}
+        }
+    }
     let steps = match v {
-        6 | 7 | 13 | 41 | 42 => 1,
-        8 => 8,
-        9 => 9,
-        10 | 46 => 7,
-        43 => 2,
+        6 | 7 | 13 | 41 | 42 | 50 | 58 => 1,
+        8 => 12,
+        9 => 13,
+        10 | 46 => 11,
+        43 => 10,
         _ => 0,
     };
     let mut own: Vec<Address> = Vec::new();
@@ -1488,7 +1681,13 @@ fn homes(w: &mut World, turn: usize) -> Case {
             _ => old_out(&b, 150_000),
         });
         // Five addresses paid, change included: the least that is asked. 49 pays four.
-        for _ in 0..if v == 49 { 1 } else { 2 } {
+        for _ in 0..if v == 49 || v == 55 {
+            1
+        } else if gathers {
+            0
+        } else {
+            2
+        } {
             let x = w.addr();
             outs.push(old_out(&x, 40_000));
             left -= 40_000;
@@ -1510,8 +1709,8 @@ fn homes(w: &mut World, turn: usize) -> Case {
         }
         // Many outputs that go nowhere of use, each a reading of its own.
         let side = match v {
-            44 => 57,
-            45 => 56,
+            44 => 118,
+            45 => 117,
             46 => 6,
             _ => 0,
         };
@@ -1641,7 +1840,11 @@ fn homes(w: &mut World, turn: usize) -> Case {
     );
     let mut cfg = config(w, Direction::Forward);
     cfg.change_home = v != 0 || turn % 100 == 0;
-    cfg.max_txs = if v == 43 { 3 } else { 100 };
+    cfg.max_txs = match v {
+        43 => 3,
+        44..=46 => 200,
+        _ => 100,
+    };
     labelled(w, "homes", Seed::Tx { txid: seed }, cfg, &put)
 }
 
@@ -1652,7 +1855,12 @@ fn random_put(r: &mut Rng) -> Put {
     let level = r.pick(&[Low, Medium, High, High, Certain]);
     match r.below(12) {
         0..=5 => (entity, Exchange, level),
-        6 => (entity, Mixer, level),
+        // One without a name names no CoinJoin (`reference_findings.rs` has that case).
+        6 => (
+            if entity.is_empty() { "Delta" } else { entity },
+            Mixer,
+            level,
+        ),
         7 => (entity, EntityCategory::Bridge, level),
         8 => ("Pretender", r.pick(&[Scam, EntityCategory::Hack]), level),
         9 => (COMPANY.0, Sanctioned, Certain),
@@ -1663,6 +1871,13 @@ fn random_put(r: &mut Rng) -> Put {
             level,
         ),
     }
+}
+
+/// Of Alpha's addresses every fourth or so is its account at another company.
+fn now_and_then(a: &Address, l: Put) -> Put {
+    let account =
+        l.0 == ALPHA.0 && l.1 == ALPHA.1 && a.as_str().bytes().last().is_some_and(|b| b % 4 == 0);
+    if account { ACCOUNT } else { l }
 }
 
 fn strew(r: &mut Rng, c: &mut Case) {
@@ -1677,12 +1892,12 @@ fn strew(r: &mut Rng, c: &mut Case) {
             if let Some(l) = one
                 && r.chance(share)
             {
-                c.labels.insert(a.clone(), label(a, l));
+                c.labels.insert(a.clone(), label(a, now_and_then(a, l)));
             }
         }
         for a in outs {
             if r.chance(pct) && !c.labels.contains_key(a) {
-                let l = random_put(r);
+                let l = now_and_then(a, random_put(r));
                 c.labels.insert(a.clone(), label(a, l));
             }
         }

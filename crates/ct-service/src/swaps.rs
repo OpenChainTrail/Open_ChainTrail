@@ -3,7 +3,8 @@
 //! so: THORChain, below (ADR-0104, TRACING.md §4.8), and NEAR Intents, in [`intents`] (ADR-0125,
 //! §4.9). Of a third, Bridgers, the payments themselves say it: on Bitcoin in both directions, on
 //! Tron the payments in, in [`bridgers`] (ADR-0147, ADR-0177, §4.12). Of a fourth, Relay, both payments
-//! carry one number, in [`relay`] (ADR-0180, §4.14).
+//! carry one number, in [`relay`] (ADR-0180, §4.14). Where no record can be read, what the payer's own
+//! address got on another chain may show it, as an inference, in [`own_address`] (ADR-0184, §4.15).
 //!
 //! Three kinds of knowledge, kept apart in the view:
 //! - the network's own record of the payment (one request to a THORChain node): a statement
@@ -38,6 +39,7 @@ use crate::views::{AssetView, SwapOutView, SwapSeen, SwapStatus, SwapView};
 
 mod bridgers;
 mod intents;
+pub(crate) mod own_address;
 mod relay;
 pub(crate) use relay::links as relay_links;
 
@@ -53,6 +55,8 @@ pub(crate) struct Records {
     pub near: NearLedger,
     /// SideShift's list, for `payout_match` (ADR-0143).
     pub saved: SavedSwaps,
+    /// The chains read only for what a payer's own address got there (ADR-0184).
+    pub further: Vec<own_address::further::Further>,
 }
 
 /// The readers a swap note needs: the services' records, and this app's readers of the chains
@@ -62,6 +66,7 @@ pub(crate) struct Readers<'a> {
     pub near: &'a NearLedger,
     pub bitcoin: &'a dyn BitcoinProvider,
     pub accounts: &'a [Box<dyn AccountProvider>],
+    pub further: &'a [own_address::further::Further],
 }
 
 /// A payment into the network found in a trace.
@@ -128,6 +133,9 @@ pub(crate) async fn of_account(
     // After them: it asks the readers of the same chains.
     all.extend(bridgers::order_notes(readers, bridgers::account_payments(report), now).await);
     all.extend(relay::notes(readers, relay::payments(report), now).await);
+    // Last: only for the ends nothing above leads on from.
+    let endings = own_address::endings(report, &all);
+    all.extend(own_address::notes(readers, endings).await);
     all
 }
 

@@ -22,7 +22,7 @@ use futures_util::future::{Either, select};
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use tokio::sync::Mutex;
 
-use crate::account::{AccountProvider, Moment, TransfersPast};
+use crate::account::{AccountProvider, Moment, Paid, TransfersPast};
 use crate::between::{Payments, PaymentsAsked};
 use crate::error::{ProviderError, Result};
 use crate::prices::Prices;
@@ -62,7 +62,7 @@ enum Question {
 enum Answer {
     Address(Box<(AccountSummary, String)>),
     Tx(Box<(AccountTx, String)>),
-    History(HistoryPage),
+    History(HistoryPage, String),
 }
 
 type Asked<'a> = Pin<Box<dyn Future<Output = (Question, Result<Answer>)> + Send + 'a>>;
@@ -112,9 +112,9 @@ impl<'a> AccountReadAhead<'a> {
                     t.map(|t| Answer::Tx(Box::new(t)))
                 }
                 Question::History(a, token, cursor) => inner
-                    .history(a, token.as_ref(), cursor.as_deref())
+                    .history_sourced(a, token.as_ref(), cursor.as_deref())
                     .await
-                    .map(Answer::History),
+                    .map(|(p, by)| Answer::History(p, by)),
             };
             (q, answer)
         }));
@@ -278,13 +278,22 @@ impl AccountProvider for AccountReadAhead<'_> {
         token: Option<&Address>,
         cursor: Option<&str>,
     ) -> Result<HistoryPage> {
+        Ok(self.history_sourced(address, token, cursor).await?.0)
+    }
+
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
         let q = Question::History(
             address.clone(),
             token.cloned(),
             cursor.map(ToString::to_string),
         );
         match self.ask(q).await? {
-            Answer::History(p) => Ok(p),
+            Answer::History(p, by) => Ok((p, by)),
             _ => unreachable!("a question has one kind of answer"),
         }
     }
@@ -311,8 +320,23 @@ impl AccountProvider for AccountReadAhead<'_> {
             .await
     }
 
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        self.meanwhile(self.inner.newest_paid(address, out, tokens, rows))
+            .await
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         self.meanwhile(self.inner.own_signature(address)).await
+    }
+
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        self.meanwhile(self.inner.contract_code(address)).await
     }
 
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {

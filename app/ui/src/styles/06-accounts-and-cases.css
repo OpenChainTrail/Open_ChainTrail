@@ -439,7 +439,7 @@ div.imported-trace {
   align-items: center;
 }
 
-/* "Verify facts" (ADR-0016): the verdict's colour says pass, wrong, or not fully checked. */
+/* "Check secondary source" (ADR-0016): the verdict's colour says pass, wrong, or not fully checked. */
 .verify-panel {
   display: grid;
   gap: 6px;

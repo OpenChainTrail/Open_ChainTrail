@@ -11,6 +11,7 @@ pub mod alchemy;
 pub mod allowance;
 pub mod between;
 pub mod bitcoin;
+pub mod blockscout;
 pub mod blockstream;
 pub mod bridges;
 #[doc(hidden)]
@@ -34,10 +35,13 @@ pub mod trongrid;
 mod window;
 pub mod withdrawals;
 
-pub use account::{AccountProvider, FallbackAccount, KeySource, Moment, TransfersPast};
+pub use account::{AccountProvider, FallbackAccount, KeySource, Moment, Paid, TransfersPast};
 pub use alchemy::{ALCHEMY_HOST, ALCHEMY_URL, Alchemy, KEY_REQUIRED};
 pub use between::{Payment, Payments, PaymentsAsked, Side};
-pub use bitcoin::{BitcoinProvider, FallbackBitcoin, TxsBetween};
+pub use bitcoin::{BitcoinProvider, FallbackBitcoin, TxsBetween, one_round};
+pub use blockscout::{
+    BLOCKSCOUT_HOST, check_key as check_blockscout_key, is_blockscout_key, set_blockscout_key,
+};
 pub use bridges::cctp::usdc as usdc_burned_by_cctp;
 pub use error::{ProviderError, Result};
 pub use esplora::Esplora;
@@ -138,6 +142,8 @@ pub const TRON_KEY_HEADER: &str = "TRON-PRO-API-KEY";
 /// key out for a while ("…suspended for 30 s" above about 3 a second), so this stays below.
 pub const KEYED_HOST_INTERVALS: &[(&str, std::time::Duration)] = &[
     (TRONGRID_HOST, std::time::Duration::from_millis(250)),
+    // Blockscout's free plan: five requests a second (ADR-0193).
+    (BLOCKSCOUT_HOST, std::time::Duration::from_millis(210)),
     // FastNEAR's free plan: up to 1,000 requests a minute with a key, for all its hosts.
     (NEAR_TRANSFERS_HOST, std::time::Duration::from_millis(200)),
     (NEAR_TX_HOST, std::time::Duration::from_millis(200)),
@@ -294,6 +300,17 @@ pub fn evm_provider(chain: ct_core::Chain, http: HttpClient, key: KeySource) -> 
     Some(Alchemy::on(net, key, http.clone()).with_names(std::sync::Arc::new(Sourcify::new(http))))
 }
 
+/// Ethereum from Alchemy ([`evm_provider`]), and from Blockscout while Alchemy does not answer, where
+/// the client has a key for it ([`set_blockscout_key`]): payments since January 2024 only, older ones
+/// are said to be missing (ADR-0193).
+pub fn ethereum_with_stand_in(http: HttpClient, key: KeySource) -> FallbackAccount {
+    let names = std::sync::Arc::new(Sourcify::new(http.clone()));
+    FallbackAccount::new(vec![
+        Box::new(ethereum_provider(http.clone(), key)),
+        Box::new(blockscout::stand_in(http).with_names(names)),
+    ])
+}
+
 /// Tron from api.trongrid.io. Where it is down or its day is used up, another company's node gives
 /// single transactions and the newest block (ADR-0179): Alchemy's with the user's key, else ZAN's
 /// open one. Histories, counts and balances are TronGrid's alone.
@@ -312,13 +329,32 @@ pub fn default_tron_provider() -> Result<FallbackAccount> {
     Ok(tron_provider(default_http_client()?))
 }
 
-/// A Bitcoin provider using mempool.space with blockstream.info as fallback,
-/// sharing one rate-limited HTTP client.
+/// How long a Bitcoin source may take to connect (ADR-0185). Both answered a greeting within a
+/// second; mempool.space once took the connection and dropped it 12 seconds later without one.
+pub const BITCOIN_CONNECT: std::time::Duration = std::time::Duration::from_secs(4);
+
+/// The sources that stand in where the first two do not answer (ADR-0187), and the gap between two
+/// requests to one of them. Neither says how much it allows: mempool.emzy.de refused one question
+/// in three at one a second.
+const LAST_BITCOIN_SOURCES: [&str; 2] = ["btcscan.org", "mempool.emzy.de"];
+const LAST_BITCOIN_INTERVAL: std::time::Duration = std::time::Duration::from_millis(1_500);
+
+/// A Bitcoin provider using mempool.space; where it does not answer, blockstream.info, btcscan.org
+/// and mempool.emzy.de in turn. One rate-limited HTTP client for all.
 pub fn default_bitcoin_provider() -> Result<FallbackBitcoin> {
-    let http = HttpClient::new(HttpConfig::default())?;
+    let http = HttpClient::new(HttpConfig {
+        connect_timeout: Some(BITCOIN_CONNECT),
+        stand_in: true,
+        host_intervals: LAST_BITCOIN_SOURCES
+            .map(|host| (host.to_string(), LAST_BITCOIN_INTERVAL))
+            .into(),
+        ..HttpConfig::default()
+    })?;
     Ok(FallbackBitcoin::new(vec![
         Box::new(Esplora::mempool_space(http.clone())),
-        Box::new(Esplora::blockstream(http)),
+        Box::new(Esplora::blockstream(http.clone())),
+        Box::new(Esplora::btcscan(http.clone())),
+        Box::new(Esplora::emzy(http)),
     ]))
 }
 

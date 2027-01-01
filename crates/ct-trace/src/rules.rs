@@ -45,7 +45,8 @@ use ct_heuristics::btc::connect::{
 use ct_heuristics::btc::deposit::{
     DEPOSIT_CO_SPENT_PERCENT, DEPOSIT_MAX_COINS_PER_SPEND, DEPOSIT_MIN_RECEIPTS,
     DEPOSIT_MIN_SENDER_SETS, DEPOSIT_MIN_TXS, DEPOSIT_OTHER_INPUTS, DEPOSIT_SPENDS_PER_RECEIPTS,
-    DEPOSIT_SWEPT_PERCENT, DEPOSIT_SWEPT_WITHIN_DAYS,
+    DEPOSIT_SWEPT_PERCENT, DEPOSIT_SWEPT_WITHIN_DAYS, HANDED_ON_MIN_SPENDS, HANDED_ON_SPENT_FROM,
+    HANDED_ON_SPENT_TO, HANDED_ON_TO_ACCOUNT,
 };
 use ct_heuristics::btc::dormancy::{DORMANT_AFTER_DAYS, SAMPLE_INPUTS};
 use ct_heuristics::btc::payout_chain::{
@@ -73,11 +74,18 @@ use ct_heuristics::listed_swap::{
 use ct_heuristics::lookalike::{
     LOOKALIKE_MIN_END, LOOKALIKE_MIN_SHARED_EVM, LOOKALIKE_MIN_SHARED_TRON,
 };
+use ct_heuristics::own_address::{
+    OWN_ADDRESS_AFTER, OWN_ADDRESS_AROUND, OWN_ADDRESS_BEFORE, OWN_ADDRESS_HEURISTIC,
+    OWN_ADDRESS_LEAST, OWN_ADDRESS_LIKELY, OWN_ADDRESS_MIN_DOLLARS, OWN_ADDRESS_MOST,
+    OWN_ADDRESS_POSSIBLY,
+};
+use ct_heuristics::own_wallet::*;
 use ct_heuristics::payout_match::{
     PAYOUT_MATCH_AFTER, PAYOUT_MATCH_AFTER_BITCOIN, PAYOUT_MATCH_AROUND, PAYOUT_MATCH_CHANCE,
     PAYOUT_MATCH_HEURISTIC, PAYOUT_MATCH_MIN_DOLLARS,
 };
 use ct_heuristics::pays_into::{PAYS_INTO_ELSEWHERE_DIVISOR, PAYS_INTO_MIN_PAYMENTS};
+use ct_heuristics::whose::*;
 use serde::Serialize;
 
 use crate::account::SWAP_DUST_PER_WHOLE;
@@ -215,7 +223,7 @@ fn foundations(stop: Confidence) -> Vec<Rule> {
                       the way."
                 .into(),
             thresholds: vec![
-                "\"Verify facts\" checks them against independent sources: for Bitcoin the transaction's own \
+                "\"Check secondary source\" checks them against independent sources: for Bitcoin the transaction's own \
                  hash, its Merkle proof and its block's proof of work; for Ethereum, its rollups and Tron a \
                  second data source."
                     .into(),
@@ -410,6 +418,16 @@ fn bitcoin_paths() -> Vec<Rule> {
     ]
 }
 
+/// The deposit-address rule's second way, at a busy address.
+fn hands_everything_on() -> String {
+    format!(
+        "Also a busy address whose newest payments out, at least {HANDED_ON_MIN_SPENDS}, each go on whole \
+                     and alone to one company's labelled addresses, {HANDED_ON_TO_ACCOUNT} or more of them to its own \
+                     account at another exchange. Asked where its spent outputs are {HANDED_ON_SPENT_FROM}% to \
+                     {HANDED_ON_SPENT_TO}% of its transactions; one page read."
+    )
+}
+
 /// Services told by their behaviour or a wallet's labels, and unconfirmed routes.
 fn services() -> Vec<Rule> {
     vec![
@@ -467,10 +485,13 @@ fn services() -> Vec<Rule> {
                      {DEPOSIT_SWEPT_WITHIN_DAYS} days. Medium."
                 ),
                 format!(
-                    "With labels it is named where every spend paid a labelled address of one service, or where at \
-                     least half of the spends also spent such addresses, {} different ones or more in all.",
+                    "With labels it is named where every spend paid a labelled address of one service, where {} or \
+                     more paid one whose label is High and none paid anybody else's, or where at least half of the \
+                     spends also spent such addresses, {} different ones or more in all.",
+                    crate::btc::DEPOSIT_NAMED_BY_SPENDS,
                     crate::btc::DEPOSIT_NAMED_BY_ADDRESSES
                 ),
+                hands_everything_on(),
             ],
             limits: "Which exchange it is, where no label says so; and that it is an exchange at \
                      all: someone forwarding each payment on its own within days, with other addresses of theirs, \
@@ -694,6 +715,9 @@ fn change_home() -> Rule {
                 "The coin was at an address of an old type (1… or 3…). The payment that spent it spends coins of \
                  one address or at most {HOME_MAX_INPUTS} coins, and pays {HOME_MIN_PAID} addresses or more, none of them its own."
             ),
+            "Or it moves everything into one new address of a newer type, which such a payment then spends alone; \
+             or it pays fewer, and also spends the change of such a payment."
+                .into(),
             format!(
                 "Its change is at an address of a newer type (bc1…) that received nothing else, spent within {} \
                  hours by a payment with the same version, the same use of the lock time and the same sequence \
@@ -1171,7 +1195,7 @@ fn possible_patterns() -> Vec<Rule> {
             limits: "Whose account the address is, and whether it is the exchange's own wallet, a customer's \
                      deposit address there, or a person's wallet that forwards everything to their account at \
                      the exchange: the ledger shows the same payments for all three, and only the exchange's \
-                     records say which. The page read is not among the facts \"Verify facts\" checks. A busy \
+                     records say which. The page read is not among the facts \"Check secondary source\" checks. A busy \
                      wallet without the note was not shown to be anyone else's."
                 .into(),
         },
@@ -1220,10 +1244,13 @@ fn possible_patterns() -> Vec<Rule> {
             limits: "No ledger joins the two payments: only the service's records can confirm it. The rates and \
                      wallets are those of December 2026; if the service changes them, fewer payments are named. \
                      Payments out in other coins or on other chains are not looked at, and where none is named, \
-                     none was ruled out. What was read is not among the facts \"Verify facts\" checks."
+                     none was ruled out. What was read is not among the facts \"Check secondary source\" checks."
                 .into(),
         },
         in_the_services_list(),
+        at_the_payers_own_address(),
+        whose_deposit_address(),
+        whose_own_wallet(),
     ]
 }
 
@@ -1270,6 +1297,123 @@ fn fees_paid_by_one_companys_wallet() -> Rule {
     }
 }
 
+/// A payment into a bridge nobody can read, followed to the payer's own address on another chain (ADR-0184).
+fn at_the_payers_own_address() -> Rule {
+    Rule {
+        id: OWN_ADDRESS_HEURISTIC,
+        name: "Likely moved on to the payer's own address on another chain",
+        chains: &["account"],
+        section: "4.15",
+        detects: "A trace ends at a bridge, a swap service or a contract whose records OpenChainTrail cannot read. \
+                  At about the same time the address that sent the payment got nearly the same worth on another chain."
+            .into(),
+        thresholds: vec![
+            "Payments out of Ethereum, Arbitrum One and Base, and what the same address got on the other ones and on OP \
+             Mainnet, BNB Chain, Polygon, Avalanche and Linea, where one key holds it too. On the last four no trace \
+             goes on. Compared are ether, bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange."
+                .into(),
+            format!(
+                "What arrived is worth {:.0}% to {:.0}% of what was paid, at the day's prices, and came at most {} \
+                 seconds before the payment or {} minutes after it. What the address's own transactions brought does \
+                 not count.",
+                OWN_ADDRESS_LEAST * 100.0,
+                OWN_ADDRESS_MOST * 100.0,
+                OWN_ADDRESS_BEFORE,
+                OWN_ADDRESS_AFTER / 60
+            ),
+            format!(
+                "Its chance comes from how much oftener such a receipt follows a payment than precedes one, by the part \
+                 that arrived, the time, the sum and the coin. Every other such receipt within {} minutes either side \
+                 counts against it.",
+                OWN_ADDRESS_AROUND / 60
+            ),
+            format!(
+                "\"Likely\" from a chance of {:.0}% on (Medium), \"possibly\" from {:.0}% (Low), below it nothing. \
+                 Payments worth less than ${OWN_ADDRESS_MIN_DOLLARS:.0} are not looked at.",
+                OWN_ADDRESS_LIKELY * 100.0,
+                OWN_ADDRESS_POSSIBLY * 100.0
+            ),
+            "It changes no amount and no end. Only a \"likely\" one is followed on by itself, as a trace of its own."
+                .into(),
+        ],
+        limits: "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to \
+                 a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be \
+                 taken for the payment's. Ether paid by a contract on Arbitrum One, OP Mainnet and Linea is in no list and is \
+                 missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \
+                 \"Check secondary source\" checks."
+            .into(),
+    }
+}
+
+/// An account without a name, worked out from its own payments on its page (ADR-0190).
+fn whose_deposit_address() -> Rule {
+    Rule {
+        id: WHOSE_HEURISTIC,
+        name: "Whose customer's deposit address it likely is",
+        chains: &["account"],
+        section: "4.16",
+        detects: "The page of an account on Ethereum, Arbitrum One or Base no label names. All that came in went on to one service's own \
+                  wallets, as at a deposit address the service gives a customer."
+            .into(),
+        thresholds: vec![
+            format!(
+                "Read are its newest movements in ether, USDT and USDC, {WHOSE_PAGES} pages at most. Of each coin paid \
+                 out, at least {WHOSE_TO_SERVICE_PERCENT}% went to wallets labelled as that one service's own, and at least \
+                 {WHOSE_PASSED_ON_PERCENT}% of what had come in was paid on."
+            ),
+            format!(
+                "A coin never paid on may be {WHOSE_LEFT_DOLLARS} dollars at most, or {} ether, which pays fees.",
+                SWEEP_RESERVE_MOST as f64 / 1e18
+            ),
+            format!(
+                "\"Likely\" (Medium) from {WHOSE_LIKELY_PAYMENTS} payments on, or with one into a wallet only deposit addresses \
+                 pay (counted over a week); \"possibly\" (Low) with fewer. Never surer: it reads less than the deposit \
+                 check of a trace."
+            ),
+        ],
+        limits: "Whose account it is; only the service can say. A company that sends all it earns to its own account at \
+                 an exchange looks the same. Contracts are left out, but for a few kinds that can only hand on what they \
+                 get. Where nothing is said, the owner is unknown."
+            .into(),
+    }
+}
+
+/// An account without a name that is no deposit address: a company's own wallet (ADR-0197).
+fn whose_own_wallet() -> Rule {
+    Rule {
+        id: OWN_WALLET_HEURISTIC,
+        name: "Whose own wallet it likely is",
+        chains: &["account"],
+        section: "4.17",
+        detects: "The page of an Ethereum account no label names. Deposit addresses that pay it also paid one company's \
+                  own wallets, or it moves money to and from one exchange's own wallets itself."
+            .into(),
+        thresholds: vec![
+            format!(
+                "Read are its newest {OWN_PAYMENTS_READ} payments each way in ether, USDT and USDC and, where \
+                 {OWN_PAYERS_LEAST} addresses or more paid it, the newest {OWN_PAYER_PAYMENTS} payments of {OWN_PAYERS_ASKED} of them. \
+                 A payer counts from {OWN_LEAST_DOLLARS} dollars or {} ether.",
+                OWN_LEAST_WEI as f64 / 1e18
+            ),
+            format!(
+                "By its payers: {OWN_PAYERS_AGREE} or more without a name that pay {OWN_PAYER_PAYS_MOST} addresses at most also paid \
+                 that company's own wallets, and they are {OWN_ONE_COMPANY_PERCENT}% of those that paid any company's."
+            ),
+            format!(
+                "By its own payments: {OWN_TO_EXCHANGE_PERCENT}% of the worth and {OWN_TO_EXCHANGE_DOLLARS} dollars or more go to one \
+                 exchange's own wallets, {OWN_ONE_COMPANY_PERCENT}% of all it paid to companies; and the exchange pays it too, or two of \
+                 its wallets are among {OWN_RECIPIENTS_LEAST} addresses paid. Ether is weighed at {OWN_ETHER_DOLLARS} dollars."
+            ),
+            "\"Likely\" (Medium). Where the two disagree nothing is said. \"An address of\" where it may be a customer's deposit address \
+             as well."
+                .into(),
+        ],
+        limits: "Whose wallet it is; only the company can say. A partner of the company whose money goes the same ways \
+                 looks the same. Contracts and swap services are left out. Where nothing is said, the owner is unknown."
+            .into(),
+    }
+}
+
 /// A payment into SideShift found in the list the service publishes itself (ADR-0143): at most
 /// Medium, and beside the trace too.
 fn in_the_services_list() -> Rule {
@@ -1312,7 +1456,7 @@ fn in_the_services_list() -> Rule {
         ],
         limits: "The list is SideShift's statement, not a record of a ledger, and only SideShift can confirm whose \
                  swap it was. A swap ordered long before it was paid is not found. What was read is not among the \
-                 facts \"Verify facts\" checks."
+                 facts \"Check secondary source\" checks."
             .into(),
     }
 }

@@ -11,7 +11,7 @@ import { formatInt, formatUtc } from "./format";
 import { labelWords, senderText } from "./labelNotes";
 import { type MAsset, type MStart, type Trace, severalStarts } from "./model";
 import type { Block } from "./report";
-import { WORTH_IS, worthField, worthOf, worthSource } from "./worth";
+import { worthField } from "./worth";
 import { STARTS_SHOWN, startsNote, startsTableBlocks } from "./starts";
 
 /** Payer addresses printed; the rest are counted. */
@@ -135,7 +135,6 @@ export function paymentBlocks(t: Trace, { heading = true, short = false }: { hea
     ...(heading ? [{ kind: "heading", level: 2, text: `${PAYMENT_HEADING}${back ? BACK : ""}` } as Block] : []),
     { kind: "fields", rows },
     ...(note ? [{ kind: "text", style: "small", text: note } as Block] : []),
-    ...(short || !worthOf(t) ? [] : [{ kind: "text", style: "small", text: `Worth in dollars: ${worthSource(t)} ${WORTH_IS}` } as Block]),
   ];
 }
 
@@ -151,7 +150,7 @@ export function wholeWords(t: Pick<Trace, "chain">): string {
   return t.chain === "bitcoin" ? WHOLE_OUTPUT_WORDS : WHOLE_WORDS;
 }
 
-/** The same as a cell's second line, a short mark (`wholeGuide` says what it is), or nothing. `first`: the cell's amount is of several
+/** The same as a cell's second line, a short mark, or nothing. `first`: the cell's amount is of several
  * transfers and this is the first one's. */
 export function wholeLine(t: Trace, amount: bigint, whole: bigint | null | undefined, asset: MAsset, first = false): string {
   const x = wholeAmount(t, amount, whole, asset);
@@ -159,19 +158,5 @@ export function wholeLine(t: Trace, amount: bigint, whole: bigint | null | undef
 }
 
 /** Before a transfer's own amount, wherever it stands beside the traced part of it. */
-export const WHOLE_WORDS = "whole transfer on chain:";
+const WHOLE_WORDS = "whole transfer on chain:";
 const WHOLE_OUTPUT_WORDS = "whole output on chain, from all senders together:";
-
-/** Whether a table's rows print such a line (its key is then said over the table). */
-export function printsWhole(rows: readonly (readonly string[])[]): boolean {
-  return rows.some((r) => r.some((c) => /^(the first one: )?of a \S.* (output|transfer)$/m.test(c)));
-}
-
-/** Said once over a table that prints both amounts: the cells hold a short mark only. */
-export function wholeGuide(t: Pick<Trace, "chain">): string {
-  const [what, more] =
-    t.chain === "bitcoin"
-      ? ["output", " and was paid by all of its senders together: Bitcoin does not record which of them paid which output"]
-      : ["transfer", ""];
-  return `“Of a … ${what}”, under an amount: the whole ${what} on chain, where only part of it is counted as the funds traced here. It is the amount an explorer shows for the transaction, the one to quote when asking about it${more}.`;
-}

@@ -144,7 +144,7 @@ try {
   await page.goto(`${BASE}/?mock=1&debug=1#/trace?txid=${NEAR_COIN}&vout=0&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   check(/All of the money went into NEAR Intents, a swap service that paid out on Tron by its own record\./.test(await text(".story-headline")), "an unspent coin the service has paid out for is not said as money still held there");
-  const advice = await text(".next-steps");
+  const advice = await text(".story-todo");
   check(/freezing the coin here would not stop it/.test(advice) && !/a freeze may still be possible/.test(advice), "the advice does not promise that a freeze there would help");
   check((await page.locator(".story-todo .main-action a", { hasText: "Continue on Tron" }).count()) === 1, "and the payment out on Tron can be followed");
   await shot(page, "near-story-rest.png");

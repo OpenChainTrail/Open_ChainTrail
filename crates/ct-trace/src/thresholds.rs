@@ -29,9 +29,12 @@ use ct_heuristics::btc::swap_vault::*;
 use ct_heuristics::fee_payer::*;
 use ct_heuristics::listed_swap::*;
 use ct_heuristics::lookalike::*;
+use ct_heuristics::own_address::*;
+use ct_heuristics::own_wallet::*;
 use ct_heuristics::payout_match::*;
 use ct_heuristics::pays_into::*;
 use ct_heuristics::relay::*;
+use ct_heuristics::whose::*;
 
 use crate::account::engine::{
     ACCOUNT_CHECKS_PER_ADDRESS, IN_PART_LIMITS, REPLAYS_PER_ADDRESS, SELF_TRANSFER_ROOM,
@@ -40,7 +43,10 @@ use crate::account::report::{ADDRESSES_PER_FURTHER_START, AccountTraceConfig};
 use crate::account::{MAX_BALANCE_READS, SWAP_DUST_PER_WHOLE};
 use crate::btc::change::CHANGE_PAGE;
 use crate::btc::*;
-use crate::report::{SMALL_BRANCHES_LISTED, TXS_PER_FURTHER_START, TraceConfig};
+use crate::report::{
+    MAX_HOPS_BACKWARD, MAX_HOPS_FORWARD, MAX_TXS_BACKWARD, MAX_TXS_FORWARD, SMALL_BRANCHES_LISTED,
+    TXS_PER_FURTHER_START,
+};
 use crate::rules::*;
 
 const BEGIN: &str = "<!-- thresholds: written by a test (CT_UPDATE_THRESHOLDS=1 cargo test -p ct-trace thresholds); do not edit by hand -->\n";
@@ -76,7 +82,6 @@ macro_rules! row {
 
 #[allow(clippy::too_many_lines, reason = "one table, a row per constant")]
 fn groups() -> Vec<(&'static str, Vec<Row>)> {
-    let btc_default = TraceConfig::default();
     let account_default = AccountTraceConfig::default();
     let setting = |name, value, constant, section| Row {
         name,
@@ -106,17 +111,25 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
         (
             "Bitcoin: limits of a trace",
             vec![
-                setting(
+                row!(
                     "Steps from the start, unless set",
-                    n(btc_default.max_hops.into()),
-                    "TraceConfig::max_hops",
-                    BITCOIN_STEPS,
+                    MAX_HOPS_FORWARD,
+                    BITCOIN_STEPS
                 ),
-                setting(
+                row!(
+                    "Steps from the start of a trace back, unless set",
+                    MAX_HOPS_BACKWARD,
+                    BITCOIN_STEPS
+                ),
+                row!(
                     "Transactions read, unless set",
-                    n(btc_default.max_txs.into()),
-                    "TraceConfig::max_txs",
-                    BITCOIN_STEPS,
+                    MAX_TXS_FORWARD,
+                    BITCOIN_STEPS
+                ),
+                row!(
+                    "Transactions read by a trace back, unless set",
+                    MAX_TXS_BACKWARD,
+                    BITCOIN_STEPS
                 ),
                 row!(
                     "Transactions more for each payment after the first, traced together",
@@ -358,6 +371,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.3a"
                 ),
                 row!(
+                    "Deposit address named by a wallet with a High label: payments out that paid it, at least",
+                    DEPOSIT_NAMED_BY_SPENDS,
+                    "3.3a"
+                ),
+                row!(
                     "Named from an address spent with it: outputs of one value, fewer than",
                     SAME_WALLET_EQUAL_OUTPUTS,
                     BITCOIN_STEPS
@@ -474,6 +492,28 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.3a"
                 ),
                 row!(
+                    "Busy address that hands everything on: spent outputs of its transactions, at least",
+                    HANDED_ON_SPENT_FROM,
+                    |v| format!("{v}%"),
+                    "3.3a"
+                ),
+                row!(
+                    "The same, at most",
+                    HANDED_ON_SPENT_TO,
+                    |v| format!("{v}%"),
+                    "3.3a"
+                ),
+                row!(
+                    "The same: payments out on its newest page, at least",
+                    HANDED_ON_MIN_SPENDS,
+                    "3.3a"
+                ),
+                row!(
+                    "The same: of them to the company's account at another exchange, at least",
+                    HANDED_ON_TO_ACCOUNT,
+                    "3.3a"
+                ),
+                row!(
                     "Wallet that pays in batches: coins one payment spends, at most",
                     BATCH_RUN_MAX_INPUTS,
                     "3.4b"
@@ -558,6 +598,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                 row!(
                     "Change that comes home: answers read for one payment, at most",
                     HOME_READS,
+                    "3.4c"
+                ),
+                row!(
+                    "Change that comes home: payments read in one trace, at most so many times its budget",
+                    HOME_BUDGETS,
                     "3.4c"
                 ),
                 row!(
@@ -990,6 +1035,162 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     RELAY_OWN_AFTER,
                     |v| format!("{v} seconds"),
                     "4.14"
+                ),
+                row!(
+                    "The payer's own address on another chain: before the payment, at most",
+                    OWN_ADDRESS_BEFORE,
+                    |v| format!("{v} seconds"),
+                    "4.15"
+                ),
+                row!(
+                    "The same: after it, at most",
+                    OWN_ADDRESS_AFTER,
+                    |v| format!("{v} seconds"),
+                    "4.15"
+                ),
+                row!(
+                    "The same: like receipts counted, either side",
+                    OWN_ADDRESS_AROUND,
+                    |v| format!("{v} seconds"),
+                    "4.15"
+                ),
+                row!(
+                    "The same: what arrived, as a part of what was paid, at least",
+                    OWN_ADDRESS_LEAST,
+                    |v| format!("{:.0}%", v * 100.0),
+                    "4.15"
+                ),
+                row!(
+                    "The same: at most",
+                    OWN_ADDRESS_MOST,
+                    |v| format!("{:.0}%", v * 100.0),
+                    "4.15"
+                ),
+                row!(
+                    "The same: payments worth at least",
+                    OWN_ADDRESS_MIN_DOLLARS,
+                    |v| format!("${v:.0}"),
+                    "4.15"
+                ),
+                row!(
+                    "The same: \"likely\" from a chance of",
+                    OWN_ADDRESS_LIKELY,
+                    |v| format!("{:.0}%", v * 100.0),
+                    "4.15"
+                ),
+                row!(
+                    "The same: \"possibly\" from a chance of",
+                    OWN_ADDRESS_POSSIBLY,
+                    |v| format!("{:.0}%", v * 100.0),
+                    "4.15"
+                ),
+                row!(
+                    "An account without a name: pages of its movements read, at most",
+                    WHOSE_PAGES,
+                    |v| v.to_string(),
+                    "4.16"
+                ),
+                row!(
+                    "The same: of a coin paid out, to the one service, at least",
+                    WHOSE_TO_SERVICE_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.16"
+                ),
+                row!(
+                    "The same: of what came in, paid on, at least",
+                    WHOSE_PASSED_ON_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.16"
+                ),
+                row!(
+                    "The same: a dollar token never paid on, at most",
+                    WHOSE_LEFT_DOLLARS,
+                    |v| format!("${v}"),
+                    "4.16"
+                ),
+                row!(
+                    "The same: \"likely\" from payments on of",
+                    WHOSE_LIKELY_PAYMENTS,
+                    |v| v.to_string(),
+                    "4.16"
+                ),
+                row!(
+                    "The same, a company's own wallet: newest payments read, each way",
+                    OWN_PAYMENTS_READ,
+                    |v| v.to_string(),
+                    "4.17"
+                ),
+                row!(
+                    "The same: addresses that paid it, at least",
+                    OWN_PAYERS_LEAST,
+                    |v| v.to_string(),
+                    "4.17"
+                ),
+                row!(
+                    "The same: of them asked what else they paid, at most",
+                    OWN_PAYERS_ASKED,
+                    |v| v.to_string(),
+                    "4.17"
+                ),
+                row!(
+                    "The same: newest payments read of each",
+                    OWN_PAYER_PAYMENTS,
+                    |v| v.to_string(),
+                    "4.17"
+                ),
+                row!(
+                    "The same: a payer's payment, at least",
+                    OWN_LEAST_DOLLARS,
+                    |v| format!("${v}"),
+                    "4.17"
+                ),
+                row!(
+                    "The same: or in ether, at least",
+                    OWN_LEAST_WEI,
+                    |v| format!("{} ETH", v as f64 / 1e18),
+                    "4.17"
+                ),
+                row!(
+                    "The same: a deposit address pays, at most",
+                    OWN_PAYER_PAYS_MOST,
+                    |v| format!("{v} addresses"),
+                    "4.17"
+                ),
+                row!(
+                    "The same: such payers that also paid the company, at least",
+                    OWN_PAYERS_AGREE,
+                    |v| v.to_string(),
+                    "4.17"
+                ),
+                row!(
+                    "The same: of all that point to a company, the one, at least",
+                    OWN_ONE_COMPANY_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.17"
+                ),
+                row!(
+                    "The same: money one way only, recipients, at least",
+                    OWN_RECIPIENTS_LEAST,
+                    |v| v.to_string(),
+                    "4.17"
+                ),
+                row!(
+                    "The same: of the worth it paid, to the one exchange, at least",
+                    OWN_TO_EXCHANGE_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.17"
+                ),
+                row!(
+                    "The same: and in dollars, at least",
+                    OWN_TO_EXCHANGE_DOLLARS,
+                    |v| format!("${v}"),
+                    "4.17"
+                ),
+                row!(
+                    "The same: ether weighed beside dollars at",
+                    OWN_ETHER_DOLLARS,
+                    |v| format!("${v}"),
+                    "4.17"
                 ),
             ],
         ),

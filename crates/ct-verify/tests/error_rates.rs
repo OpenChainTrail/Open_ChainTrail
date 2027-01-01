@@ -1893,17 +1893,18 @@ fn court_row(
     let defaults = TraceConfig::default();
     let config = court_config();
     let settings = format!(
-        "the app's default settings (`TraceConfig::default()`: a budget of {} transactions, \
-         branches under 0.1% of the amount not followed, stops at {} or above, address checks \
-         {}, up to {} peel-chain steps outside the budget) except at most {} transactions from \
-         the start instead of {}, so that the transaction S that spent the coin is decided; \
-         labels off",
-        config.max_txs,
+        "the app's default settings (`TraceConfig::default()`: branches under 0.1% of the amount \
+         not followed, stops at {} or above, address checks {}, up to {} peel-chain steps \
+         outside the budget) except a budget of {} transactions instead of {} and at most {} \
+         transactions from the start instead of {}, so that the transaction S that spent the \
+         coin is decided; labels off",
         capitalise(&config.stop_confidence.to_string()),
         if config.check_addresses { "on" } else { "off" },
         config
             .max_chain_steps
             .unwrap_or(ct_trace::btc::MAX_CHAIN_TXS),
+        config.max_txs,
+        defaults.max_txs,
         config.max_hops,
         defaults.max_hops
     );
@@ -2674,7 +2675,7 @@ fn court_account_row(
              amount and date and exactly one receipt matches ({documented} cases, \
              {documented_errors} of them errors), else the oldest receipt of the asset the \
              complaint names, in the period it gives. Read {} through the app's own reader \
-             (Alchemy) and checked by \"Verify facts\" against Infura's and publicnode's nodes; \
+             (Alchemy) and checked by \"Check secondary source\" against Infura's and publicnode's nodes; \
              every trace replays from its recording to the same report.",
             c.population.len(),
             by_class("account"),
@@ -2840,7 +2841,7 @@ fn render(rows: &[Row], baseline: &str) -> String {
     s.push_str(
         "How the rows are made (ADR-0035 Part B): every chain fact a Bitcoin case uses was read \
          from mempool.space and blockstream.info, which had to agree; an Ethereum or Tron case's \
-         facts were read through the app's own reader and checked by \"Verify facts\" against \
+         facts were read through the app's own reader and checked by \"Check secondary source\" against \
          another operator (B.7); the WBTC contract's requests were read from two Ethereum \
          nodes of different operators, which had to agree (ADR-0096). All of it is committed in \
          `crates/ct-verify/tests/error_rates/` with each truth source's whole population, the \

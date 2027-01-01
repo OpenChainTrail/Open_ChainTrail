@@ -700,6 +700,11 @@ pub struct SettingsView {
     /// After a change: what FastNEAR said when the key was tried.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fastnear_check: Option<String>,
+    pub blockscout_key_set: bool,
+    pub blockscout_key_end: Option<String>,
+    /// After a change: what Blockscout said when the key was tried.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub blockscout_check: Option<String>,
     /// The proxy saved in Settings, its password hidden (applies when the app starts).
     #[serde(default)]
     pub proxy: Option<String>,
@@ -771,6 +776,12 @@ pub struct SetTronKeyRequest {
 /// Save (or, empty, remove) the FastNEAR key (ADR-0125).
 #[derive(Debug, Clone, Deserialize)]
 pub struct SetFastNearKeyRequest {
+    pub key: String,
+}
+
+/// Save (or, empty, remove) the Blockscout key (ADR-0193).
+#[derive(Debug, Clone, Deserialize)]
+pub struct SetBlockscoutKeyRequest {
     pub key: String,
 }
 
@@ -1276,6 +1287,13 @@ pub enum SwapStatus {
     NoRecord,
     /// The record could not be read.
     NotRead { reason: String },
+    /// No record can be read: `out` is what the payer's own address got on another chain, a fact there. That it
+    /// is this payment's is `claim`, an inference (ADR-0184); `percent`: its chance, rounded down.
+    OwnAddress {
+        percent: u8,
+        out: Box<SwapOutView>,
+        claim: Box<ct_core::Claim>,
+    },
 }
 
 /// One payment out, as the service's record states it, and what the chain it names shows.
@@ -1671,6 +1689,28 @@ pub struct AccountSummaryView {
     pub by_key: Option<KeyNameView>,
     /// The address the same key has on Tron or Ethereum. Empty for a contract, which has no key.
     pub same_key: Vec<SameKeyView>,
+}
+
+/// What an account without a name likely is to the company named for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WhoseKind {
+    /// A customer's deposit address.
+    Deposit,
+    /// The company's own wallet.
+    Wallet,
+    /// One of the two, and which is not known.
+    Address,
+}
+
+/// Whose an account without a name likely is, by its own payments (ADR-0190, ADR-0197).
+#[derive(Debug, Clone, Serialize)]
+pub struct WhoseView {
+    pub entity: String,
+    pub kind: WhoseKind,
+    pub category: EntityCategory,
+    /// Low is said as "possibly".
+    pub confidence: Confidence,
 }
 
 /// Whose deposit address a contract likely is, by its code (ADR-0127, TRACING.md §4.1a): an
