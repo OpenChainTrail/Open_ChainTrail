@@ -3169,6 +3169,41 @@ async fn sweeps_to_two_wallets_of_one_service_name_the_deposit() {
     assert_eq!(deposit_title(txs, &[x]).await, nobody);
 }
 
+/// Only one of the two wallets has a name (ADR-0189): a High label is enough, where two spends paid it
+/// and nobody else is named.
+#[tokio::test]
+async fn the_named_one_of_two_wallets_names_the_deposit() {
+    let title = async |to_61: &[u32], labels: &[(u8, &str, Confidence)]| {
+        let mut txs = deposit_graph();
+        for t in txs.iter_mut() {
+            if to_61.iter().any(|n| t.txid == txid(*n)) {
+                t.outputs[0].address = Some(addr(61));
+            }
+        }
+        let p = MemoryBitcoin::new(txs).with_summary(&addr(30), 8, 4);
+        let put =
+            |(n, who, c): &(u8, &str, Confidence)| label(*n, who, EntityCategory::Exchange, *c);
+        let labels = MemoryLabels::new(labels.iter().map(put).collect::<Vec<_>>());
+        let r = run_with_labels(&p, &labels, deposit_seed(), forward()).await;
+        let lead = r.leads.iter().find(|l| l.address == Some(addr(30)));
+        let lead = lead.expect("a lead at the deposit address");
+        assert_eq!(lead.claim.confidence(), Confidence::Medium);
+        lead.title.clone()
+    };
+    let (high, medium, low) = (Confidence::High, Confidence::Medium, Confidence::Low);
+    let named = "Likely Exchange X (exchange): deposit address";
+    let nobody = "Likely service: deposit address";
+    let x = (60, "Exchange X", high);
+    assert_eq!(title(&[11, 13], &[x]).await, named, "two of four");
+    assert_eq!(title(&[3, 11, 13], &[x]).await, nobody, "one of four");
+    let m = (60, "Exchange X", medium);
+    assert_eq!(title(&[11, 13], &[m]).await, nobody, "a Medium label");
+    let other = (61, "Another", low);
+    assert_eq!(title(&[11, 13], &[x, other]).await, nobody, "another's");
+    let same = (61, "exchange x", low);
+    assert_eq!(title(&[11, 13], &[x, same]).await, named, "its own, Low");
+}
+
 /// Other customers' deposits, spent with it each time, name the service (ADR-0159).
 #[tokio::test]
 async fn labelled_addresses_spent_with_it_name_the_deposit() {

@@ -472,8 +472,10 @@ fn services() -> Vec<Rule> {
                      {DEPOSIT_SWEPT_WITHIN_DAYS} days. Medium."
                 ),
                 format!(
-                    "With labels it is named where every spend paid a labelled address of one service, or where at \
-                     least half of the spends also spent such addresses, {} different ones or more in all.",
+                    "With labels it is named where every spend paid a labelled address of one service, where {} or \
+                     more paid one whose label is High and none paid anybody else's, or where at least half of the \
+                     spends also spent such addresses, {} different ones or more in all.",
+                    crate::btc::DEPOSIT_NAMED_BY_SPENDS,
                     crate::btc::DEPOSIT_NAMED_BY_ADDRESSES
                 ),
             ],
@@ -699,6 +701,9 @@ fn change_home() -> Rule {
                 "The coin was at an address of an old type (1… or 3…). The payment that spent it spends coins of \
                  one address or at most {HOME_MAX_INPUTS} coins, and pays {HOME_MIN_PAID} addresses or more, none of them its own."
             ),
+            "Or it moves everything into one new address of a newer type, which such a payment then spends alone; \
+             or it pays fewer, and also spends the change of such a payment."
+                .into(),
             format!(
                 "Its change is at an address of a newer type (bc1…) that received nothing else, spent within {} \
                  hours by a payment with the same version, the same use of the lock time and the same sequence \

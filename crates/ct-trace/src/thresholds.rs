@@ -359,6 +359,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.3a"
                 ),
                 row!(
+                    "Deposit address named by a wallet with a High label: payments out that paid it, at least",
+                    DEPOSIT_NAMED_BY_SPENDS,
+                    "3.3a"
+                ),
+                row!(
                     "Named from an address spent with it: outputs of one value, fewer than",
                     SAME_WALLET_EQUAL_OUTPUTS,
                     BITCOIN_STEPS

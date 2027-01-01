@@ -3444,7 +3444,7 @@ pub fn card_case(i: usize, base: u64) -> Case {
 pub const CARD_EVERY: usize = 2;
 
 /// One case with labels on for this many others.
-pub const LABELS_EVERY: usize = 4;
+pub const LABELS_EVERY: usize = 3;
 
 /// One case from several starts for this many others.
 pub const SEVERAL_EVERY: usize = 5;

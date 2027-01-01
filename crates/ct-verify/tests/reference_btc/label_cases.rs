@@ -20,6 +20,7 @@ const ALPHA: Put = ("Alpha", Exchange, High);
 const ALPHA_CASE: Put = ("ALPHA", Exchange, Medium);
 const BETA: Put = ("Beta Pay", EntityCategory::PaymentProcessor, High);
 const BETA_MEDIUM: Put = ("Beta Pay", EntityCategory::PaymentProcessor, Medium);
+const BETA_LOW: Put = ("Beta Pay", EntityCategory::PaymentProcessor, Low);
 const ALPHA_LOW: Put = ("Alpha", Exchange, Low);
 const SCAM: Put = ("Pretender", Scam, High);
 const COMPANY: Put = ("Listed Exchange", Sanctioned, Certain);
@@ -1115,9 +1116,25 @@ fn deposit(w: &mut World, turn: usize) -> Case {
         .collect();
     sweeps.sort_by_key(|id| c.txs[id].block.as_ref().map(|b| b.height));
     if mode == 1 {
-        // The service gathers into two wallets; now and then the second is another's, or nobody's.
+        // The service gathers into two wallets; now and then the second is another's, or nobody's. Every
+        // second sweep goes there, or all but the last one (the first wallet's label names one sweep only).
+        let plans: [(Put, Option<Put>, bool); 7] = [
+            (ALPHA, Some(ALPHA_CASE), false),
+            (ALPHA, Some(BETA), false),
+            (ALPHA, None, false),
+            (ALPHA, None, true),
+            (ALPHA_CASE, None, false),
+            (ALPHA, Some(BETA_LOW), false),
+            (ALPHA, Some(ALPHA_LOW), false),
+        ];
+        let (of, other, all_but_one) = plans[(turn % 5 + turn / 20 * 5) % 7];
         let second = w.addr();
-        for id in sweeps.iter().step_by(2) {
+        let last = sweeps.len() - 1;
+        for (_, id) in sweeps
+            .iter()
+            .enumerate()
+            .filter(|(k, _)| if all_but_one { *k != last } else { k % 2 == 0 })
+        {
             let t = c.txs.get_mut(id).expect("a sweep");
             for o in t
                 .outputs
@@ -1127,10 +1144,8 @@ fn deposit(w: &mut World, turn: usize) -> Case {
                 o.address = Some(second.clone());
             }
         }
-        c.labels.insert(e.clone(), label(&e, ALPHA));
-        if let Some(l) =
-            [Some(ALPHA_CASE), Some(BETA), None, Some(BETA)][(turn % 5 + turn / 20) % 4]
-        {
+        c.labels.insert(e.clone(), label(&e, of));
+        if let Some(l) = other {
             c.labels.insert(second.clone(), label(&second, l));
         }
         c.name = "labels-deposit-wallets".into();
@@ -1399,7 +1414,7 @@ fn batches(w: &mut World, turn: usize) -> Case {
 /// coins at once or some payments later; one condition decides per variant.
 fn homes(w: &mut World, turn: usize) -> Case {
     use ScriptType::{P2pkh, P2sh, P2tr, P2wpkh};
-    let v = turn % 50;
+    let v = turn % 68;
     let old = if turn.is_multiple_of(3) { P2sh } else { P2pkh };
     let mut h = 1_000;
     let mut put: Vec<(Address, Put)> = Vec::new();
@@ -1454,11 +1469,84 @@ fn homes(w: &mut World, turn: usize) -> Case {
     if v == 5 {
         put.push((d.clone(), ALPHA_LOW));
     }
+    // 50 to 57: everything goes into one new address, and the payment that spends that pays people.
+    if (50..58).contains(&v) {
+        if v == 51 {
+            for _ in 0..4 {
+                let a = w.addr();
+                ins.push(boundaries::pay_to(w, &a, 400_000, h));
+            }
+        }
+        h += 2;
+        let n = w.addr();
+        let to = OutSpec {
+            script: if v == 52 { P2sh } else { P2wpkh },
+            ..out(&n, ins.iter().map(|c| c.value).sum::<u64>() - 3_000)
+        };
+        let made = w.make(&ins, vec![to], Some(h), |t| {
+            if v == 57 {
+                t.version = 1;
+            }
+        });
+        ins = vec![made.1[0].clone()];
+        match v {
+            53 => w.busy.push((n, (2, 1))),
+            54 => {
+                let a = w.addr();
+                ins.push(boundaries::pay_to(w, &a, 400_000, h));
+            }
+            56 => h += 287,
+            _ => {}
+        }
+    }
+    // 58 to 67: the payment that spends the deposit pays few, and spends the change of one that paid many.
+    let gathers = (58..68).contains(&v);
+    if gathers {
+        let made = match v {
+            62 => h - 431,
+            63 => h - 430,
+            _ => h,
+        };
+        let kind = if v == 61 { P2wpkh } else { old.clone() };
+        let mut paid = vec![coin(w, kind, 3_000_000, made - 3, |_| {})];
+        if v == 65 {
+            paid.push(coin(w, old.clone(), 3_000_000, made - 3, |_| {}));
+        }
+        let mut outs: Vec<OutSpec> = Vec::new();
+        for _ in 0..if v == 60 { 3 } else { 4 } {
+            let x = w.addr();
+            outs.push(out(&x, 50_000));
+        }
+        let c = w.addr();
+        outs.push(OutSpec {
+            script: P2wpkh,
+            ..out(&c, paid.iter().map(|c| c.value).sum::<u64>() - 400_000)
+        });
+        let (id, coins) = w.make(&paid, outs, Some(made), |t| {
+            if v == 59 {
+                t.version = 1;
+            }
+        });
+        ins.extend(coins.last().cloned());
+        match v {
+            64 => w.busy.push((c, (2, 1))),
+            66 => {
+                for _ in 0..2 {
+                    let a = w.addr();
+                    ins.push(boundaries::pay_to(w, &a, 400_000, h));
+                }
+            }
+            67 => {
+                w.missing.insert(id);
+            }
+            _ => {}
+        }
+    }
     let steps = match v {
-        6 | 7 | 13 | 41 | 42 => 1,
-        8 => 8,
-        9 => 9,
-        10 | 46 => 7,
+        6 | 7 | 13 | 41 | 42 | 50 | 58 => 1,
+        8 => 12,
+        9 => 13,
+        10 | 46 => 11,
         43 => 2,
         _ => 0,
     };
@@ -1488,7 +1576,13 @@ fn homes(w: &mut World, turn: usize) -> Case {
             _ => old_out(&b, 150_000),
         });
         // Five addresses paid, change included: the least that is asked. 49 pays four.
-        for _ in 0..if v == 49 { 1 } else { 2 } {
+        for _ in 0..if v == 49 || v == 55 {
+            1
+        } else if gathers {
+            0
+        } else {
+            2
+        } {
             let x = w.addr();
             outs.push(old_out(&x, 40_000));
             left -= 40_000;
@@ -1510,8 +1604,8 @@ fn homes(w: &mut World, turn: usize) -> Case {
         }
         // Many outputs that go nowhere of use, each a reading of its own.
         let side = match v {
-            44 => 57,
-            45 => 56,
+            44 => 117,
+            45 => 116,
             46 => 6,
             _ => 0,
         };
@@ -1641,7 +1735,11 @@ fn homes(w: &mut World, turn: usize) -> Case {
     );
     let mut cfg = config(w, Direction::Forward);
     cfg.change_home = v != 0 || turn % 100 == 0;
-    cfg.max_txs = if v == 43 { 3 } else { 100 };
+    cfg.max_txs = match v {
+        43 => 3,
+        44..=46 => 200,
+        _ => 100,
+    };
     labelled(w, "homes", Seed::Tx { txid: seed }, cfg, &put)
 }
 

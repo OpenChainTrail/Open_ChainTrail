@@ -1,5 +1,5 @@
 //! The change comes home: whose wallet spent a coin, by where its change is gathered
-//! (TRACING.md §3.4c, ADR-0181).
+//! (TRACING.md §3.4c, ADR-0181, ADR-0189).
 //!
 //! Some exchanges spend a customer's deposit alone on other customers, so nothing beside the coin
 //! names them. The change goes to a new address of a newer type, and the next payment of the same
@@ -22,13 +22,13 @@ pub const HOME_MIN_PAID: usize = 5;
 /// The change is spent within this many seconds (48 hours).
 pub const HOME_SPENT_WITHIN: u64 = 48 * 3_600;
 /// Payments the wallet makes out of its change alone that are followed, at most.
-pub const HOME_RUN_STEPS: usize = 8;
+pub const HOME_RUN_STEPS: usize = 12;
 /// Of the payments that made the coins gathered beside the change, at most this many are read.
 pub const HOME_COINS_READ: usize = 8;
 /// One of those that count was made within this many seconds before (3 days), as was measured.
 pub const HOME_COINS_WITHIN: u64 = 3 * 24 * 3_600;
 /// Answers read for one payment, at most.
-pub const HOME_READS: usize = 60;
+pub const HOME_READS: usize = 120;
 
 /// Whether an address of this type may be a deposit address the rule names (1… and 3…).
 pub fn old_type(t: &ScriptType) -> bool {
@@ -63,13 +63,65 @@ pub fn spends_one_address(tx: &UtxoTx) -> bool {
     from.len() == 1 && !from.contains(&None)
 }
 
-/// Whether the rule asks about `tx`, the payment that spent the coin.
-pub fn asked(tx: &UtxoTx) -> bool {
+/// Where the wallet's run of payments begins, seen from the payment that spent the coin.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Start {
+    /// It pays several customers itself: the run begins with it.
+    Pays,
+    /// It moves everything into one address of a newer type: the run begins with the payment that
+    /// spends that address, if that one [`pays_several`].
+    Moves,
+    /// It pays few, but may spend, beside the coin, the change of a payment that pays several
+    /// ([`change_beside`]): the run begins with it.
+    Gathers,
+}
+
+/// Whether and where the rule begins at `tx`, the payment that spent the coin.
+pub fn asked(tx: &UtxoTx) -> Option<Start> {
+    if tx.block.is_none() || change_came_back(tx) || joint_but_for_price(tx).is_some() {
+        return None;
+    }
+    if let [only] = &tx.outputs[..] {
+        return (only.address.is_some() && new_type(&only.script_type)).then_some(Start::Moves);
+    }
+    if paid(tx) >= HOME_MIN_PAID {
+        return (tx.inputs.len() <= HOME_MAX_INPUTS || spends_one_address(tx))
+            .then_some(Start::Pays);
+    }
+    (tx.inputs.len() <= HOME_MAX_INPUTS && !spends_one_address(tx)).then_some(Start::Gathers)
+}
+
+/// Whether `tx` spends one address alone on [`HOME_MIN_PAID`] others or more, its change not back
+/// there: a company that pays customers.
+pub fn pays_several(tx: &UtxoTx) -> bool {
     tx.block.is_some()
-        && (tx.inputs.len() <= HOME_MAX_INPUTS || spends_one_address(tx))
+        && spends_one_address(tx)
         && paid(tx) >= HOME_MIN_PAID
         && !change_came_back(tx)
         && joint_but_for_price(tx).is_none()
+}
+
+/// Whether `later` spends within [`HOME_SPENT_WITHIN`] of `earlier`.
+pub fn soon_after(earlier: &UtxoTx, later: &UtxoTx) -> bool {
+    seconds(earlier, later).is_some_and(|s| s <= HOME_SPENT_WITHIN)
+}
+
+/// The coins `tx` spends at addresses of a newer type, with the payments that made them: each may be
+/// the change of the wallet's payment before.
+pub fn change_beside(tx: &UtxoTx) -> Vec<(Address, String)> {
+    (tx.inputs.iter())
+        .filter(|i| i.script_type.as_ref().is_some_and(new_type))
+        .filter_map(|i| Some((i.address.clone()?, i.prev_txid.clone()?)))
+        .collect()
+}
+
+/// Whether `before` spent a coin at an address of the `deposit`'s type on several others, put together
+/// like `tx`, which spends its change.
+pub fn paid_before(tx: &UtxoTx, before: &UtxoTx, deposit: &ScriptType) -> bool {
+    alike(tx, before)
+        && pays_several(before)
+        && counts(before, tx)
+        && (before.inputs.iter()).all(|i| i.script_type.as_ref() == Some(deposit))
 }
 
 /// An output that may be the change, and the payment that spent it.

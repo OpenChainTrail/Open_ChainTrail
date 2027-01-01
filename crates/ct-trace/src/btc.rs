@@ -789,6 +789,10 @@ pub const START_WALLET_LABELLED_MIN: usize = 3;
 /// least half of those spends hold one.
 pub const DEPOSIT_NAMED_BY_ADDRESSES: usize = 3;
 
+/// A deposit address is named by a wallet only some of its spends paid (ADR-0189) when at least
+/// this many of the spends on the page read paid addresses a High label gives to one service.
+pub const DEPOSIT_NAMED_BY_SPENDS: usize = 2;
+
 /// Forward, an address takes a service's name from a labelled address spent with it only when
 /// fewer than this many outputs of that payment are of one value (ADR-0140): equal outputs are
 /// what people mixing their coins make, and no shape rule finds every such payment.
@@ -1390,7 +1394,8 @@ impl<'a> Tracer<'a> {
 
     /// The service that swept the deposit address `addr` in `spends`, with what says so: one
     /// labelled address every spend paid; else labelled addresses of one service, one or more
-    /// in every spend; else the labelled addresses of one service spent together with it
+    /// in every spend; else one service's wallet, surely its own, that two spends or more paid
+    /// (ADR-0189); else the labelled addresses of one service spent together with it
     /// (ADR-0159).
     fn sweeper_named(&self, addr: &Address, spends: &[UtxoTx]) -> Option<(Label, String)> {
         if let Some(l) = self.sweep_destination(spends) {
@@ -1405,6 +1410,16 @@ impl<'a> Tracer<'a> {
                 "every spend on the page paid one of {n} addresses that labels give to {}, {} \
                  among them",
                 l.entity, l.address
+            );
+            return Some((l, why));
+        }
+        if let Some((l, n)) = self.some_sweeps_paid(spends) {
+            let why = format!(
+                "{n} of the {} spends on the page paid addresses that labels give to {}, {} among \
+                 them, and none paid an address labelled as anybody else's",
+                spends.len(),
+                l.entity,
+                l.address
             );
             return Some((l, why));
         }
@@ -1438,6 +1453,34 @@ impl<'a> Tracer<'a> {
             l.address
         );
         Some((l, why))
+    }
+
+    /// The one service whose wallet, by a High label, [`DEPOSIT_NAMED_BY_SPENDS`] or more of `spends`
+    /// paid, and how many did. A service that gathers into several wallets has some nobody named:
+    /// those do not hinder. `None` where a label of any level gives an address paid to another.
+    fn some_sweeps_paid(&self, spends: &[UtxoTx]) -> Option<(Label, usize)> {
+        let mut best: Option<Label> = None;
+        let mut paid_it = 0;
+        let mut names: HashSet<String> = HashSet::new();
+        for t in spends {
+            let mut here = false;
+            for l in (t.outputs.iter()).filter_map(|o| self.label_of(o.address.as_ref()?)) {
+                names.insert(l.entity.to_ascii_lowercase());
+                if l.claim.confidence() < Confidence::High
+                    || !self.stops_at(&l)
+                    || sanctioned_individual(&l)
+                {
+                    continue;
+                }
+                here = true;
+                if best.as_ref().is_none_or(|b| surer(&l, b)) {
+                    best = Some(l);
+                }
+            }
+            paid_it += usize::from(here);
+        }
+        best.filter(|_| paid_it >= DEPOSIT_NAMED_BY_SPENDS && names.len() == 1)
+            .map(|l| (l, paid_it))
     }
 
     /// The one service labels give an address of in every one of `spends`' outputs, by its surest

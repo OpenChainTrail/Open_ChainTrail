@@ -416,14 +416,17 @@ with change back; ‹W› of ‹T› swept within 14 days), as an exchange sweep
 addresses"; "read from the address's newest ‹N› confirmed transactions to date (from
 ‹date of the oldest›), not only up to this transfer"; and "the other reading: one owner
 forwarding each payment on its own within days, together with other addresses of theirs, as
-a launderer can". With labels on, the service that sweeps the address is looked for in three places, and the
-first that gives a label names the end (ADR-0159):
+a launderer can". With labels on, the service that sweeps the address is looked for in four places, and the
+first that gives a label names the end (ADR-0159, ADR-0189):
 1. the addresses that every spend on the page paid: of those with a label the trace stops at (not a
    sanctioned person's), the most confident, then the first as text ("every spend on the page paid ‹address›,
    which a label names");
 2. all addresses the spends paid: where every spend paid at least one with such a label, and all such labels
    name one service (letter case apart), the most confident, then the first as text;
-3. the addresses spent with it: each spend is asked by §3.3b, "With a label, going forward", as if it spent
+3. all addresses the spends paid, where some have no label: at least 2 of the spends (`DEPOSIT_NAMED_BY_SPENDS`) paid an address whose label is High
+   or more and such as the trace stops at, and all labels of any level on addresses the spends paid name one service (letter case apart). Of the labels that count, the most
+   confident, then the first as text;
+4. the addresses spent with it: each spend is asked by §3.3b, "With a label, going forward", as if it spent
    the traced coin. At least half of the spends give a label there, all of one service (letter case apart), and in
    those spends together at least 3 different other addresses (`DEPOSIT_NAMED_BY_ADDRESSES`) have a label the
    trace stops at. Of the labels the spends gave, the most confident, then the first as text.
@@ -660,17 +663,25 @@ where the stop level is Medium or Low. It is asked for the transaction F that sp
 and the change address of a named service (§3.3b), before every other. *Alike* means: the same version, both or neither with a lock time other
 than 0, and the same sequence number of the first input as F. A *new type* is P2WPKH, P2WSH or P2TR.
 
-*F.* The coin is at a P2PKH or P2SH address; F is confirmed, spends at most 3 coins or coins of one address alone, pays at least 5 different
-addresses, none of them one it spends from (its change would be there), and shows no sign of several parties (§3.5, without "an input address that gets back more"); none of its input addresses is a start address or
+*F.* The coin is at a P2PKH or P2SH address; F is confirmed, pays no address it spends from (its change would be there), and shows no sign of several parties (§3.5, without "an input address that gets back more"); none of its input addresses is a start address or
 has a label of any kind or level.
 
-*The run.* It begins with F. Of its last transaction T these outputs are looked at: spendable; at an address of a new type (after
-F, of the type of the change the run last followed); not at an address the run spent from; spent by a confirmed transaction (at the as-of
+*Where the run begins* (ADR-0189). A transaction *pays several* if it is confirmed, spends coins of one address alone, pays at least 5 different addresses, none of them that one, and shows no sign of several parties (as for F).
+- F has one output, at an address A of a new type: with the transaction P that spends that output, if P pays several, is alike, at most 48 hours after F by block time, does not pay out more than its inputs, has no input address of the two kinds
+  passed over below, and A is new. What is read: the spends of F's output, P, A's activity.
+- F has more outputs and pays at least 5 different addresses: with F, if it spends at most 3 coins or coins of one address alone.
+- F pays fewer: with F, if it spends at most 3 coins, of several addresses, and one of them, at an address A of a new type, was made by a transaction B that pays several, is alike, at most 3 days before F, does not pay out more than its
+  inputs, spent an address of the coin's type, and A is new. The coins are asked in input order: B is read, and A's activity where the rest holds.
+
+Otherwise the rule says nothing. The run's own addresses are, beside those named below, those F spent from, and A in the first case.
+
+*The run.* Of its last transaction T these outputs are looked at: spendable; at an address of a new type (after
+the first, of the type of the change the run last followed); not at an address the run spent from; spent by a confirmed transaction (at the as-of
 block) at most 48 hours after T by block time. The transactions N that spend them are taken by the earliest block time, then the lowest output. Of an N that spends several of them the
 first output counts as the change C.
 - Passed over: an N that pays out more than its inputs; one with an input at a start address, or half of whose input addresses or more carry labels of
   a perpetrator or of any other holder whose own wallet is followed (§2, "Labels during a trace"); one that is not alike.
-- N spends coins of one address alone: if it pays at least 2 different addresses, the run has at most 8 transactions and C's address is new, the run
+- N spends coins of one address alone: if it pays at least 2 different addresses, the run has at most 12 transactions and C's address is new, the run
   with N added is asked later in the same way, after every run found before it. Otherwise it is passed over.
 - N spends coins of several addresses: it is passed over if it spends more than one of the outputs looked at or shows a sign of
   several parties (as for F). Otherwise it is asked for the name, and the first N that gives one ends the search.
@@ -686,8 +697,8 @@ first output counts as the change C.
 4. At least one of those was made at most 3 days before N by block time and has input addresses, none of them an own one.
 5. C's address is new.
 
-**Reading.** At most 60 answers for one F: the spends of a transaction's outputs, a transaction and an address's activity count one each, also where they were
-read before. Where the 61st would be needed the rule says nothing. A transaction not fetched, nor sampled (§2), nor read by this
+**Reading.** At most 120 answers for one F: the spends of a transaction's outputs, a transaction and an address's activity count one each, also where they were
+read before. Where the 121st would be needed the rule says nothing. A transaction not fetched, nor sampled (§2), nor read by this
 rule before is read outside the budget with an allowance of the rule's own, at most `max_txs` in a trace, so that the samples of the other rules do not
 run out through it; they do not use what it read. An address's activity is an address check. Past either allowance the rule says nothing (for an address: it is not new). One that cannot be read ends the coin as
 not followed, with "could not read the next payments of the wallet that spent this" (for an address, as for any address check). The answer is kept per F and address type.

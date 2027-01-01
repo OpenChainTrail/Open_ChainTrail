@@ -418,7 +418,34 @@ pub fn deposit_wallets(
     surest(all.into_iter())
 }
 
-/// §3.3a deposit forwarding, 3: what `beside` (§3.3b) gives for each spend, weighed together.
+/// §3.3a deposit forwarding, 3: "at least 2 of the spends paid an address whose label is High … no spend
+/// paid an address with a label of any level that names anybody else".
+pub fn deposit_some(
+    swept: &[UtxoTx],
+    labels: &Labels,
+    stop: Confidence,
+    m: &Muts,
+) -> Option<Label> {
+    let level = if m.deposit_some_medium {
+        Confidence::Medium
+    } else {
+        Confidence::High
+    };
+    let of = |t: &UtxoTx| -> Vec<&Label> {
+        (t.outputs.iter().filter_map(|o| o.address.as_ref()))
+            .filter_map(|a| labels.get(a))
+            .collect()
+    };
+    let own = |l: &&Label| l.claim.confidence() >= level && stops(l, stop, m);
+    let found: Vec<&Label> = swept.iter().flat_map(of).filter(own).collect();
+    let spends = swept.iter().filter(|t| of(t).iter().any(own)).count();
+    let all_one = one_name(swept.iter().flat_map(of), m) == 1;
+    (spends >= if m.deposit_some_one { 1 } else { 2 } && (all_one || m.deposit_some_two))
+        .then(|| surest(found.into_iter()))
+        .flatten()
+}
+
+/// §3.3a deposit forwarding, 4: what `beside` (§3.3b) gives for each spend, weighed together.
 pub fn deposit_beside(
     a: &Address,
     swept: &[UtxoTx],
