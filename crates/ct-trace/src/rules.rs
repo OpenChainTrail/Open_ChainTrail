@@ -1309,7 +1309,7 @@ fn at_the_payers_own_address() -> Rule {
             .into(),
         thresholds: vec![
             "Payments out of Ethereum, Arbitrum One and Base, and what the same address got on the other ones and on OP \
-             Mainnet, BNB Chain, Polygon, Avalanche and Linea, where one key holds it too. On the last four no trace \
+             Mainnet, BNB Chain, Polygon, Avalanche, Linea and Unichain, where one key holds it too. On the last five no trace \
              goes on. Compared are ether, bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange."
                 .into(),
             format!(
@@ -1338,8 +1338,8 @@ fn at_the_payers_own_address() -> Rule {
         ],
         limits: "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to \
                  a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be \
-                 taken for the payment's. Ether paid by a contract on Arbitrum One, OP Mainnet and Linea is in no list and is \
-                 missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \
+                 taken for the payment's. Ether paid by a contract on Arbitrum One, OP Mainnet, Linea and Unichain is in no list: for a payment in \
+                 ether the jump of the address's balance shows it, for any other it is missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \
                  \"Check secondary source\" checks."
             .into(),
     }
@@ -1377,7 +1377,8 @@ fn whose_deposit_address() -> Rule {
                  check of a trace."
             ),
             format!(
-                "One that pays more than {WHOSE_WALLETS_PAID_MOST} wallets of the service may be the service's own: it is said to be \
+                "One that pays more than {WHOSE_WALLETS_PAID_MOST} wallets of the service, or got {WHOSE_FROM_SERVICE_PERCENT}% or more of \
+                 its money from them, may be the service's own: it is said to be \
                  \"an address of\" it."
             ),
         ],
@@ -1395,7 +1396,7 @@ fn whose_own_wallet() -> Rule {
         name: "Whose own wallet it likely is",
         chains: &["account"],
         section: "4.17",
-        detects: "The page of an account on Ethereum or Arbitrum One no label names. Deposit addresses that pay it also paid one company's \
+        detects: "The page of an account on Ethereum, Arbitrum One or Base no label names. Deposit addresses that pay it also paid one company's \
                   own wallets, or it moves money to and from one exchange's own wallets itself."
             .into(),
         thresholds: vec![

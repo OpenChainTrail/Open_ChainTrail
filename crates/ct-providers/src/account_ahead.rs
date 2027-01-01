@@ -12,8 +12,10 @@
 //! the engine asked for. What was read ahead and failed is dropped: the engine's own question is
 //! then sent as if nothing had been.
 
+use crate::alchemy::elsewhere::Arrived;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
+use std::ops::RangeInclusive;
 use std::pin::Pin;
 
 use async_trait::async_trait;
@@ -329,6 +331,16 @@ impl AccountProvider for AccountReadAhead<'_> {
         inside: bool,
     ) -> Result<Vec<Paid>> {
         self.meanwhile(self.inner.newest_paid(address, out, tokens, rows, inside))
+            .await
+    }
+
+    async fn ether_jump(
+        &self,
+        address: &Address,
+        at: u64,
+        wanted: &RangeInclusive<u128>,
+    ) -> Result<Option<Arrived>> {
+        self.meanwhile(self.inner.ether_jump(address, at, wanted))
             .await
     }
 

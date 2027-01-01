@@ -3,6 +3,7 @@
 //! of an account no label names. It reads less than the trace's deposit check (§4.1), which
 //! replays whole histories, and is never surer than "likely".
 
+use crate::own_wallet::{counts_as_payer, rough_worth};
 use ct_core::Confidence;
 
 use crate::account::SWEEP_RESERVE_MOST;
@@ -41,6 +42,9 @@ pub const WHOSE_TOKENS_ASKED: usize = 50;
 /// Wallets of the service a customer's deposit address pays, at most. One that pays more may be the service's own as well
 /// (of 886 named deposit addresses 6 paid more, of 31 own wallets 10): it is said to be an address of the service.
 pub const WHOSE_WALLETS_PAID_MOST: usize = 7;
+/// From this share of what came in on, in dollars and from the service's own wallets, the same is said: customers fill a
+/// deposit address, the service fills its own wallets (923 named deposit addresses: 20 reach it; 58 own wallets: 26).
+pub const WHOSE_FROM_SERVICE_PERCENT: u128 = 10;
 
 /// Keccak-256 of the codes of contracts that can only hand on what they get to the one wallet they
 /// were made for: an address of this kind is a deposit address whoever made it, so one payment on
@@ -162,6 +166,23 @@ pub fn whose<'a>(moves: &[Movement<'a>]) -> Option<Whose<'a>> {
     })
 }
 
+/// Whether the service itself sent this address a good part of what came in: then it may be the service's own.
+pub fn filled_by_the_service(moves: &[Movement<'_>], service: &str) -> bool {
+    let (mut all, mut own) = (0u128, 0u128);
+    for m in moves {
+        // Small sums aside: a service sends its customers' deposit addresses ether for fees.
+        if m.out || !counts_as_payer(m.coin, m.amount) {
+            continue;
+        }
+        let worth = rough_worth(m.coin, m.amount);
+        all = all.saturating_add(worth);
+        if m.service == Some(service) {
+            own = own.saturating_add(worth);
+        }
+    }
+    own > 0 && own.saturating_mul(100) >= all.saturating_mul(WHOSE_FROM_SERVICE_PERCENT)
+}
+
 /// The same from payments of other tokens the address moved itself, newest 1,000, by number: the service
 /// a label of Medium or more names at each payment's other side. `moves` are its payments of coins whose worth is
 /// known: of those, no more than may stay may have gone elsewhere.
@@ -226,6 +247,26 @@ mod tests {
         }
     }
     const K: Option<&str> = Some("Kraken");
+
+    #[test]
+    fn what_the_service_fills_itself_may_be_its_own() {
+        let by = |who, amount| Movement {
+            service: who,
+            ..came(USDT, amount * DOLLAR)
+        };
+        let filled = |own| filled_by_the_service(&[by(None, 900), by(K, own)], "Kraken");
+        assert!(filled(100));
+        assert!(!filled(99));
+        // Ether for fees, and another service's payment, say nothing.
+        let fees = Movement {
+            service: K,
+            ..came(Coin::Native, 1_000_000_000_000_000)
+        };
+        assert!(!filled_by_the_service(
+            &[fees, by(Some("OKX"), 900)],
+            "Kraken"
+        ));
+    }
 
     fn twice() -> Vec<Movement<'static>> {
         vec![

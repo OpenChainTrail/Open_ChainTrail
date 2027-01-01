@@ -3,9 +3,10 @@
 //! (ADR-0184, TRACING.md §4.15). The receipt is a fact of its chain; that it answers the payment is an inference.
 //!
 //! Nothing is said where nothing fits: that the lists show no such receipt is no finding. Ether a contract paid
-//! on Arbitrum One and OP Mainnet is in no list, so it is missed there.
+//! is in no list on most of these chains; for a payment in ether the jump of the balance shows it there.
 
 use std::collections::BTreeMap;
+use std::ops::RangeInclusive;
 use std::time::Duration;
 
 use ct_core::{AccountTx, Claim, EntityCategory};
@@ -13,7 +14,7 @@ use ct_heuristics::own_address::{
     OWN_ADDRESS_AROUND, OWN_ADDRESS_HEURISTIC, OWN_ADDRESS_LEAST, OWN_ADDRESS_MIN_DOLLARS,
     OWN_ADDRESS_MOST, Receipt, Worth, contracts_of, own_address, own_address_confidence, worth_of,
 };
-use ct_providers::{PaymentsAsked, Prices, Side};
+use ct_providers::{Payments, PaymentsAsked, Prices, Side};
 use ct_trace::account::{AccountLead, BridgeOutcome};
 use ct_trace::report::LeadKind;
 use futures_util::future::{join, join_all};
@@ -225,6 +226,13 @@ impl Payment<'_> {
                 "more payments than are read for one question".into(),
             ));
         }
+        let jump = match self.wei_unlisted(chain, &list) {
+            Some(wanted) => match reader.ether_jump(&asked.address, self.at, &wanted).await {
+                Err(ProviderError::Unsupported(_)) => None,
+                read => read?,
+            },
+            None => None,
+        };
         // One transaction can pay in several parts.
         let mut sums: BTreeMap<(String, Option<Address>), (Asset, u128, u64)> = BTreeMap::new();
         for p in list.payments.into_iter().filter(|p| p.from != p.to) {
@@ -232,6 +240,10 @@ impl Payment<'_> {
                 .entry((p.tx_hash, p.asset.contract.clone()))
                 .or_insert((p.asset, 0, p.time));
             of.1 = of.1.saturating_add(p.amount.raw);
+        }
+        if let Some(j) = jump {
+            let of = (Asset::native(chain), j.raw, j.time);
+            sums.entry((j.tx, None)).or_insert(of);
         }
         let all = sums
             .into_iter()
@@ -266,7 +278,20 @@ impl Payment<'_> {
             .arrived(self.payer.as_str(), &there.tokens(), from, to)
             .await?;
         let mut sums: BTreeMap<(String, Option<String>), (u128, u64)> = BTreeMap::new();
-        for p in list {
+        // Ether paid by a contract is in no list: where none of about that worth is, the balance shows it (§4.15).
+        let listed = list
+            .iter()
+            .any(|p| p.contract.is_none() && self.wei_wanted().is_some_and(|w| w.contains(&p.raw)));
+        let jump = match self.wei_wanted().filter(|_| !listed) {
+            Some(w) => {
+                there
+                    .reader
+                    .ether_jump(self.payer.as_str(), self.at, w)
+                    .await?
+            }
+            None => None,
+        };
+        for p in list.into_iter().chain(jump) {
             let of = sums.entry((p.tx, p.contract)).or_insert((0, p.time));
             of.0 = of.0.saturating_add(p.raw);
         }
@@ -287,6 +312,24 @@ impl Payment<'_> {
         }
         let senders = join_all(fits.iter().map(|g| there.reader.sender(&g.tx))).await;
         self.by_others(fits, senders.into_iter()).map(Some)
+    }
+
+    /// What a receipt in ether would be for a payment in ether.
+    fn wei_wanted(&self) -> Option<RangeInclusive<u128>> {
+        let ether = self.asset.decimals == 18 && worth(&self.asset)? == Worth::Ether;
+        let part = |p: f64| self.whole / 1_000 * (p * 1_000.0).round() as u128;
+        ether.then(|| part(OWN_ADDRESS_LEAST)..=part(OWN_ADDRESS_MOST))
+    }
+
+    /// The same, on a chain whose lists leave out what contracts pay in ether, where the list shows none.
+    fn wei_unlisted(&self, chain: Chain, list: &Payments) -> Option<RangeInclusive<u128>> {
+        let wanted = self.wei_wanted()?;
+        let shown = list
+            .payments
+            .iter()
+            .any(|p| p.asset.contract.is_none() && wanted.contains(&p.amount.raw));
+        let unlisted = matches!(chain, Chain::Arbitrum | Chain::Optimism) && !shown;
+        unlisted.then_some(wanted)
     }
 
     /// A receipt of about the payment's worth; `None` for any other.

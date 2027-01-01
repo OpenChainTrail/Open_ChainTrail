@@ -296,7 +296,7 @@ Judged by the bridges' own numbers (Across, LayerZero), which the rule never rea
 wrong answers of an earlier, wider test, 174 of the 191 that had truly gone there were put right or fell silent; of 369 right ones none was lost to it and 3 fell silent.
 Live in the app, 12 of them: 6 named there as "likely", none elsewhere, nothing said for 6, four of them ether (what a contract pays out in ether is in no list there).
 
-**Four more chains,** rule unchanged and pass line fixed before anything there was read, on payments whose bridge number leads there:
+**More chains,** rule unchanged and pass line fixed before anything there was read, on payments whose bridge number leads there:
 
 | Chain | Payments | "likely", right | wrong | At most wrong (95%) | "possibly", right / wrong |
 |---|---|---|---|---|---|
@@ -306,7 +306,9 @@ Live in the app, 12 of them: 6 named there as "likely", none elsewhere, nothing 
 | Linea | 195 | 97 | 2 | 6.2% | 11 / 0 |
 
 Of 150 right answers elsewhere none was lost. Of 60 wrong ones that had truly gone to one of six new chains 42 still stood: reading more chains finds more and cures few old mistakes.
-Unichain (51 right, 4 wrong) did not pass and Scroll (22 and 2) gave too few answers: both are left out.
+Unichain (51 right, 4 wrong) did not pass and Scroll (22 and 2) gave too few answers. Looked at one by one, all three sure wrong ones in ether on Unichain were the payer's own next transaction,
+which the app leaves out and that reading had not. Read again that way on 343 payments not seen before: **Unichain 97 right, 0 wrong** (at most 3.0%), "possibly" 24 and 3, so it was added. Scroll: 11 right,
+0 wrong on 74, still too few, left out.
 Live in the app, 48 of them, twelve a chain: 26 found, 22 as "likely", none on another chain, nothing said for 22. About 7 seconds each.
 
 Reading the payer's other payments as well gave 8,776 right and 13 wrong and found 73%: not worth the longer reading.
@@ -398,4 +400,8 @@ named different companies. The one wrong has only a label that leaves the compan
 **In the app's own code,** the wallets either test had named, those of its first run, 186 private ones and some other firms', 467 in all, read again: 189 named (36 of them as a customer's deposit address
 by §4.16, though 32 are the company's own: the company is right, the role is not), none with another company's name, none of the private ones. Half the answers came within 3 seconds, 95% within 11.
 
-On Arbitrum One 25 of 73 named, all right, 13 companies, none of 200 private wallets. On Base 14 of 46, all right, where the test had asked for 15: not switched on there.
+On Arbitrum One 25 of 73 named, all right, 13 companies, none of 200 private wallets. On Base 14 of 46, all right, where the test had asked for 15; of 22 more from
+other days 14, all right, and none of 200 more private wallets: switched on there too.
+
+Of those 28 on Base 14 were called a customer's deposit address. The service fills its own wallets, customers fill deposit addresses: of 923 known deposit addresses 20 got 10% or more of their
+money from the service's own wallets, of 58 own wallets called deposit addresses 26 did. Those are now "an address of" the service.

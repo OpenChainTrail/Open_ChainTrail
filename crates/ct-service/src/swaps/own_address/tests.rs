@@ -1,5 +1,6 @@
 //! On made-up payments: only the coins' contracts are real.
 
+use std::ops::RangeInclusive;
 use std::sync::Arc;
 
 use ct_core::Confidence;
@@ -214,6 +215,8 @@ struct OneChain {
     here: bool,
     paid: Arrived,
     sender: u8,
+    /// What the jump of the balance shows.
+    jump: Option<Arrived>,
 }
 
 #[async_trait::async_trait]
@@ -228,6 +231,15 @@ impl ArrivedReader for OneChain {
         assert!(address == on(Chain::Ethereum, 2).as_str() && (from..=to).contains(&AT));
         assert!(!tokens.is_empty());
         Ok(Vec::from_iter(self.here.then(|| self.paid.clone())))
+    }
+
+    async fn ether_jump(
+        &self,
+        _: &str,
+        _: u64,
+        wanted: RangeInclusive<u128>,
+    ) -> Result<Option<Arrived>, ProviderError> {
+        Ok(self.jump.clone().filter(|j| wanted.contains(&j.raw)))
     }
 
     async fn sender(&self, _: &str) -> Result<String, ProviderError> {
@@ -250,6 +262,15 @@ impl ArrivedReader for Off {
         Err(ProviderError::Unsupported("off".into()))
     }
 
+    async fn ether_jump(
+        &self,
+        _: &str,
+        _: u64,
+        _: RangeInclusive<u128>,
+    ) -> Result<Option<Arrived>, ProviderError> {
+        unreachable!()
+    }
+
     async fn sender(&self, _: &str) -> Result<String, ProviderError> {
         unreachable!()
     }
@@ -267,6 +288,7 @@ fn bnb(sender: u8, raw: u128) -> Vec<Further> {
                 time: AT + 12,
             },
             sender,
+            jump: None,
         })
     })
 }
@@ -293,6 +315,54 @@ async fn money_that_arrived_on_a_chain_read_only_for_this_is_found_there() {
     assert!(none.is_empty(), "{none:?}");
 }
 
+/// Ether that no list shows is found by the balance, for a payment in ether alone.
+#[tokio::test]
+async fn ether_a_contract_paid_is_found_by_the_balance() {
+    let got = async |asset: Asset, here: bool, sender: u8| {
+        let (tx, whole) = (format!("0x{}", "ab".repeat(32)), 10u128.pow(18));
+        let arrived = |raw| Arrived {
+            tx: tx.clone(),
+            contract: None,
+            raw,
+            time: AT + 12,
+        };
+        let there = Further::each(|_| {
+            Box::new(OneChain {
+                here,
+                paid: arrived(whole / 100 * 98),
+                sender,
+                jump: Some(arrived(whole / 100 * 99)),
+            })
+        });
+        let of = Ending {
+            tx: tx.clone(),
+            address: on(Chain::Ethereum, 7),
+            asset: asset.clone(),
+            traced: whole,
+            lead: 0,
+        };
+        let payment = Payment {
+            of: &of,
+            payer: on(Chain::Ethereum, 2),
+            asset,
+            whole,
+            at: AT,
+            price: Prices {
+                own: 1.0,
+                bitcoin: None,
+            },
+        };
+        let found = payment.got_further(there.last().unwrap()).await.unwrap();
+        Vec::from_iter(found.unwrap().iter().map(|g| g.raw / 10u128.pow(16)))
+    };
+    let ether = Asset::native(Chain::Ethereum);
+    assert_eq!(got(ether.clone(), false, 9).await, [99]);
+    // A list that shows it is taken at its word; the payer's own transaction is none.
+    assert_eq!(got(ether.clone(), true, 9).await, [98]);
+    assert!(got(ether, false, 2).await.is_empty());
+    assert!(got(usdc(Chain::Ethereum), false, 9).await.is_empty());
+}
+
 #[tokio::test]
 async fn chains_the_key_does_not_read_are_named_in_one_line() {
     let off = Further::each(|_| Box::new(Off));
@@ -304,8 +374,7 @@ async fn chains_the_key_does_not_read_are_named_in_one_line() {
     let Claim::Inference { evidence, .. } = claim.as_ref() else {
         panic!("{claim:?}")
     };
-    let said =
-        "BNB Chain, Polygon, Avalanche and Linea could not be read: it may have arrived there";
+    let said = "BNB Chain, Polygon, Avalanche, Linea and Unichain could not be read: it may have arrived there";
     assert_eq!(evidence.last().unwrap(), said);
 }
 

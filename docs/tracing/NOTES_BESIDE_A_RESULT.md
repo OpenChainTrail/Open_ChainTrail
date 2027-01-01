@@ -367,17 +367,19 @@ again from the second source on each chain.
 ### 4.15 Likely moved on to the payer's own address on another chain (a note, never a step)
 
 Payments out of Ethereum, Arbitrum One and Base, forward traces (ADR-0184). One key holds the same address on all of them and on OP Mainnet, so what it got is read on all
-four. A payment that leaves OP Mainnet is not followed: that direction is not measured. BNB Chain, Polygon, Avalanche and Linea are read for this one question only: no trace
+four. A payment that leaves OP Mainnet is not followed: that direction is not measured. BNB Chain, Polygon, Avalanche, Linea and Unichain are read for this one question only: no trace
 starts or goes on there.
 
 1. **Which ends.** An endpoint without a label, or labelled as a bridge, exchange contract (DEX), DeFi contract, swap service, payment processor or unknown service; not where
    the bridge's own record was decoded, nor where another note already shows the payment out. At most four, the largest first, each by its largest payment in.
 2. **The payment** is what the sender of that transaction gave away for good: one coin of known worth, at most 2% of it back, and nothing else gained. Ether beside a token is
    the fee. It must be the coin the trace followed and worth `OWN_ADDRESS_MIN_DOLLARS` ($50) or more. Coins of known worth are ether, bitcoin and dollar coins, each by its
-   contract on a fixed list (`ct_heuristics::own_address`; `own_address/further.rs` for the last four).
+   contract on a fixed list (`ct_heuristics::own_address`; `own_address/further.rs` for the last five).
 3. **The receipts** are what the sender's own address got in those coins on the other chains, `OWN_ADDRESS_AROUND` (3,660 seconds) either side, where the
    worth is `OWN_ADDRESS_LEAST` to `OWN_ADDRESS_MOST` (80% to 110%) of the payment's: in coins where both are the same kind, else at the prices of that time. One brought by the
    address's own transaction is left out. With more than 12 on a chain, nothing is said.
+   Ether paid by a contract is in no list on Arbitrum One, OP Mainnet, Linea and Unichain: for a payment in ether whose arrival no list shows, the address's balance there is read at 15 moments from
+   16 seconds before to 30 minutes after it. Where it rises by that much, the one transaction of the block whose events name the address is the receipt.
 4. **The chance.** Each receipt from `OWN_ADDRESS_BEFORE` (30 seconds) before to `OWN_ADDRESS_AFTER` (one hour) after the payment has odds from a built-in table, by whether it is the same kind
    of coin, the part that arrived, the time, the sum, and how many other such receipts there are. The chance of the best is its odds over one plus the odds of all.
 5. **What is said.** From `OWN_ADDRESS_LIKELY` (95%) "likely" (Medium), from `OWN_ADDRESS_POSSIBLY` (80%) "possibly" (Low), with the chance; below it nothing. A receipt
@@ -413,7 +415,7 @@ never looked at. Nothing is asked on Optimism: it was not measured there.
    contracts at most). They have no known worth and are counted. "Likely" where `WHOSE_TOKEN_PAYMENTS` (2) or more and 99% of all went to one service's wallets; or
    `WHOSE_TOKEN_PAYMENTS_MANY` (10) or more, `WHOSE_TOKEN_MANY_PERCENT` (40%) of all, and none to another named service. Of ether and dollars no more than point 5's small sums may have gone elsewhere.
 9. **Wallets with only Low labels** give at most "Possibly", by points 3 to 5 without the 3 payments, and only after point 8.
-10. **An address that pays more than `WHOSE_WALLETS_PAID_MOST` (7) wallets** may be the service's own as well: "Likely an address of X".
+10. **An address that pays more than `WHOSE_WALLETS_PAID_MOST` (7) wallets** of the service, or got `WHOSE_FROM_SERVICE_PERCENT` (10%) or more of its dollars and ether from them, may be the service's own as well: "Likely an address of X".
 11. **On Tron** USDT alone is read, `WHOSE_PAYMENTS_READ_TRON` (200) payments each way; points 7 and 8 are not asked. Deposit addresses there get TRX or energy from others for their fees, and
     a service may move their coins with a contract of its own.
 
@@ -421,7 +423,7 @@ It is not the deposit check of a trace (§4.1): that replays whole histories to 
 [MEASURED.md](MEASURED.md).
 
 ### 4.17 Whose own wallet an account likely is (on its page)
-Asked where §4.16 gives no answer, on the same page, on Ethereum and Arbitrum One only. A label of the address itself is never looked at. "A company's own wallet" is §4.16's point 2, by
+Asked where §4.16 gives no answer, on the same page, on Ethereum, Arbitrum One and Base only. A label of the address itself is never looked at. "A company's own wallet" is §4.16's point 2, by
 a label of Medium or more. Left out are swap services' wallets, which trade at exchanges and which people pay from their own wallets, and wallets labelled as one of two companies' ("X or Y").
 
 1. **Read:** the newest `OWN_PAYMENTS_READ` (1,000) payments to it and as many from it, of ether and the official USDT and USDC. Ether paid by a contract is not listed.

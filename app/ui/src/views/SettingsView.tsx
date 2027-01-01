@@ -95,7 +95,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
           privacy={
             <>
-              {keyKept(current)}. It is sent only to Alchemy's hosts (eth-, arb-, opt-, base-, bnb-, polygon-, avax- and linea-mainnet.g.alchemy.com, and tron-mainnet.g.alchemy.com for Tron): in a request
+              {keyKept(current)}. It is sent only to Alchemy's hosts (eth-, arb-, opt-, base-, bnb-, polygon-, avax-, linea- and unichain-mainnet.g.alchemy.com, and tron-mainnet.g.alchemy.com for Tron): in a request
               header when traces read these chains and a second source is asked about Tron, and
               in the request address when it is the second source of traces made before OpenChainTrail read Ethereum from Alchemy.
               It is never shown again, and never goes into reports, exports or logs. Alchemy's free plan allows 30

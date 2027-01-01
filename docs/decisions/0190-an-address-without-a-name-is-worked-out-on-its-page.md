@@ -48,7 +48,7 @@ A new test, fixed before its 1,580 addresses were read: 224 of 232 known deposit
 **Tron** is asked too, in USDT alone and 200 payments each way. Fixed before its 728 addresses were read: 206 of 247 known ones named (83%), none wrong; none of 269 private wallets. Whether the
 address signs for itself is not asked there: services move coins out of such addresses with their own keys or contracts.
 
-**"An address of X".** An address that pays more than seven wallets of its service is as often the service's own wallet as a customer's address, so the page leaves open which.
+**"An address of X".** An address that pays more than seven wallets of its service, or got a tenth or more of its money from them, is as often the service's own wallet as a customer's address, so the page leaves open which.
 
 ## Not decided here
 - The busy wallets of services themselves (ADR-0197), and wallets that pass everything to a wallet without a name.
