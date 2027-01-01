@@ -18,6 +18,7 @@ import type { MLead, MNode, Trace } from "../lib/model";
 import { useLookShown } from "./AutoLook";
 import { type BackwardSummary, type Lookup, type NextSteps, type PastService, BEHIND_SERVICE_TEXT, LOOK_STEP, PAST_CHAIN_TEXT, PAST_CHAIN_TITLE, pastByTrail, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf, recordsFrom, requestLetter } from "../lib/nextSteps";
 import { sessionAbout } from "../lib/reportAbout";
+import { shortSteps } from "../lib/shortAnswer";
 import { traceKey } from "../lib/snips";
 import { type Route, href, parseRoute, markTrail } from "../lib/route";
 import { nextTrace } from "./DetailsPanel";
@@ -69,31 +70,47 @@ export function CopyDetails({ trace, lead, next: n, className, label, first = []
   return <CopyText text={text} className={className} label={label} title="Copies the steps and the details below, to paste into a message" />;
 }
 
-/** `copyShown`: the page already shows the button that copies these details. `lookShown`: the page already shows the "Look one step past the sweep" button beside this block. */
+/** What was found about an end beside its name: a possible owner, or where a swap went on. */
+function foundAt(trace: Trace, lead: MLead) {
+  const at = trace.leads.indexOf(lead);
+  const own = pastService(trace) === null;
+  return {
+    paysInto: own ? paysIntoAt(paysIntoNotes(trace), at) : null,
+    feePayer: own ? feePayerAt(feePayerNotes(trace), at) : null,
+    swap: swapAt(swapNotes(trace), at),
+    payout: payoutMatchAt(payoutMatchNotes(trace), at),
+  };
+}
+
+/** Whether the short form of the block below has anything to show. */
+export function hasBriefSteps(trace: Trace, lead: MLead): boolean {
+  return Object.values(foundAt(trace, lead)).some(Boolean);
+}
+
+/** `brief`: only what was found, without the steps again (the Story at Standard says them above, ADR-0186). `copyShown`: the page already shows the button that copies these details. `lookShown`: the page already shows the "Look one step past the sweep" button beside this block. */
 export function NextStepsBlock({
   trace,
   lead,
   node,
   lookShown,
   copyShown,
+  brief = false,
 }: {
   trace: Trace;
   lead: MLead;
   node: MNode | undefined;
   lookShown?: boolean;
   copyShown?: boolean;
+  brief?: boolean;
 }) {
   const n = nextSteps(trace, lead, pastService(trace));
-  const paysInto = pastService(trace) === null ? paysIntoAt(paysIntoNotes(trace), trace.leads.indexOf(lead)) : null;
-  const feePayer = pastService(trace) === null ? feePayerAt(feePayerNotes(trace), trace.leads.indexOf(lead)) : null;
+  const { paysInto, feePayer, swap, payout } = foundAt(trace, lead);
   const lookMade = useLookShown(trace, lead.address);
   const look = lookShown || lookMade ? null : lookPastRoute(trace, node, lead);
-  const swap = swapAt(swapNotes(trace), trace.leads.indexOf(lead));
-  const payout = payoutMatchAt(payoutMatchNotes(trace), trace.leads.indexOf(lead));
+  if (brief && !hasBriefSteps(trace, lead)) return null;
   return (
     <section className="next-steps" aria-label={copyShown === undefined ? "What you can do now, at the chosen end" : "What you can do now"}>
-      <h3>What you can do now</h3>
-      {n.busyNote && <p className="small">{n.busyNote}</p>}
+      {!brief && <h3>What you can do now</h3>}
       {/* ADR-0100: this busy wallet is possibly an address at a named exchange (inferred, Low). */}
       {paysInto && <p className="small pays-into-line">{paysInto.short}</p>}
       {/* ADR-0150: possibly a company's deposit address, by who pays its fees (inferred). */}
@@ -110,18 +127,18 @@ export function NextStepsBlock({
           {payout.short} <FollowPayout note={payout} />
         </p>
       )}
-      <ol>
+      {!brief && <ol>
         {/* Where the swap network's record says where it went, the trail does not stop here unread. */}
-        {n.steps
+        {shortSteps(trace, lead, n, pastService(trace))
           .filter((s) => s !== LOOK_STEP || !lookMade)
           .filter((s) => !(swap?.outs.some((o) => o.state === "shown") && s.startsWith("The funds went into a bridge to another chain.")))
           .map((s) => (
             <li key={s}>{s}</li>
           ))}
-      </ol>
-      {n.lookups.length > 0 && <Lookups lookups={n.lookups} named={n.kind === "exchange_likely"} />}
-      {n.suggest && <SuggestName form={n.suggest} />}
-      {n.give.length > 0 && (
+      </ol>}
+      {!brief && n.lookups.length > 0 && <Lookups lookups={n.lookups} named={n.kind === "exchange_likely"} />}
+      {!brief && n.suggest && <SuggestName form={n.suggest} />}
+      {!brief && n.give.length > 0 && (
         <details className="fold" open={!copyShown}>
           <summary>What to give them</summary>
           <dl className="request-list">
@@ -134,7 +151,7 @@ export function NextStepsBlock({
           </dl>
         </details>
       )}
-      <div className="request-actions">
+      {!brief && <div className="request-actions">
         {n.give.length > 0 && !copyShown && <CopyDetails trace={trace} lead={lead} next={n} className="btn subtle" label="Copy what to report" />}
         {look && (
           <a
@@ -145,7 +162,7 @@ export function NextStepsBlock({
             Look one step past the sweep
           </a>
         )}
-      </div>
+      </div>}
     </section>
   );
 }

@@ -141,6 +141,14 @@ export function inView(cy: Core, eles: Eles): boolean {
   return b.x1 >= seen.x1 && b.x2 <= seen.x2 && b.y1 >= seen.y1 && b.y2 <= seen.y2;
 }
 
+/** Whether all of the graph is seen large enough to follow its lines, its main names drawn over it. */
+export function wholeIsReadable(cy: Core): boolean {
+  const b = cy.elements().boundingBox();
+  return Math.min((cy.width() - PAD.left - PAD.right) / Math.max(b.w, 1), (cy.height() - PAD.top - PAD.bottom - NAMES_OVER) / Math.max(b.h, 1)) >= JOINED_ZOOM;
+}
+/** The least size a graph is shown whole at after a trace joined it. */
+const JOINED_ZOOM = 0.35;
+
 export function view(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, overview = false) {
   return atTrueSize(cy, () => viewNow(cy, eles, focus, animate, overview));
 }

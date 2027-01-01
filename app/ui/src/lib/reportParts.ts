@@ -340,6 +340,7 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short
     const txids = [...new Set(rows.map((x) => x.txid))];
     const whole = wholeAmount(t, r.amount, r.whole, r.asset);
     last.link = {
+      n: k < head ? k + 1 : all.length - shown.length + k + 1,
       amount: `${stepAmount(t, rows)}${rows.length > 1 ? ` in ${formatInt(rows.length)} transfers` : ""}`,
       what: whats.length === 1 ? whats[0]! : whats.join("; "),
       when:
@@ -568,7 +569,7 @@ export function requestBlocks(t: Trace, past: PastService = null, part: RequestP
     return out;
   }
   if (leads.length === 0) {
-    out.push({ kind: "text", text: "The trace reached no exchange or other service that could be asked for records." });
+    out.push({ kind: "text", text: "No company was identified. If one is, you can contact them to confirm the wallet and ask about next steps." });
     return out;
   }
   out.push({

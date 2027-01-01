@@ -1400,6 +1400,8 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
         "mid-target-arrow-shape": "none",
       },
     },
+    // A line with corners: on its middle the arrow would point down or up (lines.ts).
+    { selector: "edge.turned", style: { "target-arrow-shape": "vee", "mid-target-arrow-shape": "none" } },
     { selector: "edge.fan-in, edge.fan-out", style: { "taxi-turn": "data(turn)" as never } },
     {
       selector: "edge.lbl-src",
@@ -1420,7 +1422,7 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
     // the same in words on the line.
     // Its markers keep their full shapes (filled or hollow), a little larger than the slim heads.
     { selector: "edge.bridge", style: { "line-style": "dashed", "line-dash-pattern": [12, 4, 2, 4], "mid-target-arrow-shape": "triangle" } },
-    { selector: "edge.bridge.fan-in, edge.bridge.fan-out", style: { "mid-target-arrow-shape": "none", "target-arrow-shape": "triangle" } },
+    { selector: "edge.bridge.fan-in, edge.bridge.fan-out, edge.bridge.turned", style: { "mid-target-arrow-shape": "none", "target-arrow-shape": "triangle" } },
     {
       selector: "edge.cross-recorded, edge.cross-not_known, edge.cross-mixed",
       style: { "mid-target-arrow-fill": "hollow", "target-arrow-fill": "hollow" },
@@ -1428,11 +1430,11 @@ export function graphStyle(p: Palette, still = false, captions = true, zoom = 1)
     { selector: "edge.cross-not_delivered", style: { "mid-target-arrow-shape": "tee" } },
     { selector: "edge.cross-not_known", style: { "mid-target-arrow-shape": "circle" } },
     {
-      selector: "edge.cross-not_delivered.fan-in, edge.cross-not_delivered.fan-out",
+      selector: "edge.cross-not_delivered.fan-in, edge.cross-not_delivered.fan-out, edge.cross-not_delivered.turned",
       style: { "mid-target-arrow-shape": "none", "target-arrow-shape": "tee" },
     },
     {
-      selector: "edge.cross-not_known.fan-in, edge.cross-not_known.fan-out",
+      selector: "edge.cross-not_known.fan-in, edge.cross-not_known.fan-out, edge.cross-not_known.turned",
       style: { "mid-target-arrow-shape": "none", "target-arrow-shape": "circle" },
     },
     { selector: "edge.flat", style: { "text-rotation": "none" } },

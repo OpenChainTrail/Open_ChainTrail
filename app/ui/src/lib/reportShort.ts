@@ -1,7 +1,7 @@
 // The short report (ADR-0061, ADR-0167): a trace on two pages, to hand over (to an exchange, a bank, a
 // lawyer) beside the full report. Page one is complete by itself: the payment, the answer in a sentence with a
 // row for each place, who to ask with every address, and what to know before relying on it. Page two has the
-// way of the largest part and how to read the report. Every fact, figure and caution is the full report's own:
+// way of the largest part, its steps numbered. Every fact, figure and caution is the full report's own:
 // the short report leaves things out and says so, and it states nothing the full report does not.
 
 import { CHAIN_NAMES } from "./assets";
@@ -64,6 +64,8 @@ export interface ShortFit {
   split?: boolean;
   /** The cautions a line each, their whole words left to the full report: the last thing given up. */
   brief?: boolean;
+  /** What the report is, without a heading over it: where page one would lose an address to ask about for it. */
+  bare?: boolean;
 }
 
 /** Addresses to ask about, at most: page one holds no more beside what must stand on it. */
@@ -74,9 +76,9 @@ export const SHORT_STEPS = [8, 6, 5, 4, 3, 2, 1, 0];
 /** Where a page one that is complete by itself cannot be had, from the roomiest to the tightest (`shortPdf`). */
 export const SHORT_FITS: ShortFit[] = [
   ...[4, 3, 2, 1].flatMap((steps) => [3, 2, 1].map((services) => ({ steps, services }))),
-  { steps: 0, services: 1 },
-  { steps: 2, services: 1, brief: true },
-  { steps: 0, services: 1, brief: true },
+  { steps: 0, services: 1, bare: true },
+  { steps: 2, services: 1, brief: true, bare: true },
+  { steps: 0, services: 1, brief: true, bare: true },
 ];
 
 /** Whether the short report has the trace's graph, on page two. */
@@ -260,7 +262,7 @@ export function shortRequestBlocks(t: Trace, services: number, brief = false): B
   if (paid.length > 0) out.push({ kind: "text", text: busyStartAsk(t, asked.length > 0) });
   if (asked.length + paid.length + chains.length === 0) {
     const possibly = [...new Set([...feePayerNotes(t), ...paysIntoNotes(t)].map((x) => x.found.entity))];
-    out.push({ kind: "text", text: possibly.length > 0 ? `Ask ${possibly.join(" and ")} about the address above: it is possibly an address there (inferred). No label or behaviour names another service.` : "The trace reached no exchange or other service that could be asked for records." });
+    out.push({ kind: "text", text: possibly.length > 0 ? `Ask ${possibly.join(" and ")} about the address above: it is possibly an address there (inferred). No label or behaviour names another service.` : "No company was identified. If one is, you can contact them to confirm the wallet and ask about next steps." });
     // As on the answer page: money that has not moved on is the urgent thing to say.
     const end = t.leads[storyAnswer(t).outcomes[0]?.leads[0] ?? -1];
     if (end?.address && t.direction === "forward" && !end.swapped && !end.pastChain && nextSteps(t, end, null).kind === "at_rest")
@@ -338,9 +340,10 @@ export function shortCautions(t: Trace, ctx: TraceContext, past: PastService, a:
   ];
 }
 
-/** How to read it: what each word stands for, on two lines. */
-export const SHORT_GUIDE =
-  "On-chain: a fact anyone can look up. Inferred: worked out by a rule, with how sure it is. Label: a name the address is known by, with how sure it is. A name on an address is a lead, not proof. A share (allocated) is an estimate, used where the traced money was mixed with other money.";
+/** What the report is and how far to rely on it, under its title: a line each, calm (ADR-0186). */
+export const SHORT_ABOUT_HEADING = "What this is";
+export const SHORT_ABOUT =
+  "This report follows money on the public blockchain. Transfers are facts anyone can look up. A name on an address is a lead, not proof of who owns it. “Inferred” is worked out by a rule; “allocated” is an estimated share of mixed money.";
 
 export const SHORT_FULL =
   "This is the short version. The full report from the same trace (Export, “Save full report (PDF)”) has every place and transfer, the rules behind each inference, the check of the facts and what the trace could not follow. Hand both over where you can.";
@@ -398,7 +401,9 @@ export function shortReport(
       subtitle: `${traced} · made ${formatUtc(generatedAt.getTime() / 1000)}`,
       meta: [...(ctx.caseTitle ? [{ label: "Case", value: ctx.caseTitle }] : []), ...(ctx.heading ? [{ label: "Trace", value: ctx.heading }] : [])],
     },
-    // The payment the trace is about, first: when, how much, who paid whom, in which transaction.
+    ...(fit.bare ? [] : [{ kind: "heading", level: 2, text: SHORT_ABOUT_HEADING } as Block]),
+    { kind: "text", style: "small", text: SHORT_ABOUT },
+    // The payment the trace is about: when, how much, who paid whom, in which transaction.
     ...paymentBlocks(t, { short: true }),
     // The details the person making the report gave, as in the full report (ADR-0068).
     ...aboutBlocks(ctx.about),
@@ -475,8 +480,6 @@ export function shortReport(
   const app = madeWithMeta(ctx.app)[0];
   const steps = t.flows.length === 0 ? nothingFollowed(t).long : `It followed ${followedText(t, ctx)}.`;
   blocks.push(
-    { kind: "heading", level: 2, text: "How to read this" },
-    { kind: "text", text: SHORT_GUIDE },
     ...(warnsOfRecovery(t, past) ? [{ kind: "text", text: RECOVERY_SCAM } as Block] : []),
     { kind: "text", style: "small", text: `Traced ${t.source.view.generated_at ? formatUtc(t.source.view.generated_at) : "at a time not recorded"}${app ? ` with ${app.value.startsWith("OpenChainTrail") ? app.value : `OpenChainTrail ${app.value}`}` : ""}. ${steps}${fit.brief ? ` ${SHORT_FULL_BRIEF}` : ""}` },
     ...(fit.brief ? [] : [{ kind: "text", style: "small", text: SHORT_FULL } as Block]),

@@ -5,12 +5,15 @@
 // drawn graph has them.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buildDisplay, defaultMinShareBp, displayPath, everyRouteBp, isGroupId, leadPath, leadSpine, nodeForLead } from "../../lib/graph";
+import { buildDisplay, defaultMinShareBp, displayPath, everyRouteBp, isGroupId, leadPath, leadSpine, nodeForLead, opensOnMainRoute } from "../../lib/graph";
+import { SMALL_GRAPH_NODES } from "../../lib/graphFit";
 import type { Trace } from "../../lib/model";
 import { routesOf } from "../../lib/ends";
 import { routeLines } from "../../lib/routeTable";
 import { EMPTY_WORKSPACE, type Workspace, leftOut, routesTo } from "../../lib/workspace";
+import type { Board } from "../../lib/join";
 import { answerLead } from "../../lib/story";
+import { mainWay } from "../../lib/mainWay";
 import type { Selection } from "../GraphCanvas";
 
 /** Graphs with more addresses than this show "Arranging…" before a redraw. */
@@ -55,12 +58,28 @@ export function useGraphSettings(initial: { hideBp: number; simplify: boolean; m
   useEffect(() => setSimplifyBox(simplify), [simplify]);
   const [mainOnly, setMainOnly] = useState(initial.mainOnly);
   /** Only the main route, everything else gathered beside it; or every route. */
-  const showMain = (on: boolean) =>
+  const choose = (on: boolean) =>
     heavy(() => {
       setMainOnly(on);
       setSimplify(true);
       setHideBp(on ? 0 : everyRouteBp(bt));
     });
+  /** The person said how much to draw: the graph keeps to that whatever joins it. */
+  const said = useRef(false);
+  const showMain = (on: boolean) => {
+    said.current = true;
+    choose(on);
+  };
+  // A trace followed on can bring hundreds of points to a small graph that opened with every route: it then
+  // goes over to its main route, as a trace of that size opens (ADR-0186).
+  const before = useRef(bt);
+  useEffect(() => {
+    const grew = bt.graph.nodes.length > before.current.graph.nodes.length;
+    before.current = bt;
+    if (grew && !said.current && !mainOnly && simplify && opensOnMainRoute(bt, SMALL_GRAPH_NODES)) choose(true);
+    // Only when the board changes; what it reads is of the same render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bt]);
   /** Small branches in groups, or each drawn: without the groups the usual smallest flows are left out
    * where only the main route was drawn (every address of a large trace is a graph nobody can read). */
   const group = (on: boolean) => {
@@ -75,9 +94,9 @@ export type GraphSettings = ReturnType<typeof useGraphSettings>;
 /** The graph as drawn, from the trace on the board (`bt`: the board's own, `first`, and those followed on from it) and what is chosen on it. */
 export function useDrawing(
   bt: Trace,
-  o: { selectedLead: number | null; selection: Selection; ws: Workspace; expanded: ReadonlySet<string>; hideBp: number; simplify: boolean; mainOnly: boolean; first: Trace; /** Places ticked in "Find and filter" (ADR-0146): their routes are drawn and lit. */ ticked: ReadonlySet<string> },
+  o: { selectedLead: number | null; selection: Selection; ws: Workspace; expanded: ReadonlySet<string>; hideBp: number; simplify: boolean; mainOnly: boolean; first: Trace; board: Board; /** Places ticked in "Find and filter" (ADR-0146): their routes are drawn and lit. */ ticked: ReadonlySet<string> },
 ) {
-  const { first, selectedLead, selection, ws, expanded, hideBp, simplify, mainOnly, ticked } = o;
+  const { first, board, selectedLead, selection, ws, expanded, hideBp, simplify, mainOnly, ticked } = o;
   /** Nodes found with "Find in graph", drawn with their route from the start. */
   const [found, setFound] = useState<Ids>({
     nodes: new Set(),
@@ -93,7 +112,14 @@ export function useDrawing(
   // What is drawn: small flows hidden, small branches grouped. The main route to every lead
   // selected so far is revealed and stays revealed, so selecting leads does not reshuffle
   // the graph (it only changes when a route that was hidden has to be drawn).
-  const reportPath = useMemo(() => (selectedLead !== null && selectedLead < bt.leads.length ? leadPath(bt, selectedLead) : null), [bt, selectedLead]);
+  // The answer's own route and where it was followed on: straight across, whatever lead is chosen (ADR-0116, ADR-0186).
+  const main = useMemo(() => mainWay(first, board), [first, board]);
+  const reportPath = useMemo(() => {
+    if (selectedLead === null || selectedLead >= bt.leads.length) return null;
+    const own = leadPath(bt, selectedLead);
+    // The answer's route is lit as far as it was followed on.
+    return main && board.follows.length > 0 && selectedLead === answerLead(first) ? { nodes: new Set([...own.nodes, ...main.nodes]), edges: new Set([...own.edges, ...main.edges]) } : own;
+  }, [bt, selectedLead, main, board, first]);
   const revealedRef = useRef<{ nodes: Set<string>; edges: Set<string> }>({ nodes: new Set(), edges: new Set() });
   // The lead whose every route is drawn, not only its main one: a row of its route table was
   // chosen whose line the graph was hiding as a small flow.
@@ -126,11 +152,6 @@ export function useDrawing(
   const wsGather = ws.gather;
   const gather = useMemo(() => (wsGather.length === 0 ? wsGather : wsGather.map((g) => g.filter((id) => !found.nodes.has(id)))), [wsGather, found]);
   const cutSet = useMemo(() => new Set(ws.cut), [ws.cut]);
-  // The answer's own route: straight across, whatever lead is chosen (ADR-0116).
-  const main = useMemo(() => {
-    const lead = answerLead(first);
-    return lead === null ? undefined : leadSpine(first, lead);
-  }, [first]);
   const display = useMemo(
     () =>
       buildDisplay(bt, {

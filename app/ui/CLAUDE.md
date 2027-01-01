@@ -9,8 +9,10 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
 (ADR-0185): `localStorage["chaintrail-parked-views"] = "1"` shows them, and `launchBrowser({ parked: true })` in a browser check.
 
 ## Rules for a screen
-- Answer first, details on a click: longer sentences go into a `<details className="fold">` (ADR-0055). A new fold under
-  the Story's answer goes into "More about this answer" as a `.story-more-part`.
+- Say what was found and what to do, in plain words: "This looks like a peel chain", "Likely ProBit exchange". Never how the app
+  works or why it is right, at Advanced either (it adds data and tools); that is in the glossary and in the documents. A guess keeps its "likely" and its mark (ADR-0186).
+- Answer first, details on a click: longer sentences go into a `<details className="fold">` (ADR-0055). Under
+  the Story's answer a caution is one line; only records open, in "Details" as a `.story-more-part`.
 - One name, one share and one set of words for an end everywhere: take them from `lib/leadNames.ts`, `lib/meaning.ts` and
   `lib/story.ts`, never word them again (ADR-0080, ADR-0166). A step is a "step"; "hop" only at Advanced and in the glossary.
 - Nothing on screen, in a report or an export says where a name comes from (`lib/quiet.ts`; `lib/noSources.test.ts` reads
@@ -49,7 +51,7 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
 | Graph: what is drawn, where points stand, captions, lines | `lib/graph.ts`, `lib/graphFit.ts`, `lib/mainRows.ts`, `lib/bundles.ts`, `lib/names.ts`, `lib/legend.ts`, `components/GraphCanvas.tsx`, `components/graph/` | 0011, 0116 |
 | Hide, light, mark, gather, undo; the menu on a point | `lib/workspace.ts`, `lib/pointMenu.ts`, `components/PointBar.tsx` | 0073 |
 | "Find and filter", several points at once | `lib/ends.ts`, `components/board/ends.tsx`, `components/board/several.ts` | 0146 |
-| "Follow from here" | `lib/join.ts`, `lib/follow.ts`, `components/Follows.tsx` | 0074 |
+| "Follow from here" | `lib/join.ts`, `lib/mainWay.ts` (the straight route through them), `lib/follow.ts`, `components/Follows.tsx` | 0074, 0186 |
 | The list of a route's transfers (under the Story, or under the graph); bridges and swaps across chains | `lib/routeTable.ts`, `components/RouteView.tsx`, `lib/cross.ts` | 0185 |
 | Parked: the Route map | `lib/transit.ts`, `components/TransitMap.tsx` | 0056, 0185 |
 | Timeline; parked: River | `lib/timeline.ts`; `lib/river.ts` | 0056, 0067, 0085, 0185 |

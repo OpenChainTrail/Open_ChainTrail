@@ -265,7 +265,7 @@ function lines(text: string, n: number): string[] {
 const ROUTE_GAP = "(the route goes on from another point)";
 
 const ROUTE_STYLE =
-  ".box{fill:#f4f7f9;stroke:#cfd8de;stroke-width:1}.box.end{fill:#eceafa}.edge{fill:#2d6e8e}.edge.start{fill:#14283a}.edge.end{fill:#4338ca}.name{font:700 12px system-ui,sans-serif;fill:#14283a}.addr{font:11px ui-monospace,Menlo,Consolas,monospace;fill:#5c6b78}.what{font:700 12px system-ui,sans-serif;fill:#14283a}.arrow{stroke:#2d6e8e;stroke-width:1.8}.arrow.inferred{stroke:#5c6b78;stroke-width:1.2;stroke-dasharray:5 4}.head{fill:#2d6e8e}.head.inferred{fill:#5c6b78}.gap{stroke:#5c6b78;stroke-dasharray:1 4}";
+  ".box{fill:#f4f7f9;stroke:#cfd8de;stroke-width:1}.box.end{fill:#eceafa}.edge{fill:#2d6e8e}.edge.start{fill:#14283a}.edge.end{fill:#4338ca}.name{font:700 12px system-ui,sans-serif;fill:#14283a}.addr{font:11px ui-monospace,Menlo,Consolas,monospace;fill:#5c6b78}.what{font:700 12px system-ui,sans-serif;fill:#14283a}.arrow{stroke:#2d6e8e;stroke-width:1.8}.arrow.inferred{stroke:#5c6b78;stroke-width:1.2;stroke-dasharray:5 4}.head{fill:#2d6e8e}.head.inferred{fill:#5c6b78}.step{fill:#2d6e8e}.step.inferred{fill:#5c6b78}.n{font:700 11px system-ui,sans-serif;fill:#fff;text-anchor:middle}.gap{stroke:#5c6b78;stroke-dasharray:1 4}";
 
 /** A route as an SVG of boxes and arrows, top to bottom; dashed where a step is not wholly an
  * on-chain fact. Every piece of text is escaped. */
@@ -306,6 +306,7 @@ function routeSvg(title: string, steps: RouteStep[], notes: string[]): string {
       `<line x1="${ax}" y1="${y}" x2="${ax}" y2="${y + ah - 6}" class="${cls}"/>`,
       `<path d="M ${ax - 4} ${y + ah - 7} L ${ax} ${y + ah} L ${ax + 4} ${y + ah - 7} Z" class="${link.inferred ? "head inferred" : "head"}"/>`,
     );
+    parts.push(`<circle cx="${ax}" cy="${y + ah / 2 - 3}" r="9" class="step${link.inferred ? " inferred" : ""}"/>`, text(ax, y + ah / 2 + 1, String(link.n), "n"));
     let ly = y + (ah - (first.length + second.length) * lh) / 2;
     for (const l of first) parts.push(text(tx, (ly += lh) - 3, l, "what"));
     for (const l of second) parts.push(text(tx, (ly += lh) - 3, l, "addr"));

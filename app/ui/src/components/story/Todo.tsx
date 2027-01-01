@@ -12,7 +12,7 @@ export interface Act {
   button: (className: string) => ReactNode;
 }
 
-export function StoryTodo({ steps, acts, leads, report, about, at = null, note, scam, children }: { steps: readonly ReactNode[]; acts: readonly Act[]; /** The first act is the main thing to do; else the report is. */ leads: boolean; report?: (className: string) => ReactNode; /** Said where another place than the answer's own is chosen. */ about: ReactNode | null; /** The address the money is still at: to act on at once. */ at?: string | null; note?: ReactNode; scam: string | null; children: ReactNode }) {
+export function StoryTodo({ steps, acts, leads, report, about, at = null, note, scam, children }: { steps: readonly ReactNode[]; acts: readonly Act[]; /** The first act is the main thing to do; else the report is. */ leads: boolean; report?: (className: string) => ReactNode; /** Said where another place than the answer's own is chosen. */ about: ReactNode | null; /** The address the money is still at: to act on at once. */ at?: string | null; note?: ReactNode; scam: string | null; children?: ReactNode }) {
   const head = useId();
   return (
     <section className="story-todo" aria-labelledby={head}>

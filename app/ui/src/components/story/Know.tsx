@@ -1,53 +1,35 @@
-// "Good to know" (ADR-0167): what has to be known before relying on the answer, a line each, that opens
-// its whole words. Last, what the blockchain shows and what a trace cannot know.
+// "Good to know" (ADR-0167, ADR-0186): what has to be known before relying on the answer, one short line each.
+// A line opens only where it holds more records (two look-alike addresses, a court document's claims).
 
 import type { ReactNode, RefObject } from "react";
-import type { StoryRoute } from "../../lib/story";
 
 export interface KnowItem {
   key: string;
   line: ReactNode;
-  body: ReactNode;
+  /** Records behind the line, never an explanation of it. */
+  body?: ReactNode;
 }
 
-export function StoryKnow({ items, story, more, moreRef }: { items: readonly KnowItem[]; story: StoryRoute | null; more: ReactNode | null; moreRef: RefObject<HTMLDetailsElement | null> }) {
+export function StoryKnow({ items, more, moreRef }: { items: readonly KnowItem[]; more: ReactNode | null; moreRef: RefObject<HTMLDetailsElement | null> }) {
+  if (items.length === 0 && !more) return null;
   return (
     <section className="story-know" aria-label="Good to know">
       <h2 className="story-part">Good to know</h2>
-      {items.map((k) => (
-        <details key={k.key} data-know={k.key}>
-          <summary>{k.line}</summary>
-          <div>{k.body}</div>
-        </details>
-      ))}
-      {story && (
-        <details className="story-knowledge">
-          <summary>What the blockchain shows, and what this trace cannot know</summary>
-          <div>
-            <div className="story-known">
-              <h3>Known from the blockchain</h3>
-              <ul>
-                {story.known.map((k) => (
-                  <li key={k}>{k}</li>
-                ))}
-              </ul>
-            </div>
-            {story.notKnown.length > 0 && (
-              <div className="story-unknown">
-                <h3>Not known from this trace</h3>
-                <ul>
-                  {story.notKnown.map((k) => (
-                    <li key={k}>{k}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </details>
+      {items.map((k) =>
+        k.body ? (
+          <details key={k.key} data-know={k.key}>
+            <summary>{k.line}</summary>
+            <div>{k.body}</div>
+          </details>
+        ) : (
+          <p key={k.key} data-know={k.key}>
+            {k.line}
+          </p>
+        ),
       )}
       {more && (
         <details className="story-more" ref={moreRef}>
-          <summary>More about this answer</summary>
+          <summary>Details</summary>
           <div>{more}</div>
         </details>
       )}

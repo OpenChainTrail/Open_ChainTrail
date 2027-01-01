@@ -68,13 +68,13 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
   };
   const most = Math.min(SHORT_ASKED, Math.max(1, shortRequestBlocks(t, SHORT_ASKED).filter((b) => b.kind === "place").length));
   for (let services = most; services > 0; services -= 1)
-    for (const tight of [false, true]) {
-      if ((await upTo({ steps: 0, services, split: true }, tight, "pagebreak")) !== 1) continue;
+    for (const [tight, bare] of [[false, false], [false, true], [true, false], [true, true]] as const) {
+      if ((await upTo({ steps: 0, services, split: true, bare }, tight, "pagebreak")) !== 1) continue;
       // With no way to draw, all of it may stand on one page.
-      const one = (await lay({ steps: SHORT_STEPS[0]!, services }, tight))!;
+      const one = (await lay({ steps: SHORT_STEPS[0]!, services, bare }, tight))!;
       if (one.pages === 1) return one;
       for (const steps of SHORT_STEPS) {
-        const fit = { steps, services, split: true };
+        const fit = { steps, services, split: true, bare };
         const made = (await lay(fit, tight))!;
         if (made.pages > SHORT_PAGES) continue;
         // In the smaller print too, before the graph is left out.

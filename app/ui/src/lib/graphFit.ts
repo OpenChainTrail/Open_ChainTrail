@@ -429,6 +429,9 @@ const LINE_UP = [0, 26, 52, 78, 104, 140, 180];
 const LINES_MOST = 12;
 /** And how far off they may stand: a long line across the graph reads worse than a name left out. */
 const LINE_REACH = 90;
+/** One that must be named may stand a little further off, no more: lines across the whole graph were the noise
+ * they were meant to avoid, and its name is under the pointer (ADR-0186). */
+const LINE_REACH_KEY = 130;
 /** The same where the points are too small to be told apart (under `LINE_OFF` px). */
 const LINE_REACH_SMALL = 150;
 /** The line keeps this far off other points, where points are drawn large enough to be told apart. */
@@ -519,7 +522,7 @@ export function placeCaptions(
     const rx = own ? (own.x2 - own.x1) / 2 : c.r;
     const all = LINE_OUT.flatMap((out) => LINE_UP.flatMap((up) => [1, -1].flatMap((side) => (up === 0 ? [0] : [up, -up]).map((dy) => ({ out, dy, side })))));
     all.sort((a, b) => Math.hypot(a.out, a.dy) - Math.hypot(b.out, b.dy));
-    const reach = c.key ? Infinity : c.r >= LINE_OFF ? LINE_REACH : LINE_REACH_SMALL;
+    const reach = c.key ? Math.max(LINE_REACH_KEY, c.r >= LINE_OFF ? 0 : LINE_REACH_SMALL) : c.r >= LINE_OFF ? LINE_REACH : LINE_REACH_SMALL;
     for (const { out, dy, side } of all) {
       if (Math.hypot(out, dy) > reach) break;
       const x = side > 0 ? c.x + rx + out : c.x - rx - out - w;

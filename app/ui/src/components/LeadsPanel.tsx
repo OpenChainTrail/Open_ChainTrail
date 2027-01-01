@@ -181,7 +181,7 @@ function LeadRow({
             fact whatever the rule
           </span>
         )}
-        {certainPart(lead) !== null && (
+        {advanced && certainPart(lead) !== null && (
           <span
             className="small muted"
             title="Whatever the allocation rule, at least this much of the amount is traced funds: the other funds the address held could not have covered more of it."
@@ -804,21 +804,13 @@ export function LeadsPanel({
     : acct
       ? acct.stats.budget_exhausted || acct.stats.shortfalls > 0 || (acct.stats.unlisted_placed ?? 0) > 0
       : false;
-  // At the Standard level the accounting and the record of what was
-  // read are one line until opened (the summary above already gives fees and small branches);
-  // the Advanced level lists them as before.
+  // The accounting and the record of what was read are at Advanced (ADR-0186): the summary above already gives
+  // fees and small branches. At Standard they stand there only where something could not be read.
   const advanced = useAdvanced();
   const rule = ruleWords(t, advanced);
   // A function, not a component: what it wraps keeps its state when the panel draws again.
   const more = (children: ReactNode) =>
-    advanced ? (
-      children
-    ) : (
-      <details className="fold more-fold" open={readOpen}>
-        <summary>How it adds up, and what the trace read</summary>
-        <div className="more-fold-body">{children}</div>
-      </details>
-    );
+    advanced || readOpen ? children : null;
 
   return (
     <>
@@ -897,8 +889,7 @@ export function LeadsPanel({
           // Said beside a stop at a labelled address (one name for one end): where the trace
           // stopped, and that by its rules this is not an end.
           <p className="muted small">
-            The trace stopped at {found.length === 1 ? "an address a label names" : "addresses labels name"} before its limits let it go
-            on: not an end by the trace's rules. Raise the limits, or trace onward from there.
+            The trace stopped here at its step limit. The money may have moved on: follow it from there.
           </p>
         )}
         {t.leads.length === 0 && (

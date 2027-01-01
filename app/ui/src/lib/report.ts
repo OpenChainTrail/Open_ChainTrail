@@ -152,6 +152,8 @@ export interface RouteStep {
   /** Said in a gap after this point. */
   gap?: string;
   link: {
+    /** Its place on the whole route, from 1: steps left out of the picture keep their numbers. */
+    n: number;
     amount: string;
     what: string;
     when: string;

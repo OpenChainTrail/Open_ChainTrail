@@ -270,12 +270,12 @@ function Board({
     setSelectedLead(null);
     setSelection(null);
   });
-  const drawing = useDrawing(bt, { ticked: board.ticked, selectedLead, selection, ws, expanded, hideBp, simplify, mainOnly, first: trace });
+  const drawing = useDrawing(bt, { ticked: board.ticked, selectedLead, selection, ws, expanded, hideBp, simplify, mainOnly, first: trace, board: fl.board });
   const { display } = drawing;
   useKeepViewState({ lead: selectedLead, hideBp, simplify, mainOnly, expanded, view: chosenView, camera, picked, ws, pins, follows: fl.kept }, onViewState);
   // Snips (ADR-0075) and the reports: the board's pictures.
   const pictures = useBoardPictures(trace, savedTrace, caseCtx);
-  const ex = useExports({ trace, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed: fl.parts, said: setSaid, graph: { controls, display, hideBp } });
+  const ex = useExports({ trace, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed: fl.parts, said: setSaid, graph: controls });
   // "Report to hand over" (ADR-0089): the short report, its facts checked first.
   const made = useHandoverReport(trace, check, ex, setSaid);
   // On the Story the words to copy and send, or the way to another chain, come first, the report second.

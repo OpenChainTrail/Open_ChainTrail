@@ -5,11 +5,11 @@
 import { type ReactNode, useId } from "react";
 import { formatUnits, formatUnitsShort, formatUtcDate, plural, shortId } from "../../lib/format";
 import { useAdvanced } from "../../lib/level";
-import { COUNTS_BACK, type MLead, type Trace, saysConfidence, txHref } from "../../lib/model";
+import { type MLead, type Trace, saysConfidence, txHref } from "../../lib/model";
 import { shortAddressPieces } from "../../lib/names";
 import { payerField } from "../../lib/reportPayment";
 import { endShort, stepShort } from "../../lib/shortAnswer";
-import { type StepBasis, type StoryRoute as Route, type StoryStep, basisText, endHeading, limitCountText, ofWhole, plainKind, routeChoices, stepDates, stepNumbers } from "../../lib/story";
+import { type StepBasis, type StoryRoute as Route, type StoryStep, basisText, endHeading, ofWhole, plainKind, routeChoices, stepDates, stepNumbers } from "../../lib/story";
 import { busySize } from "../../lib/leadNames";
 import { endWorth, useWorth } from "../../lib/worth";
 import { Amount, Basis, Id, Meter } from "../bits";
@@ -200,7 +200,7 @@ function EndMore({ trace: t, story, lead }: { trace: Trace; story: Route; lead: 
           <Meter confidence={end.confidence} term />
         </div>
       )}
-      <p>{advanced ? end.meaning : end.meaningPlain}</p>
+      <p>{end.meaningPlain}</p>
     </div>
   );
 }
@@ -213,7 +213,6 @@ export function StoryRoute({ trace: t, story, lead, largest, among, onChooseLead
   const own = steps.some((s) => s.rows.some((r) => r.hop === 0));
   const paid = forward && !own && t.starts.length === 1;
   const name = endShort(lead, end.plain);
-  const limitWhy = limitCountText(t, lead, Math.max(0, ...steps.flatMap((s) => s.rows.map((r) => r.step))));
   const word = !saysConfidence(lead) ? null : lead.claim.kind === "attribution" ? "label" : lead.claim.kind === "inference" ? "inferred" : null;
   // The last transfer and the end it reached are one line, which says the end: two lines of one name read as two places.
   const last = forward ? steps.at(-1) : undefined;
@@ -342,14 +341,6 @@ export function StoryRoute({ trace: t, story, lead, largest, among, onChooseLead
             {routeOpen ? "Close the list of transfers" : "Every transfer on this route"}
           </button>
         )}
-        <details className="fold story-counted">
-          <summary>How this is counted</summary>
-          <p>
-            {story.intro} {!forward && steps.length > 1 && `${COUNTS_BACK} `}
-            {story.gaps}
-          </p>
-          {limitWhy && <p className="story-end-limit">{limitWhy}</p>}
-        </details>
       </div>
     </section>
   );

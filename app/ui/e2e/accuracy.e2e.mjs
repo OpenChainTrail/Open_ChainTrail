@@ -2,7 +2,7 @@
 // Browser checks of the Accuracy page (ADR-0040) in mock mode (no network): reached from the
 // top bar, it has one h1, the three marks, a card for every measured row with its counts as
 // measured, never a percentage the measurement withheld, the facts checks and the list of what
-// is not measured; a link to one row opens the page at it; a lead's "Why am I seeing this?"
+// is not measured; a link to one row opens the page at it; a lead's glossary entry
 // says how its rule did where it was tested and links to that test. Its numbers are checked
 // against the generated files, so a stale copy fails here too. Run after `npm run build`.
 
@@ -16,7 +16,6 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4183);
 const BASE = `http://127.0.0.1:${PORT}`;
 // A recorded Bitcoin trace whose leads include a service stopped by its activity.
-const LARGE = "f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16";
 const rates = JSON.parse(readFileSync(join(root, "src/lib/errorRates.json"), "utf8"));
 const checks = JSON.parse(readFileSync(join(root, "src/lib/factChecks.json"), "utf8"));
 
@@ -94,29 +93,17 @@ try {
   );
   check(await page.$eval(".acc-row.current .acc-detail", (d) => d.open), "with its full measurement open");
 
-  // A lead stopped by a tested rule says how that rule did, and links to the test.
-  await page.goto(`${BASE}/?mock=1#/trace?txid=${LARGE}&vout=0&dir=forward&run=1`);
-  // Beside the Story the leads are in a fold of the results panel (ADR-0089).
-  await page.waitForSelector("aside.side .keep-actions");
-  await page.locator("aside.side details.side-leads > summary").click();
-  await page.waitForSelector(".lead");
-  let found = false;
-  // By lead number: a group's members open under its row while it is chosen, so positions move.
-  const numbers = [...new Set(await page.$$eval(".lead", (els) => els.map((e) => e.getAttribute("data-lead"))))];
-  for (let i = 0; i < numbers.length && !found; i++) {
-    await page.locator(`.lead[data-lead="${numbers[i]}"]`).first().click();
-    await page.waitForTimeout(300);
-    if (!(await page.$(".details .acc-tested"))) continue;
-    found = true;
-    await page.$eval(".details .why summary", (s) => s.click());
-    const text = await page.$eval(".details .acc-tested", (e) => e.textContent ?? "");
-    check(text.includes("not the chance that this lead is right"), "the Why box says a test is not this lead's chance");
-    const href = await page.$eval(".details .acc-tested a", (a) => a.getAttribute("href"));
-    await page.click(".details .acc-tested a");
+  // A tested rule's glossary entry says how the rule did, and links to the test (ADR-0186).
+  await page.goto(`${BASE}/?mock=1#/glossary`);
+  await page.waitForSelector(".acc-tested", { state: "attached" });
+  {
+    const text = await page.$eval(".acc-tested", (e) => e.textContent ?? "");
+    check(text.includes("not the chance that this lead is right"), "the glossary says a test is not one lead's chance");
+    const href = await page.$eval(".acc-tested a", (a) => a.getAttribute("href"));
+    await page.$eval(".acc-tested a", (a) => a.click());
     await page.waitForSelector(".acc-row.current");
     check((await page.evaluate(() => location.hash)) === href, "and links to the test on the Accuracy page");
   }
-  check(found, "a lead of the recorded trace shows how its rule did where it was tested");
 
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();

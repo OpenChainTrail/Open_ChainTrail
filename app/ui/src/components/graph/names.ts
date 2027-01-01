@@ -96,7 +96,10 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
       // "Likely service" over its address: narrower, a line more.
       const id = wrap && !n.hasClass("seed") ? / (\S+…\S+)$/.exec(text[0]!) : null;
       if (id) text.splice(0, 1, text[0]!.slice(0, id.index), id[1]!);
-      const whole = id ? 2 : 1;
+      // A long name of several words on two lines: whole where one line cut it, and half as wide.
+      const two = wrap && !id && !n.hasClass("seed") && ctx.measureText(text[0]!).width > NAMED_LONG ? halves(text[0]!) : null;
+      if (two) text.splice(0, 1, ...two);
+      const whole = id || two ? 2 : 1;
       lines.set(n.id(), text);
       const p = n.renderedPosition();
       const size = (ls: string[]) => ({ w: Math.min(NAMED_WIDEST, Math.ceil(Math.max(...ls.map((l) => ctx.measureText(l).width)))) + 8, h: ls.length * NAMED_LINE + 2 });
@@ -117,6 +120,13 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
   const more = shown(narrow) - shown(usual);
   return more > 0 || (more === 0 && narrow.length > usual.length) ? narrow : usual;
 }
+/** A name split at the space nearest its middle, or null where it has none. */
+function halves(name: string): [string, string] | null {
+  const at = [...name.matchAll(/ /g)].map((m) => m.index).sort((a, b) => Math.abs(a - name.length / 2) - Math.abs(b - name.length / 2))[0];
+  return at === undefined ? null : [name.slice(0, at), name.slice(at + 1)];
+}
+/** Names wider than this take two lines where room is short. */
+const NAMED_LONG = 120;
 /** Their size on screen (the styles' `--text-xs`), the height of a line and the widest one. */
 const NAMED_PX = 13;
 const NAMED_LINE = 16;

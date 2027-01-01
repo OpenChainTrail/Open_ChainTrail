@@ -63,7 +63,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "basis",
     short: "Worked out by one of the app's rules from what the chain shows, with a confidence. A lead to check, not proof.",
     long: [
-      "Every inference names the rule that made it and lists what the rule found. “Why am I seeing this?” under it shows how that rule decides and what it does not establish.",
+      "Every inference names the rule that made it and lists what the rule found. At Advanced, “Why am I seeing this?” under it shows how that rule decides and what it does not establish.",
       "An identification made by inference is worded as “likely” and drawn with a dashed outline, so it is not mistaken for a fact.",
     ],
     see: ["rule", "confidence", "fact"],
@@ -110,7 +110,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "rule",
     term: "Rule (method)",
     group: "basis",
-    short: "One of the engine's fixed tests that turn what the chain shows into a verdict. “Why am I seeing this?” shows the rule behind a verdict with its thresholds.",
+    short: "One of the engine's fixed tests that turn what the chain shows into a verdict. At Advanced, “Why am I seeing this?” shows the rule behind a verdict with its thresholds.",
     long: [
       "The rules are listed in this glossary under the terms they decide, printed from the engine's own list: the numbers shown are the ones the code applies. The method document (TRACING.md) explains the reasons for each.",
       "Advanced view also shows each rule's id, as it is written in the JSON export.",

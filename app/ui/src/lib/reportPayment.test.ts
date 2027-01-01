@@ -67,11 +67,11 @@ const stoppedAtStart = (() => {
 
 describe("the payment comes first, as the chain has it", () => {
   it.each([
-    ["short", shortReport(btc, {}, when)],
-    ["full", traceReport(btc, {}, when)],
-  ])("date and time, amount, from, to and transaction id: %s report", (_, doc) => {
+    ["short", shortReport(btc, {}, when), 3],
+    ["full", traceReport(btc, {}, when), 1],
+  ])("date and time, amount, from, to and transaction id: %s report", (_, doc, at) => {
     const p = payment(doc);
-    expect(p.at).toBe(1);
+    expect(p.at).toBe(at);
     expect(p.rows).toEqual({
       "Date and time": "2021-05-08 17:47 UTC",
       Amount: "74.99998307 BTC",
@@ -148,7 +148,7 @@ describe("a trace that did not get past the address paid", () => {
     const text = said(doc.blocks);
     expect(text).toContain("The trace did not get past the address paid");
     expect(text).not.toMatch(/\b0 transfers|up to 0 steps/);
-    expect(text).not.toContain("reached no exchange or other service that could be asked");
+    expect(text).not.toContain("No company was identified");
     expect(text).toMatch(/[Ff]ind out who runs it first/);
     const at = doc.blocks.findIndex((b) => b.kind === "heading" && /records|^Who to ask/i.test(b.text));
     const first = doc.blocks.slice(at).find((b) => b.kind === "table" || b.kind === "place");

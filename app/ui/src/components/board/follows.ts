@@ -44,7 +44,7 @@ export function useBoardFollows({
   selection: Selection;
   setSelection: (s: Selection) => void;
   setWholeRoute: (lead: number | null) => void;
-  setViewTarget: (t: { ids: string[] } | null) => void;
+  setViewTarget: (t: { ids: string[]; joined?: boolean } | null) => void;
   /** The list of results in place of the details, where the two take turns (Advanced); says whether it changed. */
   showList: () => boolean;
   /** Following a trace and closing one are steps to undo, as a mark is. */
@@ -129,7 +129,7 @@ export function useBoardFollows({
       const ids = new Set<string>();
       for (const n of bt.graph.nodes) if (n.followed !== undefined && joinedNow.includes(n.followed)) ids.add(display.nodeOf.get(n.id) ?? n.id);
       for (const f of fl.list) if (joinedNow.includes(f.n)) ids.add(display.nodeOf.get(f.at) ?? f.at);
-      if (ids.size > 0) setViewTarget({ ids: [...ids] });
+      if (ids.size > 0) setViewTarget({ ids: [...ids], joined: true });
     }
     // Only when the board changes; what it reads is of the same render.
     // eslint-disable-next-line react-hooks/exhaustive-deps

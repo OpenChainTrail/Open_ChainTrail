@@ -211,7 +211,7 @@ describe("for a records request", () => {
     expect(got(least + 1n).said).toBe(false);
     expect(got(least - 1n).said).toBe(true);
     expect(got(least - 1n).rows).toBeLessThan(got(least + 1n).rows);
-    expect(requestBlocks(btc)).toContainEqual({ kind: "text", text: "The trace reached no exchange or other service that could be asked for records." });
+    expect(requestBlocks(btc)).toContainEqual({ kind: "text", text: "No company was identified. If one is, you can contact them to confirm the wallet and ask about next steps." });
   });
 });
 

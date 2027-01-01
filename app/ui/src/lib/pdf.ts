@@ -245,6 +245,8 @@ interface Style {
   color: Colour;
 }
 
+/** The numbered dot on a route's arrow. */
+const STEP_R = 7.5;
 /** Said in a route's gap that carries no words of its own. */
 const GAP_TEXT = "(the route goes on from another point)";
 
@@ -300,6 +302,9 @@ const TIGHT: Record<keyof typeof STYLES, Style> = {
   statDetail: { ...STYLES.statDetail, size: 7.2 },
   footer: { ...STYLES.footer, size: 6.8 },
 };
+
+/** The number on it. */
+const STEP_NUMBER: Style = { ...STYLES.cellStrong, size: 8, color: PAPER };
 
 const lineHeight = (s: Style) => s.size * 1.36;
 
@@ -956,6 +961,10 @@ class Layout {
       this.page.drawSvgPath("M -3.8 -6.5 L 0 0 L 3.8 -6.5 Z", { x: arrowX, y: tip, color, borderWidth: 0 });
       let ty = from - (ah - th) / 2;
       this.tags.leaf("P", () => {
+        // The step's number, on its arrow.
+        const mid = (from + tip + 5) / 2;
+        this.page.drawCircle({ x: arrowX, y: mid, size: STEP_R, color });
+        this.centred(String(link.n), arrowX, mid - STEP_NUMBER.size * 0.35, STEP_NUMBER);
         for (const l of first) {
           ty -= lineHeight(this.look.cellStrong);
           this.drawLine(l, textX, ty + lineHeight(this.look.cellStrong) * 0.26, this.look.cellStrong);

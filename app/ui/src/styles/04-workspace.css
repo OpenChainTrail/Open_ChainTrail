@@ -584,6 +584,18 @@ form.trace-form > details[open] > summary {
 /* The question that opens a payment's page: its parts stand apart, and its links begin where its text does. */
 .which-paid {
   display: grid;
+  gap: 16px;
+  padding-block: 22px;
+}
+.which-paid > p {
+  max-width: 62ch;
+}
+.which-paid > .other-ways {
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.looks-like {
+  display: grid;
   gap: 10px;
 }
 .which-paid > h2,

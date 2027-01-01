@@ -1,6 +1,5 @@
-// "Why am I seeing this?" (ADR-0036 stage 4): a closed box under a verdict that says which
-// rule made it, how that rule decides (its thresholds, as the code has them), what it found
-// here, the records it rests on, and what it does not establish.
+// "Why am I seeing this?" (ADR-0036 stage 4, ADR-0186): at Advanced only, a closed box under a verdict with what was
+// found here, what that does not establish and the records it rests on. How the rule decides is in the glossary.
 
 import { useContext } from "react";
 import { entryForRule } from "../lib/glossary";
@@ -50,6 +49,7 @@ export function RuleMethod({ rule }: { rule: Rule }) {
       </ul>
       <p className="why-label">What it does not establish</p>
       <p>{rule.limits}</p>
+      <Tested rule={rule} />
     </>
   );
 }
@@ -68,7 +68,8 @@ export function Why({
   route?: number;
 }) {
   const status = useContext(StatusContext);
-  if (reasons.length === 0) return null;
+  const advanced = useAdvanced();
+  if (!advanced || reasons.length === 0) return null;
   const terms = reasons.map((r) => entryForRule(r.rule.id)).filter((e, i, all) => e && all.indexOf(e) === i);
   // A trace made by another version (a saved one, reopened later) was decided by that version's rules.
   const version = trace && status ? rulesVersionNote(trace.source.view.data?.app_version, status.version) : null;
@@ -78,20 +79,17 @@ export function Why({
       {reasons.map(({ rule, signals, note, heuristic }) => (
         <section key={rule.id} className="why-rule" aria-label={rule.name}>
           <RuleHeading rule={rule} heuristic={heuristic} as="h3" />
-          <p>{rule.detects}</p>
-          {signals && signals.length > 0 && (
-            <>
-              <p className="why-label">What it found here</p>
-              <ul className="evidence">
-                {signals.map((s, i) => (
-                  <li key={i}>{s}</li>
-                ))}
-              </ul>
-            </>
+          {signals && signals.length > 0 ? (
+            <ul className="evidence">
+              {signals.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>{rule.detects}</p>
           )}
           {note && <p className="muted">{note}</p>}
-          <RuleMethod rule={rule} />
-          <Tested rule={rule} />
+          <p>{rule.limits}</p>
         </section>
       ))}
       {(records.length > 0 || route > 1) && (
@@ -110,7 +108,7 @@ export function Why({
       {version && <p className="muted small why-version">{version}</p>}
       {terms.length > 0 && (
         <p className="why-terms">
-          In the glossary:{" "}
+          How the app decides this, in the glossary:{" "}
           {terms.map((e, i) => (
             <span key={e!.id}>
               {i > 0 && ", "}

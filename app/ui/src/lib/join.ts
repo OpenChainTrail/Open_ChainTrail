@@ -70,13 +70,15 @@ function onward(t: Trace): { nodes: Set<string>; edges: Set<string> } {
 export interface Board {
   trace: Trace;
   offsets: ReadonlyMap<number, number>;
+  /** The traces followed, as they were given. */
+  follows: readonly Followed[];
 }
 
 /** The board's graph: the first trace with every followed trace drawn on from its point. A
  * followed trace whose point is not on the board (its point was in a trace taken off) is left out. */
 export function joinTraces(first: Trace, follows: readonly Followed[]): Board {
   const offsets = new Map<number, number>();
-  if (follows.length === 0) return { trace: first, offsets };
+  if (follows.length === 0) return { trace: first, offsets, follows };
   const nodes: MNode[] = [...first.graph.nodes];
   const edges: MEdge[] = [...first.graph.edges];
   const leads: MLead[] = [...first.leads];
@@ -125,11 +127,11 @@ export function joinTraces(first: Trace, follows: readonly Followed[]): Board {
     }
     for (const l of t.leads) leads.push({ ...l, equiv: scale(l.equiv), followed: f.n });
   }
-  return { trace: { ...first, leads, graph: { nodes, edges } }, offsets };
+  return { trace: { ...first, leads, graph: { nodes, edges } }, offsets, follows };
 }
 
 /** A lead of the board: which trace it is in and its number there (1: the first trace). */
-export function leadOrigin(board: Board, index: number): { n: number; index: number } {
+export function leadOrigin(board: Pick<Board, "offsets">, index: number): { n: number; index: number } {
   let best = { n: 1, index };
   for (const [n, at] of board.offsets) if (index >= at && at >= (board.offsets.get(best.n) ?? 0)) best = { n, index: index - at };
   return best;

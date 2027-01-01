@@ -327,7 +327,7 @@ try {
     }
     if (worst > 2) fail(`selecting leads moved drawn nodes up, down or left by up to ${Math.round(worst)}px`);
     // "Why am I seeing this?" (ADR-0036 stage 4): the selected lead says which rule made it,
-    // how that rule decides (its thresholds) and what it does not establish; so does a
+    // what was found here and where the method is explained; so does a
     // change output on Bitcoin.
     const whyText = async () => {
       const why = await page.$(".details .why");
@@ -338,7 +338,7 @@ try {
     const leadWhy = await whyText();
     if (leadWhy === null) fail('the selected lead has no "Why am I seeing this?"');
     else
-      for (const want of ["How it decides", "What it does not establish", "TRACING.md §"])
+      for (const want of ["in the glossary", "TRACING.md §"])
         if (!leadWhy.includes(want)) fail(`the lead's "Why am I seeing this?" does not say "${want}"`);
     // Glossary terms (ADR-0036 stage 4): a dotted word in the details opens its meaning in
     // place with a link to its glossary entry. Nothing navigates, and Escape closes it.
