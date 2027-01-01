@@ -298,6 +298,7 @@ Live in the app, 12 of them: 6 named there as "likely", none elsewhere, nothing 
 
 Of 150 right answers elsewhere none was lost. Of 60 wrong ones that had truly gone to one of six new chains 42 still stood: reading more chains finds more and cures few old mistakes.
 Unichain (51 right, 4 wrong) did not pass and Scroll (22 and 2) gave too few answers: both are left out.
+Live in the app, 48 of them, twelve a chain: 26 found, 22 as "likely", none on another chain, nothing said for 22. About 7 seconds each.
 
 Reading the payer's other payments as well gave 8,776 right and 13 wrong and found 73%: not worth the longer reading.
 
@@ -318,3 +319,54 @@ of the free month's 30 million units.
 "Likely": 259 right, none wrong, at most 1.2% wrong at 95% certainty; without the largest service 208 and none. Half the answers came within 1.5 seconds, 95% within 4. The one
 wrong "possibly" had paid an exchange's bridge, which people pay from their own wallets; labels that say "bridge" were left out after the test. An outside list may have worked out
 some of its deposit addresses the same way; the private wallets and the services' own do not have that weakness.
+
+**Second version,** the same way, on 1,061 other addresses of 28 to 30 December 2026:
+
+| Addresses | "likely" | "possibly" | Unknown | Not read |
+|---|---|---|---|---|
+| 361 known deposit addresses of 18 services | 307, all right | 5, all right | 46 | 3 |
+| 100 exchanges' own wallets | 7, all right | 0 | 93 | 0 |
+| 300 private wallets, where any name is wrong | 0 | 0 | 300 | 0 |
+| 300 random receivers, answer not known | 100 | 0 | 199 | 1 |
+
+"Likely": 314 right, none wrong, at most 1.0% wrong at 95% certainty. 24 of the 46 unknown are one closed swap service's, whose wallet has only a Low label.
+The wallets only deposit addresses pay were counted on 14 to 20 December 2026: of 195 own wallets with 100 payers or more, 146 had 99% or more that paid nobody else; 145 are listed.
+
+**On Arbitrum One and Base,** the same rule, on addresses of 20, 22 and 24 December 2026:
+
+| | Arbitrum One | Base |
+|---|---|---|
+| "Likely", right | 69 | 68 |
+| "Likely", wrong | 0 | 0 |
+| Known deposit addresses named | 69 of 100 | 64 of 84 |
+| Private wallets named | 0 of 100 | 0 of 100 |
+| Random receivers answered | 14 of 100 | 7 of 100 |
+
+None wrong of 137: at most 2.2% at 95% certainty.
+
+## §4.17 Whose own wallet
+
+**Measured** on Ethereum (rule and pass line fixed before any of these 1,317 addresses was read; no label of the address itself is looked at).
+
+| Addresses | "likely", right | wrong | Unknown |
+|---|---|---|---|
+| 673 own wallets of companies people hold an account at | 147 | 1 | 525, 334 of them with fewer than 10 payers |
+| 344 own wallets of payment firms, gambling sites, wallet and swap services, bridges | 8 | 0 | 336 |
+| 300 private wallets, where any name is wrong | 0 | 0 | 300 |
+
+155 right, of 74 companies, and 1 wrong: at most 3.0% wrong at 95% certainty. By its payers alone 134 right and 1 wrong, by its own payments alone 55 and none; the two never
+named different companies. The one wrong has only a label that leaves the company open.
+
+**Money both ways with one exchange, whatever the number of payers,** on 1,634 other addresses:
+
+| Addresses | Right | Wrong | Unknown |
+|---|---|---|---|
+| 976 own wallets of exchanges | 190 | 0 | 786 |
+| 194 own wallets of other firms | 0 | 0 | 194 |
+| 154 known deposit addresses (the company counts) | 5 | 0 | 149 |
+| 200 private wallets, and 106 that had paid a company's own wallet directly | 0 | 0 | 306 |
+
+190 right, of 69 companies, none wrong: at most 1.6%. Of them 122 have fewer than 10 payers, and 42 pay one address only.
+
+**In the app's own code,** the wallets either test had named, those of its first run, 186 private ones and some other firms', 467 in all, read again: 189 named (36 of them as a customer's deposit address
+by §4.16, though 32 are the company's own: the company is right, the role is not), none with another company's name, none of the private ones. Half the answers came within 3 seconds, 95% within 11.

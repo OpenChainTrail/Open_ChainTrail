@@ -195,3 +195,4 @@ Accepted unless the line says otherwise.
 | [0190](0190-an-address-without-a-name-is-worked-out-on-its-page.md) | An address without a name is worked out on its page, from its own payments |
 | [0191](0191-long-reports-say-alike-things-once.md) | Reports give facts, without explanations, and say alike things once |
 | [0193](0193-blockscout-stands-in-for-alchemy-since-2024.md) | Blockscout stands in for Alchemy, for payments since January 2024 |
+| [0197](0197-a-companys-own-wallet-is-worked-out-on-its-page.md) | A company's own wallet is worked out on its page too |

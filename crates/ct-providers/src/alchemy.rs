@@ -47,7 +47,7 @@ use ct_core::{
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 
-use crate::account::{AccountProvider, KeySource, normalize_tx_hash, require_chain};
+use crate::account::{AccountProvider, KeySource, Paid, normalize_tx_hash, require_chain};
 use crate::between::{Payments, PaymentsAsked};
 use crate::error::{ProviderError, Result};
 use crate::evm::{self, hex_u64, hex_u128};
@@ -1402,6 +1402,21 @@ impl AccountProvider for Alchemy {
     async fn token_balances(&self, address: &Address) -> Result<TokenBalances> {
         require_chain(self.net.chain, address)?;
         self.read_token_balances(address).await
+    }
+
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        self.code_hash(address).await
+    }
+
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        require_chain(self.net.chain, address)?;
+        self.read_newest_paid(address, out, tokens, rows).await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {

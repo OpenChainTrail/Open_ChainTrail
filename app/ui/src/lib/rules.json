@@ -551,15 +551,31 @@
       "chains": [
         "account"
       ],
-      "detects": "The page of an Ethereum account no label names. All that came in went on to one service's own wallets, as at a deposit address the service gives a customer.",
+      "detects": "The page of an account on Ethereum, Arbitrum One or Base no label names. All that came in went on to one service's own wallets, as at a deposit address the service gives a customer.",
       "id": "service.whose_deposit_address",
-      "limits": "Whose account it is; only the service can say. A company that sends all it earns to its own account at an exchange looks the same. Contracts are left out. Where nothing is said, the owner is unknown.",
+      "limits": "Whose account it is; only the service can say. A company that sends all it earns to its own account at an exchange looks the same. Contracts are left out, but for a few kinds that can only hand on what they get. Where nothing is said, the owner is unknown.",
       "name": "Whose customer's deposit address it likely is",
       "section": "4.16",
       "thresholds": [
         "Read are its newest movements in ether, USDT and USDC, 3 pages at most. Of each coin paid out, at least 99% went to wallets labelled as that one service's own, and at least 90% of what had come in was paid on.",
         "A coin never paid on may be 100 dollars at most, or 0.05 ether, which pays fees.",
-        "\"Likely\" (Medium) from 2 payments on, \"possibly\" (Low) with fewer. Never surer: it reads less than the deposit check of a trace."
+        "\"Likely\" (Medium) from 2 payments on, or with one into a wallet only deposit addresses pay (counted over a week); \"possibly\" (Low) with fewer. Never surer: it reads less than the deposit check of a trace."
+      ]
+    },
+    {
+      "chains": [
+        "account"
+      ],
+      "detects": "The page of an Ethereum account no label names. Deposit addresses that pay it also paid one company's own wallets, or it moves money to and from one exchange's own wallets itself.",
+      "id": "service.whose_own_wallet",
+      "limits": "Whose wallet it is; only the company can say. A partner of the company whose money goes the same ways looks the same. Contracts and swap services are left out. Where nothing is said, the owner is unknown.",
+      "name": "Whose own wallet it likely is",
+      "section": "4.17",
+      "thresholds": [
+        "Read are its newest 1000 payments each way in ether, USDT and USDC and, where 10 addresses or more paid it, the newest 100 payments of 16 of them. A payer counts from 10 dollars or 0.003 ether.",
+        "By its payers: 2 or more without a name that pay 3 addresses at most also paid that company's own wallets, and they are 90% of those that paid any company's.",
+        "By its own payments: 5% of the worth and 1000 dollars or more go to one exchange's own wallets, 90% of all it paid to companies; and the exchange pays it too, or two of its wallets are among 20 addresses paid. Ether is weighed at 3000 dollars.",
+        "\"Likely\" (Medium). Where the two disagree nothing is said. \"An address of\" where it may be a customer's deposit address as well."
       ]
     },
     {

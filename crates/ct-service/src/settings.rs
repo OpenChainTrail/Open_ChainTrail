@@ -678,9 +678,24 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("settings.json");
         std::fs::write(&path, r#"{"trongrid_key":"GRID","tronscan_key":"SCAN"}"#).unwrap();
-        let s = SettingsStore::new(Some(path.clone())).load();
-        assert_eq!(s.trongrid_key.as_deref(), Some("GRID"));
-        assert!(!std::fs::read_to_string(&path).unwrap().contains("SCAN"));
+        let store = SettingsStore::new(Some(path.clone()));
+        let kept = || std::fs::read_to_string(&path).unwrap().contains("SCAN");
+        {
+            let _another_change = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+            assert_eq!(store.load().trongrid_key.as_deref(), Some("GRID"));
+            assert!(
+                kept(),
+                "left to the next reading while a change is under way"
+            );
+        }
+        for _ in 0..500 {
+            assert_eq!(store.load().trongrid_key.as_deref(), Some("GRID"));
+            if !kept() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        panic!("the old key is still in the file");
     }
 
     #[test]

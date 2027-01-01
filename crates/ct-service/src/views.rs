@@ -1691,10 +1691,23 @@ pub struct AccountSummaryView {
     pub same_key: Vec<SameKeyView>,
 }
 
-/// Whose customer's deposit address an account likely is, by its own payments (ADR-0190).
+/// What an account without a name likely is to the company named for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WhoseKind {
+    /// A customer's deposit address.
+    Deposit,
+    /// The company's own wallet.
+    Wallet,
+    /// One of the two, and which is not known.
+    Address,
+}
+
+/// Whose an account without a name likely is, by its own payments (ADR-0190, ADR-0197).
 #[derive(Debug, Clone, Serialize)]
 pub struct WhoseView {
     pub entity: String,
+    pub kind: WhoseKind,
     pub category: EntityCategory,
     /// Low is said as "possibly".
     pub confidence: Confidence,
