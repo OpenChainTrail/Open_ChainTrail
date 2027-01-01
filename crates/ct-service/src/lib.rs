@@ -537,6 +537,10 @@ impl AppService {
             },
         };
         let unavailable = |short: &str, e: ProviderError| {
+            // Nothing went out: what to put right in Settings, not "try again".
+            if e.never_sent() {
+                return Err(e.into());
+            }
             let detail = match e {
                 ProviderError::NoneAnswered(did) => did,
                 e => e.to_string(),
