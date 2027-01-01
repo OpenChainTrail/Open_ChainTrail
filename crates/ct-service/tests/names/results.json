@@ -971,7 +971,7 @@
     "agreed-346": {
       "read": "2026-12-27",
       "verdict": "not_decided",
-      "why": "the money never moved on from the address"
+      "why": "needs reading again (ethereum history)"
     },
     "agreed-347": {
       "read": "2026-12-27",
@@ -1916,13 +1916,8 @@
     },
     "stated-017": {
       "read": "2026-12-27",
-      "verdict": "right",
-      "named": [
-        [
-          "Binance",
-          1000
-        ]
-      ]
+      "verdict": "not_decided",
+      "why": "needs reading again (ethereum history)"
     },
     "stated-018": {
       "read": "2026-12-27",
