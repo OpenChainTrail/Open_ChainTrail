@@ -8,10 +8,11 @@
   copilot_queue.py stop FOLDER    marks a job that failed: the queue then waits until somebody has looked
 
 A job is an open issue of the project's own account, labelled `agents`, whose title starts "For Copilot:" and whose text
-holds one hidden line, with the files it may change or with `answer` where only words are wanted:
+holds one hidden line, with the files it may change or with `answer` where only words are wanted. NAME is the
+model as the command line calls it; what a job can cost is held by its cap, not by a list of models:
 
-  <!-- copilot: model=gpt-6-luna credits=60 files=app/ui/src/lib/a.test.ts,app/ui/src/lib/b.test.ts -->
-  <!-- copilot: model=gpt-6.1-terra credits=60 answer -->
+  <!-- copilot: model=NAME credits=60 files=app/ui/src/lib/a.test.ts,app/ui/src/lib/b.test.ts -->
+  <!-- copilot: model=NAME credits=60 answer -->
 
 Needs GH_TOKEN and GITHUB_REPOSITORY (owner/name), and the `gh` command."""
 
@@ -25,7 +26,6 @@ from watch_shared import AI, LABEL, every, gh
 
 TITLE = "For Copilot:"
 STOPPED = "copilot-stopped"
-MODELS = ("gpt-6-luna", "gpt-5.6-luna", "gpt-6.1-terra", "claude-haiku-5.5", "claude-sonnet-5.5")
 # Of AI credits, one being a cent. The command line takes no cap below 30.
 LEAST, MOST = 30, 150
 # Finished jobs that nobody has read yet: more would only grow old.
@@ -72,7 +72,7 @@ def job_of(issue):
     model, credits, answer, files = marks[0]
     files = files.split(",") if files else []
     wrong = [one for one in files if ".." in one or not ALLOWED.fullmatch(one)]
-    if len(marks) > 1 or model not in MODELS or not LEAST <= int(credits) <= MOST or wrong:
+    if len(marks) > 1 or not LEAST <= int(credits) <= MOST or wrong:
         raise SystemExit(f"::error::issue #{issue['number']}: its line for Copilot asks for something not allowed")
     return {"number": issue["number"], "title": issue["title"][len(TITLE):].strip(), "model": model,
             "credits": int(credits), "kind": "answer" if answer else "code", "files": files,
