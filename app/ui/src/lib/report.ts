@@ -531,7 +531,7 @@ export function swapPayeeBlocks(t: Trace): Block[] {
  * out on shows. The record is the service's statement and is said as such; the trace's own ends and amounts are as they were. */
 export function swapBlocks(t: Trace): Block[] {
   return swapNotes(t).flatMap((n): Block[] => [
-    { kind: "heading", level: 2, text: `Swapped through ${n.found.service}: where ${n.basis} says the ${n.found.back ? "money came from" : "payment went"}` },
+    { kind: "heading", level: 2, text: n.heading ?? `Swapped through ${n.found.service}: where ${n.basis} says the ${n.found.back ? "money came from" : "payment went"}` },
     { kind: "text", text: n.short, style: "warn" },
     ...n.outs.map((o): Block => ({ kind: "text", text: o.text })),
     ...n.means.map((text): Block => ({ kind: "text", text })),

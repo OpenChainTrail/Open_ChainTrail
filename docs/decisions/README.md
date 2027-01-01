@@ -186,5 +186,6 @@ Accepted unless the line says otherwise.
 | [0180](0180-a-payment-through-relay-is-followed-by-its-number.md) | A payment through Relay followed by the number both chains carry |
 | [0181](0181-a-wallet-is-named-by-where-its-change-went.md) | A Bitcoin wallet named by where its change went (Coinbase deposits) |
 | [0183](0183-copilot-takes-its-jobs-by-itself.md) | Copilot takes its waiting jobs by itself |
+| [0184](0184-behind-a-bridge-nobody-reads-the-payers-own-address.md) | Behind a bridge nobody reads: the payer's own address, as likely |
 | [0186](0186-route-river-and-3d-are-parked.md) | Route, River and 3D are parked; the Graph is the one picture |
 | [0188](0188-one-calm-graph-picture-and-report.md) | One calm graph, a plain picture, shorter reports |

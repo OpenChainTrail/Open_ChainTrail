@@ -31,7 +31,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 - option-ext 0.2.0: https://crates.io/crates/option-ext/0.2.0 (https://github.com/soc/option-ext.git)
 - selectors 0.41.0: https://crates.io/crates/selectors/0.41.0 (https://github.com/servo/stylo)
 
-## Components (538)
+## Components (537)
 
 | Component | Version | Licence | Source | Licence texts |
 |---|---|---|---|---|
@@ -540,10 +540,10 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: x11-dl | 2.21.0 | MIT | https://crates.io/crates/x11-dl/2.21.0 | [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: yoke | 0.8.4 | Unicode-3.0 | https://crates.io/crates/yoke/0.8.4 | [cde87abe221f](#t-cde87abe221f) |
 | Rust crate: yoke-derive | 0.8.4 | Unicode-3.0 | https://crates.io/crates/yoke-derive/0.8.4 | [cde87abe221f](#t-cde87abe221f) |
-| Rust crate: zbus | 6.10.0 | MIT | https://crates.io/crates/zbus/6.10.0 | [a0e7d0739e03](#t-a0e7d0739e03) |
+| Rust crate: zbus | 6.12.0 | MIT | https://crates.io/crates/zbus/6.12.0 | [a0e7d0739e03](#t-a0e7d0739e03) |
 | Rust crate: zbus-secret-service-keyring-store | 2.1.1 | MIT OR Apache-2.0 | https://crates.io/crates/zbus-secret-service-keyring-store/2.1.1 | [6205fe4502da](#t-6205fe4502da), [b5e6923cd7c0](#t-b5e6923cd7c0) |
-| Rust crate: zbus_macros | 6.10.0 | MIT | https://crates.io/crates/zbus_macros/6.10.0 | [a0e7d0739e03](#t-a0e7d0739e03) |
-| Rust crate: zbus_utils | 6.2.2 | MIT | https://crates.io/crates/zbus_utils/6.2.2 | [a0e7d0739e03](#t-a0e7d0739e03) |
+| Rust crate: zbus_macros | 6.12.0 | MIT | https://crates.io/crates/zbus_macros/6.12.0 | [a0e7d0739e03](#t-a0e7d0739e03) |
+| Rust crate: zbus_utils | 6.3.0 | MIT | https://crates.io/crates/zbus_utils/6.3.0 | [a0e7d0739e03](#t-a0e7d0739e03) |
 | Rust crate: zcheapstr | 1.4.0 | MIT | https://crates.io/crates/zcheapstr/1.4.0 | [36c68b249eb6](#t-36c68b249eb6) |
 | Rust crate: zerofrom | 0.1.8 | Unicode-3.0 | https://crates.io/crates/zerofrom/0.1.8 | [cde87abe221f](#t-cde87abe221f) |
 | Rust crate: zerofrom-derive | 0.1.8 | Unicode-3.0 | https://crates.io/crates/zerofrom-derive/0.1.8 | [cde87abe221f](#t-cde87abe221f) |
@@ -553,7 +553,6 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: zerovec-derive | 0.11.7 | Unicode-3.0 | https://crates.io/crates/zerovec-derive/0.11.7 | [cde87abe221f](#t-cde87abe221f) |
 | Rust crate: zlib-rs | 0.6.9 | Zlib | https://crates.io/crates/zlib-rs/0.6.9 | [1a7d409d5142](#t-1a7d409d5142) |
 | Rust crate: zmij | 1.0.23 | MIT | https://crates.io/crates/zmij/1.0.23 | [30fefc3a7d6a](#t-30fefc3a7d6a) |
-| Rust crate: zocket | 0.2.3 | MIT | https://crates.io/crates/zocket/0.2.3 | [8e502282f5cc](#t-8e502282f5cc) |
 | Rust crate: zocket | 0.3.0 | MIT | https://crates.io/crates/zocket/0.3.0 | [8e502282f5cc](#t-8e502282f5cc) |
 | Rust crate: zruntime | 0.2.5 | MIT | https://crates.io/crates/zruntime/0.2.5 | [23671245a853](#t-23671245a853) |
 | Rust crate: zruntime | 0.3.1 | MIT | https://crates.io/crates/zruntime/0.3.1 | [df1c0d0eeb09](#t-df1c0d0eeb09) |
@@ -18211,7 +18210,7 @@ Creator: Person: Daniel Thompson-Yvetot
 <a id="t-a0e7d0739e03"></a>
 ### LICENSE (a0e7d0739e03)
 
-Used by: zbus 6.10.0, zbus_macros 6.10.0, zbus_utils 6.2.2
+Used by: zbus 6.12.0, zbus_macros 6.12.0, zbus_utils 6.3.0
 
 ```text
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
@@ -18304,7 +18303,7 @@ freely, subject to the following restrictions:
 <a id="t-8e502282f5cc"></a>
 ### LICENSE (8e502282f5cc)
 
-Used by: zocket 0.2.3, zocket 0.3.0
+Used by: zocket 0.3.0
 
 ```text
 Copyright (c) 2026 Zeeshan Ali Khan & zocket contributors
