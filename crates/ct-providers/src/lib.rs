@@ -316,17 +316,28 @@ pub fn default_tron_provider() -> Result<FallbackAccount> {
 /// second; mempool.space once took the connection and dropped it 12 seconds later without one.
 pub const BITCOIN_CONNECT: std::time::Duration = std::time::Duration::from_secs(4);
 
-/// A Bitcoin provider using mempool.space with blockstream.info as fallback,
-/// sharing one rate-limited HTTP client.
+/// The sources that stand in where the first two do not answer (ADR-0187), and the gap between two
+/// requests to one of them. Neither says how much it allows: mempool.emzy.de refused one question
+/// in three at one a second.
+const LAST_BITCOIN_SOURCES: [&str; 2] = ["btcscan.org", "mempool.emzy.de"];
+const LAST_BITCOIN_INTERVAL: std::time::Duration = std::time::Duration::from_millis(1_500);
+
+/// A Bitcoin provider using mempool.space; where it does not answer, blockstream.info, btcscan.org
+/// and mempool.emzy.de in turn. One rate-limited HTTP client for all.
 pub fn default_bitcoin_provider() -> Result<FallbackBitcoin> {
     let http = HttpClient::new(HttpConfig {
         connect_timeout: Some(BITCOIN_CONNECT),
         stand_in: true,
+        host_intervals: LAST_BITCOIN_SOURCES
+            .map(|host| (host.to_string(), LAST_BITCOIN_INTERVAL))
+            .into(),
         ..HttpConfig::default()
     })?;
     Ok(FallbackBitcoin::new(vec![
         Box::new(Esplora::mempool_space(http.clone())),
-        Box::new(Esplora::blockstream(http)),
+        Box::new(Esplora::blockstream(http.clone())),
+        Box::new(Esplora::btcscan(http.clone())),
+        Box::new(Esplora::emzy(http)),
     ]))
 }
 

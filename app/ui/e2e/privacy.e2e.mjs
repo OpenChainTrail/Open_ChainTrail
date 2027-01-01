@@ -79,7 +79,7 @@ try {
   const who = await page.innerText('section[aria-labelledby="who-sees"]');
   const whoHosts = hostsIn(who);
   check(
-    ["mempool.space", "blockstream.info", "eth-mainnet.g.alchemy.com", "mainnet.infura.io", "api.4byte.sourcify.dev", "sanctionslistservice.ofac.treas.gov"].every((h) => whoHosts.has(h)),
+    ["mempool.space", "blockstream.info", "btcscan.org", "mempool.emzy.de", "eth-mainnet.g.alchemy.com", "mainnet.infura.io", "api.4byte.sourcify.dev", "sanctionslistservice.ofac.treas.gov"].every((h) => whoHosts.has(h)),
     "Who sees your lookups names the hosts of every chain",
   );
   check(who.includes("dashboard") && who.includes("sends no usage data"), "it says a key ties lookups to the account, and that nothing is collected");
