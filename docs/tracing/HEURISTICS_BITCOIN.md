@@ -417,7 +417,7 @@ addresses"; "read from the address's newest ‹N› confirmed transactions to da
 ‹date of the oldest›), not only up to this transfer"; and "the other reading: one owner
 forwarding each payment on its own within days, together with other addresses of theirs, as
 a launderer can". With labels on, the service that sweeps the address is looked for in four places, and the
-first that gives a label names the end (ADR-0159, ADR-0189):
+first that gives a label names the end (ADR-0159, ADR-0195):
 1. the addresses that every spend on the page paid: of those with a label the trace stops at (not a
    sanctioned person's), the most confident, then the first as text ("every spend on the page paid ‹address›,
    which a label names");
@@ -434,7 +434,7 @@ first that gives a label names the end (ADR-0159, ADR-0189):
 Nobody named, and the page full: a service can have changed its wallet since. The next page (the 25 transactions after the
 page's last) is read once, counted against the same budget (past it, not read, and the skip is counted), and place 3 alone is
 asked over the spends of both pages together, leaving out what the first page's reading leaves out (the oldest block of the two
-pages, not of the first). A failed read is a failed address check, and the end stays without a name (ADR-0189).
+pages, not of the first). A failed read is a failed address check, and the end stays without a name (ADR-0195).
 
 The title is then "Likely ‹label title›: deposit address", its category the label's, its confidence the lower of Medium
 and the label's, with what named it and the label's evidence added. The answer is kept for the
@@ -444,7 +444,7 @@ inputs, this rule the address's own history. Tuned on the deposit addresses of f
 complaint 1:20-cv-00606 (Measured error rates); checked on addresses it was not tuned on in
 ADR-0045.
 
-**A busy address that hands everything on** (ADR-0189). A company can have its customers pay into addresses that hand each
+**A busy address that hands everything on** (ADR-0195). A company can have its customers pay into addresses that hand each
 payment on by itself, to an account the company holds at another exchange. Such an address can be as busy as a wallet, and the
 busy-address rule would end there without a name. Asked forward only, not as of a block, with a stop level of Medium or lower,
 and only where the counts fit: of its transactions 45 to 55 in a hundred are spent outputs (`HANDED_ON_SPENT_FROM`, `HANDED_ON_SPENT_TO`).
@@ -684,7 +684,7 @@ than 0, and the same sequence number of the first input as F. A *new type* is P2
 *F.* The coin is at a P2PKH or P2SH address; F is confirmed, pays no address it spends from (its change would be there), and shows no sign of several parties (§3.5, without "an input address that gets back more"); none of its input addresses is a start address or
 has a label of any kind or level.
 
-*Where the run begins* (ADR-0189). A transaction *pays several* if it is confirmed, spends coins of one address alone, pays at least 5 different addresses, none of them that one, and shows no sign of several parties (as for F).
+*Where the run begins* (ADR-0195). A transaction *pays several* if it is confirmed, spends coins of one address alone, pays at least 5 different addresses, none of them that one, and shows no sign of several parties (as for F).
 - F has one output, at an address A of a new type: with the transaction P that spends that output, if P pays several, is alike, at most 48 hours after F by block time, does not pay out more than its inputs, has no input address of the two kinds
   passed over below, and A is new. What is read: the spends of F's output, P, A's activity.
 - F has more outputs and pays at least 5 different addresses: with F, if it spends at most 3 coins or coins of one address alone.

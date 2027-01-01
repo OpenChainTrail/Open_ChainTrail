@@ -192,6 +192,6 @@ Accepted unless the line says otherwise.
 | [0187](0187-two-more-bitcoin-sources.md) | Two more Bitcoin sources stand in, and a history may change source halfway |
 | [0188](0188-one-calm-graph-picture-and-report.md) | One calm graph, a plain picture, shorter reports |
 | [0189](0189-check-secondary-source.md) | "Verify facts" is "Check secondary source", at Advanced only |
-| [0189](0189-more-bitcoin-deposits-get-their-name.md) | More Bitcoin deposits get their name: a company with two gathering wallets, and a longer way home for the change |
 | [0190](0190-an-address-without-a-name-is-worked-out-on-its-page.md) | An address without a name is worked out on its page, from its own payments |
 | [0191](0191-long-reports-say-alike-things-once.md) | Reports give facts, without explanations, and say alike things once |
+| [0195](0195-more-bitcoin-deposits-get-their-name.md) | More Bitcoin deposits get their name: a company with two gathering wallets, and a longer way home for the change |

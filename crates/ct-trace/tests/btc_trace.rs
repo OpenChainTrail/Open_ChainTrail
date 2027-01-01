@@ -3169,7 +3169,7 @@ async fn sweeps_to_two_wallets_of_one_service_name_the_deposit() {
     assert_eq!(deposit_title(txs, &[x]).await, nobody);
 }
 
-/// Only one of the two wallets has a name (ADR-0189): a High label is enough, where two spends paid it
+/// Only one of the two wallets has a name (ADR-0195): a High label is enough, where two spends paid it
 /// and nobody else is named.
 #[tokio::test]
 async fn the_named_one_of_two_wallets_names_the_deposit() {
@@ -3205,7 +3205,7 @@ async fn the_named_one_of_two_wallets_names_the_deposit() {
 }
 
 /// A busy address that hands every payment on, whole and alone, to one company's account at another
-/// exchange is that company's deposit address (ADR-0189); any other way of paying leaves it a busy wallet.
+/// exchange is that company's deposit address (ADR-0195); any other way of paying leaves it a busy wallet.
 #[tokio::test]
 async fn a_busy_address_that_pays_a_companys_account_elsewhere_gets_its_name() {
     // The second label, by whom and noted how; how many of the four payments go there; the counts.
@@ -3281,7 +3281,7 @@ async fn a_busy_address_that_pays_a_companys_account_elsewhere_gets_its_name() {
 }
 
 /// The service changed its wallet: nobody on the newest page names the deposit address, two older
-/// payments to a named wallet do (ADR-0189). One is not enough.
+/// payments to a named wallet do (ADR-0195). One is not enough.
 #[tokio::test]
 async fn an_older_page_names_the_deposit_where_the_first_names_nobody() {
     let title = async |older: std::ops::Range<u32>| {

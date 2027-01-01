@@ -622,9 +622,9 @@ struct Tracer<'a> {
     /// The deposit-forwarding rule's answer per address whose history page was read, with
     /// that page's spends (to name the service they paid).
     deposits: HashMap<Address, Option<(DepositForwarding, Vec<UtxoTx>)>>,
-    /// Busy addresses whose history page was read, each with the end it gives (ADR-0189).
+    /// Busy addresses whose history page was read, each with the end it gives (ADR-0195).
     busy_deposits: HashMap<Address, Option<Endpoint>>,
-    /// A deposit address's spends on the newest two pages, where the first page's name nobody (ADR-0189).
+    /// A deposit address's spends on the newest two pages, where the first page's name nobody (ADR-0195).
     deposits_older: HashMap<Address, Vec<UtxoTx>>,
     /// Swap networks' vaults the same page showed (§3.8).
     vaults: HashMap<Address, SwapVault>,
@@ -794,7 +794,7 @@ pub const START_WALLET_LABELLED_MIN: usize = 3;
 /// least half of those spends hold one.
 pub const DEPOSIT_NAMED_BY_ADDRESSES: usize = 3;
 
-/// A deposit address is named by a wallet only some of its spends paid (ADR-0189) when at least
+/// A deposit address is named by a wallet only some of its spends paid (ADR-0195) when at least
 /// this many of the spends on the page read paid addresses a High label gives to one service.
 pub const DEPOSIT_NAMED_BY_SPENDS: usize = 2;
 
@@ -1414,7 +1414,7 @@ impl<'a> Tracer<'a> {
     /// The service that swept the deposit address `addr` in `spends`, with what says so: one
     /// labelled address every spend paid; else labelled addresses of one service, one or more
     /// in every spend; else one service's wallet, surely its own, that two spends or more paid
-    /// (ADR-0189); else the labelled addresses of one service spent together with it
+    /// (ADR-0195); else the labelled addresses of one service spent together with it
     /// (ADR-0159).
     fn sweeper_named(&self, addr: &Address, spends: &[UtxoTx]) -> Option<(Label, String)> {
         if let Some(l) = self.sweep_destination(spends) {

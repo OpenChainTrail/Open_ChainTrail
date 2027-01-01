@@ -1,5 +1,5 @@
 //! Forward: a busy address that hands every payment on, whole and alone, to one company's account at
-//! another exchange (TRACING.md §3.3a, ADR-0189). Busy as it is, it is that company's deposit address.
+//! another exchange (TRACING.md §3.3a, ADR-0195). Busy as it is, it is that company's deposit address.
 
 use ct_core::{Address, Claim, Confidence, Label, UtxoTx};
 use ct_heuristics::btc::deposit::{HANDED_ON_TO_ACCOUNT, could_hand_on, handed_on};
