@@ -44,6 +44,12 @@ pub trait BitcoinProvider: Send + Sync {
     /// Short name for messages and provenance, e.g. "mempool.space".
     fn name(&self) -> &str;
 
+    /// The name of every source an answer can come from, the first one asked first. A wrapper
+    /// must pass this on.
+    fn sources(&self) -> Vec<String> {
+        vec![self.name().to_string()]
+    }
+
     async fn tip_height(&self) -> Result<u64>;
 
     async fn address_summary(&self, address: &Address) -> Result<AddressSummary>;
@@ -565,6 +571,10 @@ impl BitcoinProvider for FallbackBitcoin {
         self.providers[0].name()
     }
 
+    fn sources(&self) -> Vec<String> {
+        self.providers.iter().flat_map(|p| p.sources()).collect()
+    }
+
     async fn tip_height(&self) -> Result<u64> {
         let tip = (self.ask_from(None, Kind::InOrder, |_, p| p.tip_height())).await?;
         self.best
@@ -697,6 +707,10 @@ impl<'a> Stoppable<'a> {
 impl BitcoinProvider for Stoppable<'_> {
     fn name(&self) -> &str {
         self.inner.name()
+    }
+
+    fn sources(&self) -> Vec<String> {
+        self.inner.sources()
     }
 
     async fn tip_height(&self) -> Result<u64> {

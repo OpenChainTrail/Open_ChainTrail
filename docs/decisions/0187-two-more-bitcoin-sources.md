@@ -28,6 +28,8 @@ Eight traces timed the same day took as long as their requests to mempool.space 
    source could so leave out a payment of the same block, or give one twice; this was possible with the two hosts already. Now the source that gave
    a page is asked first for the next, and another one goes on from the block before, without what was already given (`PageEnd`).
    A page saved by an earlier run carries no such note, and the page after it is asked as before.
+6. **A trace names every source that answered it**, from its own list of requests. It named the first one even where another had answered. The
+   check never relied on that name: what it cannot prove needs both of its sources to agree.
 
 ## Not used
 - mempool.ninja, memepool.space: mempool.space's own machines under another name.

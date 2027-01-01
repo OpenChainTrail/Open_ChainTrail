@@ -314,6 +314,10 @@ impl<P: BitcoinProvider> BitcoinProvider for CachedBitcoin<P> {
         self.inner.name()
     }
 
+    fn sources(&self) -> Vec<String> {
+        self.inner.sources()
+    }
+
     async fn tip_height(&self) -> Result<u64> {
         let tip = self.inner.tip_height().await?;
         self.remember_tip(tip);
