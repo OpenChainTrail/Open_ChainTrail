@@ -32,7 +32,7 @@ Rule and pass marks were written down, with checksums, before the days were draw
 |---|---|---|---|---|
 | 1, two wallets | 24 random weeks, 2019 to 2026 | 300,789 | 16 | passed; without the largest company 120,949 and 16 |
 | 2, the longer run | 120 random spans of 3 days | 1,642 | 1 | passed |
-| 3, moved first | the same | 13,472 | 6 | passed; of companies other than Coinbase only 28 judged, all right |
+| 3, moved first | the same | 13,472 | 6 | passed; of companies other than Coinbase only 46 judged, all right |
 | 3, spent beside | the same | 144 | 0 | passed; 80 spans were the first limit, had 83 of the 100 asked, and 40 more were read under the same marks |
 | 4, the busy address | 18 weeks of 2021 and 2023 | 992 | 0 | passed; all of them Garantex's, none of Nexo's could be judged |
 
