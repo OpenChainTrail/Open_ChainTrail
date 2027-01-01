@@ -35,7 +35,7 @@ pub mod trongrid;
 mod window;
 pub mod withdrawals;
 
-pub use account::{AccountProvider, FallbackAccount, KeySource, Moment, TransfersPast};
+pub use account::{AccountProvider, FallbackAccount, KeySource, Moment, Paid, TransfersPast};
 pub use alchemy::{ALCHEMY_HOST, ALCHEMY_URL, Alchemy, KEY_REQUIRED};
 pub use between::{Payment, Payments, PaymentsAsked, Side};
 pub use bitcoin::{BitcoinProvider, FallbackBitcoin, TxsBetween, one_round};

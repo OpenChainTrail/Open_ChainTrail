@@ -22,7 +22,7 @@ use futures_util::future::{Either, select};
 use futures_util::stream::{FuturesUnordered, StreamExt};
 use tokio::sync::Mutex;
 
-use crate::account::{AccountProvider, Moment, TransfersPast};
+use crate::account::{AccountProvider, Moment, Paid, TransfersPast};
 use crate::between::{Payments, PaymentsAsked};
 use crate::error::{ProviderError, Result};
 use crate::prices::Prices;
@@ -317,6 +317,17 @@ impl AccountProvider for AccountReadAhead<'_> {
         before: Option<Moment>,
     ) -> Result<Option<TransfersPast>> {
         self.meanwhile(self.inner.transfers_past(address, token, n, before))
+            .await
+    }
+
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        self.meanwhile(self.inner.newest_paid(address, out, tokens, rows))
             .await
     }
 

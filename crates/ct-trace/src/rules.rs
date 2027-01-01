@@ -78,6 +78,7 @@ use ct_heuristics::own_address::{
     OWN_ADDRESS_LEAST, OWN_ADDRESS_LIKELY, OWN_ADDRESS_MIN_DOLLARS, OWN_ADDRESS_MOST,
     OWN_ADDRESS_POSSIBLY,
 };
+use ct_heuristics::own_wallet::*;
 use ct_heuristics::payout_match::{
     PAYOUT_MATCH_AFTER, PAYOUT_MATCH_AFTER_BITCOIN, PAYOUT_MATCH_AROUND, PAYOUT_MATCH_CHANCE,
     PAYOUT_MATCH_HEURISTIC, PAYOUT_MATCH_MIN_DOLLARS,
@@ -1232,6 +1233,7 @@ fn possible_patterns() -> Vec<Rule> {
         in_the_services_list(),
         at_the_payers_own_address(),
         whose_deposit_address(),
+        whose_own_wallet(),
     ]
 }
 
@@ -1354,6 +1356,41 @@ fn whose_deposit_address() -> Rule {
         limits: "Whose account it is; only the service can say. A company that sends all it earns to its own account at \
                  an exchange looks the same. Contracts are left out, but for a few kinds that can only hand on what they \
                  get. Where nothing is said, the owner is unknown."
+            .into(),
+    }
+}
+
+/// An account without a name that is no deposit address: a company's own wallet (ADR-0197).
+fn whose_own_wallet() -> Rule {
+    Rule {
+        id: OWN_WALLET_HEURISTIC,
+        name: "Whose own wallet it likely is",
+        chains: &["account"],
+        section: "4.17",
+        detects: "The page of an Ethereum account no label names, paid by many. Deposit addresses that pay it also paid \
+                  one company's own wallets, or it moves money to and from one exchange's own wallets itself."
+            .into(),
+        thresholds: vec![
+            format!(
+                "Read are its newest {OWN_PAYMENTS_READ} payments each way in ether, USDT and USDC and, where \
+                 {OWN_PAYERS_LEAST} addresses or more paid it, the newest {OWN_PAYER_PAYMENTS} payments of {OWN_PAYERS_ASKED} of them. \
+                 A payer counts from {OWN_LEAST_DOLLARS} dollars or {} ether.",
+                OWN_LEAST_WEI as f64 / 1e18
+            ),
+            format!(
+                "By its payers: {OWN_PAYERS_AGREE} or more without a name that pay {OWN_PAYER_PAYS_MOST} addresses at most also paid \
+                 that company's own wallets, and they are {OWN_ONE_COMPANY_PERCENT}% of those that paid any company's."
+            ),
+            format!(
+                "By its own payments: to {OWN_RECIPIENTS_LEAST} addresses or more, with {OWN_TO_EXCHANGE_PERCENT}% of the worth and \
+                 {OWN_TO_EXCHANGE_DOLLARS} dollars or more to one exchange's own wallets, {OWN_ONE_COMPANY_PERCENT}% of all it paid to \
+                 companies; and the exchange pays it too, or two of its wallets are paid. Ether is weighed at \
+                 {OWN_ETHER_DOLLARS} dollars."
+            ),
+            "\"Likely\" (Medium). Where the two disagree nothing is said.".into(),
+        ],
+        limits: "Whose wallet it is; only the company can say. A partner of the company whose money goes the same ways \
+                 looks the same. Contracts and swap services are left out. Where nothing is said, the owner is unknown."
             .into(),
     }
 }

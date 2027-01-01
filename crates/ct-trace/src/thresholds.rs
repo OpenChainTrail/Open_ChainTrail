@@ -30,6 +30,7 @@ use ct_heuristics::fee_payer::*;
 use ct_heuristics::listed_swap::*;
 use ct_heuristics::lookalike::*;
 use ct_heuristics::own_address::*;
+use ct_heuristics::own_wallet::*;
 use ct_heuristics::payout_match::*;
 use ct_heuristics::pays_into::*;
 use ct_heuristics::relay::*;
@@ -1080,6 +1081,84 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     WHOSE_LIKELY_PAYMENTS,
                     |v| v.to_string(),
                     "4.16"
+                ),
+                row!(
+                    "The same, a company's own wallet: newest payments read, each way",
+                    OWN_PAYMENTS_READ,
+                    |v| v.to_string(),
+                    "4.17"
+                ),
+                row!(
+                    "The same: addresses that paid it, at least",
+                    OWN_PAYERS_LEAST,
+                    |v| v.to_string(),
+                    "4.17"
+                ),
+                row!(
+                    "The same: of them asked what else they paid, at most",
+                    OWN_PAYERS_ASKED,
+                    |v| v.to_string(),
+                    "4.17"
+                ),
+                row!(
+                    "The same: newest payments read of each",
+                    OWN_PAYER_PAYMENTS,
+                    |v| v.to_string(),
+                    "4.17"
+                ),
+                row!(
+                    "The same: a payer's payment, at least",
+                    OWN_LEAST_DOLLARS,
+                    |v| format!("${v}"),
+                    "4.17"
+                ),
+                row!(
+                    "The same: or in ether, at least",
+                    OWN_LEAST_WEI,
+                    |v| format!("{} ETH", v as f64 / 1e18),
+                    "4.17"
+                ),
+                row!(
+                    "The same: a deposit address pays, at most",
+                    OWN_PAYER_PAYS_MOST,
+                    |v| format!("{v} addresses"),
+                    "4.17"
+                ),
+                row!(
+                    "The same: such payers that also paid the company, at least",
+                    OWN_PAYERS_AGREE,
+                    |v| v.to_string(),
+                    "4.17"
+                ),
+                row!(
+                    "The same: of all that point to a company, the one, at least",
+                    OWN_ONE_COMPANY_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.17"
+                ),
+                row!(
+                    "The same: by its own payments, recipients, at least",
+                    OWN_RECIPIENTS_LEAST,
+                    |v| v.to_string(),
+                    "4.17"
+                ),
+                row!(
+                    "The same: of the worth it paid, to the one exchange, at least",
+                    OWN_TO_EXCHANGE_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.17"
+                ),
+                row!(
+                    "The same: and in dollars, at least",
+                    OWN_TO_EXCHANGE_DOLLARS,
+                    |v| format!("${v}"),
+                    "4.17"
+                ),
+                row!(
+                    "The same: ether weighed beside dollars at",
+                    OWN_ETHER_DOLLARS,
+                    |v| format!("${v}"),
+                    "4.17"
                 ),
             ],
         ),

@@ -2740,9 +2740,11 @@ export interface AccountSummaryView {
   same_key?: SameKeyView[];
 }
 
-/** Whose customer's deposit address an account likely is, by its own payments (ADR-0190). */
+/** Whose an account without a name likely is, by its own payments (ADR-0190, ADR-0197). */
 export interface WhoseView {
   entity: string;
+  /** The company's own wallet; otherwise a customer's deposit address there. */
+  own: boolean;
   category: EntityCategory;
   /** Low is said as "possibly". */
   confidence: Confidence;

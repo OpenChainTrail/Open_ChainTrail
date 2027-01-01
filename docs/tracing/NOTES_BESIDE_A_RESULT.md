@@ -407,3 +407,21 @@ never looked at. Nothing is asked on the other chains: it was not measured there
 
 It is not the deposit check of a trace (§4.1): that replays whole histories to the last unit, which takes minutes at a busy address. What was measured is in
 [MEASURED.md](MEASURED.md).
+
+### 4.17 Whose own wallet an account likely is (on its page)
+Asked where §4.16 gives no answer, on the same page and chain. A label of the address itself is never looked at. "A company's own wallet" is §4.16's point 2, by
+a label of Medium or more, and never a swap service's: those trade at exchanges and hold deposit addresses there.
+
+1. **Read:** the newest `OWN_PAYMENTS_READ` (1,000) payments to it and as many from it, of ether and the official USDT and USDC. Ether paid by a contract is not listed.
+2. **Payers:** the addresses that paid it `OWN_LEAST_DOLLARS` ($10) or `OWN_LEAST_WEI` (0.003 ETH) or more. Fewer than `OWN_PAYERS_LEAST` (10): nothing is said.
+   An address that never signed a transaction itself is a contract: nothing is said.
+3. **Asked what else they paid:** `OWN_PAYERS_ASKED` (16) of them, spread over the list from the newest on, `OWN_PAYER_PAYMENTS` (100) newest payments each. A payer that is a company's own
+   wallet is left out.
+4. **By its payers:** of those that paid `OWN_PAYER_PAYS_MOST` (3) addresses at most, as a deposit address does, `OWN_PAYERS_AGREE` (2) or more also paid own wallets of one
+   company, and that company has `OWN_ONE_COMPANY_PERCENT` (90%) of all such payers, each counted once for every company it paid.
+5. **By its own payments:** it paid `OWN_RECIPIENTS_LEAST` (20) addresses or more. To one company's own wallets went `OWN_TO_EXCHANGE_DOLLARS` ($1,000) or more, `OWN_TO_EXCHANGE_PERCENT` (5%)
+   or more of all it paid by worth, and 90% or more of what it paid to any company's. That company is an exchange. And either it also is the one company that pays
+   the address, with the same $1,000 and 90%, or two of its wallets were paid. Ether is weighed at `OWN_ETHER_DOLLARS` ($3,000), whatever the day.
+6. **Said:** "Likely a wallet of X" (Medium), by either sign. Where they name two companies nothing is said.
+
+What was measured is in [MEASURED.md](MEASURED.md).

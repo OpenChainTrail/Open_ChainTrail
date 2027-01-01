@@ -1,5 +1,5 @@
-// Whose customer's deposit address an account without a name likely is, worked out from its own
-// payments while the page is open (ADR-0190): the likely name and how sure, or that it is unknown.
+// Whose an account without a name likely is, a customer's deposit address or a company's own wallet, worked out from
+// its payments while the page is open (ADR-0190, ADR-0197): the likely name and how sure, or that it is unknown.
 
 import { call } from "../api/client";
 import type { AccountChain } from "../api/types";
@@ -14,7 +14,7 @@ export function Whose({ chain, address }: { chain: AccountChain; address: string
   if (loading) return <Loading what="Working out who it likely belongs to…" />;
   // A read that failed is unknown too: the page's own reads say what went wrong.
   if (!data) return <LabelList labels={[]} address={address} />;
-  const title = `${data.confidence === "low" ? "Possibly" : "Likely"} a customer's deposit address at ${data.entity}`;
+  const title = `${data.confidence === "low" ? "Possibly" : "Likely"} ${data.own ? "a wallet of" : "a customer's deposit address at"} ${data.entity}`;
   return (
     <div className="lead-meta" role="group" aria-label={title} style={{ color: "var(--ink)", fontSize: "var(--text-m)", padding: "8px 0" }}>
       <strong>{title}</strong>

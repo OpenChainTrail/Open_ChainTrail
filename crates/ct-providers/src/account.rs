@@ -61,6 +61,16 @@ pub struct Moment {
     pub time: u64,
 }
 
+/// One of the newest payments of an address, as [`AccountProvider::newest_paid`] lists them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Paid {
+    /// Whom it paid, or who paid it.
+    pub other: Address,
+    /// The token's contract; `None`: the chain's own coin.
+    pub contract: Option<Address>,
+    pub raw: u128,
+}
+
 #[async_trait]
 pub trait AccountProvider: Send + Sync {
     /// Short name for messages and provenance, e.g. "eth-mainnet.g.alchemy.com".
@@ -177,6 +187,23 @@ pub trait AccountProvider: Send + Sync {
     async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
         Err(ProviderError::Unsupported(format!(
             "{} does not say who holds the rights over {address}",
+            self.name()
+        )))
+    }
+
+    /// The newest payments of the chain's own coin and of these tokens `address` made (`out`) or got, newest
+    /// first, at most `rows` (1,000 at most): who and how much, and no times, for counting over many
+    /// addresses. Payments a contract makes of the chain's own coin are not among them.
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        let _ = (out, tokens, rows);
+        Err(ProviderError::Unsupported(format!(
+            "{} does not list only the payments of {address} one way",
             self.name()
         )))
     }
@@ -373,6 +400,16 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
 
     async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
         (**self).bridgers_orders(hash).await
+    }
+
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        (**self).newest_paid(address, out, tokens, rows).await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
@@ -645,6 +682,16 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, |p| p.bridgers_orders(hash))
     }
 
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        try_each_account!(self, |p| p.newest_paid(address, out, tokens, rows))
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         try_each_account!(self, |p| p.own_signature(address))
     }
@@ -807,6 +854,17 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
         self.guard(self.inner.bridgers_orders(hash)).await
+    }
+
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        self.guard(self.inner.newest_paid(address, out, tokens, rows))
+            .await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {

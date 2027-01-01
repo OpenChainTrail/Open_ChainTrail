@@ -564,6 +564,22 @@
     },
     {
       "chains": [
+        "account"
+      ],
+      "detects": "The page of an Ethereum account no label names, paid by many. Deposit addresses that pay it also paid one company's own wallets, or it moves money to and from one exchange's own wallets itself.",
+      "id": "service.whose_own_wallet",
+      "limits": "Whose wallet it is; only the company can say. A partner of the company whose money goes the same ways looks the same. Contracts and swap services are left out. Where nothing is said, the owner is unknown.",
+      "name": "Whose own wallet it likely is",
+      "section": "4.17",
+      "thresholds": [
+        "Read are its newest 1000 payments each way in ether, USDT and USDC and, where 10 addresses or more paid it, the newest 100 payments of 16 of them. A payer counts from 10 dollars or 0.003 ether.",
+        "By its payers: 2 or more without a name that pay 3 addresses at most also paid that company's own wallets, and they are 90% of those that paid any company's.",
+        "By its own payments: to 20 addresses or more, with 5% of the worth and 1000 dollars or more to one exchange's own wallets, 90% of all it paid to companies; and the exchange pays it too, or two of its wallets are paid. Ether is weighed at 3000 dollars.",
+        "\"Likely\" (Medium). Where the two disagree nothing is said."
+      ]
+    },
+    {
+      "chains": [
         "bitcoin",
         "account"
       ],

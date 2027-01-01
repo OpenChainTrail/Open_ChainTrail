@@ -107,6 +107,53 @@ async fn an_address_that_paid_nobody_or_nobody_known_stays_unknown() {
     assert_eq!(said(MemoryAccount::new(bridged)).await, None);
 }
 
+/// Twelve deposit addresses that are emptied into `eth(2)`, some of them also into Kraken's wallet.
+fn emptied(also: u32) -> Vec<AccountTx> {
+    let mut moves = Vec::new();
+    for n in 0..12u32 {
+        let deposit = eth(100 + n as u16);
+        moves.push(pays(n * 10, deposit.clone(), eth(2), 1_000));
+        if n < also {
+            moves.push(pays(n * 10 + 1, deposit, at(KRAKEN), 1_000));
+        }
+    }
+    // It pays somebody itself: a key runs it, and it is nobody's deposit address.
+    moves.push(pays(900, eth(2), eth(9), 300));
+    moves
+}
+
+#[tokio::test]
+async fn a_wallet_deposit_addresses_of_one_company_are_emptied_into_is_the_companys_own() {
+    let own = async |chain: MemoryAccount| {
+        service()
+            .with_account_provider(Box::new(chain))
+            .account_whose(AccountPlaceRequest {
+                chain: Chain::Ethereum,
+                address: eth(2).to_string(),
+            })
+            .await
+            .unwrap()
+            .map(|w| (w.entity, w.own, w.confidence))
+    };
+    let kraken = Some(("Kraken".to_string(), true, Confidence::Medium));
+    assert_eq!(own(MemoryAccount::new(emptied(2))).await, kraken);
+    // One may be chance.
+    assert_eq!(own(MemoryAccount::new(emptied(1))).await, None);
+    // Too few payers to say anything.
+    let few = emptied(9).into_iter().take(18);
+    assert_eq!(own(MemoryAccount::new(few)).await, None);
+    // Nobody signed for it: a contract, whose payments are its code's doing.
+    let mut contract = emptied(4);
+    contract.last_mut().unwrap().from = eth(8);
+    assert_eq!(own(MemoryAccount::new(contract)).await, None);
+    // A payer with a name is no deposit address, whatever else it paid.
+    let named = emptied(0).into_iter().chain([
+        pays(800, at(BINANCE), eth(2), 1_000),
+        pays(801, at(BINANCE), at(KRAKEN), 1_000),
+    ]);
+    assert_eq!(own(MemoryAccount::new(named)).await, None);
+}
+
 /// What the page says of real addresses, one line each, to be read: it checks nothing. `CT_ADDRESSES`
 /// names a file with an address a line; without it nothing is read. Needs `CT_ALCHEMY_KEY`.
 /// `cargo test -p ct-service --lib tests::whose -- --ignored --nocapture`

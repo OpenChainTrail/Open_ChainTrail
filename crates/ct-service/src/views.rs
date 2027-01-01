@@ -1691,10 +1691,12 @@ pub struct AccountSummaryView {
     pub same_key: Vec<SameKeyView>,
 }
 
-/// Whose customer's deposit address an account likely is, by its own payments (ADR-0190).
+/// Whose an account without a name likely is, by its own payments (ADR-0190, ADR-0197).
 #[derive(Debug, Clone, Serialize)]
 pub struct WhoseView {
     pub entity: String,
+    /// The company's own wallet; otherwise a customer's deposit address there.
+    pub own: bool,
     pub category: EntityCategory,
     /// Low is said as "possibly".
     pub confidence: Confidence,
