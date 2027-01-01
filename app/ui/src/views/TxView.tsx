@@ -97,7 +97,6 @@ function WorkedOut({ tx }: { tx: TxDetail }) {
 /** An amount as it is said: "1.20 BTC", without the zeros a ledger lines up. */
 const plainBtc = (sats: number) => `${formatBtc(sats)} BTC`;
 
-/** An amount on this page: to the last satoshi with its zeros at Advanced, else as it is said. */
 const changeWord = (c: Confidence) => (c === "low" ? "possibly" : "likely");
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -110,6 +109,7 @@ export function SendersChange({ confidence }: { confidence: Confidence }) {
   );
 }
 
+/** An amount on this page: to the last satoshi with its zeros at Advanced, else as it is said. */
 function Sum({ sats }: { sats: number }) {
   return useAdvanced() ? <Btc sats={sats} /> : <span className="btc">{plainBtc(sats)}</span>;
 }
@@ -126,6 +126,9 @@ function Where({ o }: { o: TxDetail["outputs"][number] }) {
   );
 }
 
+/** The outputs a payment can be: every output with an address, but the likely change. */
+export const payable = (tx: Pick<TxDetail, "change" | "outputs">) => (tx.change ? tx.outputs.filter((o) => o.spendable && o.address !== null && o.index !== tx.change!.output) : []);
+
 export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
   const { data: tx, error, loading, again } = useLoad(() => call("btc_tx", { txid }), [txid]);
   const advanced = useAdvanced();
@@ -135,8 +138,7 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
   const focusLater = useFocusLater();
   const inTable = useRef<HTMLTableElement>(null);
   const outTable = useRef<HTMLTableElement>(null);
-  // The outputs a payment can be: every output with an address, but the likely change.
-  const payments = tx?.change ? tx.outputs.filter((o) => o.spendable && o.address !== null && o.index !== tx.change!.output) : [];
+  const payments = tx ? payable(tx) : [];
   const asks = payments.length > 0 && tx?.change;
   const sure = tx?.change ? changeWord(tx.change.confidence) : "";
   // Few enough to draw; the likely change stands last.

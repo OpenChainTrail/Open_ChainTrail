@@ -16,7 +16,7 @@ import { RECOVERY_SCAM, pastByTrail, warnsOfRecovery } from "./nextSteps";
 import { exactAmount, otherLimitNotes, partialNotes } from "./export";
 import { payoutChainNotes } from "./payoutChain";
 import { aboutBlocks, aboutEmpty, aboutTrimmed } from "./reportAbout";
-import { type Company, FLAGGED, LINES_SHOWN, PAYMENTS_SHOWN, type Payment, type Way, biggestWay, companies, dayWords, labelWords, largestPayments, leadBlock, leadFacts, nextBlock, payBlock, paymentsAt, splitBlock, stripBlock, sureText, timeWords, unnamedEnds, wordsNote } from "./reportAnswer";
+import { type Company, FLAGGED, LINES_SHOWN, PAYMENTS_SHOWN, type Payment, type Way, biggestWay, companies, dayWords, labelWords, labelledAs, largestPayments, leadBlock, leadFacts, nextBlock, paidLabel, payBlock, paymentsAt, splitBlock, stripBlock, sureText, timeWords, unnamedEnds, wordsNote } from "./reportAnswer";
 import { factsWarning } from "./reportShort";
 import { listingBlocks, reportName, requestBlocks } from "./reportParts";
 import { paymentBlocks } from "./reportPayment";
@@ -86,19 +86,21 @@ function warnings(t: Trace, ctx: TraceContext, past: ReturnType<typeof pastByTra
   ];
 }
 
-/** The payment in full. Who a label says paid it stands over the page already. */
-function paymentPart(t: Trace, chip: boolean, way: Way | null): Block[] {
+/** The payment in full. `top`: the label over the page, of who paid it or of the address paid, which is not said again. */
+function paymentPart(t: Trace, top: string | null, way: Way | null): Block[] {
   // A whole transaction was traced: the address its biggest route went to, before the others it paid.
   const first = t.direction === "forward" && t.starts.length === 1 && !t.starts[0]!.address ? way?.moves[0] : undefined;
   const to = first && !("gap" in first) && first.tx === t.starts[0]!.txid && /^[0-9A-Za-z]{26,}$/.test(first.to) ? first.to : null;
-  return paymentBlocks(t, { short: true }).flatMap((b): Block[] => {
+  const paid = top?.startsWith("Paid to") ? null : paidLabel(t);
+  const label = paid ? [small(`Paid to ${labelledAs(paid)}.`)] : [];
+  return [...paymentBlocks(t, { short: true }).flatMap((b): Block[] => {
     if (to && b.kind === "fields") return [{ ...b, rows: b.rows.map((r) => (r.label === "To" ? { ...r, value: `${to}\nand the other addresses the transaction paid`, mono: true } : r)) }];
     if (b.kind !== "text" || b.style !== "small") return [b];
     // How many addresses paid stands beside them.
-    const own = chip ? b.text.replace(/Sent from an address .*?A lead, not proof of who holds it\. ?/, "") : b.text;
+    const own = top && !top.startsWith(FLAGGED) ? b.text.replace(/Sent from an address .*?A lead, not proof of who holds it\. ?/, "") : b.text;
     const text = own.replace(/This transaction spent from .*? Bitcoin does not record which of them paid which output\. ?/, "").replace(/, and every share is a share of that/, "").trim();
     return text ? [{ ...b, text }] : [];
-  });
+  }), ...label];
 }
 
 /** What its payments come to, over the list: a reader adds them up otherwise. */
@@ -281,11 +283,12 @@ function onTheWay(t: Trace): Block[] {
 /** What the report leads with where the biggest route passed an address with a crime's or a sanctions list's label,
  * and who paid has none: the reason somebody asks. */
 function withMet(t: Trace, lead: Extract<Block, { kind: "lead" }>, way: Way | null): Extract<Block, { kind: "lead" }> {
-  if (lead.chip || !way) return lead;
+  if (!way || (lead.chip && !lead.chip.text.startsWith("Paid to"))) return lead;
   const on = new Set(way.moves.flatMap((m) => ("gap" in m ? [] : [m.from, m.to])));
   const met = metLabels(t).find((s) => on.has(s.address) && s.category !== "mixer");
   if (!met) return lead;
   const name = shortLabel(met.entity);
+  if (lead.chip) return lead.chip.name === name || lead.notes.some((n) => n.startsWith("Also on the route:")) ? lead : { ...lead, notes: [...lead.notes, `Also on the route: ${name} (${categoryName(met.category).toLowerCase()}${unsure(met) || ", labelled"}).`] };
   return { ...lead, chip: { name, what: labelWords(met.category, met.claim.kind !== "fact" && met.claim.confidence === "low"), text: `${FLAGGED}: “${name}” (${categoryName(met.category).toLowerCase()}${unsure(met)})`, bad: true }, notes: lead.notes.filter((n) => !n.startsWith("Also on the route:") || !n.includes(name)) };
 }
 
@@ -306,8 +309,8 @@ function detailLines(t: Trace, ctx: TraceContext): Block[] {
   return detailBlocks(t, ctx, sourceAsked(ctx), false).flatMap((b): Block[] => {
     if (b.kind === "heading") return [];
     if (b.kind !== "fields") return [b];
-    const rows = b.rows.filter((r) => r.value !== "Not asked" && !left.has(r.label));
-    return [small(rows.map((r) => `${r.label}: ${r.value.replace(", peel steps not counted", "").replace(", by the rule “Pro-rata”", "").replace(/\.$/, "")}.`).join(" "))];
+    const rows = b.rows.filter((r) => !left.has(r.label));
+    return [small(rows.map((r) => `${r.label}: ${r.value.replace(", peel steps not counted", "").replace(", by the rule “Pro-rata”", "").replace(/\.$/, "").replace(/^Not asked$/, "not asked")}.`).join(" "))];
   });
 }
 
@@ -343,7 +346,7 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...(known ? boxed([...feePayerBlocks(t), ...paysIntoBlocks(t)], "caution") : []),
     ...(past === null ? boxed(swapPayeeBlocks(t), "caution") : []),
     ...(way && way.points.length > 2 ? [heading("The biggest route"), stripBlock(way)] : []),
-    ...paymentPart(t, lead.chip !== null, way),
+    ...paymentPart(t, lead.chip?.text ?? null, way),
     ...aboutBlocks(ctx.about),
     ...lookBlocks(ctx.look),
     ...(warnsOfRecovery(t, past) ? [{ kind: "text", text: RECOVERY_SCAM } as Block] : []),

@@ -9,7 +9,7 @@ import { formatInt, formatUnits, plural, shortId, whose } from "./format";
 import { LABELLED_GLYPH, categoryGlyph, drawnGlyph, glyphPath } from "./glyphs";
 import { lateCell } from "./late";
 import { CRIME_CATEGORIES, categoryName } from "./meaning";
-import { type MAsset, type MLead, type Trace, isAllocated, severalStarts } from "./model";
+import { type MAsset, type MLabelSeen, type MLead, type Trace, isAllocated, severalStarts, traceLabels } from "./model";
 import { nameInTitle, shortLabel } from "./names";
 import { type PastService, SERVICE_ENDS, endingKind, nextSteps } from "./nextSteps";
 import { payoutChainNotes } from "./payoutChain";
@@ -342,13 +342,24 @@ type Lead = Extract<Block, { kind: "lead" }>;
 
 function startChip(t: Trace): Lead["chip"] {
   const sender = t.direction === "forward" ? t.source.view.label_notes?.senders?.[0] : undefined;
-  const start = t.startLabels[0];
-  const l = sender ?? start;
+  const paid = paidLabel(t);
+  // One the trace only met there leads where it is a crime's or a sanctions list's: else it stands with the payment.
+  const l = sender ?? t.startLabels[0] ?? (paid && (paid.category === "sanctioned" || CRIME_CATEGORIES.has(paid.category)) ? paid : null);
   if (!l) return null;
-  const words = `an address labelled “${l.entity || categoryName(l.category)}” (${categoryName(l.category).toLowerCase()}${l.claim.kind !== "fact" && l.claim.confidence === "low" ? ", unsure" : ""})`;
+  const words = labelledAs(l);
   const unsure = l.claim.kind !== "fact" && l.claim.confidence === "low";
   return { text: `${sender ? "From" : "Paid to"} ${words}`, name: shortLabel(l.entity) || categoryName(l.category), what: labelWords(l.category, unsure), bad: l.category === "sanctioned" || CRIME_CATEGORIES.has(l.category) };
 }
+
+/** The label of the address paid: the one the trace was given, else among those it met. */
+export function paidLabel(t: Trace): MLabelSeen | null {
+  const at = t.starts[0]?.address;
+  return t.startLabels[0] ?? (at && t.starts.every((s) => s.address === at) ? traceLabels(t).find((l) => l.address === at) : null) ?? null;
+}
+
+/** "an address labelled “DarkSide” (ransomware, unsure)". */
+export const labelledAs = (l: Pick<MLabelSeen, "entity" | "category" | "claim">) =>
+  `an address labelled “${l.entity || categoryName(l.category)}” (${categoryName(l.category).toLowerCase()}${l.claim.kind !== "fact" && l.claim.confidence === "low" ? ", unsure" : ""})`;
 
 /** What the report calls a wallet with a label of crime between the two ends: never that the money is that crime's. */
 export const FLAGGED = "Flagged wallet on the route";
@@ -384,7 +395,7 @@ export function leadFacts(t: Trace, lead: Lead, met: boolean): LeadFact[] {
   const busy = busyStartNote(t);
   const most = busy && stoppedAtStart(t, busy) ? null : mostFact(t, storyAnswer(t));
   const label: LeadFact | null = lead.chip && { label: met ? FLAGGED : lead.chip.text.startsWith("From") ? "From" : "Paid to", value: lead.chip.name, more: lead.chip.what, bad: lead.chip.bad };
-  return [money, ...(label?.label === "From" ? [label, most] : [most, label])].filter((x) => x !== null);
+  return [money, ...(label?.label === "From" || (label?.label === "Paid to" && !back) ? [label, most] : [most, label])].filter((x) => x !== null);
 }
 
 /** The report's first lines: the payment, and the answer in one sentence. */
