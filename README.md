@@ -85,7 +85,8 @@ asked, and *Settings → Who sees your lookups* lists them in the app.
 
 - **Bitcoin:** mempool.space, blockstream.info; enterprise.blockstream.info and login.blockstream.com only when the
   program is started with a Blockstream key.
-- **Ethereum:** eth-mainnet.g.alchemy.com, mainnet.infura.io, ethereum-rpc.publicnode.com.
+- **Ethereum:** eth-mainnet.g.alchemy.com, mainnet.infura.io, ethereum-rpc.publicnode.com; api.blockscout.com only with
+  your key for it.
 - **Arbitrum One, OP Mainnet, Base:** arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com,
   base-mainnet.g.alchemy.com, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io.
 - **Contract names there:** sourcify.dev, api.4byte.sourcify.dev.

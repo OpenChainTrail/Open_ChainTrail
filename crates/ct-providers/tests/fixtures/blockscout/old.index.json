@@ -1,0 +1,5 @@
+{
+  "POST https://api.blockscout.com/1/json-rpc [{\"id\":0,\"jsonrpc\":\"2.0\",\"method\":\"eth_blockNumber\",\"params\":[]}]": "old-000.json",
+  "POST https://api.blockscout.com/1/json-rpc [{\"id\":0,\"jsonrpc\":\"2.0\",\"method\":\"eth_getTransactionCount\",\"params\":[\"0x6462149ea1322246a0a0d92cadcea01b36fb30f9\",\"0x121eabf\"]},{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBalance\",\"params\":[\"0x6462149ea1322246a0a0d92cadcea01b36fb30f9\",\"0x121eabf\"]},{\"id\":2,\"jsonrpc\":\"2.0\",\"method\":\"eth_call\",\"params\":[{\"data\":\"0x70a082310000000000000000000000006462149ea1322246a0a0d92cadcea01b36fb30f9\",\"to\":\"0xdac17f958d2ee523a2206206994597c13d831ec7\"},\"0x121eabf\"]}]": "old-002.json",
+  "POST https://api.blockscout.com/1/json-rpc [{\"id\":0,\"jsonrpc\":\"2.0\",\"method\":\"eth_getTransactionCount\",\"params\":[\"0x6462149ea1322246a0a0d92cadcea01b36fb30f9\",\"0x121eabf\"]},{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getBalance\",\"params\":[\"0x6462149ea1322246a0a0d92cadcea01b36fb30f9\",\"0x121eabf\"]}]": "old-001.json"
+}

@@ -11,6 +11,7 @@ pub mod alchemy;
 pub mod allowance;
 pub mod between;
 pub mod bitcoin;
+pub mod blockscout;
 pub mod blockstream;
 pub mod bridges;
 #[doc(hidden)]
@@ -38,6 +39,9 @@ pub use account::{AccountProvider, FallbackAccount, KeySource, Moment, Transfers
 pub use alchemy::{ALCHEMY_HOST, ALCHEMY_URL, Alchemy, KEY_REQUIRED};
 pub use between::{Payment, Payments, PaymentsAsked, Side};
 pub use bitcoin::{BitcoinProvider, FallbackBitcoin, TxsBetween, one_round};
+pub use blockscout::{
+    BLOCKSCOUT_HOST, check_key as check_blockscout_key, is_blockscout_key, set_blockscout_key,
+};
 pub use bridges::cctp::usdc as usdc_burned_by_cctp;
 pub use error::{ProviderError, Result};
 pub use esplora::Esplora;
@@ -138,6 +142,8 @@ pub const TRON_KEY_HEADER: &str = "TRON-PRO-API-KEY";
 /// key out for a while ("…suspended for 30 s" above about 3 a second), so this stays below.
 pub const KEYED_HOST_INTERVALS: &[(&str, std::time::Duration)] = &[
     (TRONGRID_HOST, std::time::Duration::from_millis(250)),
+    // Blockscout's free plan: five requests a second (ADR-0189).
+    (BLOCKSCOUT_HOST, std::time::Duration::from_millis(210)),
     // FastNEAR's free plan: up to 1,000 requests a minute with a key, for all its hosts.
     (NEAR_TRANSFERS_HOST, std::time::Duration::from_millis(200)),
     (NEAR_TX_HOST, std::time::Duration::from_millis(200)),
@@ -292,6 +298,17 @@ pub fn ethereum_provider(http: HttpClient, key: KeySource) -> Alchemy {
 pub fn evm_provider(chain: ct_core::Chain, http: HttpClient, key: KeySource) -> Option<Alchemy> {
     let net = Network::of(chain)?;
     Some(Alchemy::on(net, key, http.clone()).with_names(std::sync::Arc::new(Sourcify::new(http))))
+}
+
+/// Ethereum from Alchemy ([`evm_provider`]), and from Blockscout while Alchemy does not answer, where
+/// the client has a key for it ([`set_blockscout_key`]): payments since January 2024 only, older ones
+/// are said to be missing (ADR-0189).
+pub fn ethereum_with_stand_in(http: HttpClient, key: KeySource) -> FallbackAccount {
+    let names = std::sync::Arc::new(Sourcify::new(http.clone()));
+    FallbackAccount::new(vec![
+        Box::new(ethereum_provider(http.clone(), key)),
+        Box::new(blockscout::stand_in(http).with_names(names)),
+    ])
 }
 
 /// Tron from api.trongrid.io. Where it is down or its day is used up, another company's node gives

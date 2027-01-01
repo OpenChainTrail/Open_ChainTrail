@@ -17,12 +17,13 @@ type KeyCommand =
   | "settings_set_alchemy_key"
   | "settings_set_infura_key"
   | "settings_set_trongrid_key"
-  | "settings_set_fastnear_key";
+  | "settings_set_fastnear_key"
+  | "settings_set_blockscout_key";
 
 /** Settings kept on this computer: how the app looks and who sees your lookups first, then the keys,
  * each folded to its title and whether one is saved (a link to a key opens it): the Alchemy key every Ethereum trace and lookup reads with,
  * the Infura key "Verify facts" checks Ethereum and rollup facts with (ADR-0023, ADR-0026), and the optional TronGrid
- * key that makes Tron faster (ADR-0020) and FastNEAR's for swaps through NEAR Intents (ADR-0125). A key is never shown again once saved.
+ * key that makes Tron faster (ADR-0020) and FastNEAR's for swaps through NEAR Intents (ADR-0125) and Blockscout's, Ethereum's backup (ADR-0189). A key is never shown again once saved.
  * Then the proxy, Forget my data, the weekly look for new address labels (ADR-0130) and the version;
  * `section` scrolls to one part (`#/settings/privacy-bitcoin`). */
 export function SettingsView({ section, version = null }: { section?: string; version?: string | null } = {}) {
@@ -48,7 +49,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           </p>
           <p className="small">
             API keys:{" "}
-            {[["alchemy-key", "Alchemy"], ["infura-key", "Infura"], ["trongrid-key", "TronGrid"], ["fastnear-key", "FastNEAR"]].map(([id, name], i) => (
+            {[["alchemy-key", "Alchemy"], ["infura-key", "Infura"], ["trongrid-key", "TronGrid"], ["fastnear-key", "FastNEAR"], ["blockscout-key", "Blockscout"]].map(([id, name], i) => (
               <Fragment key={id}>
                 {i > 0 && " · "}
                 <a href={href({ page: "settings", section: id })}>{name}</a>
@@ -233,6 +234,32 @@ export function SettingsView({ section, version = null }: { section?: string; ve
               its requests. It is never shown again, and never goes into reports, exports or logs.
             </>
           }
+        />
+
+        <KeySection
+          open={section === "blockscout-key"}
+          id="blockscout-key"
+          title="Blockscout key (optional: backup for Ethereum)"
+          command="settings_set_blockscout_key"
+          set={current?.blockscout_key_set}
+          end={current?.blockscout_key_end}
+          unread={Boolean(current?.keychain_problem)}
+          check={current?.blockscout_check}
+          onSaved={setSettings}
+          inputLabel="Blockscout API key"
+          placeholder="like proapi_…"
+          savedText="Used when Alchemy does not answer."
+          missingText="No key saved."
+          intro={
+            <p className="small" style={{ maxWidth: "75ch" }}>
+              Reads Ethereum when Alchemy does not answer, for payments since January 2024. Free key:{" "}
+              <a href="https://dev.blockscout.com/" target="_blank" rel="noreferrer noopener">
+                dev.blockscout.com
+              </a>
+              .
+            </p>
+          }
+          privacy={<>{keyKept(current)}. It is sent only to api.blockscout.com, and never goes into reports, exports or logs.</>}
         />
 
         <WhoSees weekly={looksByItself(labels.view)} />

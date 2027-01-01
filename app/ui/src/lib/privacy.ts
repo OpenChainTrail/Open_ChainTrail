@@ -139,6 +139,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     action: "Lookups and traces",
     hosts: [
       { host: "eth-mainnet.g.alchemy.com", what: "transactions, addresses, balances and histories", key: "required" },
+      { host: "api.blockscout.com", what: "the same, when Alchemy does not answer; never without a key", key: "optional" },
       {
         host: "mainnet.infura.io",
         what: "an address page's issuer freeze lists, asked again (ethereum-rpc.publicnode.com when no key is saved)",

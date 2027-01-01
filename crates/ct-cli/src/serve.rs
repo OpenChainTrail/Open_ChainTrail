@@ -709,6 +709,10 @@ async fn run_command(
             Ok(r) => s.settings_set_fastnear_key(r).await.and_then(json),
             Err(e) => Err(e),
         },
+        "settings_set_blockscout_key" => match parse(body) {
+            Ok(r) => s.settings_set_blockscout_key(r).await.and_then(json),
+            Err(e) => Err(e),
+        },
         "settings_set_proxy" => match parse(body) {
             Ok(r) => s.settings_set_proxy(r).and_then(json),
             Err(e) => Err(e),

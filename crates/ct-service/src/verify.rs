@@ -17,8 +17,8 @@ use crate::check_time::{self, Clock};
 use crate::error::{ErrorKind, Result, ServiceError};
 use crate::evidence::Evidence;
 use crate::views::{
-    CheckPlanView, SetAlchemyKeyRequest, SetFastNearKeyRequest, SetInfuraKeyRequest,
-    SetTronKeyRequest, SettingsView, VerificationView, VerifyRequest,
+    CheckPlanView, SetAlchemyKeyRequest, SetBlockscoutKeyRequest, SetFastNearKeyRequest,
+    SetInfuraKeyRequest, SetTronKeyRequest, SettingsView, VerificationView, VerifyRequest,
 };
 use crate::{AppService, now_secs, off_the_async_workers};
 
@@ -780,6 +780,9 @@ impl AppService {
             fastnear_key_set: s.fastnear_key.is_some(),
             fastnear_key_end: s.fastnear_key.as_deref().map(key_end),
             fastnear_check: None,
+            blockscout_key_set: s.blockscout_key.is_some(),
+            blockscout_key_end: s.blockscout_key.as_deref().map(key_end),
+            blockscout_check: None,
             proxy: s.proxy.as_deref().map(ct_providers::proxy_for_display),
             proxy_in_use: ct_providers::configured_proxy()
                 .as_deref()
@@ -806,6 +809,7 @@ impl AppService {
         self.set_alchemy_key(s.alchemy_key.clone());
         ct_providers::set_trongrid_key(&self.host_keys, s.trongrid_key.clone());
         ct_providers::set_near_key(&self.host_keys, s.fastnear_key.clone());
+        ct_providers::set_blockscout_key(&self.host_keys, s.blockscout_key.clone());
     }
 
     /// Set a settings file that cannot be read aside, so that settings can be saved again. A run
@@ -888,6 +892,42 @@ impl AppService {
         ct_providers::set_near_key(&self.host_keys, s.fastnear_key);
         let mut v = self.settings_get();
         v.fastnear_check = check;
+        Ok(v)
+    }
+
+    /// Save the Blockscout key (optional, ADR-0189) after Blockscout accepts it; an empty key
+    /// removes it. Ethereum is read with it while Alchemy does not answer.
+    pub async fn settings_set_blockscout_key(
+        &self,
+        req: SetBlockscoutKeyRequest,
+    ) -> Result<SettingsView> {
+        let key = req.key.trim();
+        let mut check = None;
+        if !key.is_empty() {
+            if !ct_providers::is_blockscout_key(key) {
+                return Err(ServiceError::invalid(
+                    "That does not look like a Blockscout API key. Copy it from dev.blockscout.com.",
+                ));
+            }
+            // Tried with a client of its own, as the Tron keys are.
+            let keys = ct_providers::HostKeys::default();
+            ct_providers::set_blockscout_key(&keys, Some(key.to_string()));
+            let http = ct_providers::http_client_with_keys(keys)?;
+            check = Some(match ct_providers::check_blockscout_key(&http).await {
+                Ok(()) => "Blockscout accepted the key.".to_string(),
+                Err(ProviderError::Rejected { status, body, .. }) => {
+                    return Err(ServiceError::invalid(format!(
+                        "Blockscout refused this key (HTTP {status}: {body}). Nothing was saved."
+                    )));
+                }
+                Err(e) => format!("Saved, but the key could not be tried now: {e}"),
+            });
+        }
+        let value = (!key.is_empty()).then(|| key.to_string());
+        let s = self.settings.update(|s| s.blockscout_key = value)?;
+        ct_providers::set_blockscout_key(&self.host_keys, s.blockscout_key);
+        let mut v = self.settings_get();
+        v.blockscout_check = check;
         Ok(v)
     }
 
@@ -1921,6 +1961,7 @@ mod tests {
                 alchemy_key: Some("alch_ABCDEFGHIJKLMNOPQRSTUVWXYZ9876".into()),
                 trongrid_key: Some("0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3dAAAA".into()),
                 fastnear_key: Some("not-a-real-fastnear-key-CC".into()),
+                blockscout_key: Some("proapi_not-a-real-key-DD".into()),
                 ..Default::default()
             })
             .unwrap();
@@ -1984,5 +2025,15 @@ mod tests {
         assert_eq!(e.kind, ErrorKind::InvalidInput);
         assert!(!set("").await.unwrap().fastnear_key_set);
         assert!(!sent(ct_providers::NEAR_TX_HOST));
+        // Blockscout's likewise.
+        assert!(sent(ct_providers::BLOCKSCOUT_HOST));
+        assert_eq!(v.blockscout_key_end.as_deref(), Some("DD"));
+        assert!(!serde_json::to_string(&v).unwrap().contains("proapi_"));
+        let set =
+            |key: &str| s.settings_set_blockscout_key(SetBlockscoutKeyRequest { key: key.into() });
+        let e = set("not a key").await.unwrap_err();
+        assert_eq!(e.kind, ErrorKind::InvalidInput);
+        assert!(!set("").await.unwrap().blockscout_key_set);
+        assert!(!sent(ct_providers::BLOCKSCOUT_HOST));
     }
 }

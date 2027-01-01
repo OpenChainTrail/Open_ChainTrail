@@ -349,6 +349,7 @@ impl AppService {
             &saved.infura_key,
             &saved.trongrid_key,
             &saved.fastnear_key,
+            &saved.blockscout_key,
         ]
         .into_iter()
         .filter_map(|k| k.as_deref())
@@ -497,6 +498,8 @@ impl AppService {
         };
         let generated_at = now_secs();
         let tip_height = tip.tip_height().await.ok();
+        // One that stood in is named too (ADR-0189).
+        let read_from = recorder.read_from();
         let mut recording = recorder.into_recording();
         fee_payer::keep(&mut recording, &fee_payer);
         // Payments into FixedFloat or SideShift and what was possibly paid out for them
@@ -533,7 +536,7 @@ impl AppService {
             app_version: app_version(),
             build: app_build(),
             chain,
-            source: provider.name().to_string(),
+            source: read_from,
             tip_height,
             cached: self.cache_path.is_some(),
             labels: self.label_data(&labels),

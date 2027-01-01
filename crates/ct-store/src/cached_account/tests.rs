@@ -25,6 +25,8 @@ struct Fake {
     calls: Calls,
     /// Where histories start now ("" = its name).
     starts: std::sync::Mutex<String>,
+    /// Another source answers histories in its place.
+    stood_in: bool,
 }
 
 #[derive(Default)]
@@ -92,6 +94,16 @@ impl AccountProvider for Fake {
             cursor.unwrap_or("").to_string(),
         );
         self.pages.get(&key).cloned().ok_or_else(not_found)
+    }
+    async fn history_sourced(
+        &self,
+        address: &Address,
+        token: Option<&Address>,
+        cursor: Option<&str>,
+    ) -> Result<(HistoryPage, String)> {
+        let page = self.history(address, token, cursor).await?;
+        let another = self.stood_in.then(|| "another".to_string());
+        Ok((page, another.unwrap_or_else(|| self.history_source())))
     }
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
         bump(&self.calls.tx);
@@ -313,6 +325,23 @@ async fn first_pages_are_kept_apart_by_the_source_that_starts_histories() {
     // Removed again: the first source's page is still kept.
     *c.inner.starts.lock().unwrap() = String::new();
     c.history(&a, None, None).await.unwrap();
+    assert_eq!(count(&c.inner.calls.history), 2);
+}
+
+/// What a source that stood in answered is served once: kept as the first one's, it would be
+/// served as that one's own, and checked against the wrong sources (ADR-0189).
+#[tokio::test]
+async fn another_sources_page_is_not_kept() {
+    let mut fake = Fake::default();
+    fake.pages.insert(
+        (String::new(), String::new()),
+        page(&[10, DEEP], Some("c:1")),
+    );
+    fake.stood_in = true;
+    let c = cached(fake, LONG);
+    for _ in 0..2 {
+        c.history(&addr(ADDR), None, None).await.unwrap();
+    }
     assert_eq!(count(&c.inner.calls.history), 2);
 }
 

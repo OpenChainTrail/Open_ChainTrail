@@ -45,7 +45,7 @@ pub async fn account_address(
     json: bool,
 ) -> Result<String> {
     let address = Address::parse(chain, input.trim())?;
-    let summary = p.account(&address).await?;
+    let (summary, source) = p.account_sourced(&address).await?;
     let page = p.recent(&address, cursor).await?;
     let mut out = String::new();
     if json {
@@ -70,7 +70,7 @@ pub async fn account_address(
     if let Some(l) = labels.lookup(&address) {
         writeln!(out, "Label     {}", describe_label(&l))?;
     }
-    writeln!(out, "Source    {}", p.name())?;
+    writeln!(out, "Source    {source}")?;
     if summary.is_contract {
         let name = summary.contract_name.as_deref().unwrap_or("unverified");
         writeln!(out, "Contract  yes ({name})")?;
@@ -180,7 +180,7 @@ pub async fn account_tx(
     names: Option<&ct_providers::Sourcify>,
 ) -> Result<String> {
     let hash = normalize_tx_hash(chain, hash)?;
-    let tx = p.tx(&hash).await?;
+    let (tx, source) = p.tx_sourced(&hash).await?;
     let method_name = match (names, &tx.to, &tx.method) {
         (Some(n), Some(to), Some(m)) => n.method(to, m).await.unwrap_or_else(|e| {
             eprintln!("Method name not looked up: {e}");
@@ -195,7 +195,7 @@ pub async fn account_tx(
     }
     let native = Asset::native(chain);
     writeln!(out, "Tx        {}", tx.hash)?;
-    writeln!(out, "Source    {}", p.name())?;
+    writeln!(out, "Source    {source}")?;
     match &tx.block {
         Some(b) => writeln!(out, "Block     {} ({})", b.height, format_utc(b.time))?,
         None => writeln!(out, "Block     unconfirmed")?,
