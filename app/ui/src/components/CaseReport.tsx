@@ -11,6 +11,7 @@ import { formatInt } from "../lib/format";
 import { caseFreezes } from "../lib/freezeRead";
 import { ALL_SECTIONS, ALWAYS_IN_REPORT, OWN_NOTES, REPORT_SECTIONS, type ReportSection } from "../lib/reportSections";
 import { EMPTY_ABOUT, sameAbout } from "../lib/reportAbout";
+import { parkedShown } from "../lib/boardView";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
 import { href } from "../lib/route";
 import { ErrorBox, useLoad } from "./bits";
@@ -229,19 +230,21 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
             ))}
           </dl>
         </details>
-        <label className="report-scene">
-          <input
-            type="checkbox"
-            checked={scene}
-            onChange={(e) => {
-              setSceneInReports(e.target.checked);
-              setScene(e.target.checked);
-            }}
-          />
-          <span>
-            {SCENE_CHOICE} <span className="muted small">({SCENE_CHOICE_WHY})</span>
-          </span>
-        </label>
+        {parkedShown() && (
+          <label className="report-scene">
+            <input
+              type="checkbox"
+              checked={scene}
+              onChange={(e) => {
+                setSceneInReports(e.target.checked);
+                setScene(e.target.checked);
+              }}
+            />
+            <span>
+              {SCENE_CHOICE} <span className="muted small">({SCENE_CHOICE_WHY})</span>
+            </span>
+          </label>
+        )}
         <p className="muted small report-kept">
           {ALWAYS_IN_REPORT}
           {left.length > 0 && (

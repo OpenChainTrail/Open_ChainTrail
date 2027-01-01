@@ -33,7 +33,8 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 **The answer and the views**
 - The page opens with the answer in your own money and what to do now, with words to copy for the exchange or the token's issuer.
 - Whether USDT or USDC still lies at the address you paid, and whether its issuer froze it, is said first.
-- A graph with the main route straight across, a list of every place the money ended, a route table, a river, a timeline and a 3D view.
+- A graph with the main route straight across, a list of every place the money ended, and under the answer every
+  transfer of a route. Advanced adds a timeline.
 - Hide, light and mark points, follow a trace on from any end on the same graph, keep pictures, with undo.
 
 **Reports and cases**

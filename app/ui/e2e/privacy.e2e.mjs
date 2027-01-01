@@ -41,7 +41,7 @@ const check = (ok, what) => {
 };
 try {
   await waitForServer();
-  const browser = await launchBrowser();
+  const browser = await launchBrowser({ parked: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));

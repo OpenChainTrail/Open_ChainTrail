@@ -46,7 +46,7 @@ const check = (ok, what) => {
 const near = (a, b, by = 2) => Math.abs(a - b) <= by;
 try {
   await waitForServer();
-  const browser = await launchBrowser();
+  const browser = await launchBrowser({ parked: true });
   const errors = [];
   const watch = (page) => {
     page.on("pageerror", (e) => errors.push(String(e)));
@@ -282,7 +282,7 @@ try {
   const opener = page.getByRole("button", { name: "Help", exact: true });
   await opener.click();
   await sheet.waitFor();
-  check((await sheet.locator("section h3").allTextContents()).join("|").startsWith("Anywhere|Search box|Trace graph|Trace board|3D view|3D view, flying|3D view, riding|Bars between panels|Case notes"), "the top bar opens the list of shortcuts, by where they act");
+  check((await sheet.locator("section h3").allTextContents()).join("|").startsWith("Anywhere|Search box|Trace graph|Trace board|Bars between panels|Case notes|3D view|3D view, flying|3D view, riding"), "the top bar opens the list of shortcuts, by where they act");
   check((await sheet.locator(".help-start li").count()) >= 3 && (await sheet.getByRole("link", { name: "Glossary" }).count()) === 1, "above them, how to trace a payment in a few steps, with the glossary one click away");
   check(await sheet.evaluate((e) => e.contains(document.activeElement)), "the focus goes into it");
   check(!(await sheet.locator("kbd").first().isVisible()), "the list of shortcuts is folded");

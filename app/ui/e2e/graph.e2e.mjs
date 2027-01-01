@@ -210,7 +210,7 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "previe
 const failures = [];
 try {
   await waitForServer();
-  const browser = await launchBrowser();
+  const browser = await launchBrowser({ parked: true });
   for (const [name, query, account] of CASES) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     // These checks are about the graph: open traces on it, as a returning user who chose it would (ADR-0041).

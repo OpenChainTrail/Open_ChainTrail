@@ -78,7 +78,7 @@ const check = (ok, what) => {
 };
 try {
   await waitForServer();
-  const browser = await launchBrowser();
+  const browser = await launchBrowser({ parked: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   await page.addInitScript(() => {
     localStorage.setItem("chaintrail-level", "advanced");

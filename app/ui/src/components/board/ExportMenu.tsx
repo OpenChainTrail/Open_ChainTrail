@@ -7,6 +7,7 @@
 
 import { formatInt } from "../../lib/format";
 import { addNotesText } from "../../lib/reportAbout";
+import { parkedShown } from "../../lib/boardView";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY } from "../../lib/scenePref";
 import type { Exports } from "./exports";
 import { type Handover, HandoverButton } from "./handover";
@@ -89,10 +90,12 @@ export function ExportMenu({
           </button>
           <div className="export-options">
             {/* The 3D picture said nothing to its reader; in reports only when chosen. */}
-            <label className="export-check" title={SCENE_CHOICE_WHY} onClick={(e) => e.stopPropagation()}>
-              <input type="checkbox" checked={ex.scene} onChange={(e) => ex.chooseScene(e.target.checked)} />
-              {SCENE_CHOICE}
-            </label>
+            {parkedShown() && (
+              <label className="export-check" title={SCENE_CHOICE_WHY} onClick={(e) => e.stopPropagation()}>
+                <input type="checkbox" checked={ex.scene} onChange={(e) => ex.chooseScene(e.target.checked)} />
+                {SCENE_CHOICE}
+              </label>
+            )}
             {ex.notesCount > 0 && (
               <label
                 className="export-check"

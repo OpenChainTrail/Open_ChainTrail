@@ -45,7 +45,7 @@ const check = (ok, what) => {
 };
 try {
   await waitForServer();
-  const browser = await launchBrowser();
+  const browser = await launchBrowser({ parked: true });
   const errors = [];
   const fresh = async () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -420,7 +420,7 @@ try {
   }
 
   // ---- The Standard level: story, graph, route, river and 3D (ADR-0041 point 10, ADR-0043, ADR-0048) -----
-  check((await page.getByRole("tab").count()) === 5, "the Standard level shows five tabs: Story, Graph, Route, River and 3D");
+  check((await page.getByRole("tab").count()) === 5, "with the parked views shown the Standard level has five tabs: Story, Graph, Route, River and 3D");
   check(
     (await page.getByRole("tab").allTextContents()).join(",") === "Story,Graph,Route,River,3D",
     "the tabs are in the order Story, Graph, Route, River, 3D",
@@ -437,7 +437,7 @@ try {
       visible: tabs.every((t) => t.getBoundingClientRect().width > 0),
     };
   });
-  check(more.label === "More views" && more.tabs.join(",") === "River,3D" && more.described && more.visible, `River and 3D are under "More views" on the tab row (${JSON.stringify(more)})`);
+  check(more.label === "More views" && more.tabs.join(",") === "Route,River,3D" && more.described && more.visible, `the parked views, when shown, are under "More views" on the tab row (${JSON.stringify(more)})`);
   check((await page.getByRole("tab", { name: "Timeline", exact: true }).count()) === 0, "the timeline stays an Advanced view");
   await tab("Story").click();
   check((await page.locator(".story-route button", { hasText: "Every transfer on this route" }).count()) === 1, "the story offers the Route table at the Standard level");

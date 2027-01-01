@@ -4,8 +4,9 @@ React and TypeScript, drawing what the Rust side returns; it works out no fact, 
 mirrors `crates/ct-service/src/views.rs`. The why is in the decision record of the number given. A new file worth finding gets a
 row here; CI fails when a named file is gone.
 
-At the Standard level the board shows <!-- tabs:standard -->Story, Graph and Route<!-- /tabs -->, with <!-- tabs:standard-more -->River and 3D<!-- /tabs -->
-under "More views" (`lib/boardView.ts`; the lists here are written by `tools/check_architecture.py --write`).
+At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- /tabs -->, at Advanced <!-- tabs:advanced -->Story, Graph and Timeline<!-- /tabs -->
+(`lib/boardView.ts`; the lists here are written by `tools/check_architecture.py --write`). Route, River and 3D are **parked**
+(ADR-0184): `localStorage["chaintrail-parked-views"] = "1"` shows them, and `launchBrowser({ parked: true })` in a browser check.
 
 ## Rules for a screen
 - Answer first, details on a click: longer sentences go into a `<details className="fold">` (ADR-0055). A new fold under
@@ -49,9 +50,10 @@ under "More views" (`lib/boardView.ts`; the lists here are written by `tools/che
 | Hide, light, mark, gather, undo; the menu on a point | `lib/workspace.ts`, `lib/pointMenu.ts`, `components/PointBar.tsx` | 0073 |
 | "Find and filter", several points at once | `lib/ends.ts`, `components/board/ends.tsx`, `components/board/several.ts` | 0146 |
 | "Follow from here" | `lib/join.ts`, `lib/follow.ts`, `components/Follows.tsx` | 0074 |
-| Route table and its map; bridges and swaps across chains | `lib/routeTable.ts`, `lib/transit.ts`, `lib/cross.ts` | 0056 |
-| River, Timeline | `lib/river.ts`, `lib/timeline.ts` | 0056, 0067, 0085 |
-| 3D: layout, first person, the stage | `lib/scene3d.ts`, `lib/firstPerson.ts`, `components/Scene3D.tsx`, `components/scene3d/` | 0054, 0076 |
+| The list of a route's transfers (under the Story, or under the graph); bridges and swaps across chains | `lib/routeTable.ts`, `components/RouteView.tsx`, `lib/cross.ts` | 0184 |
+| Parked: the Route map | `lib/transit.ts`, `components/TransitMap.tsx` | 0056, 0184 |
+| Timeline; parked: River | `lib/timeline.ts`; `lib/river.ts` | 0056, 0067, 0085, 0184 |
+| Parked: 3D: layout, first person, the stage | `lib/scene3d.ts`, `lib/firstPerson.ts`, `components/Scene3D.tsx`, `components/scene3d/` | 0054, 0076, 0184 |
 | Theme, motion, layout | `lib/theme.ts`, `lib/motion.ts`, `lib/layout.ts` | 0065 |
 
 ## Reports and exports

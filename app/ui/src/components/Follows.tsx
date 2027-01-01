@@ -423,7 +423,7 @@ function FollowedResult({
         >
           {check.verification ? "Verify its facts again" : "Verify its facts"}
         </button>
-        <a className="btn subtle" href={entry.href} title="Its own page: its Story, River, Route and reports">
+        <a className="btn subtle" href={entry.href} title="Its own page: its Story, Graph and reports">
           Open its page
         </a>
       </div>

@@ -1156,7 +1156,7 @@ function RouteTimeline({ trace, lead, onShowRoute }: { trace: Trace; lead: MLead
       </ol>
       {onShowRoute && (
         <button type="button" className="linklike small" onClick={onShowRoute}>
-          Open the route as a table: every transfer, with how each amount is known
+          Open the route as a list: every transfer, with how each amount is known
         </button>
       )}
     </details>

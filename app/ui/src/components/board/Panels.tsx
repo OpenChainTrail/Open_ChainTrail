@@ -3,7 +3,7 @@
 // drawn while their tab is chosen; the findings tray is over every one of them, and a point of
 // the graph can be dragged onto it (`useNodeDrag`).
 
-import { type ComponentProps, type ReactNode, Suspense, lazy, useRef } from "react";
+import { type ComponentProps, type ReactNode, Suspense, lazy, useEffect, useRef } from "react";
 import type { BoardView } from "../../lib/boardView";
 import { drag, nodeDragged, targetAt } from "../../lib/findingDrop";
 import { isGroupId } from "../../lib/graph";
@@ -63,6 +63,8 @@ export function ViewPanels({
   lead,
   onChooseLead,
   onShowRoute,
+  routeOpen,
+  onOpenTransfer,
   selectedEdges,
   onSelectEdge,
   graph,
@@ -86,7 +88,11 @@ export function ViewPanels({
   /** The chosen lead as this trace's own views know it. */
   lead: number | null;
   onChooseLead: (i: number) => void;
+  /** Opens or closes the list of the route's transfers under the Story. */
   onShowRoute: () => void;
+  routeOpen: boolean;
+  /** A transfer of that list was chosen: its line on the graph. */
+  onOpenTransfer: (edge: string) => void;
   selectedEdges: Set<string>;
   onSelectEdge: (edge: string) => void;
   graph: ComponentProps<typeof GraphCanvasView>;
@@ -121,7 +127,9 @@ export function ViewPanels({
       </div>
       {view === "story" && (
         <div className="route-layer story-layer" role="tabpanel" id={`${tabs}-story-panel`} aria-labelledby={`${tabs}-story`} tabIndex={-1}>
-          <StoryView trace={trace} lead={lead} onChooseLead={onChooseLead} onShowRoute={onShowRoute} own={own} report={report} />
+          <StoryView trace={trace} lead={lead} onChooseLead={onChooseLead} onShowRoute={onShowRoute} own={own} report={report}
+            transfers={routeOpen && lead !== null ? <StoryTransfers lead={lead}><RouteView trace={trace} lead={lead} selected={selectedEdges} onSelect={onOpenTransfer} /></StoryTransfers> : null}
+          />
         </div>
       )}
       {view === "river" && (
@@ -157,6 +165,20 @@ export function ViewPanels({
         </div>
       )}
       <FindingsTray />
+    </div>
+  );
+}
+
+/** The route's transfers under the Story (ADR-0184): brought into view and focused when it opens. */
+function StoryTransfers({ lead, children }: { lead: number; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "start" });
+    ref.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <div className="story-transfers" ref={ref} tabIndex={-1} data-lead={lead}>
+      {children}
     </div>
   );
 }

@@ -221,8 +221,10 @@ function Board({
   // What is selected: a point or a line of the graph. A line chosen in the route table is
   // named by its own id even when the graph draws it combined with others.
   const [selection, setSelection] = useState<Selection>(null);
-  // The view chosen, and the one shown: the Standard level has only the story and the river.
+  // The view chosen, and the one shown: a level that has no such tab shows the story (`shownView`).
   const [chosenView, setView] = useState<BoardView>(initial.view);
+  // The list of the chosen route's transfers, under the Story (ADR-0184).
+  const [routeOpen, setRouteOpen] = useState(false);
   const tabs = useId();
   const underId = useId();
   const advanced = useAdvanced();
@@ -635,7 +637,12 @@ function Board({
             setInBar(false);
             selectLead(i);
           }}
-          onShowRoute={() => showView("route")}
+          onShowRoute={() => setRouteOpen((o) => !o)}
+          routeOpen={routeOpen}
+          onOpenTransfer={(edge) => {
+            selectEdge(edge);
+            showView("graph");
+          }}
           selectedEdges={drawing.selectedEdges}
           onSelectEdge={selectEdge}
           graph={{
@@ -791,7 +798,10 @@ function Board({
           ws={ws}
           view={view}
           onExpand={expand}
-          onShowRoute={() => showView("route")}
+          onShowRoute={() => {
+            setRouteOpen(true);
+            showView("story");
+          }}
           change={change}
           followHooks={follows.followHooks}
           onClose={closeDetails}

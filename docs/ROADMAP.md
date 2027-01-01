@@ -155,7 +155,8 @@ is one to three lines; the detail belongs in a decision record. CI refuses this 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
-- [ ] 3D view, later: every point of the largest traces (the view now draws
+- [ ] The parked views (ADR-0184: Route map, River, 3D) come back one at a time, each only when it shows something the
+      Story and the Graph do not. For 3D also: every point of the largest traces (the view now draws
       the 600 largest and says so); a look at WebGL in WebKitGTK on a Linux test build.
 - [ ] Later (ADR-0042): recorded real Ethereum examples that run without a key, marked as recordings
 - [ ] Narrow the desktop window's permissions to `core:event:default` (drop `core:default` from
@@ -167,7 +168,6 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] Later: count a busy Tron address's activity with fewer requests (a second counting source)
 - [ ] Later: one scroll region in the results column: the details/list split is the
       ADR-0036 stage 6 design and stays until the owner decides
-- [ ] Later (ADR-0055): the 3D view's overlays (left to the Deep Orbit work)
 - [ ] OKX's earlier snapshot files read back with `--replay`, as HTX's and Bybit's are
 - [ ] Mutants of the fact checker's account checks that no test notices yet (looked at 2026-12-23, none changes a
   verdict): `balances.rs:34`, `bands.rs:30` and `:87`, `history_check.rs:321`, `compare.rs:185`, `deposits.rs:87-88`;

@@ -39,6 +39,15 @@
   overflow-wrap: anywhere;
 }
 
+/* Every transfer of the route told, opened from it (ADR-0184): across the whole board. */
+.story-transfers {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.story-transfers:focus {
+  outline: none;
+}
+
 /* How much of the money that is, and how the name is known. */
 .story-figure {
   display: flex;

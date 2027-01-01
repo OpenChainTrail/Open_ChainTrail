@@ -62,6 +62,7 @@ export function StoryView({
   lead: chosen,
   onChooseLead,
   onShowRoute,
+  transfers = null,
   own = false,
   report,
 }: {
@@ -69,7 +70,10 @@ export function StoryView({
   /** The lead whose route is told (null: the first of the short answer). */
   lead: number | null;
   onChooseLead: (lead: number) => void;
+  /** Opens or closes the list of the route's transfers under the Story. */
   onShowRoute?: () => void;
+  /** That list, while it is open. */
+  transfers?: ReactNode;
   /** The person said this is their own payment (display only). */
   own?: boolean;
   /** "Report to hand over", where the page has no other place for it (the Standard level). */
@@ -553,7 +557,7 @@ export function StoryView({
             {tell && <p className="small story-tell">{tell}</p>}
             <NextStepsBlock trace={t} lead={lead} node={node} lookShown={look !== null} copyShown={acts.some((a) => a.key === "copy")} />
           </StoryTodo>
-          {(!quiet || after) && <StoryRoute trace={t} story={story} lead={lead} largest={!picked && row?.leads[0] === leadIndex} among={row?.leads ?? []} onChooseLead={onChooseLead} onShowRoute={onShowRoute} />}
+          {(!quiet || after) && <StoryRoute trace={t} story={story} lead={lead} largest={!picked && row?.leads[0] === leadIndex} among={row?.leads ?? []} onChooseLead={onChooseLead} onShowRoute={onShowRoute} routeOpen={transfers !== null} />}
         </aside>
       )}
       {!lead && (
@@ -564,6 +568,7 @@ export function StoryView({
           </StoryTodo>
         </aside>
       )}
+      {transfers}
     </div>
   );
 }

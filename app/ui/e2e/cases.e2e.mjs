@@ -266,7 +266,7 @@ try {
     "the handover report comes first, alone; then the full reports; Data the JSON and CSV",
   );
   check(
-    (await page.locator(".export-items .export-check").count()) === 4 && (await page.locator(".export-items .export-options .export-check").count()) === 4,
+    (await page.locator(".export-items .export-check").count()) === 3 && (await page.locator(".export-items .export-options .export-check").count()) === 3,
     "every option sits under its own group's actions, none between them",
   );
   check(!(await page.locator(".export-items [data-with-notes]").isChecked()), "notes go into a report only once asked for");
@@ -301,10 +301,10 @@ try {
     ((await report.locator(".report-checks").textContent()) ?? "").includes("nothing is left out because of it"),
     "the check says the report can still be made, with nothing left out",
   );
-  // The parts only: the 3D picture is a choice of its own, off unless chosen (ADR-0068).
+  // The parts only.
   check((await report.locator(".report-part").getByRole("checkbox").count()) === 11 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 9, "every part of the report is in to begin with but the person's own notes");
   check(!(await report.getByRole("checkbox", { name: /^Case notes/ }).isChecked()) && !(await report.getByRole("checkbox", { name: /^Notes on traces/ }).isChecked()), "notes written for oneself go into a report only when ticked");
-  check(!(await report.locator(".report-scene").getByRole("checkbox").isChecked()), "the 3D picture is not in a report unless chosen");
+  check((await report.locator(".report-scene").count()) === 0, "no picture of the parked 3D view is offered (ADR-0184)");
   const casePdf = await pdfOf("Save as PDF");
   check(casePdf.name.startsWith("DEMO-OpenChainTrail-case-") && casePdf.doc.getPageCount() >= 3, "the case saves a PDF report with every trace");
   check(casePdf.doc.getTitle() === `${DEMO}Case report: Colonial Pipeline ransom`, "the case report is titled with the case");

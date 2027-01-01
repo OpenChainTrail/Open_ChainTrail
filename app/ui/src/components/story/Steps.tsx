@@ -205,7 +205,7 @@ function EndMore({ trace: t, story, lead }: { trace: Trace; story: Route; lead: 
   );
 }
 
-export function StoryRoute({ trace: t, story, lead, largest, among, onChooseLead, onShowRoute }: { trace: Trace; story: Route; lead: MLead; /** Whether this is the largest part of the answer's own end. */ largest: boolean; /** The leads of the answer's row this end is in: another of its places can be told. */ among: readonly number[]; onChooseLead: (lead: number) => void; onShowRoute?: () => void }) {
+export function StoryRoute({ trace: t, story, lead, largest, among, onChooseLead, onShowRoute, routeOpen = false }: { trace: Trace; story: Route; lead: MLead; /** Whether this is the largest part of the answer's own end. */ largest: boolean; /** The leads of the answer's row this end is in: another of its places can be told. */ among: readonly number[]; onChooseLead: (lead: number) => void; onShowRoute?: () => void; /** The list of transfers is open under the Story. */ routeOpen?: boolean }) {
   const head = useId();
   const choices = routeChoices(t, story.end.lead, PLACES_SHOWN, among);
   const forward = t.direction === "forward";
@@ -338,8 +338,8 @@ export function StoryRoute({ trace: t, story, lead, largest, among, onChooseLead
       </ol>
       <div className="story-route-more">
         {onShowRoute && (
-          <button type="button" className="linklike" onClick={onShowRoute}>
-            Every transfer on this route
+          <button type="button" className="linklike" aria-expanded={routeOpen} onClick={onShowRoute}>
+            {routeOpen ? "Close the list of transfers" : "Every transfer on this route"}
           </button>
         )}
         <details className="fold story-counted">

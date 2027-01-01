@@ -80,7 +80,7 @@ try {
     if (await fetch(BASE).then((r) => r.ok).catch(() => false)) break;
     await new Promise((r) => setTimeout(r, 250));
   }
-  const browser = await launchBrowser();
+  const browser = await launchBrowser({ parked: true });
   const open = async (query, level, width, tab, reducedMotion = "reduce") => {
     const page = await browser.newPage({ viewport: { width, height: SIZES[width] }, reducedMotion });
     await page.addInitScript((l) => localStorage.setItem("chaintrail-level", l), level);
