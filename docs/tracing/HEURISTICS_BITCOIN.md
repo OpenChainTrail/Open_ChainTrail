@@ -450,16 +450,21 @@ ADR-0045.
 
 **A busy address that hands everything on** (ADR-0195). A company can have its customers pay into addresses that hand each
 payment on by itself, to an account the company holds at another exchange. Such an address can be as busy as a wallet, and the
-busy-address rule would end there without a name. Asked forward only, not as of a block, with a stop level of Medium or lower,
-and only where the counts fit: of its transactions 45 to 55 in a hundred are spent outputs (`HANDED_ON_SPENT_FROM`, `HANDED_ON_SPENT_TO`).
-Then the newest page of its history is read as above, once, counted against the address-check budget (past it, not read, and the
-skip is counted). It holds when the page has at least 3 payments out of the address (`HANDED_ON_MIN_SPENDS`), each spends coins
+busy-address rule would end there without a name. Asked forward only, not as of a block, with a stop level of Medium or lower.
+The newest page of its history is read as above, once, counted against the address-check budget (past it, not read, and the
+skip is counted). It holds when the counts fit, 45 to 55 spent outputs for a hundred transactions (`HANDED_ON_SPENT_FROM`, `HANDED_ON_SPENT_TO`), and the page has at least 3 payments out of the address (`HANDED_ON_MIN_SPENDS`), each spends coins
 of this address alone into one single output at another address, every one of those has a label the trace stops at, all naming
 one service (letter case apart), and at least 2 of the payments (`HANDED_ON_TO_ACCOUNT`) are at a label whose note has a part
 beginning "‹the label's name›'s account at ". The coin then ends at "Likely ‹label title›: deposit address", of those labels the most confident,
-then the first as text; its category the label's, its confidence the lower of Medium and the label's. Otherwise, and where the page cannot be read (a failed address
+then the first as text; its category the label's, its confidence the lower of Medium and the label's. Otherwise the next rule is asked; where it gives nothing either, and where the page cannot be read (a failed address
 check), the end is the busy wallet it was. Other labels are not enough, however sure: people hand payments on to their own deposit address at an exchange
 in just this way.
+
+**A busy address swept with others** (ADR-0199). Some customers are paid so often that their deposit address is as busy as a wallet. Asked of the page just read, where
+the rule above gives no name. It holds when the page has at least 3 payments out of the address (`BUSY_SWEPT_MIN_SPENDS`), none pays anything back to it, and in at least 80% of them
+two or more other addresses are spent too. The name is that of
+"Deposit forwarding", 4: what is spent with it, in at least half of the payments and at 3 or more labelled addresses, all one service's. Where that gives none, and no other address spent in those payments has a label of any
+level, it is that of 3: a wallet with a High label that at least 2 of them paid, no label on an address paid being anybody else's. The end is then the same as above; without a name it stays the busy wallet it was.
 
 **Listed holders of deposits.** The labelled address of a perpetrator or an individual, or one named in a
 forfeiture case,
@@ -693,6 +698,7 @@ has a label of any kind or level.
   passed over below, and A is new. What is read: the spends of F's output, P, A's activity.
 - F has more outputs and pays at least 5 different addresses: with F, if it spends at most 3 coins or coins of one address alone.
 - F is a *round payment*: see there. Nothing of "The run" and "The name" holds for it but what is named there.
+- F may show its change *by the fee rate*: see there, with the same limit. It is asked also of a round payment whose rest names nobody.
 - F pays fewer: with F, if it spends at most 3 coins, of several addresses, and one of them, at an address A of a new type, was made by a transaction B that pays several, is alike, at most 3 days before F, does not pay out more than its
   inputs, spent an address of the coin's type, and A is new. The coins are asked in input order: B is read, and A's activity where the rest holds.
 
@@ -716,6 +722,13 @@ and at an address of the coin's own type. A company pays one customer out of ano
 - N spends one coin: the rest's address must be new, and N must be a round payment itself. It is then the last payment. At most 6 payments in a row are looked at, F the first.
 - N spends several: it shows no sign of several parties (as for F), names somebody by points 1 and 2 of "The name", and the rest's address is new. Own addresses are those the payments spent from, and the last rest's.
 
+*By the fee rate* (ADR-0198). It spends one coin and has two outputs, to two different addresses, neither of them the coin's and at least one of the coin's own type, and pays 2 satoshis per virtual byte or more
+(`HOME_RATE_LEAST`). A wallet often keeps its fee rate from one payment to the next; whoever was paid has no reason to pay the same.
+- Of the last payment T (F first) each output at an address of the coin's own type is looked at, in output order, and the transaction N that spends it is read. It *goes on* when N does not spend the other output too, is alike, its fee rate differs
+  from T's by at most 1% of T's (`HOME_RATE_PERCENT`), and the output's address is new. Exactly one output goes on, and its N is at most 48 hours after T and not passed over by the first point of "The run"; else the rule says nothing.
+- N spends one coin: it must be such a payment itself and is then the last payment. At most 6 in a row are looked at.
+- N spends several, at most 100 (`HOME_RATE_GATHERS`; a larger one is a company gathering what it was paid): as for a round payment.
+
 *New* is an address whose activity counts exactly one received output, ever.
 
 *The name* that N gives. The run's own addresses are those its transactions spent from, and C's.
@@ -736,7 +749,7 @@ not followed, with "could not read the next payments of the wallet that spent th
 **Measured** on unseen spans of three days, companies and people's own wallets: [MEASURED.md](MEASURED.md#34c-the-change-comes-home).
 
 **What it cannot do.** It says the company held the wallet, not whose account it was. Before 2018, when nearly all payments were put together the same way, and where the change stays
-at an address of the old type, it knows round payments only: of uneven amounts nothing tells the change from what was paid. The start's own coin is not named. The Coinbase cases of the names test (ADR-0154) shaped the rule: they
+at an address of the old type, it knows round payments and payments at one fee rate only. The start's own coin is not named. The Coinbase cases of the names test (ADR-0154) shaped the rule: they
 are no proof of it.
 
 ### 3.5 Are these wallets connected?

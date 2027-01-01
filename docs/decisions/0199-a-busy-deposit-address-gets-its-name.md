@@ -1,0 +1,35 @@
+# 0199: A busy deposit address gets its name
+
+**Status:** Proposed (waits for the owner's yes). Rules: TRACING.md §3.3a; builds on ADR-0159 and ADR-0195.
+
+## Context
+Of 55 fresh Bitcoin cases (ADR-0195) 5 ended without a name. In four the trace reached a deposit address that is as busy as a company's wallet, said "Likely service (busy wallet)" and stopped there, although
+the exchange empties that address together with its other customers' (the fifth has a name through its own label). For a quieter address the deposit rule asks exactly this; the busy-address rule came first and never let it.
+
+## Decision
+1. **Where a trace ends at a busy address, the newest page of its history is read** and asked whose addresses are spent with it. One request, counted like every address check.
+2. **The payments out must look like sweeps:** at least 3, none paying anything back to the address, 80% of them with two or more other addresses.
+3. **The name** is the company's whose labelled addresses, at least 3, are spent with it in at least half of the payments; any second company's name, and nobody is named. Where nothing beside it has a label, it is the company
+   whose own wallet, by a High label, at least two of the payments went to. Medium at most, as "Likely ‹company›: deposit address".
+4. **Without a name the end stays what it was.** Being busy is still shown.
+
+## Measured
+Rule and marks were written down, with checksums, before 28 spans of three days between 2014 and 2026 were drawn: at least 100 judged, at most 5% wrong with 95% certainty. Twelve of the spans were added before any result was read,
+because the first draw had left out most of 2021 to 2026. The address's own name was hidden from the rule.
+
+| Judged on | Right | Wrong |
+|---|---|---|
+| All, 177 companies | 20,693 | 4 |
+| Without Binance | 16,048 | 4 |
+| By names from outside the ledger alone | 10,664 | 1 |
+| The form in the app (no change back, 80% with others), 153 companies | 17,088 | 0 |
+| The same, by names from outside alone | 7,673 | 0 |
+
+- The form tested would also name an address that gets change back or is mostly spent alone. Three of its 4 wrong are two spellings of one company or a pool and its old name; all four were mostly spent with fewer than two others, so the app names none of them.
+- 25,791 busy wallets that get their own change back were asked: the tested form named one address, in five spans; the app's form cannot name any.
+- Point 3's second way was seldom needed (5 of the right ones); by itself, asked of all, it was right 3,326 times and wrong never, 8 companies.
+
+## What it cannot do
+- It reads the page as it is today: an address used by one company years ago and by nobody since keeps the name, but one page does not show an earlier owner.
+- Names beside it mostly rest on shared spends themselves. The names from outside the ledger are the independent check.
+- The cases it was found on prove nothing about it.

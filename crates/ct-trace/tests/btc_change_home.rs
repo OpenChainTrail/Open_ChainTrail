@@ -577,3 +577,83 @@ async fn an_answer_that_cannot_be_read_leaves_the_coin_not_followed() {
         r.leads
     );
 }
+
+/// Two uneven amounts, `steps` more such payments, and the change gathered with a coin of the company;
+/// each payment pays ten satoshis per virtual byte.
+fn same_rate(steps: u8) -> Vec<UtxoTx> {
+    let mut txs = rounds(steps);
+    for t in &mut txs[FIRST..] {
+        if t.inputs.len() == 1 {
+            t.outputs[1].value = 10_000_017;
+        }
+        (t.vsize, t.fee) = (200, 2_000);
+    }
+    txs
+}
+
+#[tokio::test]
+async fn the_same_fee_rate_tells_the_change() {
+    for steps in [0, 1, 5] {
+        let p = MemoryBitcoin::new(with_funding(same_rate(steps)));
+        let r = trace(&p, &company(), on()).await;
+        let lead = found(&r).expect("named");
+        assert_eq!((&lead.address, lead.amount), (&Some(addr(D)), DEPOSIT));
+        let said = serde_json::to_string(&lead.claim).unwrap();
+        assert!(said.contains("at the same fee rate"), "{said}");
+    }
+    assert!(!names_it(same_rate(6), &company()).await);
+    let change = async |at: usize, f: &dyn Fn(&mut UtxoTx)| {
+        let mut txs = same_rate(0);
+        f(&mut txs[at]);
+        names_it(txs, &company()).await
+    };
+    let home = FIRST + 1;
+    let pays = |v: u64| move |t: &mut UtxoTx| t.fee = v;
+    assert!(change(home, &pays(2_020)).await);
+    assert!(change(home, &pays(1_980)).await);
+    assert!(!change(home, &pays(2_021)).await);
+    assert!(!change(home, &pays(1_979)).await);
+    assert!(!change(home, &|t| t.version = 1).await);
+    let hours = |h: u64| move |t: &mut UtxoTx| t.block.as_mut().unwrap().time = 1_700_072_000 + h;
+    assert!(change(home, &hours(48 * 3_600)).await);
+    assert!(!change(home, &hours(48 * 3_600 + 1)).await);
+    // Two satoshis per virtual byte, and less.
+    let both = async |fee: u64| {
+        let mut txs = same_rate(0);
+        for t in &mut txs[FIRST..] {
+            t.fee = fee;
+        }
+        names_it(txs, &company()).await
+    };
+    assert!(both(400).await);
+    assert!(!both(399).await);
+}
+
+/// What was paid goes on in the same way: neither amount is told from the other. And a payment of more
+/// than a hundred coins is a company gathering what it was paid.
+#[tokio::test]
+async fn one_of_the_two_and_no_large_gathering() {
+    let mut txs = same_rate(0);
+    let mut on = tx(
+        &txid(51),
+        139,
+        &[(&txid(10), 1, &addr(20), 10_000_017)],
+        &[(&addr(106), 9_998_017)],
+    );
+    (on.vsize, on.fee) = (200, 2_000);
+    txs.push(on.clone());
+    assert!(!names_it(txs.clone(), &company()).await);
+    on.fee = 3_000;
+    *txs.last_mut().unwrap() = on;
+    assert!(names_it(txs, &company()).await);
+    for (more, named) in [(98, true), (99, false)] {
+        let mut txs = same_rate(0);
+        let home = &mut txs[FIRST + 1];
+        for k in 0..more {
+            let mut i = home.inputs[1].clone();
+            i.prev_txid = Some(txid(1_000 + k));
+            home.inputs.push(i);
+        }
+        assert_eq!(names_it(txs, &company()).await, named, "{more} more");
+    }
+}

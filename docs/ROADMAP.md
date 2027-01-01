@@ -191,13 +191,12 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] "Possibly an address at" on Ethereum and the rollups: measure first (ADR-0100)
 - [ ] Bitcoin: a company that spends a customer's deposit alone on one other customer (Coinbase in 2017, SideShift) is followed
       as if it were a person, and the trace names where the other customer's money went (6 of 21 fresh cases, ADR-0195).
-      Round amounts are solved (ADR-0198); of uneven ones nothing tells the change yet
+      Round amounts and one fee rate are solved (ADR-0198); of the others nothing tells the change yet, and where no change
+      comes back nothing can. SideShift's Bitcoin wallets have no name: its public list of swaps could prove them
 - [ ] A followed wallet with more than 2,000 movements of ETH ends the trace (2 of 21 Ethereum traces, ADR-0178); reading such a history in
       part, as rule 4c does for tokens, is to be measured first
 - [ ] Bitcoin "swept into it" as a name for a busy address: needs a sample whose truth does not come from the
       exchanges' own lists (ADR-0100's measurement)
-- [ ] Run the deposit check before the busy-wallet check: an engine change, needs busy deposit addresses stated
-      by an independent source
 - [ ] Small display items: a shortened address can break across two lines in the Story and the
       lead panels (it is plain text there); the graph at 200% zoom shows part of itself
 

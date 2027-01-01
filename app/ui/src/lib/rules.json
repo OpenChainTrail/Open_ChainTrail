@@ -125,7 +125,7 @@
         "At least 3 payments in, from at least 3 different sets of senders; at least 3 spends for every 4 payments; no spend sends change back to it or takes more than 3 of its coins.",
         "At least 80% of the spends also spend 2 or more other addresses, and at least 80% of the payments are swept within 14 days. Medium.",
         "With labels it is named where every spend paid a labelled address of one service, where 2 or more paid one whose label is High and none paid anybody else's, or where at least half of the spends also spent such addresses, 3 different ones or more in all.",
-        "Also a busy address whose newest payments out, at least 3, each go on whole and alone to one company's labelled addresses, 2 or more of them to its own account at another exchange. Asked where its spent outputs are 45% to 55% of its transactions; one page read."
+        "Also a busy address whose newest payments out, at least 3, each go on whole and alone to one company's labelled addresses, 2 or more of them to its own account at another exchange. Asked where its spent outputs are 45% to 55% of its transactions; one page read. Or whose newest payments out, at least 3, are sweeps: 80% of them with 2 or more other addresses, none paying it back. Then 3 or more labelled addresses of one company, spent with it in half of them, give the name; where none beside it is labelled, the company's own wallet they paid does."
       ]
     },
     {
@@ -235,6 +235,7 @@
         "The coin was at an address of an old type (1… or 3…). The payment that spent it spends coins of one address or at most 3 coins, and pays 5 addresses or more, none of them its own.",
         "Or it moves everything into one new address of a newer type, which such a payment then spends alone; or it pays fewer, and also spends the change of such a payment.",
         "Or it spends one coin on one address, a whole number of 100000 satoshis, and the rest, no whole number of 100, goes to a new address of the coin's own type. Up to 6 such payments in a row are followed until one gathers the rest with coins of one named service.",
+        "Or it spends one coin on two addresses at 2 satoshis per virtual byte or more, and exactly one of them is new, of the coin's own type, and spent next in a payment put together the same way whose fee rate differs by 1% at most. That one is the change; a payment of more than 100 coins names nobody.",
         "Its change is at an address of a newer type (bc1…) that received nothing else, spent within 48 hours by a payment with the same version, the same use of the lock time and the same sequence number. Up to 12 more payments out of the change alone are followed.",
         "The payment that gathers the change spends coins of one named service, one of them at an address of the deposit's type, and shows no sign that several people built it.",
         "Of its other coins at addresses of the change's type, up to 8 are looked at: all come from payments put together the same way, at least one from another payer within 3 days, and no label among their payers names anybody else.",

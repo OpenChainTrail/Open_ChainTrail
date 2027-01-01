@@ -513,6 +513,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.3a"
                 ),
                 row!(
+                    "Busy address swept with others: payments out on its newest page, at least",
+                    BUSY_SWEPT_MIN_SPENDS,
+                    "3.3a"
+                ),
+                row!(
                     "Wallet that pays in batches: coins one payment spends, at most",
                     BATCH_RUN_MAX_INPUTS,
                     "3.4b"
@@ -587,6 +592,23 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                 row!(
                     "Change that comes home: such payments in a row, at most",
                     HOME_ROUND_RUN,
+                    "3.4c"
+                ),
+                row!(
+                    "Change that comes home, told by the fee rate: the next payment's differs by at most",
+                    HOME_RATE_PERCENT,
+                    |v| format!("{v}%"),
+                    "3.4c"
+                ),
+                row!(
+                    "The same: the payment's fee rate, at least",
+                    HOME_RATE_LEAST,
+                    |v| format!("{v} sat/vB"),
+                    "3.4c"
+                ),
+                row!(
+                    "The same: coins in the payment that gathers it, at most",
+                    HOME_RATE_GATHERS,
                     "3.4c"
                 ),
                 row!(

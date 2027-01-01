@@ -43,10 +43,10 @@ use ct_heuristics::btc::connect::{
     CONNECT_SALE_MIN_OUTPUTS, CONNECT_WAVE_MIN_SHARE_PCT, CONNECT_WINDOW_SECS,
 };
 use ct_heuristics::btc::deposit::{
-    DEPOSIT_CO_SPENT_PERCENT, DEPOSIT_MAX_COINS_PER_SPEND, DEPOSIT_MIN_RECEIPTS,
-    DEPOSIT_MIN_SENDER_SETS, DEPOSIT_MIN_TXS, DEPOSIT_OTHER_INPUTS, DEPOSIT_SPENDS_PER_RECEIPTS,
-    DEPOSIT_SWEPT_PERCENT, DEPOSIT_SWEPT_WITHIN_DAYS, HANDED_ON_MIN_SPENDS, HANDED_ON_SPENT_FROM,
-    HANDED_ON_SPENT_TO, HANDED_ON_TO_ACCOUNT,
+    BUSY_SWEPT_MIN_SPENDS, DEPOSIT_CO_SPENT_PERCENT, DEPOSIT_MAX_COINS_PER_SPEND,
+    DEPOSIT_MIN_RECEIPTS, DEPOSIT_MIN_SENDER_SETS, DEPOSIT_MIN_TXS, DEPOSIT_OTHER_INPUTS,
+    DEPOSIT_SPENDS_PER_RECEIPTS, DEPOSIT_SWEPT_PERCENT, DEPOSIT_SWEPT_WITHIN_DAYS,
+    HANDED_ON_MIN_SPENDS, HANDED_ON_SPENT_FROM, HANDED_ON_SPENT_TO, HANDED_ON_TO_ACCOUNT,
 };
 use ct_heuristics::btc::dormancy::{DORMANT_AFTER_DAYS, SAMPLE_INPUTS};
 use ct_heuristics::btc::payout_chain::{
@@ -417,13 +417,18 @@ fn bitcoin_paths() -> Vec<Rule> {
     ]
 }
 
-/// The deposit-address rule's second way, at a busy address.
+/// The deposit-address rule's other ways, at a busy address.
 fn hands_everything_on() -> String {
+    let named_by = crate::btc::DEPOSIT_NAMED_BY_ADDRESSES;
     format!(
         "Also a busy address whose newest payments out, at least {HANDED_ON_MIN_SPENDS}, each go on whole \
                      and alone to one company's labelled addresses, {HANDED_ON_TO_ACCOUNT} or more of them to its own \
                      account at another exchange. Asked where its spent outputs are {HANDED_ON_SPENT_FROM}% to \
-                     {HANDED_ON_SPENT_TO}% of its transactions; one page read."
+                     {HANDED_ON_SPENT_TO}% of its transactions; one page read. Or whose newest payments out, at least \
+                     {BUSY_SWEPT_MIN_SPENDS}, are sweeps: {DEPOSIT_CO_SPENT_PERCENT}% of them with {DEPOSIT_OTHER_INPUTS} or more \
+                     other addresses, none paying it back. Then {named_by} or more labelled addresses of one \
+                     company, spent with it in half of them, give the name; where none beside it is labelled, the \
+                     company's own wallet they paid does."
     )
 }
 
@@ -721,6 +726,12 @@ fn change_home() -> Rule {
                 "Or it spends one coin on one address, a whole number of {HOME_ROUND_UNIT} satoshis, and the rest, no \
                  whole number of {HOME_ODD_UNIT}, goes to a new address of the coin's own type. Up to {HOME_ROUND_RUN} such \
                  payments in a row are followed until one gathers the rest with coins of one named service."
+            ),
+            format!(
+                "Or it spends one coin on two addresses at {HOME_RATE_LEAST} satoshis per virtual byte or more, and exactly \
+                 one of them is new, of the coin's own type, and spent next in a payment put together the same way \
+                 whose fee rate differs by {HOME_RATE_PERCENT}% at most. That one is the change; a payment of more than \
+                 {HOME_RATE_GATHERS} coins names nobody."
             ),
             format!(
                 "Its change is at an address of a newer type (bc1…) that received nothing else, spent within {} \
