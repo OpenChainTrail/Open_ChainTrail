@@ -274,7 +274,7 @@ impl SwapService {
 fn at_minute(minutes: f64, coin: SwapCoin) -> f64 {
     if coin == SwapCoin::Bitcoin {
         let window = -PAYOUT_MATCH_BEFORE / 60.0..PAYOUT_MATCH_AFTER_BITCOIN / 60.0;
-        if minutes <= window.start || minutes >= window.end {
+        if !window.contains(&minutes) {
             return 0.0;
         }
         return (-minutes.max(0.0) / BITCOIN_WAIT).exp() / BITCOIN_WAIT * BITCOIN_PART;
@@ -598,10 +598,12 @@ mod tests {
 
     #[test]
     fn payout_waits_match_the_bitcoin_curve_and_other_coin_steps() {
-        for minutes in [-1.5, -1.0, 60.0, 61.0] {
+        for minutes in [-1.5, -1.001, 60.0, 61.0] {
             assert_near(at_minute(minutes, SwapCoin::Bitcoin), 0.0);
         }
         // Before and at the deposit: .95 / 14 = .0678571429 per minute.
+        // The first second looked at counts, as it does for every other coin.
+        assert_near(at_minute(-1.0, SwapCoin::Bitcoin), 0.0678571428571429);
         assert_near(at_minute(-0.5, SwapCoin::Bitcoin), 0.0678571428571429);
         assert_near(at_minute(0.0, SwapCoin::Bitcoin), 0.0678571428571429);
         // At 1 minute: (.95 / 14) * exp(-1 / 14) = .0631792601.

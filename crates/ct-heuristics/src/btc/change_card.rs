@@ -767,7 +767,7 @@ mod tests {
         vec![(0xffff_ffff, Some(kind)); count]
     }
 
-    fn payment(inputs: &[(u64, Option<ScriptType>)], outputs: &[(u64, ScriptType)]) -> UtxoTx {
+    fn payment_of(inputs: &[(u64, Option<ScriptType>)], outputs: &[(u64, ScriptType)]) -> UtxoTx {
         UtxoTx {
             chain: ct_core::Chain::Bitcoin,
             txid: String::new(),
@@ -939,22 +939,22 @@ mod tests {
     fn facts_require_all_input_types_and_multiple_inputs_for_below_smallest() {
         let p2wpkh = ScriptType::P2wpkh;
         let p2pkh = ScriptType::P2pkh;
-        let mixed = payment(
+        let mixed = payment_of(
             &[(10, Some(p2wpkh.clone())), (20, Some(p2pkh))],
             &[(5, p2wpkh.clone())],
         );
         assert!(!facts(&mixed, 0, false, None).same_type);
 
-        let one_input = payment(&[(10, Some(p2wpkh.clone()))], &[(5, p2wpkh.clone())]);
+        let one_input = payment_of(&[(10, Some(p2wpkh.clone()))], &[(5, p2wpkh.clone())]);
         assert!(!facts(&one_input, 0, false, None).below_smallest);
 
-        let two_inputs = payment(
+        let two_inputs = payment_of(
             &[(10, Some(p2wpkh.clone())), (20, Some(p2wpkh.clone()))],
             &[(5, p2wpkh.clone())],
         );
         assert!(facts(&two_inputs, 0, false, None).below_smallest);
 
-        let at_smallest = payment(
+        let at_smallest = payment_of(
             &[(10, Some(p2wpkh.clone())), (10, Some(p2wpkh.clone()))],
             &[(10, p2wpkh)],
         );
@@ -963,7 +963,7 @@ mod tests {
 
     #[test]
     fn facts_do_not_compare_an_unconfirmed_spender() {
-        let tx = payment(
+        let tx = payment_of(
             &[(10, Some(ScriptType::P2wpkh))],
             &[(5, ScriptType::P2wpkh)],
         );
