@@ -104,6 +104,22 @@ try {
     check((await on(page)) === "Story" && (await page.locator(".story-transfers .route-table").count()) === 1, "the details' link opens the same list");
     await page.close();
   }
+  // The Export menu is inside the window, each of its buttons in reach.
+  for (const level of ["standard", "advanced"])
+    for (const width of [1440, 1201, 1024, 900, 512, 360]) {
+      const page = await open(level, width, "graph");
+      await page.locator(".export-menu > summary").click();
+      const out = await page.locator(".export-items button:visible").evaluateAll((els) =>
+        els.filter((e) => {
+          e.scrollIntoView({ block: "nearest" });
+          const r = e.getBoundingClientRect();
+          const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return r.left < 0 || r.right > innerWidth || !(at === e || e.contains(at));
+        }).map((e) => e.textContent),
+      );
+      check(out.length === 0, `${level}, ${width} px: every button of the Export menu can be pressed (${out.join(", ") || "all"})`);
+      await page.close();
+    }
   check(errors.length === 0, `no errors in the pages${errors.length ? `: ${errors.join(" | ")}` : ""}`);
   await browser.close();
 } finally {

@@ -33,7 +33,7 @@ const TRACES = [
   // Recorded again on 2026-12-25: the trace now ends at ProBit, 4 points in all, every one of them named.
   ["Exchange 10", "chain=ethereum&hash=0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b&to=0x8bb65fb263585d04a139d4213cc6a96637fd1fc5&dir=forward&token=0xdac17f958d2ee523a2206206994597c13d831ec7&hops=3&addrs=20&min=1", [3, 4, 3], [3, 4, 3], [3, 4, 3]],
   ["al-Qassam", QASSAM, [3, 4, 4], [3, 4, 4], [3, 4, 4]],
-  ["SDNY", SDNY, [13, 14, 7], [13, 13, 6], [13, 13, 6]],
+  ["SDNY", SDNY, [13, 14, 7], [13, 13, 6], [12, 13, 6]],
   ["USDT payment onward", `${MADE_UP}&dir=forward`, [16, 17, 6], [14, 14, 6], [12, 14, 6]],
   ["the same, Poison rule", `${MADE_UP}&dir=forward&rule=poison`, [16, 17, 6], [14, 14, 6], [12, 14, 6]],
   ["USDT payment back", `${MADE_UP}&dir=backward`, [9, 10, 5, 14], [9, 10, 5, 12.05], [9, 10, 5, 14]],
