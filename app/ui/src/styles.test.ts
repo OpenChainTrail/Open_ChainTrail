@@ -80,7 +80,7 @@ describe("one type scale", () => {
     const own = [...css.matchAll(/([^{}]+)\{[^}]*?font-size:\s*([^;]+);/g)]
       .filter((m) => !m[2]!.trim().startsWith("var(--text-") && m[2]!.trim() !== "inherit")
       .map((m) => `${m[1]!.trim()}: ${m[2]!.trim()}`);
-    expect(own).toEqual([".home h1: 2.3rem", ".scene-name: 0.75rem", ".scene-name.scene-guide: 0.75rem"]);
+    expect(own).toEqual([".home h1: 2.3rem", ".scene-name: 0.75rem", ".scene-name.scene-guide: 0.75rem", ".graph-name: calc(var(--text-xs) * var(--big, 1))"]);
   });
   it("draws an address or an amount in the mono face at the size of the text around it", () => {
     expect(/\.mono \{[^}]*font-size/.test(css)).toBe(false);

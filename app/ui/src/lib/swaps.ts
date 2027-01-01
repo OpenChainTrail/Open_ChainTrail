@@ -43,7 +43,7 @@ const THORCHAIN: Words = {
   read: (payment) =>
     `What was read: THORChain's own record of the payment ${payment}, from one of the network's nodes. What the record says is the network's statement, not a fact of the ledger this trace reads.`,
   pool: "A swap pays out from the network's pooled funds: the payment out is what the network paid for this payment, in another coin, not the same coins. The address paid is the one the sender of the payment in asked for; the ledgers do not say who holds it.",
-  unchecked: `The network's record is not among the facts "Verify facts" checks. No amount and no end in this result was changed by this note.`,
+  unchecked: `The network's record is not among the facts "Check secondary source" checks. No amount and no end in this result was changed by this note.`,
 };
 
 const NEAR_LEDGER = "NEAR's public ledger";
@@ -56,7 +56,7 @@ const NEAR_INTENTS: Words = {
   read: (payment) =>
     `What was read: ${NEAR_LEDGER}, on which NEAR Intents keeps its accounts, for the payment ${payment}, through FastNEAR's index of it. It is another ledger than the one this trace reads, and what it says of a payment out is what the service wrote there.`,
   pool: "The service pays out from money it holds: the payment out is what it paid for this payment, not the same coins. The address paid is the one the sender of the payment in asked for; the ledgers do not say who holds it.",
-  unchecked: `What ${NEAR_LEDGER} says is not among the facts "Verify facts" checks. No amount and no end in this result was changed by this note.`,
+  unchecked: `What ${NEAR_LEDGER} says is not among the facts "Check secondary source" checks. No amount and no end in this result was changed by this note.`,
 };
 
 const wordsOf = (s: SwapView): Words => (s.service === "NEAR Intents" ? NEAR_INTENTS : THORCHAIN);

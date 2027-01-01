@@ -183,7 +183,7 @@ export function TimelineView({
       {tl.undated > 0 && (
         <p className="muted small">
           {tl.undated} {tl.undated === 1 ? "transfer has" : "transfers have"} no time in the report and {tl.undated === 1 ? "is" : "are"}{" "}
-          not drawn; the Route table lists {tl.undated === 1 ? "it" : "them"}.
+          not drawn; the Story's list of transfers has {tl.undated === 1 ? "it" : "them"}.
         </p>
       )}
     </div>

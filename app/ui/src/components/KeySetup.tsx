@@ -170,15 +170,15 @@ function KeyFacts({ which }: { which: NeededKey }) {
 /** What the key opens, in one line. */
 const UNLOCKS: Record<NeededKey, string> = {
   alchemy:
-    "Ethereum, Arbitrum, OP Mainnet and Base are read from Alchemy, which needs a free key of your own. One key serves all four; Bitcoin and Tron need none. “Verify facts” on these chains asks later for a second free key, from Infura: you can add it then.",
+    "Ethereum, Arbitrum, OP Mainnet and Base are read from Alchemy, which needs a free key of your own. One key serves all four; Bitcoin and Tron need none.",
   infura:
-    "Verify facts checks Ethereum, Arbitrum, OP Mainnet and Base facts against Infura, a second independent source, which needs a free key of your own.",
+    "The second source for Ethereum, Arbitrum, OP Mainnet and Base is Infura, which needs a free key of your own.",
 };
 
-/** What Verify facts wants the key for, in one line. */
+/** What Check secondary source wants the key for, in one line. */
 const FOR_CHECK: Record<NeededKey, string> = {
   alchemy:
-    "Some facts in this check can be listed or counted only through Alchemy, which needs a free key of your own; without it they stay not verified.",
+    "Some facts in this check can be listed or counted only through Alchemy, which needs a free key of your own; without it they stay not confirmed.",
   infura: UNLOCKS.infura,
 };
 
@@ -194,8 +194,8 @@ export function KeySetup({
   which: NeededKey;
   /** The heading; by default "One free key, about three minutes". */
   title?: string;
-  /** Set up from "Verify facts": a check is not run again by itself (ADR-0042 point 5), so the
-   * text says what the check wants the key for and to press Verify facts again. */
+  /** Set up from "Check secondary source": a check is not run again by itself (ADR-0042 point 5), so the
+   * text says what the check wants the key for and to press Check secondary source again. */
   forCheck?: boolean;
   onSaved?: (s: SettingsView) => void;
 }) {
@@ -243,7 +243,7 @@ export function KeySetup({
   };
 
   // Said once the key is saved, from a status line that was there before.
-  const next = forCheck || which === "infura" ? "Press Verify facts again to check with it." : "Carrying on with what you asked for.";
+  const next = forCheck || which === "infura" ? "Press “Check secondary source” again to use it." : "Carrying on with what you asked for.";
   const said = <Announce text={check ? `${name} key saved. ${check} ${next}` : ""} />;
   if (check)
     return (

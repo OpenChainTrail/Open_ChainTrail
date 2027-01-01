@@ -6,7 +6,7 @@ import { MIN_ROUTE_ZOOM } from "../../lib/graph";
 import { MIN_READABLE_ZOOM, PAD, SMALL_GRAPH_NODES, maxFitZoom } from "../../lib/graphFit";
 import { CAMERA_MIN_ZOOM } from "../../lib/camera";
 import { inRows } from "./arrange";
-import { MOVE_MS, atTrueSize, reducedMotion } from "./draw";
+import { MOVE_MS, atTrueSize, bigScreen, reducedMotion } from "./draw";
 
 /* The views the app works out (opening, a lead chosen, F) keep captions between 12 and 14 px on
  * screen, 16 in a graph of a few points (before: from 9.6 to 20.8 px; ADR-0067). Below the lower bound a
@@ -141,6 +141,14 @@ export function inView(cy: Core, eles: Eles): boolean {
   return b.x1 >= seen.x1 && b.x2 <= seen.x2 && b.y1 >= seen.y1 && b.y2 <= seen.y2;
 }
 
+/** Whether all of the graph is seen large enough to follow its lines, its main names drawn over it. */
+export function wholeIsReadable(cy: Core): boolean {
+  const b = cy.elements().boundingBox();
+  return Math.min((cy.width() - PAD.left - PAD.right) / Math.max(b.w, 1), (cy.height() - PAD.top - PAD.bottom - NAMES_OVER) / Math.max(b.h, 1)) >= JOINED_ZOOM;
+}
+/** The least size a graph is shown whole at after a trace joined it. */
+const JOINED_ZOOM = 0.35;
+
 export function view(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, overview = false) {
   return atTrueSize(cy, () => viewNow(cy, eles, focus, animate, overview));
 }
@@ -165,7 +173,7 @@ function viewNow(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, who
     }
   }
   const fitZoom = fitOf(bb);
-  const zoom = Math.max(overview ? MIN_OVERVIEW_ZOOM : MIN_READABLE_ZOOM, Math.min(maxFitZoom(cy.nodes().length), fitZoom));
+  const zoom = Math.max(overview ? MIN_OVERVIEW_ZOOM : MIN_READABLE_ZOOM, Math.min(maxFitZoom(cy.nodes().length) * bigScreen(cy), fitZoom));
   let cx = bb.x1 + bb.w / 2;
   let cy_ = bb.y1 + bb.h / 2;
   if (zoom > fitZoom && focus && focus.nonempty()) {

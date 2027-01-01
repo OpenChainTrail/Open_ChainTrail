@@ -22,7 +22,7 @@ type KeyCommand =
 
 /** Settings kept on this computer: how the app looks and who sees your lookups first, then the keys,
  * each folded to its title and whether one is saved (a link to a key opens it): the Alchemy key every Ethereum trace and lookup reads with,
- * the Infura key "Verify facts" checks Ethereum and rollup facts with (ADR-0023, ADR-0026), and the optional TronGrid
+ * the Infura key "Check secondary source" checks Ethereum and rollup facts with (ADR-0023, ADR-0026), and the optional TronGrid
  * key that makes Tron faster (ADR-0020) and FastNEAR's for swaps through NEAR Intents (ADR-0125) and Blockscout's, Ethereum's backup (ADR-0193). A key is never shown again once saved.
  * Then the proxy, Forget my data, the weekly look for new address labels (ADR-0130) and the version;
  * `section` scrolls to one part (`#/settings/privacy-bitcoin`). */
@@ -87,7 +87,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
                 OpenChainTrail reads Ethereum and its rollups Arbitrum One, OP Mainnet and Base from Alchemy: transactions,
                 address details, balances and address histories. Alchemy needs a free API key, so{" "}
                 <strong>traces and lookups on these chains need your own key</strong> (one key serves all four).
-                Bitcoin and Tron need none, but with this key Verify facts checks more of a Tron trace: Alchemy's Tron node is
+                Bitcoin and Tron need none, but with this key “Check secondary source” covers more of a Tron trace: Alchemy's Tron node is
                 the second source for payments and for whole TRX histories.
               </p>
               <KeySteps which="alchemy" />
@@ -96,8 +96,8 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           privacy={
             <>
               {keyKept(current)}. It is sent only to Alchemy's hosts (eth-, arb-, opt- and base-mainnet.g.alchemy.com, and tron-mainnet.g.alchemy.com for Tron): in a request
-              header when traces read these chains and Verify facts checks Tron, and
-              in the request address when Verify facts checks traces made before OpenChainTrail read Ethereum from Alchemy.
+              header when traces read these chains and a second source is asked about Tron, and
+              in the request address when it is the second source of traces made before OpenChainTrail read Ethereum from Alchemy.
               It is never shown again, and never goes into reports, exports or logs. Alchemy's free plan allows 30
               million compute units a month; OpenChainTrail keeps under its per-second limit, and a trace of 20 addresses
               uses a few tens of thousands.
@@ -108,7 +108,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
         <KeySection
           open={section === "infura-key"}
           id="infura-key"
-          title="Infura key (needed to verify Ethereum, Arbitrum, OP Mainnet and Base facts)"
+          title="Infura key (second source for Ethereum, Arbitrum, OP Mainnet and Base)"
           command="settings_set_infura_key"
           set={current?.infura_key_set}
           end={current?.infura_key_end}
@@ -117,16 +117,16 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           onSaved={setSettings}
           inputLabel="Infura API key"
           placeholder="32 letters a-f and digits"
-          savedText="Verify facts checks Ethereum, Arbitrum, OP Mainnet and Base facts against Infura."
-          missingText="No key saved: Verify facts can check only about the last week of Ethereum facts, so older traces stay not verified, and cannot check Arbitrum, OP Mainnet or Base traces at all."
+          savedText="“Check secondary source” asks Infura about Ethereum, Arbitrum, OP Mainnet and Base."
+          missingText="No key saved: Ethereum has a second source for about the last week only; Arbitrum, OP Mainnet and Base have none."
           intro={
             <>
               <p className="small" style={{ maxWidth: "75ch" }}>
-                <strong>Verify facts</strong> checks what a trace read from Alchemy against a second, independent
+                <strong>Check secondary source</strong> checks what a trace read from Alchemy against a second, independent
                 source: Infura's archive node. It checks every transaction against Infura's own copy; internal
                 transfers and whole ether histories by balances and transaction counts; token histories by Infura's
                 event search, or by token balances when the window is too wide. What it cannot check is listed as not
-                verified, never as passed. Infura needs a free API key. Without one, only a free public node checks
+                confirmed, never as agreed. Infura needs a free API key. Without one, only a free public node checks
                 Ethereum facts, and it keeps about a week of receipts.
               </p>
               <KeySteps which="infura" />
@@ -135,7 +135,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           privacy={
             <>
               {keyKept(current)}. It is sent only to Infura (mainnet.infura.io, and the
-              arbitrum-, optimism- and base-mainnet.infura.io nodes for those traces), in the address of the requests Verify facts makes, which is the only way Infura reads keys. It is never shown again, and
+              arbitrum-, optimism- and base-mainnet.infura.io nodes for those traces), in the address of the requests “Check secondary source” makes, which is the only way Infura reads keys. It is never shown again, and
               never goes into reports, exports or logs. Infura's free plan allows 3 million credits a day; OpenChainTrail
               keeps under its per-second limit, and verifying a trace of 100 transactions uses a few tens of thousands.
             </>
@@ -154,12 +154,12 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           onSaved={setSettings}
           inputLabel="TronGrid API key"
           placeholder="like 1a2b3c4d-…"
-          savedText="Tron traces and Verify facts send it to TronGrid, which allows them more requests."
+          savedText="Tron traces and “Check secondary source” send it to TronGrid, which allows them more requests."
           missingText="No key saved: Tron works without one, at the slower pace TronGrid allows anyone."
           intro={
             <>
               <p className="small" style={{ maxWidth: "75ch" }}>
-                Tron traces read from TronGrid, and <strong>Verify facts</strong> checks Tron facts against TronGrid's
+                Tron traces read from TronGrid, and <strong>Check secondary source</strong> checks Tron facts against TronGrid's
                 node and another company's: Alchemy's with your Alchemy key, or ZAN's public one without it or when Alchemy does
                 not answer. TronGrid works
                 without a key, but limits requests without one, so long Tron traces are slow. A free key raises the limit.

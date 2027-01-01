@@ -39,6 +39,15 @@
   overflow-wrap: anywhere;
 }
 
+/* Every transfer of the route told, opened from it (ADR-0186): across the whole board. */
+.story-transfers {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.story-transfers:focus {
+  outline: none;
+}
+
 /* How much of the money that is, and how the name is known. */
 .story-figure {
   display: flex;
@@ -300,6 +309,12 @@ details[open] > .story-line .story-line-text::after {
   margin-top: 6px;
 }
 
+.story-know > p {
+  margin: 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+}
+
 .story-know > details {
   border-top: 1px solid var(--rule);
 }
@@ -329,8 +344,7 @@ details[open] > .story-line .story-line-text::after {
   border-top: 1px solid var(--rule);
 }
 
-.story-more-part > h3,
-.story-knowledge h3 {
+.story-more-part > h3 {
   font-size: var(--text-m);
 }
 

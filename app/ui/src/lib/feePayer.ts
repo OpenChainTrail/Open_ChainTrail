@@ -1,6 +1,6 @@
 // A forward Tron trace ended at an address no label names, and the wallet that lent it energy for its
 // fees lends to the deposit addresses of one company only (ADR-0150, TRACING.md §4.13): the words said
-// under the Story's answer, at the end's details and in a report. The loan is a fact "Verify facts"
+// under the Story's answer, at the end's details and in a report. The loan is a fact "Check secondary source"
 // reads again; that the address is that company's is an inference, worded "possibly" wherever it is
 // shown. It never replaces the end's name and changes no amount, and it never says who the customer is.
 
@@ -60,7 +60,7 @@ export function feePayerNotes(t: Trace): FeePayerNote[] {
         ? `What that usually is: an address ${e} runs for a shop or another service, given to one of that shop's customers. The ledger does not say which shop.`
         : `What that usually is: a deposit address ${e} gave one of its customers. The ledger does not say which customer.`,
       `What to do: ${e} can see whose account a payment to this address belongs to. Give them this address, the payment into it and the lender's transaction. ${resting ? "Until the money is moved on it may still be possible to hold it, so ask soon." : "Ask them before anyone the money went to later."}`,
-      `The name is the label the lender has, so this is never surer than that label. "Verify facts" reads the loan again, not the name. ${e} has not confirmed it, and no amount and no end in this result was changed by this note.`,
+      `The name is the label the lender has, so this is never surer than that label. "Check secondary source" reads the loan again, not the name. ${e} has not confirmed it, and no amount and no end in this result was changed by this note.`,
     ];
     return [{ found, title, short, cell, means, resting, leads }];
   });

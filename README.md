@@ -53,8 +53,8 @@ More, and what to do when macOS says the app "is damaged": [docs/INSTALL.md](doc
 ## Your first trace
 
 The start page lists documented court cases: *Run trace* replays one against live data. For your own payment, paste its transaction id
-into the search box and follow the transfer you made. Then press *Verify facts* to have what the trace read checked, *Report to hand
-over* for two pages to pass on, and *Save to case…* to keep it with your notes.
+into the search box and follow the transfer you made. Then press *Report to hand over* for two pages to pass on, and
+*Save to case…* to keep it with your notes. At the Advanced level, *Check secondary source* asks a second source for the same facts.
 
 | Chain | Assets | Needs |
 |---|---|---|
@@ -83,7 +83,7 @@ asked, and *Settings → Who sees your lookups* lists them in the app.
 
 <details><summary>Every host the app can ask</summary>
 
-- **Bitcoin:** mempool.space, blockstream.info; enterprise.blockstream.info and login.blockstream.com only when the
+- **Bitcoin:** mempool.space, blockstream.info, btcscan.org, mempool.emzy.de; enterprise.blockstream.info and login.blockstream.com only when the
   program is started with a Blockstream key.
 - **Ethereum:** eth-mainnet.g.alchemy.com, mainnet.infura.io, ethereum-rpc.publicnode.com; api.blockscout.com only with
   your key for it.
@@ -119,4 +119,4 @@ your own use of it ([DATA_SOURCES.md](docs/DATA_SOURCES.md)).
 
 Apache License 2.0, see [LICENSE](LICENSE). Third-party components and label data, with their licences and credits,
 are in [THIRD_PARTY_NOTICES.md](app/src-tauri/THIRD_PARTY_NOTICES.md), which is installed with the app. Thanks for
-free public access to mempool.space, Blockstream, Alchemy, Infura, TronGrid, ZAN, publicnode.com and Sourcify.
+free public access to mempool.space, Blockstream, btcscan.org, mempool.emzy.de, Alchemy, Infura, TronGrid, ZAN, publicnode.com and Sourcify.

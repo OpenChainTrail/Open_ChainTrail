@@ -222,7 +222,7 @@ export function payoutMatchNotes(t: Trace): PayoutMatchNote[] {
           ...(BigInt(found.traced) < BigInt(found.amount)
             ? [`This trace followed ${formatUnits(found.traced, found.asset.decimals)} of the ${formatUnits(found.amount, found.asset.decimals)} ${found.asset.symbol} paid in; "Follow it" follows the same part of the payment out.`]
             : []),
-          `What was read for this note is not among the facts "Verify facts" checks. A trace that follows the payment out has its own check.`,
+          `What was read for this note is not among the facts "Check secondary source" checks. A trace that follows the payment out has its own check.`,
         ],
       ),
     ];
@@ -252,7 +252,7 @@ function listedNote(o: Listed, note: MakeNote, into: string, ask: string, found:
       ...(BigInt(found.traced) < BigInt(found.amount)
         ? [`This trace followed ${formatUnits(found.traced, found.asset.decimals)} of the ${formatUnits(found.amount, found.asset.decimals)} ${found.asset.symbol} paid in: only that part of what came out stands for the traced money.`]
         : []),
-      `What was read for this note is not among the facts "Verify facts" checks.`,
+      `What was read for this note is not among the facts "Check secondary source" checks.`,
     ],
   );
 }

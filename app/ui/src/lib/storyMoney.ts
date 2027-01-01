@@ -196,7 +196,7 @@ function servicePoints(t: Trace, o: Outcome, labelled: Map<string, string>): Poi
   if (unnamed.length > 0)
     out.push({
       equiv: sum(t, unnamed),
-      phrase: "reached wallets that behave like a service (an exchange or similar); no label names them",
+      phrase: "reached unnamed wallets that behave like a service (an exchange or similar)",
       brief: "reached unnamed wallets that behave like a service",
     });
   if (possibly.length > 0) {

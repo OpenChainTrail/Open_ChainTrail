@@ -10,8 +10,8 @@ import { useAdvanced } from "../../lib/level";
 import { type Trace, leadName, saysConfidence } from "../../lib/model";
 import { shortLabel } from "../../lib/names";
 import { leadPayment } from "../../lib/routeTable";
-import { Amount, Basis, Meter } from "../bits";
-import { outcomeColour } from "../LeadsPanel";
+import { Amount, Basis, KindIcon, Meter } from "../bits";
+import { outcomeCategory, outcomeColour } from "../LeadsPanel";
 import type { EndsBoard, Several } from "./several";
 import { SeveralActions } from "./severalBar";
 
@@ -123,7 +123,7 @@ export function EndsPanel({
           .filter((k) => (perKind.get(k.key) ?? 0) > 0 || kinds.has(k.key))
           .map((k) => (
             <button key={k.key} type="button" className="ends-kind" aria-pressed={kinds.has(k.key)} onClick={() => board.toggleKind(k.key)}>
-              <span className="swatch" style={{ background: outcomeColour(t, k) }} /> {k.label} <span className="muted">{formatInt(perKind.get(k.key) ?? 0)}</span>
+              <KindIcon category={outcomeCategory(k)} colour={outcomeColour(t, k)} /> {k.label} <span className="muted">{formatInt(perKind.get(k.key) ?? 0)}</span>
             </button>
           ))}
       </div>

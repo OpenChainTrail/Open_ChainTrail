@@ -10,7 +10,7 @@ import type { AccountChain } from "../api/types";
 import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatInt, formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
-import { categoryName, categoryStyle, hopsBeyond } from "../lib/meaning";
+import { categoryName, hopsBeyond } from "../lib/meaning";
 import { isPlainContract, isBusyOnly, leadCategory } from "../lib/leadNames";
 import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, stepsText } from "../lib/panelWords";
 import { stepOf,
@@ -36,7 +36,7 @@ import { AT_START_NAME, atStartText, historyLimit } from "../lib/meaning";
 import { startsShort } from "../lib/starts";
 import { leadPayment } from "../lib/routeTable";
 import { continuationTrail, href, safeHref } from "../lib/route";
-import { Amount, Basis, CautionTag, Meter, categoryColor } from "./bits";
+import { Amount, Basis, CautionTag, KindIcon, Meter, categoryColor, labelColour } from "./bits";
 import { Term } from "./Term";
 import { useFindingDrag, useSavedTraceInCase } from "./FindingsTray";
 import { leadDragged } from "../lib/findingDrop";
@@ -121,7 +121,7 @@ function LeadRow({
     >
       <div className="lead-top">
         <span className="lead-title">
-          <span className="swatch" style={{ background: colour }} />
+          <KindIcon category={lead.category ?? lead.stopLabel?.category} named={lead.claim.kind === "attribution"} colour={colour} />
           {/* One run of words: the count stands after the name, never in a narrow column beside it. */}
           <span>
             {leadName(lead, advanced)}
@@ -181,7 +181,7 @@ function LeadRow({
             fact whatever the rule
           </span>
         )}
-        {certainPart(lead) !== null && (
+        {advanced && certainPart(lead) !== null && (
           <span
             className="small muted"
             title="Whatever the allocation rule, at least this much of the amount is traced funds: the other funds the address held could not have covered more of it."
@@ -314,12 +314,9 @@ interface Bucket {
 /** Where money was made: mined, or issued on an account chain. One colour in lists, bars and views. */
 const originColour = (t: Trace) => (t.chain === "bitcoin" ? "var(--n-mining)" : "var(--n-origin)");
 
-/** A bar's colour: its label's where it is a stop at a labelled address, its category's where
- * the bar is one category, else its group's. The words beside it always say what it is. */
-export function labelColour(category: MLead["category"]): string {
-  // A label that names no kind of service (a forfeiture case, a person) takes the label's own
-  // colour: a plain address's grey beside "not followed" read as one bar.
-  return category !== null && categoryStyle(category) === null ? "var(--n-labelled)" : categoryColor(category);
+/** The kind whose picture stands before an outcome, where it is one kind. */
+export function outcomeCategory(o: Outcome): MLead["category"] {
+  return o.named ? o.named.category : o.group === "exchange" || o.group === "mixer" ? o.group : null;
 }
 
 export function outcomeColour(t: Trace, o: Outcome): string {
@@ -422,7 +419,7 @@ function Exposure({
           <ul className="exposure-list">
             <li>
               <button type="button" className="exposure-row" aria-pressed={filter === WAY} title="Show only the places reached through it" onClick={() => onFilter(filter === WAY ? null : WAY)}>
-                <span className="swatch" style={{ background: labelColour(way.category) }} />
+                <KindIcon category={way.category} colour={labelColour(way.category)} />
                 <span className="exposure-name">{wayLabel(way)}</span>
                 <span className="exposure-amount">
                   <Amount units={way.equiv} asset={trace.seedAsset} />
@@ -536,7 +533,7 @@ function PassedThrough({ trace }: { trace: Trace }) {
       <ul className="exposure-list">
         {rows.map(({ l, amount }) => (
           <li key={l.address} className="exposure-row static" title={l.address}>
-            <span className="swatch" style={{ background: categoryColor(l.category) }} />
+            <KindIcon category={l.category} colour={categoryColor(l.category)} />
             <span className="exposure-name">
               {l.entity || categoryName(l.category)}
               <span className="muted small"> · {categoryName(l.category)}</span> <Basis claim={l.claim} />
@@ -804,21 +801,13 @@ export function LeadsPanel({
     : acct
       ? acct.stats.budget_exhausted || acct.stats.shortfalls > 0 || (acct.stats.unlisted_placed ?? 0) > 0
       : false;
-  // At the Standard level the accounting and the record of what was
-  // read are one line until opened (the summary above already gives fees and small branches);
-  // the Advanced level lists them as before.
+  // The accounting and the record of what was read are at Advanced (ADR-0188): the summary above already gives
+  // fees and small branches. At Standard they stand there only where something could not be read.
   const advanced = useAdvanced();
   const rule = ruleWords(t, advanced);
   // A function, not a component: what it wraps keeps its state when the panel draws again.
   const more = (children: ReactNode) =>
-    advanced ? (
-      children
-    ) : (
-      <details className="fold more-fold" open={readOpen}>
-        <summary>How it adds up, and what the trace read</summary>
-        <div className="more-fold-body">{children}</div>
-      </details>
-    );
+    advanced || readOpen ? children : null;
 
   return (
     <>
@@ -897,8 +886,7 @@ export function LeadsPanel({
           // Said beside a stop at a labelled address (one name for one end): where the trace
           // stopped, and that by its rules this is not an end.
           <p className="muted small">
-            The trace stopped at {found.length === 1 ? "an address a label names" : "addresses labels name"} before its limits let it go
-            on: not an end by the trace's rules. Raise the limits, or trace onward from there.
+            The trace stopped here at its step limit. The money may have moved on: follow it from there.
           </p>
         )}
         {t.leads.length === 0 && (

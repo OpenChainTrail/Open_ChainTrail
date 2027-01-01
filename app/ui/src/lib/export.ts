@@ -8,7 +8,7 @@ import { bridgeExitText } from "./bridge";
 import { busyStartNote } from "./busyStart";
 import { call, isDesktop } from "../api/client";
 import type { StatusView, Verification } from "../api/types";
-import { DEMO_COPY, DEMO_TEXT, isDemo } from "./demo";
+import { DEMO_TEXT, isDemo } from "./demo";
 import { type ImportedMark, importedFileText } from "./imported";
 import { csvCell, formatShare, formatUnits, formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
@@ -29,7 +29,6 @@ import {
   fileSeed,
   isAtStart,
   saysConfidence,
-  leadShare,
   leadKind,
   traceHops,
 } from "./model";
@@ -501,90 +500,85 @@ export async function exportCsv(view: AnyTrace, mark?: ImportedMark): Promise<st
   return download(`${baseName(t)}-leads.csv`, "\uFEFF" + csv, "text/csv;charset=utf-8");
 }
 
-/** Leads listed under the graph in the PNG; the rest are in the CSV and JSON. */
-const PNG_LEADS = 15;
-
-/** A lead's line under a saved picture of the graph. Its time is that of the payment into the end, as every
- * report and the CSV give it: a deposit address is known by its sweep, and the sweep's hour stood here once. */
-export function pngLeadLine(t: Trace, lead: number, place: number): string {
-  const l = t.leads[lead]!;
-  const account = t.chain !== "bitcoin";
-  const { time } = leadPayment(t, lead);
-  return `${place}. ${exact(t, l.amount, l.asset)}${account && assetKey(l.asset) !== assetKey(t.seedAsset) ? ` (= ${exact(t, l.equiv)} of the traced amount)` : ""} (${leadShare(t, l) ?? "counted at another start"}): ${l.title}${saysConfidence(l) ? `; ${l.confidence} confidence, ${describeClaim(l.claim).kind.toLowerCase()}` : ""}${isAllocated(t, l) && (account || l.mixed_in) ? `, ${allocationTag(t)}` : ""}${l.address ? `; ${l.address}` : ""}${time !== null ? `; ${formatUtc(time)}` : ""}`;
+/** The logo, as in the app's top bar, in its own colours: it reads on a light and a dark ground. */
+function drawLogo(x: CanvasRenderingContext2D, left: number, top: number, size: number) {
+  x.save();
+  x.translate(left, top);
+  x.scale(size / 32, size / 32);
+  const dot = (cx: number, cy: number, r: number, fill: string) => {
+    x.beginPath();
+    x.arc(cx, cy, r, 0, 2 * Math.PI);
+    x.fillStyle = fill;
+    x.fill();
+  };
+  const way = (points: [number, number][], width: number, stroke: string) => {
+    x.beginPath();
+    points.forEach(([px, py], i) => (i === 0 ? x.moveTo(px, py) : x.lineTo(px, py)));
+    x.lineWidth = width;
+    x.strokeStyle = stroke;
+    x.lineCap = "round";
+    x.stroke();
+  };
+  x.beginPath();
+  x.roundRect(0, 0, 32, 32, 7);
+  x.fillStyle = "#14283a";
+  x.fill();
+  way([[9, 21], [16, 11], [23, 18.5]], 2.2, "#ffffff");
+  way([[16, 11], [19.5, 24]], 1.4, "#8fa0ad");
+  dot(9, 21, 3, "#ffffff");
+  dot(16, 11, 2.5, "#ffffff");
+  dot(23, 18.5, 3.4, "#f0a73c");
+  dot(23, 18.5, 1.4, "#14283a");
+  x.restore();
 }
 
-/** Saves the graph image with a header (what was traced, when, what is hidden, whether it
- * is complete) and the largest leads; `null` if there is nothing to save. */
-export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string, mark?: ImportedMark): Promise<string> | null {
-  const data = dataUrl.split(",")[1] ?? "";
-  if (!data) return null;
+/** The one small line in a saved picture's corner: what a reader who sees nothing but the picture must know
+ * (ADR-0188). Everything else about the trace is in the reports and the data files. */
+export function pictureLine(t: Trace, demo: boolean = isDemo(), mark?: ImportedMark): string {
+  return [
+    demo ? "DEMO, not a real trace" : "",
+    partialNotes(t).length > 0 ? "Trace not complete" : "",
+    mark ? "From an imported case file" : "",
+    "Names are leads, not proof",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Saves the graph as a picture: the graph, and under it the logo in the right corner and one small line in the
+ * left; `null` if there is nothing to save. */
+export function exportPng(view: AnyTrace, dataUrl: string, mark?: ImportedMark): Promise<string> | null {
+  if (!dataUrl.split(",")[1]) return null;
   const t = toTrace(view);
   return (async () => {
-    const meta = provenance(t, await status(), new Date(), isDemo(), mark);
     const img = new Image();
     img.src = dataUrl;
     await img.decode();
-    const leads = t.leads
-      .map((l, i) => ({ l, i }))
-      .sort((a, b) => (b.l.equiv > a.l.equiv ? 1 : b.l.equiv < a.l.equiv ? -1 : 0))
-      .slice(0, PNG_LEADS);
-    const account = t.chain !== "bitcoin";
-    const lines = [
-      isDemo() ? DEMO_COPY : "",
-      `OpenChainTrail trace${account ? ` (${t.chain})` : ""}: ${t.direction} from ${t.seed}`,
-      `Traced amount ${exact(t, t.seedAmount)}. ${meta.traced_at ? `Traced ${meta.traced_at}` : `Generated ${meta.generated_at}`}${meta.app_version ? ` with OpenChainTrail ${meta.app_version}` : ""}${meta.data_source ? ` from ${meta.data_source}` : ""}${meta.chain_tip !== null ? `, chain tip block ${meta.chain_tip}` : ""}${meta.label_data?.digest ? `, label data SHA3 ${meta.label_data.digest.slice(0, 16)}…${meta.label_data.label_file ? ` (${fetchedPacksNote(meta.label_data.label_file)})` : ""}` : ""}. Settings: ${meta.settings}.`,
-      meta.imported ?? "",
-      ...partialNotes(t),
-      ...limitNotes(t),
-      drawnNote,
-      account
-        ? `Leads are leads, not proof. Amounts after mixing or a swap are allocations under the ${RULE_NAMES[t.rule]} rule${t.rule === "poison" ? " (upper bounds)" : ""}. Dashed outline: identified by inference. Outer ring: named by a label.`
-        : "Leads are leads, not proof. Amounts after mixing are pro-rata shares. Dashed outline: identified by inference. Outer ring: named by a label.",
-      ...(t.graph.edges.some((e) => e.role.role === "bridge")
-        ? [
-            "Dash-dot lines are cross-chain links from a bridge to who its record names on the other chain; the words on each say how far that is known (arrived, recorded, not delivered, not known).",
-          ]
-        : []),
-      `Largest leads (${leads.length} of ${t.leads.length}; all are in the CSV and JSON exports):`,
-      ...leads.map(({ i }, k) => pngLeadLine(t, i, k + 1)),
-    ].filter(Boolean);
-    const scale = Math.max(1, Math.min(2, img.width / 1200));
-    const lineH = 22 * scale;
-    const width = Math.max(img.width, Math.round(1200 * scale));
-    const font = (bold: boolean) => `${bold ? "bold " : ""}${Math.round(15 * scale)}px "Atkinson Hyperlegible Next", sans-serif`;
-    // Wrap each line to the image width.
-    const measure = document.createElement("canvas").getContext("2d");
-    if (!measure) return "The image could not be made in this window.";
-    const wrapped: { text: string; bold: boolean }[] = [];
-    const partial = new Set([DEMO_COPY, ...partialNotes(t), ...(meta.imported ? [meta.imported] : [])]);
-    lines.forEach((t, k) => {
-      const bold = k === 0 || partial.has(t);
-      measure.font = font(bold);
-      let row = "";
-      for (const word of t.split(" ")) {
-        const next = row ? `${row} ${word}` : word;
-        if (row && measure.measureText(next).width > width - 32 * scale) {
-          wrapped.push({ text: row, bold });
-          row = word;
-        } else row = next;
-      }
-      wrapped.push({ text: row, bold });
-    });
-    const head = Math.round((wrapped.length + 1) * lineH);
+    // Of a size with the graph: small beside a wide one, never lost in it.
+    const scale = Math.max(1, Math.min(2.5, img.width / 1200));
+    const [pad, logo] = [16 * scale, 26 * scale];
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = img.height + head;
+    canvas.width = Math.max(img.width + Math.round(2 * pad), Math.round(560 * scale));
+    canvas.height = img.height + Math.round(logo + 3 * pad);
     const ctx = canvas.getContext("2d");
     if (!ctx) return "The image could not be made in this window.";
     const css = getComputedStyle(document.documentElement);
-    ctx.fillStyle = css.getPropertyValue("--surface").trim() || "#ffffff";
+    const colour = (name: string, or: string) => css.getPropertyValue(name).trim() || or;
+    ctx.fillStyle = colour("--surface", "#ffffff");
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = css.getPropertyValue("--ink").trim() || "#000000";
-    wrapped.forEach((l, k) => {
-      ctx.font = font(l.bold);
-      ctx.fillText(l.text, 16 * scale, (k + 1) * lineH);
-    });
-    ctx.drawImage(img, 0, head);
+    ctx.drawImage(img, Math.round((canvas.width - img.width) / 2), Math.round(pad));
+    const font = (weight: string, px: number) => `${weight} ${Math.round(px * scale)}px "Atkinson Hyperlegible Next", sans-serif`;
+    const mid = img.height + 2 * pad + logo / 2;
+    ctx.textBaseline = "middle";
+    ctx.font = font("bold", 15);
+    const name = "OpenChainTrail";
+    const left = canvas.width - pad - ctx.measureText(name).width;
+    ctx.fillStyle = colour("--ink", "#14283a");
+    ctx.fillText(name, left, mid);
+    drawLogo(ctx, left - logo - 8 * scale, mid - logo / 2, logo);
+    ctx.font = font("normal", 12);
+    ctx.fillStyle = colour("--muted", "#5c6b78");
+    ctx.fillText(pictureLine(t, isDemo(), mark), pad, mid);
     const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/png"));
     if (!blob) return "The image could not be made (the graph may be too large); use the CSV or JSON export.";
     return download(`${baseName(t)}.png`, blob, "image/png");

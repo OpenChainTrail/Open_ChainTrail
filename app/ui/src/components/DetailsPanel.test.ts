@@ -191,7 +191,7 @@ describe("further back from a backward trace that stopped at a service (ADR-0077
       const next = nextTrace(t, nodeForLead(t, i)!, l)!;
       expect(next).not.toBeNull();
       expect(next.label).toMatch(/^Trace further back anyway/);
-      expect(next.caution).toMatch(/^Nobody knows who runs this wallet\. If a service does, it pools many customers' funds, and which payments in carried these funds is an allocation, not a link/);
+      expect(next.caution).toMatch(/^Nobody knows who runs this wallet\. If a service does, it mixes many customers' money, and the app can only estimate which payments in were this money/);
       expect(next.caution).toContain("the wallet's own sources");
       const r = next.route;
       if (r.page !== "atrace" || !r.params) throw new Error("no params");
@@ -210,7 +210,7 @@ describe("further back from a backward trace that stopped at a service (ADR-0077
     expect(i).toBeGreaterThan(-1);
     const next = nextTrace(t, nodeForLead(t, i)!, t.leads[i]!);
     expect(next?.label).toBe("Trace further back anyway");
-    expect(next?.caution).toContain("A service pools many customers' funds");
+    expect(next?.caution).toContain("A service mixes many customers' money");
     expect(next && href(next.route)).toMatch(/dir=backward.*via=service|via=service.*dir=backward/);
   });
 

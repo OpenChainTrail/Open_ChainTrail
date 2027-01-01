@@ -57,15 +57,16 @@ describe("details for a report's first page (ADR-0068)", () => {
     });
     expect(blocks[2]).toMatchObject({ kind: "note", text: about.what_happened });
     expect(blocks.at(-1)).toEqual({ kind: "text", style: "small", text: ABOUT_GUIDE });
-    expect(ABOUT_GUIDE).toContain("did not check");
+    expect(ABOUT_GUIDE).toContain("come from the person who made this report");
   });
 
   it("come right after the cover and the payment of the full, short and case reports, and nowhere without them", () => {
     for (const blocks of [traceReport(view, { about }, when).blocks, shortReport(view, { about }, when).blocks]) {
       expect(blocks[0]!.kind).toBe("cover");
-      // Cover, the payment's heading and its fields, then these.
-      expect(blocks[1]).toMatchObject({ kind: "heading", text: PAYMENT_HEADING });
-      expect(headingAt(blocks)).toBe(3);
+      // Cover (and in the short report what it is), the payment's heading and its fields, then these.
+      const payment = blocks.findIndex((b) => b.kind === "heading" && b.text === PAYMENT_HEADING);
+      expect([1, 2]).toContain(payment);
+      expect(headingAt(blocks)).toBe(payment + 2);
     }
     const c = caseReport(file(about), [], when).blocks;
     expect(c[0]!.kind).toBe("cover");

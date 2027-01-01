@@ -11,8 +11,8 @@ Sources used before and dropped: Etherscan (ADR-0022, ADR-0023) and eth.blocksco
 
 | Chain | Primary | Fallback | Key needed | Notes |
 |---|---|---|---|---|
-| Bitcoin | mempool.space (Esplora API) | blockstream.info (Esplora API) | No | Address stats, address txs (25/page), tx detail with prevouts, **outspends** (needed for forward tracing); historical BTC price in USD/CAD offered (not used: see Prices) |
-| Ethereum | **eth-mainnet.g.alchemy.com** (the user's free key; ADR-0023) | api.blockscout.com with the user's optional free key, for addresses first used since January 2024 (ADR-0193) | **Yes**: a free Alchemy key, saved in Settings or in place where a page asks for it (ADR-0042) | Native, internal and ERC-20 transfers, transactions (node receipts), address details, token balances. "Verify facts" checks it against Infura, with a second free key (below) |
+| Bitcoin | mempool.space (Esplora API) | blockstream.info, btcscan.org, mempool.emzy.de (Esplora API; ADR-0187) | No | Address stats, address txs (25/page), tx detail with prevouts, **outspends** (needed for forward tracing); historical BTC price in USD/CAD offered (not used: see Prices) |
+| Ethereum | **eth-mainnet.g.alchemy.com** (the user's free key; ADR-0023) | api.blockscout.com with the user's optional free key, for addresses first used since January 2024 (ADR-0193) | **Yes**: a free Alchemy key, saved in Settings or in place where a page asks for it (ADR-0042) | Native, internal and ERC-20 transfers, transactions (node receipts), address details, token balances. "Check secondary source" checks it against Infura, with a second free key (below) |
 | Arbitrum One, OP Mainnet, Base | **arb-, opt-, base-mainnet.g.alchemy.com** (the same key; ADR-0026) | — | **Yes**: the Alchemy key, with these networks enabled in the user's Alchemy app | As Ethereum, but **no internal transfers on Arbitrum One and OP Mainnet** (Transfers API: "not supported for this network"; traces are a paid feature): native histories are checked against `eth_getBalance` and unlisted ether is reported. Base lists them |
 | Tron | api.trongrid.io | tron-mainnet.g.alchemy.com with the user's Alchemy key, else api.zan.top (single transactions; ADR-0179) | No (an optional free TronGrid key in Settings; ADR-0020) | TRX transfers with internal transfers and fees, TRC-20 transfers, transaction info with event logs |
 
@@ -55,7 +55,7 @@ Code: `ct_providers::Alchemy`; as a second source for traces read before ADR-002
 - **WETH** wraps and unwraps are the address's ether moves to and from the WETH contract, confirmed by receipts (ADR-0021).
 - **Before Byzantium** (block 4,370,000) receipts have no `status`: success is unavailable there, never guessed.
 - **Rows from replaced blocks** can stay in the list (ADR-0029): settled from the chain where rows contradict each other or a receipt; a lone
-  one is found by "Verify facts" by the block's time.
+  one is found by "Check secondary source" by the block's time.
 - **Key:** sent as `Authorization: Bearer`, never in a URL by the reader; removed from every error. A bad key answers HTTP 401.
 - **Bridges** (contracts, selectors and checked implementations are in the records): ZKsync asks the Bridgehub which contract is the chain's
   (ADR-0030); Hop's token comes from Hop's own list and is asked of each bridge by the verifier (ADR-0031); Synapse and Wormhole are read only
@@ -128,18 +128,20 @@ Code: `ct_providers::TronGrid`; the other company's node, `trongrid/node.rs`.
 - **Alchemy's Tron node:** 20 compute units a call. `getaccountbalance` names the block the balance last changed in, at or before the one asked.
 - **ZAN's node:** answers "cu limit exceeded" above about one request a second; the app keeps to 1.25 s.
 
-### Bitcoin's two hosts
+### Bitcoin's hosts
 
 mempool.space bans callers who repeatedly exceed its limits; blockstream.info is "rate-limited for prototyping and light use". A trace asks up to 12
 questions at once and still sends each host one request per quarter of a second; after 5 seconds without an answer, or 4 without a connection,
-the other is asked (ADR-0113, ADR-0185).
+the next is asked (ADR-0113, ADR-0185).
+btcscan.org and mempool.emzy.de come last and get one request in 1.5 seconds each: neither says how much it allows, and mempool.emzy.de refused one
+question in three at one a second (ADR-0187). blockstream.info allows 700 requests an hour for one address without a key (its own notice, 2027-01-01).
 blockstream.info refused everything for minutes after 1,383 requests at four a second, so a check asks it for at most 600 proofs in 20 minutes
 (ADR-0122). The app and the gate never run two clients of one host at once.
 
 ## Verification (ADR-0015)
 
 The fact checker (`crates/ct-verify`) reads the chain itself, live, never through the cache, with its own request and parsing code. For Bitcoin
-it asks both hosts:
+it asks mempool.space and blockstream.info:
 
 | Need | Endpoint | How it is used |
 |---|---|---|
@@ -188,7 +190,7 @@ In eth.blockscout.com's data (December 2026), and why it is not used for payment
 ### Contract and method names: sourcify.dev, api.4byte.sourcify.dev (ADR-0024)
 
 No key, no stated limit; 250 ms between requests. Only contract addresses and 4-byte selectors are sent.
-- **Contract names** from the verified source. "Verify facts" asks again and checks that Sourcify's code hash equals the one Infura gives.
+- **Contract names** from the verified source. "Check secondary source" asks again and checks that Sourcify's code hash equals the one Infura gives.
 - **Method names:** from the called contract's verified ABI (a fact); else from up to three implementations of a proxy, or the signature database,
   only where the selector's hash matches ("probably", with how many other names share it).
 - Its code is MIT; no data licence is stated. Only a name and a code hash per contract are stored.

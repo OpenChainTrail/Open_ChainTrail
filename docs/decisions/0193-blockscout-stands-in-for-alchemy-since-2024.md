@@ -38,6 +38,6 @@ and says nothing of the older holes.
 
 - Most wallets opened since 2024 can be followed while Alchemy is away; older ones wait, and the app says so.
 - It is slower: five requests a second, five calls in each. 100,000 credits a day are about 5,000 requests.
-- "Verify facts" goes on as if Alchemy had been read: it checks with Infura, never with Alchemy, which loses a check and repeats none.
+- "Check secondary source" goes on as if Alchemy had been read: it checks with Infura, never with Alchemy, which loses a check and repeats none.
 - Token balances, and what came over a bridge, are not read from it.
 - Terms (version 1.1, read to the end) allow this use; a key may not be shared, so each person uses their own.

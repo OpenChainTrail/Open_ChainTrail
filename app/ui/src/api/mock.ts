@@ -140,7 +140,7 @@ const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** The service's answer for an id the chain does not have (`crates/ct-service/src/error.rs`). */
 const NOT_FOUND = { kind: "not_found", message: "Not found on the blockchain (check for a typo)." };
 
-/** Recorded traces, marked as holding their facts so "Verify facts" can be shown in demo mode. */
+/** Recorded traces, marked as holding their facts so "Check secondary source" can be shown in demo mode. */
 function withEvidence(view: unknown): unknown {
   const v = view as { data?: Record<string, unknown> | null };
   return v.data ? { ...v, data: { ...v.data, evidence: "demo" } } : view;
@@ -233,10 +233,10 @@ function mockSettings() {
 }
 
 /** A verification in demo mode: no network, so nothing is really checked. */
-function mockVerification(req: { evidence?: string | null; case?: string | null }): Verification {
+function mockVerification(): Verification {
   return {
     chain: "bitcoin",
-    sources: ["demo data (no network: nothing was checked)"],
+    sources: ["demo data (no network)"],
     verified_at: Math.floor(Date.now() / 1000),
     trace_tip: null,
     transactions: { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 },
@@ -245,7 +245,7 @@ function mockVerification(req: { evidence?: string | null; case?: string | null 
     histories: { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 },
     findings: [],
     gaps: [
-      `demo mode: the facts of this ${req.case ? "saved " : ""}trace were not checked (open OpenChainTrail itself to verify them)`,
+      "demo mode: no source is asked",
     ],
   };
 }
@@ -554,7 +554,7 @@ export async function mockCall<K extends keyof Commands>(
     case "verify_trace": {
       await delay(500);
       const q = req as { evidence?: string | null; case?: string | null; trace?: string | null; scope?: string };
-      const v = { ...mockVerification(q), ...(q.scope && q.scope !== "all" ? { scope: q.scope as CheckScope } : {}) };
+      const v = { ...mockVerification(), ...(q.scope && q.scope !== "all" ? { scope: q.scope as CheckScope } : {}) };
       if (q.case && q.trace) (await import("./mockCases")).mockLogVerification(q.case, q.trace, v);
       return v;
     }

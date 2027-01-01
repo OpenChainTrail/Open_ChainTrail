@@ -299,7 +299,7 @@ export const KINDS = [
   {
     kind: "fact" as const,
     badge: "On-chain fact",
-    text: "Read straight from the blockchain: who paid whom, how much, when. Anyone can check it, and the app can check it for you with \"Verify facts\".",
+    text: "Read straight from the blockchain: who paid whom, how much, when. Anyone can look it up.",
   },
   {
     kind: "inference" as const,

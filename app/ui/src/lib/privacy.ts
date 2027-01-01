@@ -7,7 +7,7 @@ export type PrivacyArea = "bitcoin" | "ethereum" | "rollups" | "tron" | "labels"
 
 export type PrivacyAction =
   | "Lookups and traces"
-  | "Verify facts"
+  | "Check secondary source"
   | "New labels, once a week"
   | "Label updates"
   | "Links you open yourself"
@@ -60,9 +60,16 @@ const PAYOUT_WHAT =
   "only when a forward trace pays into FixedFloat or SideShift: what that service paid out in the hours around the payment, and what the coins were worth. The service's wallets and those times are asked for, never your transaction or address";
 const PAYOUT_ETHEREUM: HostUse = { host: "eth-mainnet.g.alchemy.com", what: PAYOUT_WHAT, key: "required" };
 const PAYOUT_TRON: HostUse = { host: "api.trongrid.io", what: PAYOUT_WHAT, key: "optional" };
+/** Who is asked while mempool.space does not answer
+ * (`default_bitcoin_provider`, ADR-0187). */
+const BITCOIN_HELPERS: HostUse[] = [
+  { host: "blockstream.info", what: "the same, when mempool.space does not answer" },
+  { host: "btcscan.org", what: "the same, when those two do not answer" },
+  { host: "mempool.emzy.de", what: "the same, when none of those answers (a volunteer runs it)" },
+];
 const PAYOUT_BITCOIN: HostUse[] = [
   { host: "mempool.space", what: PAYOUT_WHAT },
-  { host: "blockstream.info", what: "the same, when mempool.space does not answer" },
+  ...BITCOIN_HELPERS,
 ];
 
 /** SideShift's public list of swaps as this project saved it (`ct_providers::saved_swaps`, ADR-0143). */
@@ -101,7 +108,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     action: "Lookups and traces",
     hosts: [
       { host: "mempool.space", what: "transactions, addresses and their histories; after a trace read there, what a bitcoin was worth at the time of the payment (only that time is sent)" },
-      { host: "blockstream.info", what: "the same, when mempool.space does not answer" },
+      ...BITCOIN_HELPERS,
       SWAP_NODE,
       PAYOUT_ETHEREUM,
       PAYOUT_TRON,
@@ -113,7 +120,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
   },
   {
     area: "bitcoin",
-    action: "Verify facts",
+    action: "Check secondary source",
     hosts: [
       { host: "mempool.space", what: "raw transactions, Merkle proofs and block headers" },
       { host: "blockstream.info", what: "the same again: both must agree" },
@@ -157,7 +164,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
   },
   {
     area: "ethereum",
-    action: "Verify facts",
+    action: "Check secondary source",
     hosts: [
       { host: "mainnet.infura.io", what: "every fact the trace read, from a second source", key: "required" },
       { host: "ethereum-rpc.publicnode.com", what: "recent facts only, when no Infura key is saved" },
@@ -200,7 +207,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
   },
   {
     area: "rollups",
-    action: "Verify facts",
+    action: "Check secondary source",
     hosts: [
       { host: "arbitrum-mainnet.infura.io", what: "Arbitrum facts from a second source", key: "required" },
       { host: "optimism-mainnet.infura.io", what: "OP Mainnet facts", key: "required" },
@@ -234,7 +241,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
   },
   {
     area: "tron",
-    action: "Verify facts",
+    action: "Check secondary source",
     hosts: [
       { host: "api.trongrid.io", what: "the node's own copy of each fact", key: "optional" },
       { host: "tron-mainnet.g.alchemy.com", what: "the same from a second company, with your Alchemy key", key: "optional" },

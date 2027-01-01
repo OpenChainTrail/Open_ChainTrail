@@ -6,7 +6,7 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { HELP_LINKS, HELP_STEPS } from "../lib/help";
 import { href } from "../lib/route";
-import { SHORTCUTS, isMac, keyName, opensSheet } from "../lib/shortcuts";
+import { isMac, keyName, opensSheet, shownShortcuts } from "../lib/shortcuts";
 
 export function Shortcuts() {
   const [open, setOpen] = useState(false);
@@ -120,7 +120,7 @@ function Sheet({ mac, onClose, opener }: { mac: boolean; onClose: () => void; op
           <summary>Keyboard shortcuts</summary>
         <p className="muted small">Everything here can also be done with the pointer. Letters act only where the list says so: typing never sets anything off.</p>
         <div className="sheet-groups">
-          {SHORTCUTS.map((g) => (
+          {shownShortcuts().map((g) => (
             <section key={g.where} aria-label={g.where}>
               <h3>{g.where}</h3>
               {g.when && <p className="muted small">{g.when}</p>}

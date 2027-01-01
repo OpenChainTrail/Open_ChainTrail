@@ -1,4 +1,4 @@
-// "Verify facts" (ADR-0016) for one trace on a board: every fact the trace read, checked against
+// "Check secondary source" (ADR-0016) for one trace on a board: every fact the trace read, checked against
 // independent sources. The check goes on when its page is left (ADR-0036 stage 6): it is listed
 // in the strip at the bottom of the window, and coming back joins it or finds how it ended. A
 // board checks its first trace with it, and each trace followed from it (ADR-0074) with its own.

@@ -173,8 +173,7 @@ export function RouteView({
           {together && (
             <span className="muted">
               {" "}
-              (one of {together.count} {account ? "leads" : "coins"} that end here, {formatShare(together.equiv, t.shareBase)} together, as the map above
-              says)
+              (one of {together.count} {account ? "leads" : "coins"} that end here, {formatShare(together.equiv, t.shareBase)} together)
             </span>
           )}{" "}
           {forward ? "reached it" : "came from it"}

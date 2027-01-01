@@ -233,11 +233,6 @@ function Readiness({ keys }: { keys: SettingsView }) {
           <KeySetup which="alchemy" />
         </div>
       )}
-      {evmReady && !keys.infura_key_set && (
-        <p className="muted small">
-          To check Ethereum facts against a second source, Verify facts asks for a free Infura key the first time you use it.
-        </p>
-      )}
     </section>
   );
 }

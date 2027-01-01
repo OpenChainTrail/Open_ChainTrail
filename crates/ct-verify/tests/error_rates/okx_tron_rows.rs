@@ -169,7 +169,7 @@ pub async fn okx_tron_row(c: &OkxTronCorpus, failures: &mut Vec<String>) -> Row 
              SHA-256(\"chaintrail/error-rates/v1/okx-tron/\" + the address's 20 bytes in hex); \
              {left}. Read {} through the app's own keyless reader up to {} (one block a run of the \
              builder), and checked \
-             by \"Verify facts\" against {}{}; every case replays from its recording to the \
+             by \"Check secondary source\" against {}{}; every case replays from its recording to the \
              same answer. This sample is not the one ADR-0053 measured the rule on, which stays out \
              of the repository as a held-out set.",
             thousands(c.population),

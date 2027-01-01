@@ -1,35 +1,39 @@
 import { useRef, useState } from "react";
 import { basisTag, labelTooltip } from "../lib/labelBasis";
 import { call } from "../api/client";
-import type { LabelView } from "../api/types";
+import type { LabelView, TxView as TxDetail } from "../api/types";
 import { SourceLine } from "../components/Advanced";
 import { Btc, CategoryTag, CautionTag, CopyButton, ErrorBox, Loading, Meter, labelKind, useLoad } from "../components/bits";
 import { SpentIn } from "../components/SpentIn";
 import { Term } from "../components/Term";
-import { Why } from "../components/Why";
-import { formatInt, formatUtc, shortId } from "../lib/format";
+import { useAdvanced } from "../lib/level";
+import { formatBtc, formatInt, formatUtc, shortId } from "../lib/format";
 import { href } from "../lib/route";
 import { useFocusLater } from "../lib/focus";
-import { txReasons } from "../lib/rules";
 
+/** Who is behind an address: its name first, then the address; what is thought of it on a line between them. */
 function Who({ address, label, script }: { address: string | null; label: LabelView | null; script: string | null }) {
+  const advanced = useAdvanced();
   return (
-    <div style={{ display: "grid", gap: 3 }}>
+    <div className="who">
+      {label && (
+        <div className="who-name" title={labelTooltip(label)}>
+          {/* The number only tells one case from another: for who compares them, at Advanced. */}
+          <strong>{advanced ? label.entity : label.entity.replace(/, our no\. \d+/, "")}</strong>
+          <div className="lead-meta">
+            <CategoryTag category={label.category} words={labelKind(label.category)} />
+            <span className="basis attribution">{basisTag(label)}</span>
+            <Meter confidence={label.confidence} />
+            <CautionTag label={label} />
+          </div>
+        </div>
+      )}
       {address ? (
         <a className="mono small" href={href({ page: "address", address })} title={address}>
           {address}
         </a>
       ) : (
-        <span className="muted small">No address ({script ?? "unknown"} script)</span>
-      )}
-      {label && (
-        <div className="lead-meta" title={labelTooltip(label)}>
-          <span className="basis attribution">{basisTag(label)}</span>
-          <strong style={{ color: "var(--ink)" }}>{label.entity}</strong>
-          <CategoryTag category={label.category} words={labelKind(label.category)} />
-          <Meter confidence={label.confidence} />
-          <CautionTag label={label} />
-        </div>
+        <span className="muted small">No address{advanced ? ` (${script ?? "unknown"} script)` : ""}</span>
       )}
     </div>
   );
@@ -49,8 +53,56 @@ function ShowAll({ total, shown, onClick }: { total: number; shown: number; onCl
   );
 }
 
+/** What the transaction looks like, in one sentence; what that rests on is `WorkedOut`'s. */
+function LooksLike({ tx }: { tx: TxDetail }) {
+  return (
+    <section className="panel looks-like">
+      <h2>What this transaction looks like</h2>
+      {tx.peel && !tx.shape.coinjoin_confidence ? (
+        <p>
+          This looks like a <Term id="peel-chain">peel chain</Term>: a small payment split off a large balance, the rest moved on.
+        </p>
+      ) : (
+        <p>
+          {tx.shape.description.charAt(0).toUpperCase() + tx.shape.description.slice(1)}
+          {tx.shape.coinjoin_confidence && <> <Meter confidence={tx.shape.coinjoin_confidence} /></>}
+          {tx.shape.service_confidence && (
+            <span className="small muted"> suggests a service wallet <Meter confidence={tx.shape.service_confidence} /></span>
+          )}
+        </p>
+      )}
+      {useAdvanced() && <WorkedOut tx={tx} />}
+    </section>
+  );
+}
+
+/** At Advanced, one line: the signs the page's words rest on (ADR-0188). */
+function WorkedOut({ tx }: { tx: TxDetail }) {
+  const why = [...tx.shape.evidence, ...(tx.change?.evidence ?? [])];
+  if (why.length === 0) return null;
+  return (
+    <p className="small muted">
+      {tx.change && (
+        <>
+          Change: output #{tx.change.output} <Meter confidence={tx.change.confidence} />.{" "}
+        </>
+      )}
+      Signs: {why.join("; ")}.
+    </p>
+  );
+}
+
+/** An amount as it is said: "1.20 BTC", without the zeros a ledger lines up. */
+const plainBtc = (sats: number) => `${formatBtc(sats)} BTC`;
+
+/** An amount on this page: to the last satoshi with its zeros at Advanced, else as it is said. */
+function Sum({ sats }: { sats: number }) {
+  return useAdvanced() ? <Btc sats={sats} /> : <span className="btc">{plainBtc(sats)}</span>;
+}
+
 export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
   const { data: tx, error, loading, again } = useLoad(() => call("btc_tx", { txid }), [txid]);
+  const advanced = useAdvanced();
   const [allIn, setAllIn] = useState(false);
   const [allOut, setAllOut] = useState(false);
   // "Show all" goes away: the focus goes to the first row it brought.
@@ -83,10 +135,10 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
               // too and count it as traced funds (ADR-0081). The payment is the main choice.
               <section className="panel which-paid" aria-labelledby="which-paid">
                 <h2 id="which-paid">Which address did you pay?</h2>
-                <p className="small">
-                  Output #{tx.change.output} looks like <Term id="change">change</Term> back to the sender{" "}
-                  <span className="basis inference">Inferred</span> <Meter confidence={tx.change.confidence} />. Tracing every output would follow
-                  that change too and count it as traced funds. Trace the payment you made:
+                <p>
+                  {payments.length === 1
+                    ? "The money in this transaction went to two addresses. One is likely the sender’s own change, like the coins you get back when you pay cash. The other is likely the payment:"
+                    : `The money in this transaction went to ${formatInt(payments.length + 1)} addresses. One is likely the sender’s own change, like the coins you get back when you pay cash, so it is not in this list:`}
                 </p>
                 <div className="actions">
                   {payments.slice(0, PAYMENTS_SHOWN).map((o, k) => (
@@ -96,16 +148,16 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
                       href={href({ page: "trace", params: { txid: tx.txid, vout: o.index, direction: "forward", run: true, own } })}
                       title={o.address!}
                     >
-                      Follow the payment to {shortId(o.address!, 8, 6)} (<Btc sats={o.value} />)
+                      Follow {plainBtc(o.value)} to {shortId(o.address!, 8, 6)}
                     </a>
                   ))}
                 </div>
                 {payments.length > PAYMENTS_SHOWN && (
-                  <p className="small muted">Another output? Each one in the list below has its own “Trace this output”.</p>
+                  <p className="small muted">Not in this list? Each address below has its own “Follow this money”.</p>
                 )}
-                <div className="actions">
+                <div className="actions other-ways">
                   <a className="btn subtle" href={href({ page: "trace", params: { txid: tx.txid, direction: "forward", run: true, own } })}>
-                    Trace every output, the likely change too
+                    {payments.length === 1 ? "Follow both, the likely change too" : "Follow all of them, the likely change too"}
                   </a>
                   <a className="btn subtle" href={href({ page: "trace", params: { txid: tx.txid, direction: "backward", run: true, own } })}>
                     Where it came from
@@ -126,76 +178,30 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
               <dl className="facts">
                 <div className="fact">
                   <dt>Confirmed</dt>
-                  <dd>{tx.block ? `${formatUtc(tx.block.time)}, block ${formatInt(tx.block.height)}` : "Not yet"}</dd>
+                  <dd>{tx.block ? `${formatUtc(tx.block.time)}${advanced ? `, block ${formatInt(tx.block.height)}` : ""}` : "Not yet"}</dd>
                 </div>
                 <div className="fact">
                   <dt>Moved</dt>
                   <dd>
-                    <Btc sats={tx.total_out} />
+                    <Sum sats={tx.total_out} />
                   </dd>
                 </div>
                 <div className="fact">
                   <dt>Fee</dt>
                   <dd>
-                    <Btc sats={tx.fee} /> <span className="muted small" title="The transaction's size in virtual bytes: the fee is paid for the size, not for the amount">for {formatInt(tx.vsize)} bytes</span>
+                    <Sum sats={tx.fee} /> {advanced && <span className="muted small" title="The transaction's size in virtual bytes: the fee is paid for the size, not for the amount">for {formatInt(tx.vsize)} bytes</span>}
                   </dd>
                 </div>
               </dl>
             </section>
-            <section className="panel" style={{ display: "grid", gap: 10 }}>
-              <h2>What this transaction looks like</h2>
-              <p>
-                <strong>{tx.shape.description.charAt(0).toUpperCase() + tx.shape.description.slice(1)}</strong>{" "}
-                {tx.shape.coinjoin_confidence && <Meter confidence={tx.shape.coinjoin_confidence} />}
-                {tx.shape.service_confidence && (
-                  <span className="small muted"> suggests a service wallet <Meter confidence={tx.shape.service_confidence} /></span>
-                )}
-              </p>
-              {tx.shape.evidence.length > 0 && (
-                <details className="fold">
-                  <summary>What it rests on</summary>
-                  <ul className="evidence">
-                    {tx.shape.evidence.map((e, i) => (
-                      <li key={i}>{e}</li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-              {tx.change ? (
-                <div>
-                  <p>
-                    Output #{tx.change.output} is likely <Term id="change">change</Term> returned to the sender{" "}
-                    <Meter confidence={tx.change.confidence} term />{" "}
-                    <Term id="inference">
-                      <span className="basis inference">Inferred</span>
-                    </Term>
-                  </p>
-                  <details className="fold">
-                    <summary>What it rests on</summary>
-                    <ul className="evidence">
-                      {tx.change.evidence.map((e, i) => (
-                        <li key={i}>{e}</li>
-                      ))}
-                    </ul>
-                  </details>
-                </div>
-              ) : (
-                <p className="muted small">No output stands out as change.</p>
-              )}
-              {tx.peel && (
-                <p className="small">
-                  Looks like a step in a <Term id="peel-chain">peel chain</Term>: a small payment split off a large balance.
-                </p>
-              )}
-              <Why reasons={txReasons(tx)} />
-            </section>
+            <LooksLike tx={tx} />
             <div className="io">
               <section className="panel">
                 <div className="panel-head">
                   <h2>From</h2>
-                  <Btc sats={tx.total_in} />
+                  <Sum sats={tx.total_in} />
                 </div>
-                <table className="ledger" ref={inTable}>
+                <table className="ledger io-rows" ref={inTable}>
                   <thead className="sr-only">
                     <tr>
                       <th scope="col">Address</th>
@@ -213,7 +219,7 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
                           )}
                         </td>
                         <td className="num">
-                          <Btc sats={i.value} unit={false} />
+                          <Sum sats={i.value} />
                         </td>
                       </tr>
                     ))}
@@ -233,9 +239,9 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
               <section className="panel">
                 <div className="panel-head">
                   <h2>To</h2>
-                  <Btc sats={tx.total_out} />
+                  <Sum sats={tx.total_out} />
                 </div>
-                <table className="ledger" ref={outTable}>
+                <table className="ledger io-rows" ref={outTable}>
                   <thead className="sr-only">
                     <tr>
                       <th scope="col">Output and address</th>
@@ -244,29 +250,35 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
                   </thead>
                   <tbody>
                     {(allOut ? tx.outputs : tx.outputs.slice(0, SHOW)).map((o) => (
-                      <tr key={o.index}>
+                      <tr key={o.index} className={tx.change?.output === o.index ? "io-change" : undefined}>
                         <td>
-                          <span className="muted small">#{o.index} </span>
-                          {tx.change?.output === o.index && <span className="basis inference">Likely change</span>}
+                          {(advanced || tx.change?.output === o.index) && (
+                            <p className="io-note">
+                              {advanced && <span className="muted small">#{o.index} </span>}
+                              {tx.change?.output === o.index && <span className="basis inference">{advanced ? "Likely change" : "Likely the sender’s change"}</span>}
+                            </p>
+                          )}
                           <Who address={o.address} label={o.label} script={o.script_type} />
                           <div className="row-actions small">
                             {!o.spendable ? (
-                              <span className="muted">Data, cannot be spent</span>
-                            ) : (
+                              <span className="muted">{advanced ? "Data, cannot be spent" : "A note, no money"}</span>
+                            ) : advanced || (o.spent && !o.spent_by) ? (
                               <SpentIn output={o} />
+                            ) : (
+                              <span className="muted">{o.spent ? "Moved on" : "Still here"}</span>
                             )}
                             {o.spendable && o.spent && (
                               <a
                                 className="btn subtle"
                                 href={href({ page: "trace", params: { txid: tx.txid, vout: o.index, direction: "forward", run: true, own } })}
                               >
-                                Trace this output
+                                Follow this money
                               </a>
                             )}
                           </div>
                         </td>
                         <td className="num">
-                          <Btc sats={o.value} unit={false} />
+                          <Sum sats={o.value} />
                         </td>
                       </tr>
                     ))}

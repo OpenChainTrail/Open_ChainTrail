@@ -72,6 +72,8 @@ const COVER_TITLE_LEAST = 19;
 const PANEL_TOGETHER = 240;
 /** A place of a trace up to this tall stays on one page. */
 const PLACE_TOGETHER = 130;
+/** The height of a place on one line. */
+const COMPACT_PLACE = 14;
 /** Characters of a figure under an answer that still read as one. */
 const FIGURE_LINE = 170;
 /** Characters of an answer past which it is several sentences. */
@@ -245,6 +247,8 @@ interface Style {
   color: Colour;
 }
 
+/** The numbered dot on a route's arrow. */
+const STEP_R = 7.5;
 /** Said in a route's gap that carries no words of its own. */
 const GAP_TEXT = "(the route goes on from another point)";
 
@@ -301,15 +305,13 @@ const TIGHT: Record<keyof typeof STYLES, Style> = {
   footer: { ...STYLES.footer, size: 6.8 },
 };
 
+/** The number on it. */
+const STEP_NUMBER: Style = { ...STYLES.cellStrong, size: 8, color: PAPER };
+
 const lineHeight = (s: Style) => s.size * 1.36;
 
 /** What a page number is until the first pass has counted the pages: as wide as a real one. */
 const NO_PAGE = "00";
-
-/** Said at the end of a report. The file carries tags (`pdfTags.ts`); a graph is one picture
- * with its words, which the HTML report gives as a table too. */
-export const PDF_READER_NOTE =
-  "For a screen reader: this PDF is tagged in reading order; the same report saved as HTML (Export menu) is one web page.";
 
 const graphScaleOf = (p: GraphPicture): number => Math.min(0.9, (PORTRAIT[0] - MARGIN.left - MARGIN.right - 20) / p.width, 470 / p.height);
 
@@ -876,7 +878,7 @@ class Layout {
         h += Math.max(18, this.textHeight(step.gap ?? GAP_TEXT, this.look.small, width) + 6);
         return;
       }
-      const th = this.textHeight(`${link.amount} · ${link.what} (${link.basis})`, this.look.cellStrong, width) + this.textHeight(`${link.when} · ${link.tx}`, this.look.cellMono, width);
+      const th = this.textHeight(`${link.amount} · ${link.what}${link.basis ? ` (${link.basis})` : ""}`, this.look.cellStrong, width) + this.textHeight(`${link.when} · ${link.tx}`, this.look.cellMono, width);
       h += Math.max(30, th + 10);
     });
     for (const n of notes) h += 3 + this.textHeight(n, this.look.small);
@@ -932,7 +934,7 @@ class Layout {
         return;
       }
       const width = this.width - (textX - MARGIN.left);
-      const first = this.type.wrap(`${link.amount} · ${link.what} (${link.basis})`, this.look.cellStrong.face, this.look.cellStrong.size, width);
+      const first = this.type.wrap(`${link.amount} · ${link.what}${link.basis ? ` (${link.basis})` : ""}`, this.look.cellStrong.face, this.look.cellStrong.size, width);
       const second = this.type.wrap(`${link.when} · ${link.tx}`, this.look.cellMono.face, this.look.cellMono.size, width);
       const th = first.length * lineHeight(this.look.cellStrong) + second.length * lineHeight(this.look.cellMono);
       const ah = Math.max(30, th + 10);
@@ -956,6 +958,10 @@ class Layout {
       this.page.drawSvgPath("M -3.8 -6.5 L 0 0 L 3.8 -6.5 Z", { x: arrowX, y: tip, color, borderWidth: 0 });
       let ty = from - (ah - th) / 2;
       this.tags.leaf("P", () => {
+        // The step's number, on its arrow.
+        const mid = (from + tip + 5) / 2;
+        this.page.drawCircle({ x: arrowX, y: mid, size: STEP_R, color });
+        this.centred(String(link.n), arrowX, mid - STEP_NUMBER.size * 0.35, STEP_NUMBER);
         for (const l of first) {
           ty -= lineHeight(this.look.cellStrong);
           this.drawLine(l, textX, ty + lineHeight(this.look.cellStrong) * 0.26, this.look.cellStrong);
@@ -1277,6 +1283,33 @@ class Layout {
 
   /** A place's words laid out, and the room its start needs: all of it where that fits on a page's foot. */
   private placeLaid(b: Extract<Block, { kind: "place" }>) {
+    if (b.compact) return { ...this.placeWords(b), start: COMPACT_PLACE };
+    return this.placeWords(b);
+  }
+
+  /** One like the place before it, on one line: its number, where or what it is, when, and the amount. */
+  private compactPlace(b: Extract<Block, { kind: "place" }>) {
+    const { bold, small, cellMono } = this.look;
+    this.ensure(COMPACT_PLACE);
+    this.y -= COMPACT_PLACE;
+    const base = this.y + COMPACT_PLACE * 0.34;
+    this.tags.leaf("P", () => {
+      this.drawLine(this.type.wrap(b.n, "bold", small.size, 20)[0]!, MARGIN.left, base, { ...bold, size: small.size, color: TRAIL });
+      let x = MARGIN.left + 20;
+      if (b.address) {
+        const at = this.type.wrap(b.address, "mono", cellMono.size, this.width)[0]!;
+        this.drawLine(at, x, base, cellMono);
+        x += at.width + 10;
+      }
+      const figure = this.type.wrap(b.figure, "bold", small.size, this.width)[0]!;
+      const meta = this.type.wrap(b.meta, small.face, small.size, MARGIN.left + this.width - figure.width - 8 - x)[0];
+      if (meta) this.drawLine(meta, x, base, small);
+      this.drawLine(figure, MARGIN.left + this.width - figure.width, base, { ...bold, size: small.size });
+    });
+    this.rule(this.y, RULE, 0.5);
+  }
+
+  private placeWords(b: Extract<Block, { kind: "place" }>) {
     const { bold, cellMono, small, cell } = this.look;
     const numW = 20;
     const inner = this.width - numW;
@@ -1304,6 +1337,7 @@ class Layout {
   /** One place of a trace: its number and name with the amount at the right, its address and facts, then what is
    * known of it, line by line. One that fits on a page is never split. */
   private place(b: Extract<Block, { kind: "place" }>) {
+    if (b.compact) return this.compactPlace(b);
     const { bold, small, inner, numW, x, said, id, figure, figureW, beside, title, address, meta, lines, bh, ah, mh, sh, start } = this.placeLaid(b);
     this.ensure(start);
     this.tags.block("Div", () => {
@@ -1536,14 +1570,6 @@ class Layout {
     });
   }
 
-  /** The report's last words, small: on the page it ends on, whichever way that page lies. */
-  closing(text: string) {
-    // A word on the file, not on the trace: small, so that it opens no page of its own.
-    this.held = this.y - this.textHeight(text, TIGHT.small) >= MARGIN.bottom;
-    this.paragraph(text, TIGHT.small);
-    this.held = false;
-  }
-
   /** On every page: the running head (after the cover page), the footer line and the page number. */
   furniture(title: string, footer: string) {
     const style = this.look.footer;
@@ -1608,8 +1634,6 @@ async function pass(doc: ReportDoc, files: FontFiles, known: number[] | null) {
       style: "small",
       text: `${escaped} character${escaped === 1 ? "" : "s"} in this report could not be shown with its fonts and ${escaped === 1 ? "is" : "are"} written as U+ followed by the character's Unicode code point (for example U+4E2D). The app and the case file keep the text exactly as written.`,
     });
-  // Last, not under the cover: few readers need it there.
-  layout.closing(PDF_READER_NOTE);
   layout.furniture(doc.title, doc.footer);
   layout.tags.finish(pdf);
   return { pdf, escaped, headingPages: layout.headingPages, tags: layout.tags.root };

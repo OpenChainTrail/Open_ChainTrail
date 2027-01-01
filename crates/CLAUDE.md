@@ -69,7 +69,7 @@ contract with the UI. A note beside a trace changes no lead and no amount.
 | Case files, findings, activity, search, pictures | `cases.rs`, `cases/memory.rs`, `cases/activity.rs`, `cases/search.rs`, `cases/pictures.rs` | 0013, 0036, 0075 |
 | Imported text checked; does a saved result hang together; its kept check | `cases/imported_text.rs`, `cases/integrity.rs`, `cases/kept_check.rs` | 0090, 0088 |
 | What a trace read, recent traces, the answers as received, the timestamp | `evidence.rs`, `recent.rs`, `answers.rs`, `timestamp.rs` | 0016, 0072 |
-| "Verify facts": scopes, time, a result made again from its facts | `verify.rs`, `check_time.rs`, `remake.rs` | 0016, 0093, 0160 |
+| "Check secondary source" ("Verify facts" in comments and older records): scopes, time, a result made again from its facts | `verify.rs`, `check_time.rs`, `remake.rs` | 0016, 0093, 0160 |
 | Keys, settings, proxy, "Forget my data", the log | `settings.rs`, `keychain.rs`, `privacy.rs`, `work.rs`, `logfile.rs` | 0172 |
 | A label from one's own withdrawal; new labels; a newer version | `withdrawal.rs`, `label_update.rs`, `update.rs` | 0050, 0130, 0065 |
 | No sources in what is handed out | `quiet.rs` | 0170 |

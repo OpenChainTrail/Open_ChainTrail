@@ -49,7 +49,7 @@ export interface CaseCheck {
 
 export const LEVEL_NAMES: Record<CheckLevel, string> = {
   stop: "Do not rely on these as they stand",
-  attention: "Incomplete or not verified",
+  attention: "Incomplete, or not confirmed",
   note: "Worth a look",
 };
 
@@ -57,7 +57,7 @@ export const LEVEL_ORDER: CheckLevel[] = ["stop", "attention", "note"];
 
 /** What the check looks at: said with every result, so "nothing pointed out" claims no more. */
 export const CHECKED =
-  "The check looks at: whether each saved trace can be read, is complete, has a record of what it was made with, and has a check of its facts recorded in this case's activity log, with that check's outcome; whether each finding has an observation or an assessment, and rests on records that are still in the case; open questions listed in findings; and notes on addresses or transactions that no saved trace shows. It does not check the findings themselves, the investigator's notes, or anything on the chain.";
+  "The check looks at: whether each saved trace can be read, is complete, has a record of what it was made with, and what this case's activity log says of a second source; whether each finding has an observation or an assessment, and rests on records that are still in the case; open questions listed in findings; and notes on addresses or transactions that no saved trace shows. It does not check the findings themselves, the investigator's notes, or anything on the chain.";
 
 /** How a check of a saved trace's facts came out, as the case's activity log records it. */
 export interface VerificationRecord {
@@ -150,31 +150,31 @@ export function latestVerification(entries: ActivityView[]): VerificationRecord 
 /** A recorded check in a sentence, as the check before a report and the report itself say it. */
 export function verificationText(r: VerificationRecord | null): string {
   if (!r)
-    return 'No check of its facts is recorded in this case\'s activity log ("Verify facts" on the saved trace does this; a case imported from a file starts a new log, so a check made before is not recorded here).';
-  const when = `Its facts were checked ${formatUtc(r.at)}`;
+    return "No second source was asked, as far as this case's activity log says.";
+  const when = `A second source was asked ${formatUtc(r.at)}`;
   switch (r.outcome) {
     case "wrong":
-      return `${when}: ${formatInt(r.wrong)} fact${r.wrong === 1 ? "" : "s"} the trace used ${r.wrong === 1 ? "was" : "were"} wrong. Do not rely on this trace: run it again, and verify the new one.`;
+      return `${when}: it differs on ${formatInt(r.wrong)} fact${r.wrong === 1 ? "" : "s"} the trace used. Do not rely on this trace: run it again.`;
     case "differs":
-      return `${when}: made again from them, its result is not the one this saved trace shows. Do not rely on this trace: run it again, and verify the new one.`;
+      return `${when}: made again from its facts, the result is not the one this saved trace shows. Do not rely on this trace: run it again.`;
     case "passed":
-      return `${when}: every fact it read was checked against independent sources, and none was wrong.`;
+      return `${when}: it agrees on every fact the trace read.`;
     case "payment":
-      return `The payment it starts at and the address paid were checked ${formatUtc(r.at)}, and neither was wrong. The way the money went from there was not checked: "Verify facts" on the saved trace checks every fact.`;
+      return `${when}: it agrees on the payment and the address paid. The way the money went from there was not compared.`;
     case "answer":
-      return `The facts behind its answer were checked ${formatUtc(r.at)} (the transactions of its routes and the addresses on them), and none was wrong. Not every fact it read was checked: "Verify facts" on the saved trace checks them all.`;
+      return `${when}: it agrees on the facts behind the answer. The other facts the trace read were not compared.`;
     case "incomplete": {
-      if (r.stopped) return `A check of its facts was started ${formatUtc(r.at)} and stopped before it finished: nothing it had checked by then was wrong. This is not a full verification.`;
+      if (r.stopped) return `${when} and stopped before it finished: no difference was found by then.`;
       const parts = [
-        r.unverified > 0 ? `${formatInt(r.unverified)} could not be verified` : "",
-        r.gaps > 0 ? `${formatInt(r.gaps)} kind${r.gaps === 1 ? "" : "s"} of fact cannot be checked yet` : "",
+        r.unverified > 0 ? `${formatInt(r.unverified)} could not be confirmed` : "",
+        r.gaps > 0 ? `${formatInt(r.gaps)} kind${r.gaps === 1 ? "" : "s"} of fact cannot be compared yet` : "",
       ].filter(Boolean);
-      return `${when}: none was wrong, but not everything could be checked${parts.length ? ` (${parts.join("; ")})` : ""}. This is not a full verification.`;
+      return `${when}: it agrees where it could be compared; not everything could${parts.length ? ` (${parts.join("; ")})` : ""}.`;
     }
     case "nothing":
-      return `A check of its facts was started ${formatUtc(r.at)}, but no fact could be checked against an independent source: its facts are not checked.`;
+      return `${when}, but it could confirm no fact.`;
     case "unclear":
-      return `A check of its facts is recorded ${formatUtc(r.at)}, but this version of OpenChainTrail cannot read how it came out. Treat its facts as not verified.`;
+      return `${when}, but this version of OpenChainTrail cannot read how it came out.`;
   }
 }
 
@@ -253,7 +253,7 @@ export function caseChecks(file: CaseFile, traces: CaseTraceView[], verification
         level: "attention",
         subject: { kind: "case" },
         about: "The case's activity log",
-        text: "could not be read, so this check cannot say whether the facts of the saved traces were verified. The report says the same under each trace.",
+        text: "could not be read, so this check cannot say whether a second source agreed with the saved traces. The report says the same under each trace.",
       });
   } else {
     const missing = file.traces.filter((e) => read.has(e.id) && !verifications.byTrace.has(e.id));
@@ -263,7 +263,7 @@ export function caseChecks(file: CaseFile, traces: CaseTraceView[], verification
         level: "attention",
         subject: { kind: "case" },
         about: "The case's activity log",
-        text: `could not be read for ${missing.map((e) => e.id).join(", ")}, so this check cannot say whether ${missing.length === 1 ? "its" : "their"} facts were verified.`,
+        text: `could not be read for ${missing.map((e) => e.id).join(", ")}, so this check cannot say whether a second source agreed with ${missing.length === 1 ? "it" : "them"}.`,
       });
     if (verifications.damaged > 0)
       out.push({
@@ -271,7 +271,7 @@ export function caseChecks(file: CaseFile, traces: CaseTraceView[], verification
         level: "attention",
         subject: { kind: "case" },
         about: "The case's activity log",
-        text: `has ${formatInt(verifications.damaged)} line${verifications.damaged === 1 ? "" : "s"} that could not be read. A check of a trace's facts recorded there would be missing here.`,
+        text: `has ${formatInt(verifications.damaged)} line${verifications.damaged === 1 ? "" : "s"} that could not be read. A second source asked there would be missing here.`,
       });
   }
 

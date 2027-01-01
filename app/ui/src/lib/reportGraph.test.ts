@@ -12,7 +12,6 @@ import { SMALL_GRAPH_NODES } from "./graphFit";
 import { NODE_STYLES } from "./meaning";
 import { toTrace } from "./model";
 import { GRAPH_FONT, GRAPH_LINE, amountGap, amountLines, graphCaption, graphPicture, graphText, shapePath } from "./reportGraph";
-import { TRANSFER_ROWS, graphBlocks } from "./reportParts";
 import { answerLead } from "./story";
 
 const traces: [string, TraceView | AccountTraceView][] = [
@@ -76,7 +75,7 @@ describe("the graph as a report picture (ADR-0058)", () => {
     const p = graphPicture(view)!;
     const route = p.lines.filter((l) => l.main);
     // In the bridge's trace most of the money is still at the start: a main route of one point.
-    if (view === (bridge as unknown as AccountTraceView)) expect(graphCaption(p, true, true)[0]).not.toContain("main route");
+    if (view === (bridge as unknown as AccountTraceView)) expect(graphCaption(p)[0]).not.toContain("main route");
     else expect(route.length).toBeGreaterThan(0);
     const ys = (path: string) => [...path.matchAll(/[-\d.]+ ([-\d.]+)/g)].map((m) => Number(m[1]));
     const y = route[0] ? ys(route[0].path)[0]! : p.points.find((n) => n.key === "seed")!.y;
@@ -97,31 +96,13 @@ describe("the graph as a report picture (ADR-0058)", () => {
     const p = graphPicture(t)!;
     // A service found by behaviour is an inference: a dashed outline, named in the caption.
     expect(p.points.some((x) => x.outline === "dashed")).toBe(true);
-    const caption = graphCaption(p, false, false).join(" ");
-    expect(caption).toContain("Dashed outline: identified by inference, not a fact.");
-    expect(caption).toContain("from the sources on the left");
-    expect(caption).toContain(`${p.shown} of its ${p.total} points`);
+    expect(graphCaption(p).join(" ")).toContain("Dashed outline: inferred.");
     const c = graphPicture(colonial as unknown as TraceView)!;
     expect(c.points.some((x) => x.ring)).toBe(true);
-    expect(graphCaption(c, true, true).join(" ")).toContain("named by a label, a lead and not proof of ownership");
     // A crowded trace shows its main route and groups the rest, and says so; nothing is left out.
     const big = graphPicture(fanin as unknown as TraceView)!;
     expect(big.hidden).toBe(0);
-    expect(graphCaption(big, false, false)[0]).toMatch(/^The main route, straight across, with what leaves it in groups: .* \d+ standing in a group or a run of addresses\./);
-  });
-
-  it("names the transfer table where the report prints every transfer, else the workbook", () => {
-    const note = (view: unknown, table?: boolean) => {
-      const b = graphBlocks(toTrace(view as TraceView), null, false, table).find((x) => x.kind === "graph");
-      return b?.kind === "graph" ? b.caption[0]! : "";
-    };
-    // The reader was sent to a file for a trace whose table is a few pages on.
-    expect(note(colonial)).toMatch(/Every transfer is in the transfer table\.$/);
-    expect(note(colonial)).not.toContain("Excel");
-    // Past the table's length, or in a report made without its transfers part, the workbook holds them.
-    expect(toTrace(fanin as unknown as TraceView).flows.length).toBeGreaterThan(TRANSFER_ROWS);
-    expect(note(fanin)).toMatch(/Every transfer is in the Excel workbook\.$/);
-    expect(note(colonial, false)).toMatch(/Every transfer is in the Excel workbook\.$/);
+    expect(graphCaption(big)[0]).toMatch(/\d+ smaller points are in groups or left out\.$/);
   });
 
   it("has a shape for every kind of point, and nothing to draw without a transfer", () => {

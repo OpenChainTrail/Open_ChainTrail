@@ -50,7 +50,7 @@ const check = (ok, what) => {
 };
 try {
   await waitForServer();
-  const browser = await launchBrowser({ args: SOFTWARE_GL });
+  const browser = await launchBrowser({ parked: true, args: SOFTWARE_GL });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.addInitScript(() => {
     localStorage.setItem("chaintrail-level", "advanced");
