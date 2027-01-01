@@ -27,8 +27,7 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 - Look-alike addresses (address poisoning) are pointed out.
 - When a Bitcoin source does not answer, the next one is asked after a few seconds, and a Tron payment is found meanwhile; where nobody answers, one
   sentence says so, with "Try again".
-- Bitcoin is read from four free sources instead of two: three of them share the questions of a trace, which so takes less time, and when one
-  does not answer the next is asked.
+- Bitcoin has four free sources instead of two: when one does not answer, the next is asked.
 
 **Labels**
 - About 52.7 million labelled addresses are built in. Each says what the wallet is thought to be and how sure that is.

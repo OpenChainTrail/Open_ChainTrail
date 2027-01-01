@@ -60,12 +60,12 @@ const PAYOUT_WHAT =
   "only when a forward trace pays into FixedFloat or SideShift: what that service paid out in the hours around the payment, and what the coins were worth. The service's wallets and those times are asked for, never your transaction or address";
 const PAYOUT_ETHEREUM: HostUse = { host: "eth-mainnet.g.alchemy.com", what: PAYOUT_WHAT, key: "required" };
 const PAYOUT_TRON: HostUse = { host: "api.trongrid.io", what: PAYOUT_WHAT, key: "optional" };
-/** Who shares a trace's questions with mempool.space, or is asked while it does not answer
+/** Who is asked while mempool.space does not answer
  * (`default_bitcoin_provider`, ADR-0187). */
 const BITCOIN_HELPERS: HostUse[] = [
   { host: "blockstream.info", what: "the same, when mempool.space does not answer" },
-  { host: "btcscan.org", what: "part of the same questions, so that a trace takes less time, and when the others do not answer" },
-  { host: "mempool.emzy.de", what: "part of the same questions, for the same reasons (a volunteer runs it)" },
+  { host: "btcscan.org", what: "the same, when those two do not answer" },
+  { host: "mempool.emzy.de", what: "the same, when none of those answers (a volunteer runs it)" },
 ];
 const PAYOUT_BITCOIN: HostUse[] = [
   { host: "mempool.space", what: PAYOUT_WHAT },
