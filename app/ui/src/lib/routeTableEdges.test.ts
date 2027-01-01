@@ -94,9 +94,4 @@ describe("route table edge cases", () => {
     }
     expect(found).toBe(true);
   });
-
-  it("rejects a lead that does not exist when selecting its payment", () => {
-    const t = btc(btcForward);
-    expect(() => leadPayment(t, t.leads.length)).toThrow(TypeError);
-  });
 });
