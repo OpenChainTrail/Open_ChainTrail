@@ -1,7 +1,7 @@
 // The drawing of "How it got there" (ADR-0201, `lib/routePicture.ts`): a list of the route's points, laid out
 // in a row by the styles, one under another where the page is narrow. Other parts of the money stand under it.
 
-import type { CSSProperties } from "react";
+import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import type { PictureLeg, PictureStop, RoutePicture } from "../../lib/routePicture";
 import { StoryText } from "./Steps";
 
@@ -38,11 +38,26 @@ function Stop({ stop: s, leg, column, end = false }: { stop: PictureStop; leg: P
   );
 }
 
+/** A step narrower than this (px) has no room for its amount and dates: the points stand one under another. */
+const STEP_ROOM = 188;
+const two = (legs: readonly PictureLeg[]) => (legs.some((l) => l.amount && l.note) ? " two" : "");
+
 export function StoryPicture({ picture: p }: { picture: RoutePicture }) {
+  const way = useRef<HTMLDivElement>(null);
+  const [stacked, setStacked] = useState(false);
+  useLayoutEffect(() => {
+    const el = way.current;
+    if (!el) return;
+    const look = () => setStacked(el.clientWidth / p.columns < STEP_ROOM);
+    look();
+    const seen = new ResizeObserver(look);
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [p.columns]);
   const columns = { "--columns": p.columns } as CSSProperties;
   return (
-    <div className="way" style={columns}>
-      <ol className="way-row" aria-label="The way it went">
+    <div className={stacked ? "way stacked" : "way"} ref={way} style={columns}>
+      <ol className={`way-row${two(p.legs)}`} aria-label="The way it went">
         {p.stops.map((s, i) => (
           <Stop key={`${s.node}:${i}`} stop={s} leg={i > 0 ? p.legs[i - 1]! : null} column={i + 1} end={i === p.stops.length - 1} />
         ))}
@@ -52,7 +67,7 @@ export function StoryPicture({ picture: p }: { picture: RoutePicture }) {
         ))}
       </ol>
       {p.parts.map((x, k) => (
-        <ol key={k} className="way-row way-part" data-share={`Another part, ${x.share}`} aria-label={`Another part of the money, ${x.share}`}>
+        <ol key={k} className={`way-row way-part${two(x.legs)}`} data-share={`Another part, ${x.share}`} aria-label={`Another part of the money, ${x.share}`}>
           {x.stops.map((s, i) => (
             <Stop key={`${s.node}:${i}`} stop={s} leg={x.legs[i]!} column={x.from + 2 + i} end={i === x.stops.length - 1} />
           ))}

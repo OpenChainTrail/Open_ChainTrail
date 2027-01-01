@@ -11,7 +11,7 @@ import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4186);
@@ -67,8 +67,8 @@ try {
   // The Story at the Standard level keeps the results panel to its actions (ADR-0089): the leads
   // are one click away, in a fold. This opens it where it is closed.
   const openLeads = async (p) => {
-    const fold = p.locator("aside.side details.side-leads");
-    if ((await fold.count()) > 0 && !(await fold.evaluate((d) => d.open))) await fold.locator("> summary").click();
+    const open = p.locator("[data-show-list]").first();
+    if ((await open.count()) > 0 && (await p.locator("aside.side .side-leads").count()) === 0) await open.click();
   };
   const noDangling = async (p, where) => {
     const ids = await dangling(p);
@@ -79,11 +79,11 @@ try {
   await page.goto(`${BASE}/?mock=1#/`);
   await page.locator("h1").first().waitFor();
   await noDangling(page, "on the start page");
-  // "Were you scammed? Start here" (ADR-0089): a few plain steps, where the id is in a fold.
+  // "Were you scammed? Start here" (ADR-0089): a few plain steps.
   const scam = page.locator(".scam-start");
-  check((await scam.locator("h2").textContent()) === "Were you scammed? Start here", "the start page has a card for a scammed person");
-  check((await scam.locator(".scam-steps > li").count()) === 3 && !(await scam.locator("details").evaluate((d) => d.open)), "it gives three steps, and where the id is in a fold");
-  check(/Report to hand over/.test((await scam.textContent()) ?? ""), "its last step names the report to hand over");
+  check((await scam.locator("h2").textContent()) === "Were you scammed?", "the start page has a part for a scammed person");
+  check(/The answer says who to tell/.test((await scam.textContent()) ?? "") && !(await scam.locator("details").evaluate((d) => d.open)), "it says what to paste, and where the id is in a fold");
+  check(/recover/.test((await scam.textContent()) ?? ""), "and it warns of whoever asks money to recover it");
 
   // ---- "Your payment" only where the person said the payment is theirs ---------------------------
   for (const mine of [true, false]) {
@@ -91,10 +91,11 @@ try {
     await p.goto(`${BASE}/?mock=1#/`);
     const tick = p.locator(".home").getByRole("checkbox", { name: /This is my own payment/ });
     check(!(await tick.isChecked()), "the start page does not take a payment as the person's own by itself");
-    // Right above the box, the stop before it; and with an id typed, nothing covers it.
+    // Right under the box, the stop after its button; and with an id typed, nothing covers it.
     await p.locator("#hero-search").focus();
-    await p.keyboard.press("Shift+Tab");
-    check(await tick.evaluate((el) => el === document.activeElement), "the tick box is the stop before the box");
+    await p.keyboard.press("Tab");
+    await p.keyboard.press("Tab");
+    check(await tick.evaluate((el) => el === document.activeElement), "the tick box is the stop after the box and its button");
     await p.locator("#hero-search").fill("26e235cb572f4241f3d6d87970baed8f169cca5b138d1b377441a4831c0ebd13");
     await p.waitForTimeout(400);
     check(
@@ -109,7 +110,7 @@ try {
     if (mine) await tick.check();
     await p.locator("#hero-search").fill("26e235cb572f4241f3d6d87970baed8f169cca5b138d1b377441a4831c0ebd13");
     await p.keyboard.press("Enter");
-    await p.locator(".follow-box [data-act=follow]").first().click();
+    await p.locator(".payment-flow [data-act=follow]").first().click();
     await p.locator(".story-headline").waitFor({ timeout: 30000 });
     const said = (await p.locator(".story-answer").textContent()) ?? "";
     check(/\b(?:your|you) (payment|[\d,.]+ )/.test(said) === mine && /own=1/.test(await p.evaluate(() => location.hash)) === mine, `the Story ${mine ? "says" : "does not say"} "your" (${said.slice(0, 160)})`);
@@ -168,12 +169,11 @@ try {
     check((await page.locator(".rail-toggle").count()) === 0, "with nothing to hide beside it");
   }
   check(
-    (await page.locator(".story-todo [data-handover-report]").count()) === 1 &&
-      (await page.locator("aside.side .keep-actions [data-handover-report]").count()) === 0 &&
-      (await page.locator("aside.side .keep-actions [data-verify-facts]").count()) === 0 &&
-      (await page.locator("aside.side details.side-leads").count()) === 1 &&
-      !(await page.locator("aside.side details.side-leads").evaluate((d) => d.open)),
-    "the report stands with what to do now; under the Story the panel keeps saving, the leads in a fold",
+    (await page.locator("[data-handover-report]:visible").count()) === 1 &&
+      (await page.locator("[data-verify-facts]:visible").count()) === 0 &&
+      (await page.locator("[data-show-list]").count()) === 1 &&
+      (await page.locator("aside.side .side-leads").count()) === 0,
+    "the report and saving stand in the bar once; the list of places is one click away",
   );
   check(!(await page.locator(".story-text").first().isVisible()), "a step shows one line until it is clicked");
   await page.locator(".story-line").first().click();
@@ -467,7 +467,7 @@ try {
   await adv.waitForTimeout(200);
   check((await mark.getAttribute("aria-pressed")) === "true", "Enter on a transfer selects it");
   check((await adv.locator(".details h2").first().textContent()) === "Funds moved", "the details panel shows the transfer");
-  await adv.getByRole("tab", { name: "Graph", exact: true }).click();
+  await showView(adv, "Graph");
 
   // ---- The investigator board: the timeline or the route table under the graph (Advanced) -------
   check((await page.locator('.canvas-tools select:not([aria-label="Draw"])').count()) === 0, "at the Standard level nothing is offered under the graph");
@@ -656,7 +656,7 @@ try {
   check((await readAll.count()) === 1 && /^Read all of its movements and go on/.test(await readAll.innerText()), "one button reads on");
   check(/up to 3,000 movements instead of 2,000/.test(await stoppedAt.locator(".story-todo").innerText()), "and says how much more it reads");
   // One point alone is no picture of a payment: who paid stands beside it, and cannot be chosen.
-  await stoppedAt.getByRole("tab", { name: "Graph" }).click();
+  await showView(stoppedAt, "Graph");
   await stoppedAt.waitForTimeout(1500);
   const payer = await stoppedAt.evaluate(() => {
     const cy = window.__chaintrailCy;
@@ -676,7 +676,7 @@ try {
   const lit = await fresh();
   await lit.goto(`${BASE}/?mock=1&debug=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=1&dir=forward&hops=3&run=1`);
   await lit.locator(".story-headline").waitFor({ timeout: 30000 });
-  await lit.getByRole("tab", { name: "Graph" }).click();
+  await showView(lit, "Graph");
   await lit.waitForTimeout(1500);
   const route = () => lit.evaluate(() => window.__chaintrailCy.edges(".path").map((e) => e.id()).join());
   const litBefore = await route();
@@ -913,7 +913,7 @@ try {
     await p.getByRole("button", { name: "Save", exact: true }).click();
     await p.getByRole("link", { name: "Open the saved trace" }).click();
     await p.waitForSelector(".saved-record", { timeout: 15000 });
-    await p.getByRole("tab", { name: "Story" }).click();
+    await showView(p, "Story");
     const again = ((await p.locator(".story-view .auto-look").first().textContent({ timeout: 10000 }).catch(() => "")) ?? "").trim();
     check(again !== "" && again.includes(said.trim().slice(8, 60)), `the saved trace still says what the look found (${again.slice(0, 100)})`);
     check((await p.locator(".story-view a", { hasText: "Look one step past the sweep" }).count()) === 0, "and does not offer the same look again");
@@ -1166,7 +1166,7 @@ try {
     }
     // The closed panel's button at Standard says the Story's count, not the trade's "leads".
     const toggle = p.locator(".rail-toggle");
-    await p.getByRole("tab", { name: "Graph", exact: true }).click();
+    await showView(p, "Graph");
     await toggle.waitFor({ timeout: 10000 });
     if ((await toggle.getAttribute("aria-expanded")) === "true") await toggle.click();
     const waiting = (await toggle.textContent()) ?? "";

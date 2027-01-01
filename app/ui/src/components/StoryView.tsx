@@ -442,7 +442,7 @@ export function StoryView({
             {answer.starts.twice ? ` ${answer.starts.twice}` : ""}
           </p>
         )}
-        <p className="story-headline">
+        <p className={headline.length > 90 ? "story-headline long" : "story-headline"}>
           <StoryText text={headline} />
         </p>
         {ledByBusy ? (

@@ -9,7 +9,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4220); // its own port: none of the other scripts uses it
@@ -78,10 +78,10 @@ try {
 
   const wide = await page.locator(".payout-match").evaluate((e) => e.getBoundingClientRect().right <= e.parentElement.getBoundingClientRect().right + 1);
   check(wide, "a whole transaction id does not push the note out of its column");
-  await page.getByRole("tab", { name: "Graph" }).click();
+  await showView(page, "Graph");
   await page.waitForTimeout(1200);
   await shot(page, "payout-graph.png");
-  await page.getByRole("tab", { name: "Story" }).click();
+  await showView(page, "Story");
 
   await page.setViewportSize({ width: 390, height: 844 });
   check((await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)) === true, "on a phone's width nothing is cut off");

@@ -63,8 +63,8 @@ describe("graph contrast", () => {
 });
 
 // One type scale of six steps, body text 15 px, nothing under 13 px; a
-// rule takes a step, never a size of its own (the start page's heading and the 3D scene's
-// floating names keep theirs).
+// rule takes a step, never a size of its own (the 3D scene's floating names keep theirs). Above the
+// steps stand two sizes for the one thing a page is about (ADR-0201): its heading, and the amount of a place.
 describe("one type scale", () => {
   const css = source.replace(/\/\*[\s\S]*?\*\//g, "");
   const steps = Object.fromEntries([...css.matchAll(/--text-(xs|s|m|l|xl|xxl):\s*([\d.]+)rem/g)].map((m) => [m[1]!, Number(m[2]) * 16]));
@@ -78,9 +78,13 @@ describe("one type scale", () => {
   });
   it("sizes every text with a step", () => {
     const own = [...css.matchAll(/([^{}]+)\{[^}]*?font-size:\s*([^;]+);/g)]
-      .filter((m) => !m[2]!.trim().startsWith("var(--text-") && m[2]!.trim() !== "inherit")
+      .filter((m) => !/^var\(--(text-|head)/.test(m[2]!.trim()) && m[2]!.trim() !== "inherit")
       .map((m) => `${m[1]!.trim()}: ${m[2]!.trim()}`);
-    expect(own).toEqual([".home h1: 2.3rem", ".scene-name: 0.75rem", ".scene-name.scene-guide: 0.75rem", ".graph-name: calc(var(--text-xs) * var(--big, 1))"]);
+    expect(own).toEqual([".scene-name: 0.75rem", ".scene-name.scene-guide: 0.75rem", ".graph-name: calc(var(--text-xs) * var(--big, 1))"]);
+  });
+  it("keeps the largest sizes for headings and the one amount", () => {
+    const large = [...css.matchAll(/([^{}]+)\{[^}]*?font-size:\s*var\(--head/g)].flatMap((m) => m[1]!.split(",").map((s) => s.trim()));
+    expect(large.filter((s) => !/h[12]$/.test(s)).sort()).toEqual([".details-figure > strong", ".story-headline"]);
   });
   it("draws an address or an amount in the mono face at the size of the text around it", () => {
     expect(/\.mono \{[^}]*font-size/.test(css)).toBe(false);

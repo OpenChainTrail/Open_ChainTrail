@@ -31,3 +31,14 @@ export async function launchBrowser({ parked = false, ...options } = {}) {
   }
   return browser;
 }
+
+/** Shows the "Graph" or the "Story" of a trace: by its tab where there are tabs (Advanced, or the
+ * parked views), else by the button that leads from the one to the other (ADR-0201). */
+export async function showView(page, name) {
+  const tab = page.getByRole("tab", { name, exact: true });
+  const button = page.locator(`[data-view-switch="${name.toLowerCase()}"]`);
+  await tab.or(page.locator("[data-view-switch]")).first().waitFor({ timeout: 30_000 });
+  if ((await tab.count()) > 0) await tab.click();
+  // Without its button the page already shows it.
+  else if ((await button.count()) > 0) await button.first().click();
+}

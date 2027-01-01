@@ -18,7 +18,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 12px;
-  flex: 1 1 24rem;
+  flex: 1 1 12rem;
   min-width: 0;
 }
 .board-line:empty {
@@ -113,7 +113,6 @@
 /* ---- the picture of the route --------------------------------------------------------------- */
 
 .way {
-  container: way / inline-size;
   --dot: 56px;
   --line: 4px;
   /* Where a part of the money leaves the line: this far from its point, in columns. */
@@ -155,6 +154,10 @@
 .way-row:not(.way-part) > .way-stop:first-child > .way-dot,
 .way-part .way-dot {
   box-shadow: none;
+}
+/* A line that says two things under itself: the names stand lower. */
+.way-row.two > .way-stop {
+  gap: 30px;
 }
 .way-dot svg {
   width: 44%;
@@ -264,78 +267,77 @@
   bottom: -21px;
 }
 
-/* No room for a row: one under another, the line beside them. */
-@container way (max-width: 760px) {
-  .way-row {
-    display: block;
-    padding-bottom: 8px;
-  }
-  .way-part {
-    padding-top: 10px;
-    border-top: 1px solid var(--rule);
-  }
-  .way-part::before {
-    content: attr(data-share);
-    color: var(--muted);
-    font-size: var(--text-s);
-  }
-  .way-drop {
-    display: none;
-  }
-  .way-stop {
-    --dot: 40px;
-    grid-template-columns: var(--dot) minmax(0, 1fr);
-    justify-items: start;
-    gap: 0 12px;
-  }
-  .way-words,
-  .way-stop.end .way-words,
-  .way-stop:last-child .way-words {
-    justify-items: start;
-    width: auto;
-    min-height: var(--dot);
-    align-content: center;
-    text-align: left;
-  }
-  .way-leg,
-  .way-part > .way-stop:first-child > .way-leg {
-    position: static;
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    height: 36px;
-  }
-  .way-leg b {
-    order: 1;
-    align-self: center;
-    padding: 0;
-  }
-  .way-leg .way-date {
-    order: 2;
-    display: flex;
-    gap: 10px;
-    margin: 0;
-    align-self: center;
-  }
-  .way-leg i {
-    align-self: stretch;
-    width: 4px;
-    margin: 0 8px 0 18px;
-  }
-  .way-leg.inferred i,
-  .way-part .way-leg.inferred i {
-    background: repeating-linear-gradient(180deg, var(--way, var(--route)) 0 8px, transparent 8px 12px);
-  }
-  .way-leg.gap i,
-  .way-part .way-leg.gap i {
-    background: repeating-linear-gradient(180deg, var(--way, var(--route)) 0 3px, transparent 3px 9px);
-  }
-  .way-part {
-    --way: var(--n-unexplored);
-  }
+/* No room for a row (`STEP_ROOM`, story/Picture.tsx): one under another, the line beside them. */
+.way.stacked .way-row {
+  display: block;
+  padding-bottom: 8px;
 }
+.way.stacked .way-part {
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.way.stacked .way-part::before {
+  content: attr(data-share);
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+.way.stacked .way-drop {
+  display: none;
+}
+.way.stacked .way-stop {
+  --dot: 40px;
+  grid-template-columns: var(--dot) minmax(0, 1fr);
+  justify-items: start;
+  gap: 0 12px;
+}
+.way.stacked .way-words,
+.way.stacked .way-stop.end .way-words,
+.way.stacked .way-stop:last-child .way-words {
+  justify-items: start;
+  width: auto;
+  min-height: var(--dot);
+  align-content: center;
+  text-align: left;
+}
+.way.stacked .way-leg,
+.way.stacked .way-part > .way-stop:first-child > .way-leg {
+  position: static;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+}
+.way.stacked .way-leg b {
+  order: 1;
+  align-self: center;
+  padding: 0;
+}
+.way.stacked .way-leg .way-date {
+  order: 2;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  align-self: center;
+}
+.way.stacked .way-leg i {
+  align-self: stretch;
+  width: 4px;
+  margin: 0 8px 0 18px;
+}
+.way.stacked .way-leg.inferred i,
+.way.stacked .way-part .way-leg.inferred i {
+  background: repeating-linear-gradient(180deg, var(--way, var(--route)) 0 8px, transparent 8px 12px);
+}
+.way.stacked .way-leg.gap i,
+.way.stacked .way-part .way-leg.gap i {
+  background: repeating-linear-gradient(180deg, var(--way, var(--route)) 0 3px, transparent 3px 9px);
+}
+.way.stacked .way-part {
+  --way: var(--n-unexplored);
+}
+
 @media (max-width: 640px) {
   :root {
     --head: 1.625rem;
@@ -512,7 +514,7 @@
   height: 28px;
 }
 .address-who {
-  flex: 1 1 24rem;
+  flex: 1 1 12rem;
   display: grid;
   justify-items: start;
   gap: 10px;
@@ -527,11 +529,11 @@
   font-size: var(--text-m);
   color: var(--ink);
 }
-.address-who .page-id > .mono {
+.address-who .page-id > :first-child {
   font-size: var(--text-l);
   overflow-wrap: anywhere;
 }
-.address-who .page-id > h1.mono {
+.address-who .page-id > h1:first-child {
   font-size: var(--text-xl);
 }
 .address-head .label-caution {
@@ -849,7 +851,7 @@ h2.flow-word {
   text-align: right;
 }
 .case-list h2 {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   overflow-wrap: anywhere;
 }
 .case-list h2 > a {
@@ -1128,8 +1130,13 @@ h2.flow-word {
   background: var(--ink);
 }
 @media (max-width: 860px) {
-  .settings,
   .labels-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The tables of who sees what need the width. */
+@media (max-width: 1100px) {
+  .settings {
     grid-template-columns: minmax(0, 1fr);
   }
   .settings-menu {
@@ -1170,4 +1177,30 @@ h2.flow-word {
     grid-column: 1;
     justify-self: start;
   }
+}
+/* A long answer is read, not seen at a glance. */
+.story-headline.long {
+  font-size: var(--text-xxl);
+}
+.search-hero .search-box > .error {
+  margin-top: -10px;
+}
+/* A low window keeps its height for the page. */
+@media (max-height: 820px) {
+  .board.story-wide .view-bar {
+    padding-top: 10px;
+  }
+  .board.plain:not(.story-wide) .view-bar {
+    padding-block: 8px 4px;
+  }
+}
+@media (max-width: 860px) {
+  .topbar {
+    gap: 8px;
+    padding-inline: 14px;
+  }
+}
+/* The end of a page that scrolls is not its very edge. */
+.board.story-wide .side-scroll > .verify-panel:last-child {
+  margin-bottom: 8px;
 }

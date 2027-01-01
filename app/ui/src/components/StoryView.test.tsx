@@ -10,7 +10,7 @@ import { StoryView } from "./StoryView";
 // The stores are read as in the app: they give no separate answer for a render without a page.
 vi.mock("react", async (original) => ({ ...(await original<typeof import("react")>()), useSyncExternalStore: (_: unknown, now: () => unknown) => now() }));
 
-const story = (v: unknown) => renderToStaticMarkup(<StoryView trace={toTrace(v as AccountTraceView)} lead={null} onChooseLead={() => {}} report={(c) => <button className={c}>Report to hand over (PDF)</button>} />);
+const story = (v: unknown) => renderToStaticMarkup(<StoryView trace={toTrace(v as AccountTraceView)} lead={null} onChooseLead={() => {}} />);
 /** What is in sight before anything is opened. */
 const inSight = (html: string) => html.replace(/<details(?:(?!<details)[^])*?<\/details>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
@@ -34,7 +34,7 @@ describe("What to do now (ADR-0167)", () => {
     expect(html).toContain("The trace found no end for these funds.");
     const seen = inSight(html.slice(html.indexOf("What to do now")));
     expect(seen).toMatch(/If the money was stolen, report it/);
-    expect(seen).toContain("Report to hand over (PDF)");
+    expect(seen).toMatch(/attach this report/);
     expect(seen).toContain(RECOVERY_SCAM.replace(/'/g, "&#x27;"));
   });
   it("says of a last step both how its name is known and that its amount is a share", () => {

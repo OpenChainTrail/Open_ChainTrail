@@ -153,10 +153,10 @@ try {
 
   // A looked-up page says where its data came from, and its output numbers, only in Advanced view; the
   // addresses on it are the same.
-  const content = () => page.$$eval(".page-inner .io a.mono", (els) => els.map((e) => e.textContent).filter((x) => !x.includes("…")).join("\n"));
+  const content = () => page.$$eval(".page-inner .payment-flow a.mono", (els) => els.map((e) => e.textContent).filter((x) => !x.includes("…")).join("\n"));
   await page.goto(`${BASE}/?mock=1#/tx/${TXID}`);
   await page.waitForSelector(".source-line");
-  await page.waitForSelector(".page-inner .io a.mono");
+  await page.waitForSelector(".page-inner .payment-flow a.mono");
   check(
     /^Data source: .+\. Received \d{4}-\d\d-\d\d \d\d:\d\d UTC/.test(await page.$eval(".source-line", (e) => e.textContent)),
     "Advanced view names a page's data source and when it was received",
@@ -166,7 +166,7 @@ try {
   check((await level().getAttribute("aria-checked")) === "false", "the switch turns off again");
   check(!(await page.$(".source-line")), "Standard view leaves the data source out");
   check(advancedContent !== "" && (await content()) === advancedContent, "the page has the same addresses in both views");
-  check(!/#\d|block [\d,]+/.test(await page.locator(".page-inner .io").innerText()), "Standard view leaves output and block numbers out");
+  check(!/#\d|block [\d,]+/.test(await page.locator(".page-inner .payment-flow").innerText()), "Standard view leaves output and block numbers out");
   check((await page.evaluate(() => localStorage.getItem("chaintrail-level"))) === null, "Standard view leaves nothing stored");
 
   // A word on a page opens its meaning there, and its link goes to the glossary.

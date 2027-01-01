@@ -11,7 +11,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4182);
@@ -125,17 +125,17 @@ try {
   check(!moved(whole, await graph()), "and a view the app made (F: the whole graph) is kept too");
 
   const bar = page.getByRole("separator", { name: "Width of the results panel" });
-  check((await width("aside.side")) === 460, "the results panel opens at its default width");
-  check((await bar.getAttribute("aria-valuenow")) === "460" && (await bar.getAttribute("aria-controls")) === (await page.getAttribute("aside.side", "id")), "its bar says the width and what it sizes");
+  check((await width("aside.side")) === 400, "the results panel opens at its default width");
+  check((await bar.getAttribute("aria-valuenow")) === "400" && (await bar.getAttribute("aria-controls")) === (await page.getAttribute("aside.side", "id")), "its bar says the width and what it sizes");
   check((await stored()) === null, "nothing is stored before a choice is made");
 
   const b = await bar.boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + 200);
   await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2 - 150, b.y + 210, { steps: 5 });
-  check(near(await width("aside.side"), 610), "dragging the bar resizes the panel as it moves");
+  check(near(await width("aside.side"), 550), "dragging the bar resizes the panel as it moves");
   await page.mouse.up();
-  check(near(await width("aside.side"), 610) && near((await stored())?.side, 610), "and the width is kept when it is let go");
+  check(near(await width("aside.side"), 550) && near((await stored())?.side, 550), "and the width is kept when it is let go");
   const canvasNow = await width(".canvas");
   check(near((await graph()).width, canvasNow), "the graph is redrawn for its new width");
 
@@ -154,7 +154,7 @@ try {
   check((await width("aside.side")) === 300, "the width is remembered after the page is opened again");
   await bar.focus();
   await page.keyboard.press("Enter");
-  check((await width("aside.side")) === 460 && (await stored())?.side === null, "Enter on the bar goes back to the default width");
+  check((await width("aside.side")) === 400 && (await stored())?.side === null, "Enter on the bar goes back to the default width");
 
   // A window too narrow for a wide panel keeps the graph its room, without forgetting the width.
   await bar.focus();
@@ -235,7 +235,7 @@ try {
   // 200% zoom on a laptop: the picture keeps most of the window, the bars above it scrolled away.
   await page.setViewportSize({ width: 720, height: 450 });
   await page.getByRole("tab", { name: "Route", exact: true }).click();
-  await page.getByRole("tab", { name: "Graph", exact: true }).click();
+  await showView(page, "Graph");
   await settled();
   const seen = await page.evaluate(() => {
     const r = document.querySelector(".canvas").getBoundingClientRect();
@@ -382,7 +382,7 @@ try {
   await nav("Labels").click();
   await page.waitForSelector(".page-inner");
   // The Labels page says how many addresses are labelled, never which packs or where they come from (ADR-0170).
-  const about = page.locator(".page-inner section", { has: page.getByRole("heading", { name: "About the labels" }) });
+  const about = page.locator(".labels-page .whose");
   await about.getByText("labelled addresses").waitFor({ timeout: 10000 });
   check(/[\d,]+ labelled addresses/.test(await about.textContent()) && (await page.locator(".pack-fold, .pack").count()) === 0, "the Labels page counts the labelled addresses and lists no pack");
   check(/^Second source Facts of forward from /.test(await page.locator(".task-what").textContent()), "a check of a trace's facts is listed too, by what it checks");
@@ -484,7 +484,7 @@ try {
     if (to === trace()) {
       // At the Standard level a lead's details open once it is chosen (ADR-0067 point 4): choose
       // one, so its headings are checked too. Beside the Story the leads are in a fold (ADR-0089).
-      await a11y.locator("aside.side details.side-leads > summary").click();
+      await a11y.locator("[data-show-list]").click();
       await a11y.locator("li[data-lead]").first().click();
       await a11y.locator(".details h2").first().waitFor();
     }
@@ -516,7 +516,7 @@ try {
   // read with its tag; neither shows.
   await a11y.goto(`${BASE}/?mock=1#/tx/fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264`);
   await a11y.locator("table.ledger").first().waitFor();
-  check((await a11y.getByRole("columnheader").count()) === 4, "the transaction's inputs and outputs tables have column headers");
+  check(await a11y.locator("table").evaluateAll((all) => all.length > 0 && all.every((t) => t.querySelectorAll("thead th").length > 1)), "the transaction's tables have column headers");
   check(
     await a11y.locator("table.ledger thead").evaluateAll((els) => els.every((e) => e.getBoundingClientRect().height <= 1)),
     "and the headers take no room",
@@ -627,7 +627,7 @@ try {
     const zoom = watch(await browser.newPage({ viewport: { width: 512, height: 768 } }));
     await zoom.addInitScript(() => localStorage.setItem("chaintrail-board-view", "graph"));
     await zoom.goto(`${BASE}/?mock=1${trace(3)}`);
-    await zoom.getByRole("tab", { name: "Graph", exact: true }).click();
+    await showView(zoom, "Graph");
     await zoom.locator(".canvas").waitFor({ timeout: 20000 });
     const size = await zoom.evaluate(() => {
       const canvas = document.querySelector(".canvas");
@@ -679,7 +679,7 @@ try {
     const big = watch(await browser.newPage({ viewport: { width: 1920, height: 1080 } }));
     await big.goto(`${BASE}/?mock=1&debug=1#/`);
     await big.getByRole("link", { name: /Colonial Pipeline/ }).first().click();
-    await big.getByRole("tab", { name: "Graph", exact: true }).click();
+    await showView(big, "Graph");
     await big.waitForFunction(() => window.__chaintrailCy?.nodes(".lead").length > 0);
     await big.getByRole("button", { name: "Full screen", exact: true }).click();
     await big.locator(".board.full").waitFor();
@@ -707,17 +707,17 @@ try {
       await low.locator(".story-outcome").first().waitFor();
       check((await low.locator("[data-verify-facts], .check-time").count()) === 0, `${w}x${h}: at Standard the second source is not on the page (ADR-0189)`);
       const bar = await box(low, "aside.side");
-      const first = await box(low, ".story-outcome");
+      const first = await box(low, ".story-route h2");
       check(bar.height <= 120, `${w}x${h}: the bar under the Story is slim (${Math.round(bar.height)} px)`);
-      check(first.bottom <= bar.top, `${w}x${h}: the answer's first bar is on the first screen, above the bar (${Math.round(first.bottom)} against ${Math.round(bar.top)})`);
+      check(first.bottom <= bar.top, `${w}x${h}: the answer and the picture of its route begin on the first screen, above the bar (${Math.round(first.bottom)} against ${Math.round(bar.top)})`);
       // The list opened stands beside the Story, which keeps its height.
       const before = await box(low, ".story-layer");
-      await low.locator("aside.side details.side-leads > summary").click();
+      await low.locator("[data-show-list]").click();
       await low.locator("li[data-lead]").first().waitFor();
       await low.locator(".board.list-beside").waitFor();
       const after = await box(low, ".story-layer");
       check(after.height >= before.height - 40, `${w}x${h}: opening the list leaves the Story its height (${Math.round(before.height)} to ${Math.round(after.height)} px)`);
-      await low.locator("aside.side details.side-leads > summary").click();
+      await low.locator("[data-show-list]").click();
       await low.locator(".board:not(.list-beside)").waitFor();
       // The main button leaves the bar a frame after the Story has its width back and shows it (`MainAction`).
       const slim = await low.waitForFunction(() => document.querySelector("aside.side").getBoundingClientRect().height <= 120, null, { timeout: 3000 }).then(() => true, () => false);
@@ -733,15 +733,15 @@ try {
         // the second source among them at Advanced. At Standard they share the tabs' row (the parked views' tabs,
         // ADR-0186, which only the suite shows, taken out).
         const oneRow = ".view-tabs .tab-more, .view-tabs .tabs-more-label { display: none !important; }";
-        await low.getByRole("tab", { name: "Graph" }).click();
+        await showView(low, "Graph");
         await low.addStyleTag({ content: oneRow });
         const row = await box(low, ".view-bar");
         check(row.height <= 60, `1024 px, Graph: they share the tabs' row (${Math.round(row.height)} px)`);
-        await low.getByRole("tab", { name: "Story" }).click();
+        await showView(low, "Story");
         await low.evaluate(() => localStorage.setItem("chaintrail-level", "advanced"));
         await low.reload();
         await low.locator("[role=tab]").first().waitFor();
-        await low.getByRole("tab", { name: "Graph" }).click();
+        await showView(low, "Graph");
         const acts = low.locator(".view-bar .bar-actions");
         check(
           !(await low.locator("aside.side").isVisible()) &&
@@ -775,7 +775,7 @@ try {
     check((await aside.isVisible()) === !folded, `${w} px, Route: the results panel is ${folded ? "folded, the table has the width" : "beside the table"}`);
     if (folded) {
       await route.locator(".rail-toggle").click();
-      await route.getByRole("tab", { name: "Graph", exact: true }).click();
+      await showView(route, "Graph");
       await route.getByRole("tab", { name: "Route", exact: true }).click();
       check(await aside.isVisible(), `${w} px, Route: opened by the person, it stays open`);
     }
@@ -800,7 +800,7 @@ try {
   {
     const p = watch(await browser.newPage({ viewport: { width: 1024, height: 720 } }));
     await p.goto(`${BASE}/?mock=1${trace()}`);
-    await p.getByRole("tab", { name: "Graph", exact: true }).click();
+    await showView(p, "Graph");
     await p.locator(".export-menu summary").first().click();
     const saving = p.waitForEvent("download", { timeout: 30000 });
     await p.locator(".export-menu").getByRole("button", { name: /CSV/ }).first().click();

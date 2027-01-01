@@ -57,17 +57,22 @@ try {
       [level, chosen],
     );
     await page.goto(`${BASE}/?mock=1&debug=1#/trace?${TRACE}&run=1`);
-    await page.getByRole("tab").first().waitFor({ timeout: 20000 });
+    await page.locator("[role=tab], [data-view-switch]").first().waitFor({ timeout: 20000 });
     return page;
   };
   const names = (page) => page.getByRole("tab").allTextContents();
-  const on = (page) => page.locator("[role=tab][aria-selected=true]").textContent();
+  /** The view on screen: the chosen tab, or without tabs the one the button does not lead to (ADR-0201). */
+  const on = (page) =>
+    page.evaluate(() => {
+      const tab = document.querySelector("[role=tab][aria-selected=true]");
+      return tab ? tab.textContent : document.querySelector("[data-view-switch]")?.dataset.viewSwitch === "graph" ? "Story" : "Graph";
+    });
 
-  for (const [level, want] of [["standard", "Story,Graph"], ["advanced", "Story,Graph,Timeline"]]) {
+  for (const [level, want] of [["standard", ""], ["advanced", "Story,Graph,Timeline"]]) {
     for (const was of ["route", "river", "space"]) {
       const page = await open(level, 1440, was);
       const tabs = (await names(page)).join(",");
-      check(tabs === want, `${level}: the tabs are ${want} (${tabs})`);
+      check(tabs === want, `${level}: ${want ? `the tabs are ${want}` : "the answer and the graph alone have no tabs"} (${tabs})`);
       const opened = level === "standard" ? "Story" : "Graph";
       check((await on(page)) === opened, `${level}: a browser that had ${was} chosen opens on the ${opened}`);
       check(!/River|3D|Route map|More views/.test(await page.locator(".workspace").innerText()), `${level}: nothing on the board names a parked view`);

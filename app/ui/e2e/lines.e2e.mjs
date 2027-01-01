@@ -10,7 +10,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4219);
@@ -119,8 +119,8 @@ try {
   const open = async (query, width = 1440, height = 900) => {
     const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
     await page.goto(`${BASE}/?mock=1&debug=1#/trace?${query}&run=1`);
-    await page.waitForSelector(".view-tabs", { timeout: 30000 });
-    await page.getByRole("tab", { name: "Graph", exact: true }).click();
+    await page.waitForSelector(".view-bar", { timeout: 30000 });
+    await showView(page, "Graph");
     await page.waitForTimeout(1200);
     return page;
   };

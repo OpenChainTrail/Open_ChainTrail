@@ -90,7 +90,7 @@ function stopOf(t: Trace, e: RouteEnd, word: string | null): PictureStop {
 function legOf(t: Trace, s: StoryStep): PictureLeg {
   const through = / through (\d+ addresses)$/.exec(s.line)?.[1];
   const several = /, (\d+ transfers)$/.exec(s.line)?.[1];
-  return { amount: unit(s, t), dates: stepDates(s), inferred: s.basis.kind === "inferred", note: several ?? (through ? `through ${through}` : null), gap: false };
+  return { amount: unit(s, t), dates: shortRange(stepDates(s)), inferred: s.basis.kind === "inferred", note: several ?? (through ? `through ${through}` : null), gap: false };
 }
 
 const first = (s: StoryStep): RouteRow => s.rows[0]!;
@@ -106,6 +106,9 @@ function endStop(t: Trace, story: StoryRoute, e: RouteEnd, word: string | null):
   const { amount, asset } = { amount: story.end.place?.amount ?? story.end.amount, asset: story.end.asset };
   return { ...stopOf(t, e, words(endWord(lead), word)), name: pictureName(endShort(lead, story.end.plain)), amount: `${formatUnitsShort(amount, asset.decimals)} ${asset.symbol}` };
 }
+
+/** "2025-04-29 to 05-07": under a line there is no room for the same year twice. */
+const shortRange = (dates: string): string => dates.replace(/^(\d{4}-)(\S+) to \1/, "$1$2 to ");
 
 const gapLeg = (n: number): PictureLeg => ({ amount: "", dates: "", inferred: false, note: `${plural(n, "step")} between`, gap: true });
 

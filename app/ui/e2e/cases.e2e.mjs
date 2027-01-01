@@ -614,7 +614,7 @@ try {
   tampered.traces[0].view = JSON.parse(`${viewText.slice(0, labelAt)}\u202E${viewText.slice(labelAt)}`);
   await writeFile(bundlePath, JSON.stringify(tampered));
   await page.getByRole("link", { name: "Cases", exact: true }).first().click();
-  const rows = page.locator("table.ledger tbody tr");
+  const rows = page.locator(".case-list > li");
   await rows.first().waitFor({ timeout: 5000 });
   const before = await rows.count();
   await page.getByLabel("Case file (.json)").setInputFiles(bundlePath);
@@ -718,7 +718,7 @@ try {
     const slow = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await slow.goto(`${BASE}/?mock=1&delay=3000#/trace?${TRACE}&run=1`);
     await slow.waitForSelector(".story-headline", { timeout: 30000 });
-    await slow.locator(".story-todo [data-handover-report]").click();
+    await slow.locator("[data-handover-report]:visible").first().click();
     const asked = await slow.locator("aside.side [data-handover-waiting]").waitFor({ timeout: 5000 }).then(() => true, () => false);
     check(asked, "while the form for page one is open, the place of the check's progress says it waits for the answer");
     await skipAbout(slow);

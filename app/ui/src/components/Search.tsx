@@ -241,6 +241,8 @@ export function Search({
           </>
         )}
       </form>
+      {/* Right under what was typed, before anything else that stands there. */}
+      {hero && !!error && <ErrorBox error={error} id={errorId} onRetry={onRetry} />}
       {children}
       {shown && (
         <div className="search-results">
@@ -281,7 +283,6 @@ export function Search({
         </p>
       )}
       {looking && <LookingUp key={looking} query={looking} onStop={onStop} />}
-      {!!error && <ErrorBox error={error} id={errorId} onRetry={onRetry} />}
     </div>
   );
 }

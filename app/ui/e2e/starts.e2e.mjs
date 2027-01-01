@@ -11,7 +11,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4198); // its own port: none of the other scripts uses it
@@ -94,8 +94,7 @@ try {
   await shot(page, "story-several-starts.png");
 
   // ---- The money counted at another start: listed apart, no share, no follow-up --------------------
-  const leadsFold = page.locator("aside.side details.side-leads > summary");
-  if (await leadsFold.count()) await leadsFold.click();
+  await page.locator("[data-show-list]").first().click();
   const toggle = page.getByRole("button", { name: /Counted at another start: 1 payment/ });
   check(await toggle.isVisible(), "the leads panel lists the money counted at another start apart");
   await toggle.click();
@@ -114,7 +113,7 @@ try {
   );
 
   // ---- The graph: every start marked ---------------------------------------------------------------
-  await page.getByRole("tab", { name: "Graph", exact: true }).click();
+  await showView(page, "Graph");
   await page.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
   const seeds = await page.evaluate(() => window.__chaintrailCy.nodes(".seed").map((n) => String(n.data("label"))));
   check(seeds.length === 2, `the graph marks every start's address (${seeds.length} points for 3 payments to 2 addresses)`);
@@ -128,8 +127,7 @@ try {
   await page.goto(`${BASE}/?mock=1#/trace?${SDNY}&run=1`);
   await page.reload();
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
-  const fold = page.locator("aside.side details.side-leads > summary");
-  if (await fold.count()) await fold.click();
+  await page.locator("[data-show-list]").first().click();
   const all = card.getByRole("link", { name: /Trace further back \(all 7 transfers\)/ }).first();
   const rows = page.locator(".side-scroll li.lead");
   for (let i = 0, n = await rows.count(); i < n && !(await all.isVisible()); i++) {
@@ -202,8 +200,8 @@ try {
   // one button with the focus; several transfers, a row each, and ticks of different assets
   // are refused in words.
   await page.goto(`${BASE}/?mock=1#/tron/tx/26e235cb572f4241f3d6d87970baed8f169cca5b138d1b377441a4831c0ebd13`);
-  await page.waitForSelector(".follow-box", { timeout: 15000 });
-  check((await page.locator('.follow-box [data-act="follow"]').count()) === 1, "a transaction of one transfer has one \"Follow it\" button");
+  await page.waitForSelector(".payment-flow", { timeout: 15000 });
+  check((await page.locator('.payment-flow [data-act="follow"]').count()) === 1, "a transaction of one transfer has one \"Follow it\" button");
   await page.goto(`${BASE}/?mock=1#/ethereum/tx/0xa6af382cafb137182c399f5172663c94e1bad6ccdadf2c495ccf2938d1398b1e`);
   await page.waitForSelector(".follow-box .follow-rows input", { timeout: 15000 });
   const ticks = page.locator(".follow-rows input");
@@ -234,12 +232,12 @@ try {
       check(done && (await warm.locator(".retrace-ask").count()) === 0, `${what} starts the trace without asking again`);
     };
     await warm.goto(`${BASE}/?mock=1&ask=1#/ethereum/tx/${STARTS[0][0]}`);
-    await warm.waitForSelector('.follow-box [data-act="follow"]', { timeout: 15000 });
-    await warm.locator('.follow-box [data-act="follow"]').first().click();
+    await warm.waitForSelector('.payment-flow [data-act="follow"]', { timeout: 15000 });
+    await warm.locator('.payment-flow [data-act="follow"]').first().click();
     await ran("\"Follow it\" on a transaction page");
     await warm.goto(`${BASE}/?mock=1&ask=1#/`);
-    await warm.locator(".example", { hasText: "Run trace" }).first().locator("a.example-link").click();
-    await ran("the start page's \"Run trace\"");
+    await warm.locator("a.example-link").first().click();
+    await ran("a case of the start page");
     // The start page's "Recently opened" names that trace without running it: its result, still
     // held, is shown again with "Trace again", never an empty form.
     await warm.goto(`${BASE}/?mock=1&ask=1#/`);

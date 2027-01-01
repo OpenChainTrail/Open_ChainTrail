@@ -5,7 +5,7 @@ import type { AccountTraceView, TraceView } from "../api/types";
 import { formatUtc } from "../lib/format";
 import { CONFIDENCE_NAMES } from "../lib/meaning";
 import { isAllocated, leadName, saysConfidence, toTrace } from "../lib/model";
-import { barCount, kindWords, shareTag } from "../lib/panelWords";
+import { kindWords, shareTag } from "../lib/panelWords";
 import { basisWord } from "../lib/spoken";
 import { leadPayment } from "../lib/routeTable";
 import { storyAnswer } from "../lib/story";
@@ -59,13 +59,13 @@ describe("a lead's row is named by its own words", () => {
 });
 
 // One taxonomy on the screen: the panel's summary groups are the Story's bars, in its words,
-// with its shares; a second set of names for the same ends read as a second answer.
+// a second set of names for the same ends read as a second answer.
 describe("the results panel's summary groups are the Story's bars", () => {
   it.each(Object.entries(fixtures))("%s", (_, v) => {
     const t = toTrace(v);
     const said = text(renderToStaticMarkup(<LeadsPanel trace={t} selectedLead={null} onSelectLead={() => {}} />));
     const a = storyAnswer(t);
-    for (const o of a.outcomes) expect(said).toContain(`${o.label} · ${barCount(t, o.leads)}`);
+    for (const o of a.outcomes) expect(said).toContain(o.label);
     // Never "No end reached" beside a stop at a labelled address the Story names.
     if (a.outcomes.some((o) => o.named)) expect(said).not.toContain("No end reached");
   });

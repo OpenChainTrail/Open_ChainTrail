@@ -13,7 +13,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4199); // its own port: none of the other scripts uses it
@@ -118,7 +118,7 @@ try {
   await page.locator(".carry-on .basis", { hasText: "Carried on" }).waitFor({ timeout: 30000 });
   check(/27(\.\d+)?% of this went on to Arbitrum One through a bridge\. Traced on there, as a trace of its own:/.test(await text(".carry-on")), "the Story says which part went on, and the other trace's answer as that trace's");
   await shot(page, "cctp-story-carried.png");
-  await page.getByRole("tab", { name: "Graph" }).click();
+  await showView(page, "Graph");
   await page.waitForTimeout(1500);
   await shot(page, "cctp-graph.png");
 
