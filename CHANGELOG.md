@@ -60,8 +60,8 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 **Reports and cases**
 - "Report to hand over": two pages, the first complete by itself. Also a full report as PDF, HTML or Excel, a report on a whole case,
   and an evidence bundle with every fact, request and checksum.
-- The full report gives answers and facts in plain words, at about half its former length.
-- Reports give the facts without explanations, and alike payments and places take one line: our largest example went from 14 pages to 4. Every transfer is in the Excel report.
+- The full report opens with the payment and where most of it went, a picture of it, who to ask and the biggest route. After that page come only
+  the payments and their numbers: two pages for most traces, three at most in our examples. Every transfer is in the Excel report.
 - Cases keep traces, notes, findings, bookmarks and pictures on your computer.
 
 **Checks**

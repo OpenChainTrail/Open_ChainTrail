@@ -16,6 +16,7 @@ import { transferBlocks } from "./reportParts";
 import { transfersTable } from "./workbook";
 import { RECOVERY_SCAM, nextSteps, recordsFrom, requestLetter, warnsOfRecovery, whoToTell } from "./nextSteps";
 import { nameNotChecked, traceReport } from "./report";
+import { paperReport } from "./reportPaper";
 import { namesNobody, storyAnswer } from "./story";
 import { ALL_SECTIONS, OWN_NOTES, REPORT_SECTIONS } from "./reportSections";
 import { shortReport, shortRequestBlocks } from "./reportShort";
@@ -43,7 +44,7 @@ describe("a name's own confidence", () => {
     expect(nameNotChecked(ten, {})).toBeNull();
     const ctx = { recorded: { outcome: "passed", at: 1_797_000_000 } } as never;
     expect(nameNotChecked(ten, ctx)).toMatch(/^The name ProBit is an inference \(\w+ confidence\), not a fact this check covers\.$/);
-    for (const doc of [shortReport(exchange10 as never, ctx, new Date(0)), traceReport(exchange10 as never, ctx, new Date(0))]) expect(JSON.stringify(doc.blocks)).toContain("The name ProBit is an inference");
+    for (const doc of [shortReport(exchange10 as never, ctx, new Date(0)), paperReport(exchange10 as never, ctx, new Date(0))]) expect(JSON.stringify(doc.blocks)).toContain("The name ProBit is an inference");
     // A stop at an address a label names is a name too, and an answer that names nobody has none.
     expect(nameNotChecked(toTrace(colonial as never), { verification: passed })).toMatch(/^The name “.+” is a label \(\w+ confidence\), not a fact this check covers\.$/);
   });
@@ -108,7 +109,7 @@ describe("an answer that names nobody", () => {
 describe("the warning about paying again", () => {
   it("is in both reports of a person's own payment, never in a documented case or a backward trace", () => {
     expect(warnsOfRecovery(tron)).toBe(true);
-    for (const doc of [shortReport(tronForward as never, {}, new Date(0)), traceReport(tronForward as never, {}, new Date(0))]) expect(JSON.stringify(doc.blocks)).toContain(RECOVERY_SCAM);
+    for (const doc of [shortReport(tronForward as never, {}, new Date(0)), paperReport(tronForward as never, {}, new Date(0))]) expect(JSON.stringify(doc.blocks)).toContain(RECOVERY_SCAM);
     expect(warnsOfRecovery(toTrace(colonial as never))).toBe(false);
     expect(warnsOfRecovery({ ...tron, direction: "backward" })).toBe(false);
     expect(warnsOfRecovery(tron, "service")).toBe(false);

@@ -21,6 +21,20 @@ const when = new Date(1_764_100_000_000);
 function texts(blocks: Block[]): string[] {
   return blocks.flatMap((b) => {
     switch (b.kind) {
+      case "lead":
+        return [b.made, b.report, ...b.facts.flatMap((x) => [x.label, x.value, x.more]), ...b.notes];
+      case "split":
+        return b.rows.flatMap((r) => [r.name, ...(r.chip ? [r.chip] : []), r.what, r.when, r.share, r.amount]).filter(Boolean);
+      case "next":
+        return [b.bold, b.text].filter(Boolean);
+      case "strip":
+        return b.points.flatMap((x, i) => [x.name, x.note, b.links[i]?.over ?? "", b.links[i]?.under ?? ""]).filter(Boolean);
+      case "pay":
+        return [b.n, b.title, b.figure, ...b.rows.flatMap((r) => [r.label, r.value]), b.note].filter(Boolean);
+      case "lines":
+        return [...b.columns.map((c) => c.title), ...b.rows.flat()];
+      case "ask":
+        return [b.question, b.text, ...(b.tx ? [b.tx] : [])];
       case "title":
       case "heading":
       case "text":

@@ -36,7 +36,10 @@ export function payerField(t: Trace, s: MStart): { field: Field; note: string | 
   const bitcoin = t.chain === "bitcoin";
   const p = s.payers;
   if (p?.newly_mined) return { field: { label: "From", value: "no address: a block reward, newly mined coins" }, note: null };
-  const addresses = p ? p.addresses : s.from ? [s.from] : [];
+  // The one the trace's biggest route goes through first: a reader looks for it here.
+  const on = new Map<string, bigint>();
+  for (const f of t.flows) if (f.txid === s.txid && f.from) on.set(f.from, (on.get(f.from) ?? 0n) + f.equiv);
+  const addresses = p ? [...p.addresses].sort((a, b) => Number((on.get(b) ?? 0n) - (on.get(a) ?? 0n) > 0n) - Number((on.get(a) ?? 0n) - (on.get(b) ?? 0n) > 0n)) : s.from ? [s.from] : [];
   const count = p ? p.count : addresses.length;
   const unnamed = p?.unnamed_inputs ?? 0;
   if (count === 0)
@@ -47,8 +50,8 @@ export function payerField(t: Trace, s: MStart): { field: Field; note: string | 
   const shown = addresses.slice(0, PAYERS_SHOWN);
   const more = count - shown.length;
   const note = bitcoin
-    ? `This transaction spent from ${formatInt(count)} address${count === 1 ? "" : "es"}${unnamed > 0 ? ` and ${formatInt(unnamed)} output${unnamed === 1 ? "" : "s"} without one` : ""} together${more > 0 ? `; the first ${formatInt(shown.length)} are printed` : ""}. Bitcoin does not record which of them paid which output.`
-    : `${formatInt(count)} addresses paid this address in the one transaction${more > 0 ? `; the first ${formatInt(shown.length)} are printed` : ""}.`;
+    ? `This transaction spent from ${formatInt(count)} address${count === 1 ? "" : "es"}${unnamed > 0 ? ` and ${formatInt(unnamed)} output${unnamed === 1 ? "" : "s"} without one` : ""} together${more > 0 ? `; ${formatInt(shown.length)} are printed` : ""}. Bitcoin does not record which of them paid which output.`
+    : `${formatInt(count)} addresses paid this address in the one transaction${more > 0 ? `; ${formatInt(shown.length)} are printed` : ""}.`;
   return {
     field: { label: count === 1 ? "From" : `From (${formatInt(count)} addresses)`, value: [...shown, ...(more > 0 ? [`and ${formatInt(more)} more`] : [])].join("\n"), mono: true },
     note,
@@ -101,7 +104,7 @@ function oneRows(t: Trace, s: MStart): { rows: Field[]; note: string | null } {
       field,
       s.address
         ? { label: bitcoin && s.vout !== null ? `To (output ${s.vout})` : "To", value: s.address, mono: true }
-        : { label: "To", value: s.vout !== null ? `output ${s.vout}, which has no address` : "all outputs of the transaction" },
+        : { label: "To", value: s.vout !== null ? `output ${s.vout}, which has no address` : "every address the transaction paid" },
       { label: "Transaction id", value: s.txid, mono: true },
     ],
     // Who a label says the sender is stands beside the address, in every report.

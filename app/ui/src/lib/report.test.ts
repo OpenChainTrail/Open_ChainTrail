@@ -88,7 +88,7 @@ describe("a trace report", () => {
         const place = told(blocks.filter((b) => b.kind === "place"), own);
         // How sure the identification is, and a mark where the amount is an allocation.
         if (saysConfidence(l)) expect(place.meta.toLowerCase()).toContain(describeClaim(l.claim).kind.toLowerCase());
-        if (isAllocated(t, l)) expect(place.meta).toContain("allocated");
+        if (isAllocated(t, l)) expect(place.meta).toContain("share");
         // Every transaction of the way stands in full in the report, here or in the Transfers table.
         for (const tx of l.path) expect(s).toContain(tx);
       }
@@ -119,7 +119,7 @@ describe("a trace report", () => {
     for (const v of [btc, eth, tron, poison as unknown as AccountTraceView]) {
       const t = toTrace(v);
       const d = details(v);
-      expect(d.get("Fees")).toBe(exactAmount(t, t.fees));
+      expect(d.get("Fees")).toBe(t.fees > 0n ? exactAmount(t, t.fees) : undefined);
       expect(d.get("Too small to follow")).toBe(t.belowThreshold > 0n ? exactAmount(t, t.belowThreshold) : undefined);
       expect(d.get("Counted twice")).toBe(t.overAllocated > 0n ? `-${exactAmount(t, t.overAllocated)}` : undefined);
     }
@@ -131,8 +131,8 @@ describe("a trace report", () => {
     expect(s).toContain("a".repeat(16));
     // The record keeps the combined digest of the label data, and names none of its lists (ADR-0170).
     expect(s).not.toMatch(/ofac-sdn|label pack/i);
-    // A trace from before the record says it has none, instead of inventing one.
-    expect(text(traceBlocks(btc))).toContain("a version of OpenChainTrail that did not record it");
+    // A trace from before the record has no such line, instead of an invented one.
+    expect(text(traceBlocks(btc))).not.toContain("Made with");
   });
 
   it("adds no data credit: no source in use asks for one", () => {
@@ -753,7 +753,7 @@ describe("a long trace's report stays short", () => {
       ["T1", flows[29]!.txid, "0.00000465 BTC|in 30 transfers; the transaction is the largest one's"],
       ["T2", flows[30]!.txid, "0.00029000 BTC|in 29 transfers; the transaction is the largest one's"],
       ["T3", flows[59]!.txid, expect.stringMatching(/^0\.00000007 BTC(?!.*transfers)/s)],
-      ["T4", flows[61]!.txid, "0.00000011 BTC (allocated)|in 2 transfers; the transaction is the largest one's"],
+      ["T4", flows[61]!.txid, "0.00000011 BTC (share)|in 2 transfers; the transaction is the largest one's"],
     ]);
     expect(stepOf(t, 1)).not.toBe(stepOf(t, 2));
     expect(b.rows[0]![2]).toMatch(/\n2023-11-14 22:13.* to 2023-11-16 03:13.* · step \d+/);
@@ -769,11 +769,11 @@ describe("a long trace's report stays short", () => {
       const t = { ...base, leads: carried.map((c) => ({ ...one, carried: c })) };
       const places = traceBlocks(t).flatMap((x) => (x.kind === "place" ? [x] : []));
       expect(places).toHaveLength(1);
-      return / · ((?:partly )?allocated) · /.exec(places[0]!.meta)?.[1];
+      return / · ((?:partly a )?share) · /.exec(places[0]!.meta)?.[1];
     };
     expect(basis([false, false])).toBeUndefined();
-    expect(basis([true, false])).toBe("partly allocated");
-    expect(basis([true, true])).toBe("allocated");
+    expect(basis([true, false])).toBe("partly a share");
+    expect(basis([true, true])).toBe("share");
   });
 });
 

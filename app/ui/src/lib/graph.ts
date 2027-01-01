@@ -797,6 +797,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         .join(" "),
     });
   }
+  const likelyServices = t.graph.nodes.filter(likelyService).length;
   for (const g of groups.values()) {
     if (g.kind === "chain")
       onward.set(g.id, { equiv: g.equiv, amount: g.amounts[0]?.amount ?? 0n, asset: g.amounts.length === 1 ? g.amounts[0]!.asset : null });
@@ -808,14 +809,19 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
           : g.kind === "bundle"
             ? `+${g.members.length} ${t.chain === "bitcoin" ? "addresses" : "points"}`
             : mainOnly
-              ? stackName(g.members.map((m) => byId.get(m)!), g.styleKey, weak)
+              ? stackName(g.members.map((m) => byId.get(m)!), g.styleKey, weak, likelyServices)
               : `${g.members.length} more: ${NODE_STYLES[g.styleKey].name.toLowerCase()}`;
-    const inside = [g.ends ? `${g.ends} ${g.ends === 1 ? "end" : "ends"}` : "", g.labelled ? `${g.labelled} with a label` : ""].filter(Boolean).join(", ");
+    const services = g.kind === "bundle" ? g.members.filter((m) => likelyService(byId.get(m)!)).length : 0;
+    const inside = [g.labelled ? `${g.labelled} named` : "", services > 0 ? `${services} likely ${services === 1 ? "service" : "services"}` : ""].filter(Boolean).join(", ");
+    // A share beside some of a kind reads as the kind's whole share, which the answer says (62.62% beside 78.04%). A bundle's
+    // arrow has its amount.
+    const part = g.kind === "group" && g.members.every((m) => likelyService(byId.get(m)!)) && g.members.length < likelyServices;
+    const worth = mainOnly && g.kind === "bundle" ? "" : `\n${amountsLabel(g.amounts)}${part ? "" : percent(g.equiv)}`;
     elements.push({
       group: "nodes",
       data: {
         id: g.id,
-        label: `${label}\n${amountsLabel(g.amounts)}${percent(g.equiv)}${inside ? `\n${inside}` : ""}`,
+        label: `${label}${worth}${inside ? `\n${inside}` : ""}`,
         ...(g.kind === "bundle" ? { short: `${label}\n${amountsLabel(g.amounts)}` } : {}),
         size: nodeSize(g.equiv, seedAmount),
         // How much its ends hold together: a group with more than the chosen end is not dimmed beside it.
@@ -1142,13 +1148,16 @@ export function smallerThanGroup(t: Trace, d: Display, lead: number | null): str
   return [...d.groups.values()].some((g) => g.kind !== "chain" && g.equiv > l.equiv) ? formatShare(l.equiv, t.shareBase) : null;
 }
 
+/** An end told to be a service by its behaviour alone. */
+const likelyService = (n: MNode): boolean => n.lead !== undefined && n.lead !== null && n.label.startsWith("Likely service");
+
 /** What several ends drawn as one point are, in the words each of them has on its own. */
-function stackName(members: readonly MNode[], key: NodeStyleKey, weak: WeakNames): string {
+function stackName(members: readonly MNode[], key: NodeStyleKey, weak: WeakNames, likelyServices: number): string {
   const n = members.length;
   const first = members[0]!;
   if (first.entity && first.category !== "unknown_service") return `${n} × ${drawnName(shortLabel(first.entity), namedByWeak(weak, first))}`;
   if (key === "unidentified")
-    return members.every((m) => m.label.startsWith("Likely service")) ? `${n} likely services` : `${n} unidentified services`;
+    return members.every(likelyService) ? `${n}${n < likelyServices ? ` of ${likelyServices}` : ""} likely services` : `${n} unidentified services`;
   if (key === "busy") {
     const paying = members.filter((m) => m.label.startsWith("Wallet that pays many people")).length;
     return paying === 0 ? `${n} busy wallets` : paying === n ? `${n} wallets that pay many people` : `${n} wallets, owner unknown`;

@@ -10,7 +10,7 @@ import { type MLabelSeen, type Trace, ownLabel, toTrace } from "./model";
 import { nodeForLead } from "./graph";
 import { nameInTitle } from "./names";
 import { lookups, nameOffer, nextSteps } from "./nextSteps";
-import { traceReport } from "./report";
+import { paperReport } from "./reportPaper";
 import { href, parseRoute, sameTrace } from "./route";
 
 const t = toTrace(all as unknown as TraceView);
@@ -27,7 +27,7 @@ const own = (entity: string): Trace => ({ ...t, labelsSeen: [...t.labelsSeen.fil
 const none: Trace = { ...t, labelsSeen: t.labelsSeen.filter((x) => x.address !== l.address), startLabels: [] };
 
 /** Everything the Story, the offer under it and the report say. */
-const said = (x: Trace) => [...nextSteps(x, l).steps, nameOffer(x, l)?.line ?? "", JSON.stringify(traceReport(x).blocks)].join("\n");
+const said = (x: Trace) => [...nextSteps(x, l).steps, nameOffer(x, l)?.line ?? "", JSON.stringify(paperReport(x).blocks)].join("\n");
 
 describe("an end whose address has a label of its own", () => {
   it("the same name: both are said, and no one is asked to look the name up", () => {

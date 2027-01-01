@@ -6,7 +6,7 @@
 
 import { bridgeExitText, cap } from "./bridge";
 import { exactAmount } from "./export";
-import { formatInt, formatShare, formatUtc } from "./format";
+import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
 import { type LeadGroup, groupLeads } from "./leadGroups";
 import { leadCategory } from "./leadNames";
 import { linksAt, linksText } from "./links";
@@ -16,7 +16,7 @@ import { type MLead, type Trace, assetKey, foundBySpend, isAllocated, isAtStart,
 import { nameFromText } from "./namedBy";
 import type { Block } from "./report";
 import { placesHeading, reportName, transferNumbers } from "./reportParts";
-import { leadPayment, paidFrom } from "./routeTable";
+import { leadPayment, paidFrom, serviceTransfers } from "./routeTable";
 import { leadCanBeAsked } from "./story";
 import { heldMeaning } from "./swaps";
 
@@ -95,7 +95,7 @@ function placeMeta(t: Trace, p: Place): string {
     // At an end not followed only the amount has a basis: "On-chain fact" there read as if the end were known.
     ...(saysConfidence(l) ? [`${cap(describeClaim(l.claim).kind.toLowerCase())}${l.claim.kind === "fact" ? "" : `, ${CONFIDENCE_NAMES[l.confidence].toLowerCase()} confidence`}`] : []),
     ...(swapped ? [`= ${exactAmount(t, p.equiv)} of the traced amount`] : []),
-    ...(shared === 0 ? [] : [shared === p.members.length ? "allocated" : "partly allocated"]),
+    ...(shared === 0 ? [] : [shared === p.members.length ? "share" : "partly a share"]),
     ...(when !== null ? [`${one ? "" : "first "}${formatUtc(when)}`] : []),
     `${formatInt(l.hops)} step${l.hops === 1 ? "" : "s"}`,
   ].join(" · ");
@@ -113,7 +113,7 @@ function placeLines(t: Trace, p: Place, n: number, name: NameTx, said: Said, rea
   // The records request says it of the services it lists; those past a payout chain are told here alone.
   const before = l.pastChain && leadCanBeAsked(t, index) ? paidFrom(t, index) : null;
   const once = (label: string, text: string): Line => ({ label, text: said.text(label, withNumbers(text, name), n) });
-  // That the money was mixed is what "allocated" says already.
+  // That the money was mixed is what "share" says already.
   const why = l.claim.kind === "inference" ? c.evidence.find((e) => !e.startsWith("the traced funds were mixed")) : undefined;
   return [
     ...(isAtStart(l) ? [once("Why no share", atStartText(t.direction))] : []),
@@ -121,12 +121,23 @@ function placeLines(t: Trace, p: Place, n: number, name: NameTx, said: Said, rea
     ...(from && reasons ? [once("The name", `${from.says.split(". Of that address: ")[0]!}.`)] : []),
     ...(linksAt(t, l).length > 0 ? [once("Linked company", linksText(linksAt(t, l)))] : []),
     ...(caution && reasons ? [once("Caution", reportCaution(caution))] : []),
+    // What a service needs to find the payment; those it is asked about first have it under "Who to ask".
+    ...(l.pastChain && leadCanBeAsked(t, index) ? payment(t, index) : []),
     ...(before ? [{ label: "Paid from", text: `${before.address} (possibly the deposit address)` }] : []),
     ...(l.bridgeExits ?? []).map((e): Line => {
       const x = bridgeExitText(e);
       return { label: x.kind, text: withNumbers([cap(x.headline), ...x.details].join("; "), name) };
     }),
   ];
+}
+
+/** The payment into (backward: out of) a service's address: its transaction, and its whole amount where the traced money is a share. */
+function payment(t: Trace, index: number): Line[] {
+  const rows = serviceTransfers(t, index);
+  if (rows.length === 0) return [];
+  const r = rows.reduce((a, b) => (b.amount > a.amount ? b : a));
+  const whole = r.whole != null && r.whole !== r.amount ? `, ${exactAmount(t, r.whole, r.asset)} in all` : "";
+  return [{ label: "Transaction", text: `${r.txid}${whole}${rows.length > 1 ? ` (the largest of ${formatInt(rows.length)})` : ""}` }];
 }
 
 /** Lines that only point to one and the same earlier place, as one line. */
@@ -147,6 +158,45 @@ export const reportCaution = (text: string): string =>
 /** What a place without a name is known by, for one line: the same of two places makes the second a line in a list. */
 const kindOf = (t: Trace, l: MLead): string | null => (l.category === null || l.category === "unknown_service" ? `${reportName(l.title)}|${l.kind.kind}|${l.claim.kind}|${l.confidence}|${isAllocated(t, l)}` : null);
 
+/** From how many alike places on a report tells them together. */
+const FOLDED = 3;
+
+/** The places from `i` on that one line tells: without a name and an address, or under 0.01% of the traced amount each. */
+function foldable(t: Trace, places: Place[], i: number, kept: (p: Place) => boolean): { until: number; block: Block } | null {
+  const bare = (p: Place) => p.first.address === null && kindOf(t, p.first) !== null && kindOf(t, p.first) === kindOf(t, places[i]!.first);
+  const tiny = (p: Place) => p.equiv * 10_000n < t.shareBase && !isAtStart(p.first);
+  const alone = (p: Place) => kept(p) || (p.first.bridgeExits ?? []).length > 0 || linksAt(t, p.first).length > 0;
+  for (const like of [bare, tiny]) {
+    let until = i;
+    while (until < places.length && like(places[until]!) && !alone(places[until]!)) until += 1;
+    const all = places.slice(i, until);
+    if (all.length < FOLDED) continue;
+    const equiv = all.reduce((s, p) => s + p.equiv, 0n);
+    const times = all.flatMap((p) => leadPayment(t, p.members[0]!.index).time ?? []);
+    const days = [...new Set([Math.min(...times), Math.max(...times)].filter(Number.isFinite).map((x) => formatUtcDate(x)))];
+    const names = [...new Set(all.map((p) => reportName(p.first.title)))];
+    const l = all[0]!.first;
+    return {
+      until,
+      block: {
+        kind: "place",
+        n: `${i + 1}–${until}`,
+        title: like === bare ? `${formatInt(all.length)} payments: ${names[0]!.charAt(0).toLowerCase()}${names[0]!.slice(1)}` : `${formatInt(all.length)} places under 0.01% each`,
+        figure: `${exactAmount(t, equiv)} · ${leadShare(t, { ...l, equiv }) ?? "not a share"}`,
+        address: null,
+        meta: [
+          ...(like === bare && saysConfidence(l) ? [`${cap(describeClaim(l.claim).kind.toLowerCase())}, ${CONFIDENCE_NAMES[l.confidence].toLowerCase()} confidence`] : []),
+          ...(like === tiny ? [names.join(", ")] : []),
+          ...(all.every((p) => isAllocated(t, p.first)) ? ["share"] : []),
+          ...(days.length > 0 ? [days.join(" to ")] : []),
+        ].join(" · "),
+        lines: [],
+      },
+    };
+  }
+  return null;
+}
+
 /** Every place of the trace, largest first. Those without a name that are like the one before take one line each. */
 export function placeBlocks(t: Trace, o: PlaceOptions): Block[] {
   const places = placesOf(t);
@@ -156,8 +206,18 @@ export function placeBlocks(t: Trace, o: PlaceOptions): Block[] {
   const out: Block[] = [{ kind: "heading", level: 2, text: `${placesHeading(t)} (${formatInt(places.length)})` }];
   if (places.length === 0) return [...out, { kind: "text", text: "None." }];
   const inFull = (p: Place, i: number) => (i < DETAIL_LEADS || p.first.category === "exchange" || o.inFull(p));
+  let until = 0;
   places.forEach((p, i) => {
+    if (i < until) return;
     const l = p.first;
+    // Nothing tells these apart for a reader but their number: no name and no address, or next to no money. One line for all
+    // of them, unless the reasons are asked for; each is in the Excel report and the CSV export.
+    const fold = o.details ? null : foldable(t, places, i, o.inFull);
+    if (fold) {
+      until = fold.until;
+      out.push(fold.block);
+      return;
+    }
     const share = leadShare(t, { ...l, equiv: p.equiv }) ?? "not a share";
     const many = p.members.length > 1;
     const full = inFull(p, i);

@@ -1187,7 +1187,8 @@ try {
     await p.locator(".fold-line").click();
     await p.locator("form.trace-form input").first().fill("3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd");
     await p.locator('form.trace-form button[type="submit"]').click();
-    await p.locator(".fold-text").waitFor({ timeout: 20000 });
+    // The old answer has such a line too: wait for the new one's.
+    await p.locator(".fold-text", { hasText: /^\s*Backward/ }).waitFor({ timeout: 20000 });
     const line = (await p.locator(".fold-text").textContent()) ?? "";
     check(/^Backward from 3f036f/.test(line.trim()), `the line over the new answer says how it was traced: “${line.trim().slice(0, 60)}”`);
     await p.locator(".fold-line").click();

@@ -66,6 +66,7 @@ At the Standard level the board shows <!-- tabs:standard -->Story and Graph<!-- 
 | Subject | Files | ADR |
 |---|---|---|
 | The blocks every report is made of, finished by `finishReport` | `lib/report.ts`, `lib/reportParts.ts`, `lib/reportStyle.ts` | 0014, 0047, 0058 |
+| The report on one trace (PDF, HTML): what it answers, its pages, its lists of payments | `lib/reportAnswer.ts`, `lib/reportPaper.ts`, `lib/reportEntries.ts` | 0192 |
 | Two pages to hand over; the full one's numbered transactions; a case's first page | `lib/reportShort.ts`, `lib/reportPlaces.ts`, `lib/reportCase.ts`, `lib/handoverReport.ts` | 0061, 0089, 0167 |
 | Writers (a new block kind needs all three, and its tag) | `lib/pdf.ts` with `lib/pdfTags.ts`, `lib/html.ts`, `lib/workbook.ts` with `lib/xlsx.ts` | 0014, 0037, 0085 |
 | Graph and 3D as pictures | `lib/reportGraph.ts`, `lib/scenePicture.ts` | 0058, 0068 |

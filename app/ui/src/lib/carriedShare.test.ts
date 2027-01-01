@@ -49,7 +49,7 @@ describe("a share carried over from an earlier trace is never called a fact", ()
             expect(step.basis.kind).not.toBe("fact");
             if (step.rows.length === 1) expect(step.text).toMatch(/ of a [\d,.]+ \w+ transfer moved from /);
           }
-          for (const s of routeSteps(t, i, 50)!.steps) if (s.link && rows.some((r) => s.link!.tx.includes(r.txid))) expect(s.link.basis).toContain("allocated");
+          for (const s of routeSteps(t, i, 50)!.steps) if (s.link && rows.some((r) => s.link!.tx.includes(r.txid))) expect(s.link.basis).toContain("share");
         });
         expect(seen).toBeGreaterThan(0);
       });

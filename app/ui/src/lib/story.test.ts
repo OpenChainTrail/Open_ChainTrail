@@ -269,7 +269,7 @@ describe("story: the short answer", () => {
     const a = storyAnswer(services);
     expect(a.outcomes.map((o) => o.group)).toEqual(["service"]);
     expect(a.named).toBeNull();
-    expect(a.headline).toMatch(/^[\d.,<>]+% reached addresses that behave like a service \(an exchange or similar\); no label names them\.$/);
+    expect(a.headline).toMatch(/^[\d.,<>]+% reached addresses that behave like a service \(an exchange or similar\)\. Who runs them is not known\.$/);
     expect(a.outcomes[0]!.label).toBe("Unknown services (an exchange or similar)");
     // A low-confidence label on the largest end's address: said, as a label, with its confidence.
     const at = services.leads[0]!;

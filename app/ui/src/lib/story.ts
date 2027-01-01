@@ -1266,8 +1266,8 @@ export function unnamedService(l: MLead): boolean {
 
 function unnamedServiceText(share: string, forward: boolean): string {
   return forward
-    ? `${share} reached addresses that behave like a service (an exchange or similar); no label names them.`
-    : `${share} came from addresses that behave like a service (an exchange or similar); no label names them.`;
+    ? `${share} reached addresses that behave like a service (an exchange or similar). Who runs them is not known.`
+    : `${share} came from addresses that behave like a service (an exchange or similar). Who runs them is not known.`;
 }
 
 /** Leads at an address a label names, where the label did not make the end: stopped by a limit

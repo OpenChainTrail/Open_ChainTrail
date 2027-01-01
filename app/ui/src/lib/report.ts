@@ -51,6 +51,7 @@ import { amountAbove, paymentBlocks } from "./reportPayment";
 import { readInPartLines } from "./readInPart";
 
 import {
+  type MAsset,
   type MLead,
   type Trace,
   LABEL_PLACE_WORDS,
@@ -82,8 +83,48 @@ export interface AnswerRow {
   tone: BarTone;
 }
 
+/** A place in the picture of a report's first page (`reportAnswer.ts`). */
+export interface SplitRow {
+  name: string;
+  /** How sure the name is; null where there is none to be sure of. */
+  chip: "Likely" | "Possibly" | "Labelled" | null;
+  what: string;
+  /** "3 payments, 4 August 2017"; empty: not said. */
+  when: string;
+  /** A whole percent. */
+  share: string;
+  permille: number;
+  amount: string;
+  tone: BarTone;
+  /** The picture in its circle, as strokes around (0, 0), 20 wide. */
+  glyph: string | null;
+}
+
+/** One of the few facts a report on one trace opens with: what it is, the fact, and a word on it. */
+export interface LeadFact {
+  label: string;
+  value: string;
+  more: string;
+  bad: boolean;
+}
+
 export type Block =
   | { kind: "title"; text: string }
+  /** The first lines of a report on one trace (ADR-0192): what it is, the answer in one sentence (`bold`: the words in it
+   * set bold), the payment it is about, a label on who paid, and what limits the answer. */
+  | { kind: "lead"; report: string; made: string; facts: LeadFact[]; text: string; bold: string | null; sub: string; chip: { text: string; bad: boolean; name: string; what: string } | null; notes: string[] }
+  /** The payment and the places its money went to (`back`: came from), a line to each as thick as its share. */
+  | { kind: "split"; back: boolean; amount: string; word: string; rows: SplitRow[] }
+  /** What to do now. */
+  | { kind: "next"; bold: string; text: string }
+  /** The biggest route across the page, start to end. */
+  | { kind: "strip"; points: { name: string; note: string; kind: "start" | "address" | "end" }[]; links: { over: string; under: string; gap: boolean }[]; tone: BarTone; glyph: string | null }
+  /** One payment: when, how much, and the ids it is found by. */
+  | { kind: "pay"; n: string; title: string; figure: string; rows: { label: string; value: string }[]; note: string }
+  /** A plain list in columns, a line each, for many of one kind. */
+  | { kind: "lines"; columns: { title: string; width: number; mono?: boolean; right?: boolean }[]; rows: string[][] }
+  /** What is asked of a company, over its payments. */
+  | { kind: "ask"; question: string; text: string; asks: string[]; tx: string | null }
   /** The report's first lines (ADR-0058): what it is, what it is about, and a few facts about
    * how it was made. */
   | { kind: "cover"; title: string; subtitle: string; meta: { label: string; value: string }[]; /** One narrow band: the two-page report, whose first page has to hold what matters. */ slim?: boolean }
@@ -118,6 +159,8 @@ export type Block =
   | { kind: "place"; n: string; title: string; figure: string; address: string | null; meta: string; lines: { label: string; text: string }[]; compact?: boolean }
   | {
       kind: "table";
+      /** Each row printed as an entry (`requestEntries`), not in columns; a spreadsheet keeps the columns. */
+      entries?: boolean;
       /** `strong`: a cell's first line is its name, the lines under it say more about it. */
       /** `under` (the last column only): on paper its cell is a line under the row, across the page, not a
        * narrow column; the web page and the workbook have the room for a column. */
@@ -153,8 +196,13 @@ export interface RouteStep {
     /** Its place on the whole route, from 1: steps left out of the picture keep their numbers. */
     n: number;
     amount: string;
+    /** The same as a number; of more than one asset, the first's. */
+    sum: string;
+    asset: MAsset;
     what: string;
     when: string;
+    /** The first of its transfers; null: not known. */
+    time: number | null;
     /** The transaction, or the first of several and how many more. */
     tx: string;
     /** Drawn dashed: an inferred step, a swap or cross-chain link, or an allocated amount. */
@@ -198,7 +246,7 @@ export const READING_GUIDE = [
   "Names are leads, not proof.",
 ];
 
-function noteTitle(a: Annotation): string {
+export function noteTitle(a: Annotation): string {
   return `${INVESTIGATOR_NOTE}. On ${a.target === "address" ? "address" : "transaction"} ${a.item} (written ${formatUtc(a.updated_at)})`;
 }
 
@@ -451,7 +499,6 @@ export function payoutChainBlocks(t: Trace): Block[] {
         rows: [
           { label: "Address paid", value: n.found.address, mono: true },
           { label: "Paid by transaction", value: n.found.paid_in, mono: true },
-          { label: "Run starts at", value: n.found.first, mono: true },
           ...(c.kind === "inference" ? [{ label: "How sure", value: `Inferred, ${CONFIDENCE_NAMES[c.confidence].toLowerCase()} confidence` }] : []),
         ],
       },
@@ -551,69 +598,14 @@ export function payoutMatchBlocks(t: Trace): Block[] {
   });
 }
 
-/** One trace: what was traced, what it was made with, the accounting, every lead and its
- * path, and the investigator's notes. */
-export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
-  const t = toTrace(view);
-  // A saved or followed trace knows it from the trail it carries (ADR-0098).
-  const past = ctx.past ?? pastByTrail(t);
-  const known = past === null || past === "chain";
-  const out: Block[] = [];
-  const has = (part: ReportSection) => (ctx.sections ?? ONE_TRACE).has(part);
-  // The payment the trace is about, before anything said of it (a covered report has it right
-  // under its cover).
-  if (!ctx.covered) out.push({ kind: "heading", level: 1, text: ctx.heading ?? traceHeading(t) }, ...paymentBlocks(t));
-  out.push(...importedBlocks(ctx.imported));
-  for (const n of partialNotes(t)) out.push({ kind: "text", text: n, style: "warn" });
-  for (const n of otherLimitNotes(t)) out.push({ kind: "text", text: n });
-  out.push(...pastServiceBlocks(t, past));
-  out.push(...matchedStartBlocks(ctx.matched));
+/** Whether the report has anything to say of a second source. */
+export const sourceAsked = (ctx: TraceContext): boolean => Boolean(ctx.verification) || ctx.recorded === "unknown" || Boolean(ctx.recorded) || Boolean(ctx.recorded !== undefined && ctx.logDamaged);
 
-  // The key figures, the answer, then the pictures: the route that carries most of the funds,
-  // the whole graph and the scene (ADR-0047, ADR-0058).
-  const facts = factsFigure(ctx);
-  out.push(...statBlocks(t, ["Not asked", "No answer"].includes(facts.value) ? null : facts, !amountAbove(t)));
-  const named = nameNotChecked(t, ctx);
-  if (named) out.push({ kind: "text", style: "small", text: named });
-  // The urgent part first, as in the Story: a token that can still be frozen (ADR-0084).
-  // In a case report it stands beside the trace's answer, on the first pages.
-  if (!ctx.answered) out.push(...freezeRouteBlocks(t, ctx.freeze));
-  out.push(...busyStartBlocks(t));
-  if (!ctx.answered) {
-    // That a service may stand on the way is said with the answer, on its page: its own part, with the reasons,
-    // can come a page later.
-    const answer = answerBlocks(t, { level: 2, text: "The answer" }, false, past);
-    const at = answer.findIndex((b) => b.kind === "callout") + 1;
-    const onTheWay = payoutChainNotes(t).map((n): Block => ({ kind: "text", text: n.short, style: "warn" }));
-    const rest = answer.slice(at).map((b): Block => (b.kind === "bars" && onTheWay.length > 0 ? { ...b, flow: true } : b));
-    out.push(...answer.slice(0, at), ...onTheWay, ...rest);
-  }
-  // The look one step past a sweep is a lead beside the answer: after it, never before it.
-  out.push(...lookBlocks(ctx.look));
-  out.push(...payoutChainBlocks(t));
-  if (known) out.push(...feePayerBlocks(t), ...paysIntoBlocks(t));
-  if (past === null) out.push(...swapPayeeBlocks(t));
-  out.push(...swapBlocks(t));
-  if (known) out.push(...payoutMatchBlocks(t));
-  out.push(...listingBlocks(t));
-  // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
-  // view's after the scene, a lead's in its details, the rest under "Your pictures".
-  const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("leads"));
-  const partName = ctx.heading ?? traceHeading(t);
-  out.push(...routeBlocks(t, (i) => (placed.main.get(i) ?? []).flatMap((p) => pictureBlocks(p, `${partName}: the main route`)), has("transfers")));
-  // The person's own picture of the graph stands for it: not the same points drawn twice (ADR-0188).
-  const pictured = [...placed.main.values()].flat().some((p) => p.image && p.kind !== "supplied" && /^graph/i.test(p.shows));
-  out.push(...graphBlocks(t, ctx.scene ?? null).filter((b) => !(pictured && b.kind === "graph")));
-  out.push(...placed.space.flatMap((p) => pictureBlocks(p, `${partName}: the 3D view`)));
-  out.push(...(ctx.guide ?? []));
-  if (has("request") && past !== "service") out.push(...requestBlocks(t, past));
-  if (warnsOfRecovery(t, past)) out.push({ kind: "text", text: RECOVERY_SCAM });
-
-  out.push(...lookalikeBlocks(t));
-
-  // The second source: its verdict as on screen. That none was run is a line of "Details".
+/** The second source: its verdict as on screen. That none was run is a line of "Details". */
+export function secondSourceBlocks(ctx: TraceContext): Block[] {
   const v = ctx.verification;
-  const checked = Boolean(v) || ctx.recorded === "unknown" || Boolean(ctx.recorded) || Boolean(ctx.recorded !== undefined && ctx.logDamaged);
+  const checked = sourceAsked(ctx);
+  const out: Block[] = [];
   if (checked) out.push({ kind: "heading", level: 2, text: "Second source" });
   if (!v && checked) {
     // A saved trace: what the case's activity log records of its latest check.
@@ -658,6 +650,73 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       });
     out.push({ kind: "text", style: "small", text: whenAndWhere(v) });
   }
+  return out;
+}
+
+/** One trace: what was traced, what it was made with, the accounting, every lead and its
+ * path, and the investigator's notes. */
+export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
+  const t = toTrace(view);
+  // A saved or followed trace knows it from the trail it carries (ADR-0098).
+  const past = ctx.past ?? pastByTrail(t);
+  const known = past === null || past === "chain";
+  const out: Block[] = [];
+  const has = (part: ReportSection) => (ctx.sections ?? ONE_TRACE).has(part);
+  // The payment the trace is about, before anything said of it (a covered report has it right
+  // under its cover).
+  if (!ctx.covered) out.push({ kind: "heading", level: 1, text: ctx.heading ?? traceHeading(t) }, ...paymentBlocks(t));
+  out.push(...importedBlocks(ctx.imported));
+  for (const n of partialNotes(t)) out.push({ kind: "text", text: n, style: "warn" });
+  for (const n of otherLimitNotes(t)) out.push({ kind: "text", text: n });
+  out.push(...pastServiceBlocks(t, past));
+  out.push(...matchedStartBlocks(ctx.matched));
+
+  // The key figures, the answer, then the pictures: the route that carries most of the funds,
+  // the whole graph and the scene (ADR-0047, ADR-0058).
+  const facts = factsFigure(ctx);
+  out.push(...statBlocks(t, ["Not asked", "No answer"].includes(facts.value) ? null : facts, !amountAbove(t)));
+  const named = nameNotChecked(t, ctx);
+  if (named) out.push({ kind: "text", style: "small", text: named });
+  // The urgent part first, as in the Story: a token that can still be frozen (ADR-0084).
+  // In a case report it stands beside the trace's answer, on the first pages.
+  if (!ctx.answered) out.push(...freezeRouteBlocks(t, ctx.freeze));
+  out.push(...busyStartBlocks(t));
+  if (!ctx.answered) {
+    // That a service may stand on the way is said with the answer, on its page: its own part, with the reasons,
+    // can come a page later.
+    const answer = answerBlocks(t, { level: 2, text: "The answer" }, false, past);
+    const at = answer.findIndex((b) => b.kind === "callout") + 1;
+    const onTheWay = payoutChainNotes(t).map((n): Block => ({ kind: "text", text: n.short, style: "warn" }));
+    const rest = answer.slice(at).map((b): Block => (b.kind === "bars" && onTheWay.length > 0 ? { ...b, flow: true } : b));
+    out.push(...answer.slice(0, at), ...onTheWay, ...rest);
+  }
+  // The look one step past a sweep is a lead beside the answer: after it, never before it.
+  out.push(...lookBlocks(ctx.look));
+  // Right after the answer: it is what a reader does next (ADR-0191).
+  if (has("request") && past !== "service") out.push(...requestBlocks(t, past, "main", has("leads") ? pastChainPlaces(t) : []));
+  if (warnsOfRecovery(t, past)) out.push({ kind: "text", text: RECOVERY_SCAM });
+  // "Who to ask" has its address and payment already.
+  if (!has("request") || past === "service") out.push(...payoutChainBlocks(t));
+  if (known) out.push(...feePayerBlocks(t), ...paysIntoBlocks(t));
+  if (past === null) out.push(...swapPayeeBlocks(t));
+  out.push(...swapBlocks(t));
+  if (known) out.push(...payoutMatchBlocks(t));
+  out.push(...listingBlocks(t));
+  // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
+  // view's after the scene, a lead's in its details, the rest under "Your pictures".
+  const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("leads"));
+  const partName = ctx.heading ?? traceHeading(t);
+  out.push(...routeBlocks(t, (i) => (placed.main.get(i) ?? []).flatMap((p) => pictureBlocks(p, `${partName}: the main route`)), has("transfers")));
+  // The person's own picture of the graph stands for it: not the same points drawn twice (ADR-0188).
+  const pictured = [...placed.main.values()].flat().some((p) => p.image && p.kind !== "supplied" && /^graph/i.test(p.shows));
+  out.push(...graphBlocks(t, ctx.scene ?? null).filter((b) => !(pictured && b.kind === "graph")));
+  out.push(...placed.space.flatMap((p) => pictureBlocks(p, `${partName}: the 3D view`)));
+  out.push(...(ctx.guide ?? []));
+
+  out.push(...lookalikeBlocks(t));
+
+  const checked = sourceAsked(ctx);
+  out.push(...secondSourceBlocks(ctx));
 
   // Every place, largest first, then the transfers their ways are told in (ADR-0167).
   if (has("leads")) {
@@ -711,7 +770,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push(...placed.own.flatMap((p) => pictureBlocks(p, `${partName}: ${OWN_HEADING}`)));
   }
 
-  if (has("request") && past !== "service") out.push(...requestBlocks(t, past, "past_chain", has("leads") ? pastChainPlaces(t) : []));
+  // With every place listed, the line under "Who to ask" has their numbers.
+  if (has("request") && past !== "service" && !has("leads")) out.push(...requestBlocks(t, past, "past_chain"));
   out.push(...noteBlocks(t, ctx, has("item_notes")));
   out.push(...detailBlocks(t, ctx, checked, has("transfers")));
 
@@ -720,7 +780,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 
 /** The end of a trace's part: when and how far it was traced, what is in no place above, and the record it
  * can be checked by later. The whole record is in the evidence bundle and the data files (ADR-0188). */
-function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean, listed: boolean): Block[] {
+export function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean, listed: boolean): Block[] {
   const amount = (a: bigint) => exactAmount(t, a, t.seedAsset);
   const d = t.source.view.data;
   const at = t.source.view.generated_at;
@@ -737,19 +797,16 @@ function detailBlocks(t: Trace, ctx: TraceContext, checked: boolean, listed: boo
         ...(ctx.savedAt ? [{ label: "Saved", value: formatUtc(ctx.savedAt) }] : []),
         ...(startLabelText(t) ? [{ label: "Start address", value: startLabelText(t)! }] : []),
         ...(t.seedAsset.contract ? [{ label: "Token contract", value: t.seedAsset.contract, mono: true }] : []),
-        { label: "Followed", value: `up to ${formatInt(t.config.maxHops)} steps, amounts of ${amount(t.minAmount)} or more${t.chain === "bitcoin" ? "" : `, by the rule “${RULE_NAMES[t.rule]}”`}` },
+        { label: "Limits", value: `${formatInt(t.config.maxHops)} steps${t.flows.some((f) => f.peel) ? ", peel steps not counted" : ""}; amounts under ${amount(t.minAmount)} not followed further${t.chain === "bitcoin" ? "" : `, by the rule “${RULE_NAMES[t.rule]}”`}` },
         ...(listed || t.flows.length === 0 ? [] : [{ label: "Transfers", value: `${formatInt(t.flows.length)}, each in the ${ctx.inCase ? "" : "Excel report and the "}CSV export` }]),
-        { label: "Fees", value: amount(t.fees) },
+        ...(t.fees > 0n ? [{ label: "Fees", value: amount(t.fees) }] : []),
         ...(t.belowThreshold > 0n ? [{ label: "Too small to follow", value: amount(t.belowThreshold) }] : []),
         ...(twice > 0n ? [{ label: AT_START_NAME, value: `${amount(twice)}, followed from that start and counted once` }] : []),
         ...readInPartLines(t).map((value) => ({ label: "Read in part", value })),
         ...(t.overAllocated > 0n ? [{ label: "Counted twice", value: `-${amount(t.overAllocated)}` }] : []),
         ...(worthSource(t) ? [{ label: "Price used", value: worthSource(t)! }] : []),
         ...(checked ? [] : [{ label: "Second source", value: "Not asked" }]),
-        {
-          label: "Made with",
-          value: d ? `OpenChainTrail ${versionText(d.app_version, d.build)}; ${formatInt(d.labels.labelled_addresses)} labelled addresses (${d.labels.digest.slice(0, 16)})${fetched ? `; ${fetched}` : ""}` : "a version of OpenChainTrail that did not record it",
-        },
+        ...(d ? [{ label: "Made with", value: `OpenChainTrail ${versionText(d.app_version, d.build)}; ${formatInt(d.labels.labelled_addresses)} labelled addresses (${d.labels.digest.slice(0, 16)})${fetched ? `; ${fetched}` : ""}` }] : []),
       ],
     },
   ];
@@ -775,7 +832,7 @@ export function finishReport(title: string, generatedAt: Date, appVersion: strin
     footer: `OpenChainTrail · ${named} · made ${formatUtc(generatedAt.getTime() / 1000)} · Not to be handed over`,
     generatedAt,
     appVersion,
-    blocks: blocks.flatMap((b): Block[] => (b.kind === "cover" ? [{ ...b, title: `${DEMO_TITLE}${b.title}` }, { kind: "callout", tone: "bad", text: DEMO_TEXT }] : [b])),
+    blocks: blocks.flatMap((b): Block[] => (b.kind === "lead" ? [{ ...b, report: `${DEMO_TITLE}${b.report}` }, { kind: "callout", tone: "bad", text: DEMO_TEXT }] : b.kind === "cover" ? [{ ...b, title: `${DEMO_TITLE}${b.title}` }, { kind: "callout", tone: "bad", text: DEMO_TEXT }] : [b])),
   };
 }
 

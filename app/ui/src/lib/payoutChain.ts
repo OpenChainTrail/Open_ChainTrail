@@ -34,7 +34,7 @@ export function payoutChainNotes(t: Trace): PayoutChainNote[] {
     const ends = `${formatInt(leads.length)} end${leads.length === 1 ? "" : "s"}`;
     const names = endNames(t, leads);
     const minutes = Math.max(1, Math.round(found.longest_gap / 60));
-    const short = `${share} of this (${amount}) went on from the address ${shortId(found.address)} through what is possibly a service's payout chain (inferred). If it is one, the ${ends} after it are that service's payments to other people.`;
+    const short = `${share} of the payment (${amount}) went on from the address ${shortId(found.address)} through what is possibly a service's payout chain (inferred). If it is one, the ${ends} after it are that service's payments to other people.`;
     const means = [
       found.joined
         ? `The coin paid to this address was gathered with coins of other addresses, ${formatInt(found.joined)} in all, and a part of it then went through a run of ${formatInt(found.steps)} payments, each made from one coin with the rest moved on as change, no more than ${formatInt(minutes)} minute${minutes === 1 ? "" : "s"} apart. The gathering and the run were made at one fee rate, the payment to the address at another. These are facts read from the transactions.`

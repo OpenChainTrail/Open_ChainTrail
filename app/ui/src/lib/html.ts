@@ -7,6 +7,7 @@
 // words and labels come from third parties, and neither may ever become markup.
 
 import type { Block, ReportDoc, RouteStep, TextStyle } from "./report";
+import { requestEntries } from "./reportEntries";
 import { GRAPH_FONT, type GraphPicture, amountGap, amountLines } from "./reportGraph";
 import { BAR_COLOURS, type BarTone, ROUTE, TONES } from "./reportStyle";
 
@@ -95,10 +96,65 @@ nav.contents li.sub { padding-left: 18px; }
 nav.contents li.top { font-weight: 700; }
 nav.contents a { color: var(--ink); text-decoration: none; }
 nav.contents a:hover, nav.contents a:focus { text-decoration: underline; }
+header.lead { padding-top: 30px; margin-bottom: 26px; }
+header.lead .brand { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 22px; }
+header.lead .brand > span { display: flex; align-items: center; gap: 10px; }
+header.lead .brand .made { color: var(--muted); font-weight: 400; }
+header.lead h1 { font-size: 28px; line-height: 1.2; padding: 0; margin: 0 0 14px; }
+header.lead dl { display: flex; gap: 24px; border: solid var(--rule); border-width: 1px 0; margin: 0 0 14px; padding: 14px 0; }
+header.lead dl div { flex: 1; min-width: 0; }
+header.lead dt { color: var(--muted); font-size: 13.5px; }
+header.lead dd { margin: 0; line-height: 1.3; overflow-wrap: anywhere; }
+header.lead dd strong { display: block; font-size: 19px; }
+header.lead dd.bad strong { color: #b4372f; }
+header.lead dd span { color: var(--muted); font-size: 14px; }
+figure.split { display: flex; margin-bottom: 20px; }
+figure.split svg { flex: none; }
+figure.split svg text { font: 12px "Atkinson Hyperlegible Next", system-ui, sans-serif; text-anchor: middle; fill: #5c6b78; }
+figure.split svg text.amount { font-size: 14px; font-weight: 700; fill: #14283a; }
+figure.split ul { flex: 1; list-style: none; margin: 0; padding-left: 14px; }
+figure.split li { height: 92px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #e4eaee; white-space: normal; line-height: 1.3; overflow: hidden; }
+figure.split li:last-child { border: 0; }
+figure.split .name { font-size: 18px; font-weight: 700; }
+.more { display: block; color: var(--muted); font-size: 13.5px; }
+.chip { font-size: 12px; font-weight: 700; border-radius: 20px; padding: 2px 9px; background: #e8f1f5; color: #1f5470; }
+.chip.possibly { background: #f7e7cc; color: #8f5a0b; }
+figure.split .figure { text-align: right; white-space: nowrap; }
+figure.split .figure strong { display: block; font-size: 22px; }
+figure.split .figure span { color: var(--muted); font-weight: 700; }
+p.next { background: #eceafa; border-radius: 12px; padding: 16px 20px; font-size: 17px; }
+ol.strip { display: flex; list-style: none; margin: 14px 0 20px; padding: 0; text-align: center; }
+ol.strip li { white-space: normal; }
+ol.strip li.point { flex: 0 1 130px; display: flex; flex-direction: column; align-items: center; line-height: 1.3; }
+ol.strip li.move { flex: 1 1 60px; display: flex; flex-direction: column; min-width: 0; font-size: 13.5px; margin-top: -8px; }
+section.pay { border-top: 1px solid #e4eaee; padding: 10px 0; }
+section.pay p { margin: 0 0 3px; }
+section.pay p.head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; }
+section.pay .n { display: inline-block; min-width: 1.6em; font-weight: 700; color: var(--trail); }
+section.pay dl { grid-template-columns: 100px 1fr; margin: 0 0 0 1.6em; }
+section.pay dl > dt, section.pay dl > dd { border: 0; padding: 1px 0; font-weight: 400; }
+section.pay p.small { margin-left: 1.6em; }
+table.lines th { background: none; color: var(--muted); font-weight: 400; }
+table.lines tbody tr:nth-child(even) td { background: none; }
+table.lines th, table.lines td { border-bottom: 1px solid #e4eaee; padding: 4px 8px 4px 0; }
+table.lines td.right { font-weight: 700; }
+section.ask { background: var(--surface); border-radius: 12px; padding: 14px 18px; margin: 26px 0 14px; }
+section.ask p { margin: 0 0 4px; }
+section.ask ol { margin: 8px 0; padding-left: 22px; }
+section.ask .question { font-size: 18px; font-weight: 700; }
 hr.page { border: 0; border-top: 2px solid var(--rule); margin: 38px 0 0; }
 @media (max-width: 640px) {
   main, footer { padding-left: 16px; padding-right: 16px; }
   header.cover { margin: 0 -16px 18px; }
+  header.lead dl { flex-direction: column; gap: 12px; }
+  figure.split svg { display: none; }
+  figure.split ul { padding: 0; }
+  figure.split li { height: auto; padding: 10px 0; }
+  ol.strip { flex-direction: column; align-items: center; gap: 6px; }
+  ol.strip li.point, ol.strip li.move { flex: none; }
+  ol.strip li.move { margin: 0; }
+  ol.strip li.move::before { content: "↓"; color: #4630c4; font-weight: 700; }
+  ol.strip li.move svg { display: none; }
   header.cover .band, header.cover dl.meta { padding-left: 16px; padding-right: 16px; }
   dl { grid-template-columns: 1fr; }
   dl > dt { border-bottom: 0; padding-bottom: 0; }
@@ -109,10 +165,10 @@ hr.page { border: 0; border-top: 2px solid var(--rule); margin: 38px 0 0; }
   .mono { font-size: 8.5pt; }
   main, footer { max-width: none; padding-left: 0; padding-right: 0; }
   header.cover { margin-left: 0; margin-right: 0; }
-  header.cover .band, th, p.warn, p.callout, aside, ul.stats li, svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  header.cover .band, th, p.warn, p.callout, p.next, .chip, section.ask, aside, ul.stats li, svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   hr.page { break-after: page; visibility: hidden; margin: 0; }
   h2, h3, h4 { break-after: avoid; }
-  tr, aside, li, figure, section.place { break-inside: avoid; }
+  tr, aside, li, figure, section.place, section.pay, section.ask { break-inside: avoid; }
   thead { display: table-header-group; }
 }
 ${(Object.keys(TONES) as (keyof typeof TONES)[]).map((t) => `p.callout.${t} { background: ${TONES[t].wash}; border-left-color: ${TONES[t].bar}; }`).join("\n")}
@@ -147,6 +203,20 @@ function block(b: Block, next: () => number, h: Heading): string {
   switch (b.kind) {
     case "title":
       return `<h1>${escapeHtml(b.text)}</h1>`;
+    case "lead":
+      return leadHtml(b);
+    case "split":
+      return splitHtml(b);
+    case "next":
+      return `<p class="next"><strong>${escapeHtml(b.bold)}</strong> ${escapeHtml(b.text)}</p>`;
+    case "strip":
+      return stripHtml(b);
+    case "pay":
+      return `<section class="pay">\n<p class="head"><span><span class="n">${escapeHtml(b.n)}</span> <strong>${escapeHtml(b.title)}</strong></span> <strong>${escapeHtml(b.figure)}</strong></p>\n<dl>${b.rows.map((r) => `<dt>${escapeHtml(r.label)}</dt><dd class="mono">${escapeHtml(r.value)}</dd>`).join("")}</dl>${b.note ? `\n<p class="small">${escapeHtml(b.note)}</p>` : ""}\n</section>`;
+    case "lines":
+      return `<table class="lines">\n<colgroup>${b.columns.map((k) => `<col style="width:${(k.width * 100).toFixed(1)}%">`).join("")}</colgroup>\n<thead><tr>${b.columns.map((k) => `<th scope="col"${cls(k.right && "right")}>${escapeHtml(k.title)}</th>`).join("")}</tr></thead>\n<tbody>\n${b.rows.map((r) => `<tr>${r.map((x, i) => `<td${cls(b.columns[i]?.mono && "mono", b.columns[i]?.right && "right")}>${escapeHtml(x)}</td>`).join("")}</tr>`).join("\n")}\n</tbody>\n</table>`;
+    case "ask":
+      return `<section class="ask">\n<p class="question">${escapeHtml(b.question)}</p>\n<p class="small">${escapeHtml(b.text)}</p>\n<ol>${b.asks.map((a) => `<li>${escapeHtml(a)}</li>`).join("")}</ol>${b.tx ? `\n<p class="small">Payment <span class="mono">${escapeHtml(b.tx)}</span></p>` : ""}\n</section>`;
     case "cover":
       return `<header class="cover">\n<div class="band">\n<p class="kicker">OpenChainTrail</p>\n<h1>${escapeHtml(b.title)}</h1>\n<p class="subtitle">${escapeHtml(b.subtitle)}</p>\n</div>\n<dl class="meta">\n${b.meta.map((m) => `<div><dt>${escapeHtml(m.label)}</dt><dd>${escapeHtml(m.value)}</dd></div>`).join("\n")}\n</dl>\n</header>`;
     case "heading": {
@@ -171,6 +241,7 @@ function block(b: Block, next: () => number, h: Heading): string {
     case "list":
       return `<ul${cls(b.mono && "mono")}>\n${b.items.map((i) => `<li>${escapeHtml(i)}</li>`).join("\n")}\n</ul>`;
     case "table": {
+      if (b.entries) return requestEntries(b.rows).map((e) => block(e, next, h)).join("\n");
       // A column of small numbers is still as wide as its own title ("Step" broke after three letters).
       const all = b.columns.reduce((s, c) => s + c.width, 0) || 1;
       const widths = b.columns.map((c) => Math.max(c.width / all, 0.065));
@@ -200,6 +271,50 @@ function block(b: Block, next: () => number, h: Heading): string {
       return `<hr class="page">`;
 
   }
+}
+
+const MARK = `<svg class="mark" viewBox="0 0 54 24" width="54" height="24" aria-hidden="true"><path d="M5 6L26 18L47 11" fill="none" stroke="#7fa9c4" stroke-width="2"/><circle cx="5" cy="6" r="4.5" fill="#6ea8cf"/><circle cx="26" cy="18" r="4.5" fill="#6ea8cf"/><circle cx="47" cy="11" r="6" fill="#f0a03c"/></svg>`;
+
+function leadHtml(b: Extract<Block, { kind: "lead" }>): string {
+  return `<header class="lead">\n<p class="brand"><span>${MARK}OpenChainTrail</span> <span class="made">${escapeHtml(b.made)}</span></p>\n<h1>${escapeHtml(b.report)}</h1>\n<dl>${b.facts.map((f) => `<div><dt>${escapeHtml(f.label)}</dt><dd${f.bad ? ' class="bad"' : ""}><strong>${escapeHtml(f.value)}</strong><span>${escapeHtml(f.more)}</span></dd></div>`).join("")}</dl>${b.notes.map((n) => `\n<p>${escapeHtml(n)}</p>`).join("")}\n</header>`;
+}
+
+const pointSvg = (tone: BarTone, glyph: string | null) => `<circle r="17" fill="${BAR_COLOURS[tone]}"/>${glyph ? `<path d="${glyph}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` : ""}`;
+const DIAMOND = `<path d="M0-22L22 0L0 22L-22 0Z" fill="#14283a" stroke="${ROUTE}" stroke-width="3"/>`;
+
+/** The payment and where its money went: the lines drawn, the words as a list beside them. */
+function splitHtml(b: Extract<Block, { kind: "split" }>): string {
+  const H = 92;
+  const h = Math.max(H * b.rows.length, 130);
+  const top = (h - H * b.rows.length) / 2;
+  const mid = h / 2;
+  const [sx, ex] = [62, 250];
+  const parts: string[] = [];
+  b.rows.forEach((r, i) => {
+    const y = top + H * i + H / 2;
+    const w = Math.max(1.5, (r.permille / 1000) * 13);
+    const d = b.back ? `M${ex - 20} ${y}C${ex - 110} ${y} ${sx + 130} ${mid} ${sx + 30} ${mid}` : `M${sx + 22} ${mid}C${sx + 110} ${mid} ${ex - 130} ${y} ${ex - 27} ${y}`;
+    parts.push(`<path d="${d}" fill="none" stroke="${BAR_COLOURS[r.tone]}" stroke-width="${w.toFixed(1)}" opacity="0.55"/>`);
+    if (!b.back) parts.push(`<path d="M${ex - 30} ${(y - 7 - w / 3).toFixed(1)}L${ex - 18} ${y}L${ex - 30} ${(y + 7 + w / 3).toFixed(1)}Z" fill="${BAR_COLOURS[r.tone]}"/>`);
+    parts.push(`<g transform="translate(${ex} ${y})">${pointSvg(r.tone, r.glyph)}</g>`);
+  });
+  if (b.back) parts.push(`<path d="M${sx + 38} ${mid - 10}L${sx + 22} ${mid}L${sx + 38} ${mid + 10}Z" fill="#4d6b7f"/>`);
+  parts.push(`<g transform="translate(${sx} ${mid})">${DIAMOND}</g><text x="${sx}" y="${mid + 42}" class="amount">${escapeHtml(b.amount)}</text><text x="${sx}" y="${mid + 58}" class="word">${escapeHtml(b.word)}</text>`);
+  const rows = b.rows.map(
+    (r) =>
+      `<li><div><span class="name">${escapeHtml(r.name)}</span>${r.chip ? ` <span class="chip${r.chip === "Possibly" ? " possibly" : ""}">${r.chip}</span>` : ""}${[r.what, r.when].filter(Boolean).map((x) => `<span class="more">${escapeHtml(x)}</span>`).join("")}</div><div class="figure"><strong>${escapeHtml(r.share)}</strong><span>${escapeHtml(r.amount)}</span></div></li>`,
+  );
+  return `<figure class="split">\n<svg viewBox="0 0 270 ${h}" width="270" height="${h}" role="img" aria-label="${escapeHtml(`${b.amount} ${b.word}`)}">${parts.join("")}</svg>\n<ul style="padding-top:${top}px">\n${rows.join("\n")}\n</ul>\n</figure>`;
+}
+
+/** The biggest route as a line of points. */
+function stripHtml(b: Extract<Block, { kind: "strip" }>): string {
+  const items = b.points.map((p, i) => {
+    const l = b.links[i];
+    const point = `<svg viewBox="-24 -24 48 48" width="44" height="44" aria-hidden="true">${p.kind === "start" ? DIAMOND : p.kind === "end" ? pointSvg(b.tone, b.glyph) : `<circle r="15" fill="#71899b"/>`}</svg>`;
+    return `<li class="point">${point}<strong>${escapeHtml(p.name)}</strong>${p.note ? `<span class="more">${escapeHtml(p.note)}</span>` : ""}</li>${l ? `<li class="move${l.gap ? " gap" : ""}"><strong>${escapeHtml(l.over)}</strong><svg viewBox="0 0 120 16" preserveAspectRatio="none" width="100%" height="16" aria-hidden="true"><path d="M0 8H106" stroke="${ROUTE}" stroke-width="4"${l.gap ? ` stroke-dasharray="6 5"` : ""}/><path d="M104 0L120 8L104 16Z" fill="${ROUTE}"/></svg><span class="more">${escapeHtml(l.under)}</span></li>` : ""}`;
+  });
+  return `<ol class="strip">\n${items.join("\n")}\n</ol>`;
 }
 
 /** A cell whose first line is its name: bold, with the lines under it quieter. */
