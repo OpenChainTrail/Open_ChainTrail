@@ -253,8 +253,28 @@ mod tests {
         Asset::token(Chain::Tron, c, "USDT", 6)
     }
 
+    fn usdt_ethereum() -> Asset {
+        let c = Address::parse(
+            Chain::Ethereum,
+            "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        )
+        .unwrap();
+        Asset::token(Chain::Ethereum, c, "USDT", 6)
+    }
+
     const AMOUNT: u128 = 962_453_353_154_306_900;
     const TEXT: &str = "0.9624533531543069";
+
+    #[test]
+    fn is_listed_recognizes_listed_and_unlisted_coins() {
+        assert!(is_listed(Chain::Bitcoin, None));
+        let unlisted = Address::parse(
+            Chain::Ethereum,
+            "0x0000000000000000000000000000000000000001",
+        )
+        .unwrap();
+        assert!(!is_listed(Chain::Ethereum, Some(&unlisted)));
+    }
 
     #[test]
     fn one_row_of_exactly_the_amount_around_the_time_is_taken() {
@@ -341,6 +361,47 @@ mod tests {
         assert!(says(AMOUNT + 1, paid));
         // Not in the list at all: nothing is said against it.
         assert!(!says(AMOUNT, (&usdt(), 7_000_000)));
+    }
+
+    #[test]
+    fn payout_coin_and_amount_must_match_the_list() {
+        let l = list(vec![swap(T, TEXT, "5")]);
+        let not_this_payment = (&ether(), AMOUNT + 1, T);
+        assert!(!made_for_another(
+            &l,
+            not_this_payment,
+            (&usdt(), 5_000_001)
+        ));
+        assert!(!made_for_another(
+            &l,
+            not_this_payment,
+            (&usdt_ethereum(), 5_000_000)
+        ));
+    }
+
+    #[test]
+    fn paid_between_uses_the_order_or_payment_time_and_saturates_at_zero() {
+        let before = swap(T - 3_600, TEXT, "5");
+        assert_eq!(
+            paid_between(&before, T),
+            (
+                T.saturating_sub(PAYOUT_LISTED_CLOCKS),
+                T.saturating_add(PAYOUT_LISTED_PAID_WITHIN)
+            )
+        );
+
+        let after = swap(T + 3_600, TEXT, "5");
+        assert_eq!(
+            paid_between(&after, T),
+            (
+                T.saturating_sub(PAYOUT_LISTED_CLOCKS),
+                (T + 3_600).saturating_add(PAYOUT_LISTED_PAID_WITHIN)
+            )
+        );
+        assert_eq!(
+            paid_between(&swap(0, TEXT, "5"), 0),
+            (0, PAYOUT_LISTED_PAID_WITHIN)
+        );
     }
 
     #[test]
