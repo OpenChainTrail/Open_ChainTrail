@@ -12,6 +12,7 @@ use ct_heuristics::btc::change_home::{
 };
 
 use super::batches::unread;
+use super::rest_home::Told;
 use super::{Coin, Tracer, inconsistent, label_evidence};
 use crate::report::StopReason;
 
@@ -79,6 +80,14 @@ impl Tracer<'_> {
         start: Start,
         deposit: &ScriptType,
     ) -> Result<Option<Home>, StopReason> {
+        if start == Start::Rounds
+            && let Some(home) = self.rest_home(tx, deposit, Told::Amount).await?
+        {
+            return Ok(Some(home));
+        }
+        if matches!(start, Start::Rounds | Start::Rates) {
+            return self.rest_home(tx, deposit, Told::Rate).await;
+        }
         let mut reads = 0;
         let Some(first) = self.run_begins(tx, start, deposit, &mut reads).await? else {
             return Ok(None);
@@ -143,6 +152,8 @@ impl Tracer<'_> {
         };
         match start {
             Start::Pays => Ok(Some(run)),
+            // Has a way of its own (`rest_home`).
+            Start::Rounds | Start::Rates => Ok(None),
             Start::Moves => {
                 let Some(into) = tx.outputs[0].address.clone() else {
                     return Ok(None);
@@ -284,7 +295,7 @@ impl Tracer<'_> {
 
     /// A payment the rule reads: outside the trace's budget, and with an allowance of its own, so that
     /// the samples of the other rules do not run out through it. `None` where it is used up.
-    async fn home_tx(&mut self, txid: &str) -> Result<Option<UtxoTx>, StopReason> {
+    pub(super) async fn home_tx(&mut self, txid: &str) -> Result<Option<UtxoTx>, StopReason> {
         let known = [&self.txs, &self.samples, &self.home_txs];
         if let Some(t) = known.iter().find_map(|m| m.get(txid)) {
             return Ok(Some(t.clone()));
@@ -299,7 +310,7 @@ impl Tracer<'_> {
 
     /// The one service the labels in `home` name, the wallet's `own` addresses left out: at least
     /// one is on an address of the deposit's type, and no label is anybody else's.
-    fn home_named(
+    pub(super) fn home_named(
         &self,
         home: &UtxoTx,
         own: &HashSet<Address>,
@@ -337,7 +348,7 @@ impl Tracer<'_> {
     }
 
     /// Whether a label of any level on one of `addresses` names somebody other than `label` does.
-    fn names_another<'a>(
+    pub(super) fn names_another<'a>(
         &self,
         addresses: impl IntoIterator<Item = &'a Address>,
         label: &Label,
@@ -348,7 +359,7 @@ impl Tracer<'_> {
     }
 
     /// Whether `address` ever received one payment only. False past the address checks' budget.
-    async fn new_address(&mut self, address: &Address) -> Result<bool, StopReason> {
+    pub(super) async fn new_address(&mut self, address: &Address) -> Result<bool, StopReason> {
         Ok(self.read_activity(address).await?
             && (self.summaries.get(address).and_then(Option::as_ref))
                 .is_some_and(|s| s.received_outputs == 1))

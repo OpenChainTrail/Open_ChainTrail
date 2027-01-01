@@ -454,6 +454,18 @@ pub fn handed_on(
         .flatten()
 }
 
+/// §3.3a "A busy address swept with others": "at least 3 payments out, none pays anything back to it,
+/// and in at least 80% of them two or more other addresses are spent too".
+pub fn busy_swept(a: &Address, spends: &[UtxoTx], m: &Muts) -> bool {
+    let back = (spends.iter().flat_map(|t| &t.outputs)).any(|o| o.address.as_ref() == Some(a));
+    let many = (spends.iter())
+        .filter(|t| input_addresses(t).iter().filter(|x| **x != a).count() >= 2)
+        .count();
+    spends.len() >= 3
+        && (!back || m.busy_swept_back)
+        && (many * 5 >= spends.len() * 4 || m.busy_swept_alone)
+}
+
 /// "the most confident, then the first as text"
 fn surest<'a>(found: impl Iterator<Item = &'a Label>) -> Option<Label> {
     let mut all: Vec<&Label> = found.collect();
