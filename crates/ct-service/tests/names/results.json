@@ -432,7 +432,7 @@
       ]
     },
     "agreed-076": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -492,7 +492,7 @@
       ]
     },
     "agreed-106": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -623,7 +623,7 @@
       "why": "stopped at the address, not named"
     },
     "agreed-181": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -1400,7 +1400,7 @@
       "verdict": "right"
     },
     "own-008": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-009": {
@@ -1469,7 +1469,7 @@
       "verdict": "right"
     },
     "own-025": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-026": {
@@ -1961,7 +1961,7 @@
       ]
     },
     "stated-022": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -1981,7 +1981,7 @@
       ]
     },
     "stated-024": {
-      "read": "2026-12-27",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -2101,7 +2101,7 @@
       ]
     },
     "stated-038": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [

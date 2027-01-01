@@ -18,7 +18,7 @@ A new file worth finding gets a row here; CI fails when a named file is gone.
 | Tron; block heights from times; who signed | `trongrid.rs`, `trongrid/blocks.rs`, `trongrid/counts.rs`, `trongrid/node.rs`, `trongrid/slots.rs`, `trongrid/signer.rs`, `trongrid/loans.rs` | 0020, 0039, 0121, 0150, 0179 |
 | Relay's payments and their answers, by call data | `alchemy/relay.rs` | 0180 |
 | Issuer freeze lists | `alchemy/freezes.rs`, `trongrid.rs` | 0051 |
-| Bitcoin: two Esplora hosts, reading ahead, payments between two times | `esplora.rs`, `bitcoin.rs`, `ahead.rs`, `esplora/between.rs`, `esplora/raw_block.rs` | 0113, 0119, 0134 |
+| Bitcoin: two Esplora hosts, reading ahead, payments between two times | `esplora.rs`, `bitcoin.rs`, `ahead.rs`, `esplora/between.rs`, `esplora/raw_block.rs` | 0113, 0119, 0134, 0194 |
 | Account traces: reading ahead | `account_ahead.rs` | 0160 |
 | Swap services' own records | `thornode.rs`, `near.rs`, `saved_swaps.rs` | 0104, 0125, 0143 |
 | Prices | `prices.rs`, `coin_price.rs` | 0134, 0164 |

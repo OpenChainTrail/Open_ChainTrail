@@ -45375,3 +45375,17 @@ caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the
 bitcoin = [
     "3HRxRvsnVKJZuiK8KXtifXSgTi4VphdR9d",
 ]
+
+[[group]]
+entity = "WhiteBIT"
+role = "payout wallet since 2024"
+ethereum = [
+    "0xde7adbb368c2616df8c5c0e986933bee8f660add",
+]
+
+[[group]]
+entity = "Prime Trust"
+role = "payout wallet, 2022 and 2023"
+ethereum = [
+    "0x48ff4022c6dfbfebbbb76b0f3800880ca0ad2e53",
+]
