@@ -36,6 +36,9 @@ pub const OP_STACK_SAFE_DEPTH: u64 = 900;
 /// How long a fetched tip height is reused for finality decisions.
 const TIP_REUSE: Duration = Duration::from_secs(30);
 
+/// How long a transaction that was read waits for the tip, which only says whether it is kept.
+const TIP_PATIENCE: Duration = Duration::from_secs(5);
+
 /// The safe confirmation depth of a chain.
 pub fn safe_depth(chain: Chain) -> u64 {
     match chain {
@@ -118,7 +121,10 @@ impl<P: AccountProvider + 'static> CachedAccount<P> {
         // Kept only under the source that gave it: another provider's answer (a fallback's,
         // while this source did not answer) is served once and asked for again.
         let deep = match &tx.block {
-            Some(b) if source == own => self.is_deep(b.height).await,
+            // The answer is there: it does not wait long for what only decides if it is kept.
+            Some(b) if source == own => tokio::time::timeout(TIP_PATIENCE, self.is_deep(b.height))
+                .await
+                .unwrap_or(false),
             _ => false,
         };
         if deep {

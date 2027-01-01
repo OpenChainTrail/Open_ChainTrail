@@ -114,14 +114,14 @@ function AddressFacts({
   native: AssetView;
   onFacts: (facts: AccountSummaryView | null) => void;
 }) {
-  const { data: facts, error, loading } = useLoad(() => call("account_facts", { chain, address }), [chain, address]);
+  const { data: facts, error, loading, again } = useLoad(() => call("account_facts", { chain, address }), [chain, address]);
   useEffect(() => onFacts(facts), [facts, onFacts]);
   const { data: held, error: heldError, loading: reading } = useLoad(() => call("account_holdings", { chain, address }), [chain, address]);
   return (
     // Room kept while it reads, so the payments under it move little when it arrives.
     <section className="panel" style={reading ? { minHeight: 220, display: "grid", gap: 14, alignContent: "start" } : undefined}>
       {loading && <Loading what="Reading its balance and how much it has moved…" />}
-      <ErrorBox error={error} />
+      <ErrorBox error={error} onRetry={again} />
       {facts && (
         <>
           <dl className="facts">
@@ -192,7 +192,7 @@ function AddressFacts({
 }
 
 export function AccountAddressView({ chain, address, own = false }: { chain: AccountChain; address: string; own?: boolean }) {
-  const { data, error, loading } = useLoad(() => call("account_address", { chain, address }), [chain, address]);
+  const { data, error, loading, again } = useLoad(() => call("account_address", { chain, address }), [chain, address]);
   const named = useLoad(() => call("label_lookup", { chain, address }), [chain, address]).data;
   const labels = data?.labels ?? named;
   /** Older pages loaded with "Show older". */
@@ -269,7 +269,7 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
           </section>
         )}
         {loading && <Loading what="Reading its latest payments…" />}
-        <ErrorBox error={error} />
+        <ErrorBox error={error} onRetry={again} />
         {data && (
           <>
             <AddressFacts chain={chain} address={address} native={data.native} onFacts={setFacts} />

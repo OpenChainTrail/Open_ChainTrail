@@ -432,8 +432,7 @@ impl AppService {
     }
 
     /// Work out whether the user pasted an address or a transaction id, and on which chain.
-    /// Bitcoin and Tron transaction ids look alike (64 hex characters): Bitcoin is asked
-    /// first, then Tron.
+    /// Bitcoin and Tron transaction ids look alike (64 hex characters): see [`Self::resolve_hex64`].
     pub async fn resolve(&self, req: ResolveRequest) -> Result<ResolveView> {
         let _work = self.work();
         let q = req.query.trim();
@@ -482,39 +481,7 @@ impl AppService {
         }
         if hex64(q) {
             let id = q.to_ascii_lowercase();
-            let bitcoin = self.provider.tx(&id).await;
-            let tron = match (&bitcoin, self.account_provider(Chain::Tron)) {
-                (Err(ProviderError::NotFound(_)), Ok(tron)) => Some(tron.tx_soon(&id).await),
-                _ => None,
-            };
-            return match (bitcoin, tron) {
-                (Ok(_), _) => Ok(ResolveView::Transaction {
-                    txid: id,
-                    chain: Chain::Bitcoin,
-                }),
-                (_, Some(Ok(_))) => Ok(ResolveView::Transaction {
-                    txid: id,
-                    chain: Chain::Tron,
-                }),
-                (Err(ProviderError::NotFound(_)), Some(Err(ProviderError::NotFound(_))))
-                | (Err(ProviderError::NotFound(_)), None) => Err(ServiceError::new(
-                    ErrorKind::NotFound,
-                    "No Bitcoin or Tron transaction has this id.",
-                )),
-                // Bitcoin does not have it, and nobody could say whether Tron does: said so,
-                // instead of a Bitcoin page that calls the payment not found.
-                (Err(ProviderError::NotFound(_)), Some(Err(e))) => Err(ServiceError::new(
-                    ErrorKind::Unavailable,
-                    format!(
-                        "Bitcoin has no transaction with this id, and Tron could not be asked whether it is there: try again in a minute. ({e})"
-                    ),
-                )),
-                // Bitcoin's sources could not answer: its transaction page says so.
-                _ => Ok(ResolveView::Transaction {
-                    txid: id,
-                    chain: Chain::Bitcoin,
-                }),
-            };
+            return self.resolve_hex64(id).await;
         }
         // In plain words: the parser's own reason ("bech32: decoding segwit address failed")
         // tells a first-time user nothing.
@@ -525,6 +492,83 @@ impl AppService {
                 || self.account_provider(address.chain()).is_ok(),
             address: address.to_string(),
         })
+    }
+
+    /// Whether `id` is a Bitcoin or a Tron transaction (ADR-0185). Bitcoin is asked first; Tron
+    /// as soon as Bitcoin does not have it, cannot answer, or has not answered in
+    /// [`BITCOIN_ALONE`]. Whichever has the transaction is the answer: no id is on both.
+    async fn resolve_hex64(&self, id: String) -> Result<ResolveView> {
+        let found = |chain| {
+            Ok(ResolveView::Transaction {
+                txid: id.clone(),
+                chain,
+            })
+        };
+        let mut bitcoin = std::pin::pin!(ct_providers::one_round(self.provider.tx(&id)));
+        let soon = tokio::time::timeout(BITCOIN_ALONE, &mut bitcoin).await.ok();
+        if let Some(Ok(_)) = soon {
+            return found(Chain::Bitcoin);
+        }
+        let mut tron = std::pin::pin!(async {
+            match self.account_provider(Chain::Tron) {
+                Ok(p) => Some(
+                    match tokio::time::timeout(TRON_AT_MOST, p.tx_soon(&id)).await {
+                        Ok(said) => said.map(|_| ()),
+                        Err(_) => Err(ProviderError::NoneAnswered(format!(
+                            "no Tron source answered in {} seconds",
+                            TRON_AT_MOST.as_secs()
+                        ))),
+                    },
+                ),
+                Err(_) => None,
+            }
+        });
+        let (bitcoin, tron) = match soon {
+            Some(said) => (said, tron.await),
+            None => tokio::select! {
+                said = &mut bitcoin => match said {
+                    Ok(_) => return found(Chain::Bitcoin),
+                    said => (said, tron.await),
+                },
+                said = &mut tron => match said {
+                    Some(Ok(())) => return found(Chain::Tron),
+                    said => (bitcoin.await, said),
+                },
+            },
+        };
+        let unavailable = |short: &str, e: ProviderError| {
+            // Nothing went out: what to put right in Settings, not "try again".
+            if e.never_sent() {
+                return Err(e.into());
+            }
+            let detail = match e {
+                ProviderError::NoneAnswered(did) => did,
+                e => e.to_string(),
+            };
+            Err(ServiceError::unavailable(format!(
+                "{short} not answering right now. Try again in a minute. (Detail: {detail})"
+            )))
+        };
+        match (bitcoin, tron) {
+            (Ok(_), _) => found(Chain::Bitcoin),
+            (_, Some(Ok(()))) => found(Chain::Tron),
+            (Err(ProviderError::NotFound(_)), None | Some(Err(ProviderError::NotFound(_)))) => {
+                Err(ServiceError::new(
+                    ErrorKind::NotFound,
+                    "No Bitcoin or Tron transaction has this id.",
+                ))
+            }
+            // One does not have it, and nobody could say whether the other does: said so,
+            // instead of calling the payment not found.
+            (Err(ProviderError::NotFound(_)), Some(Err(e))) => {
+                unavailable("This payment is not on Bitcoin, and Tron's sources are", e)
+            }
+            (Err(e), Some(Err(ProviderError::NotFound(_)))) => {
+                unavailable("This payment is not on Tron, and Bitcoin's sources are", e)
+            }
+            (Err(e), Some(Err(_))) => unavailable("Bitcoin's and Tron's sources are", e),
+            (Err(e), None) => Err(e.into()),
+        }
     }
 
     /// Whether a newer version is published: one request to GitHub, only when the user asks
@@ -539,6 +583,14 @@ impl AppService {
         timestamp::stamp(req).await
     }
 }
+
+/// How long Bitcoin is asked alone about an id that could be Tron's. Its sources answer in a
+/// third of a second, so that Tron's are not told of most Bitcoin payments looked up.
+const BITCOIN_ALONE: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// How long a look-up waits for Tron's sources. The second and the third are asked after five and
+/// ten seconds, so each has had its time; their own tries would go on for minutes.
+const TRON_AT_MOST: std::time::Duration = std::time::Duration::from_secs(20);
 
 /// Runs work that blocks (file locks waited for, every label pack parsed) so that the async
 /// workers go on serving other requests meanwhile: on the multi-threaded runtime both shells
