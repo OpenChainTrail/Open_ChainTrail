@@ -16,7 +16,7 @@ import { RECOVERY_SCAM, pastByTrail, warnsOfRecovery } from "./nextSteps";
 import { exactAmount, otherLimitNotes, partialNotes } from "./export";
 import { payoutChainNotes } from "./payoutChain";
 import { aboutBlocks, aboutEmpty, aboutTrimmed } from "./reportAbout";
-import { type Company, LINES_SHOWN, PAYMENTS_SHOWN, type Payment, type Way, biggestWay, companies, dayWords, largestPayments, leadBlock, nextBlock, payBlock, paymentsAt, splitBlock, stripBlock, sureText, timeWords, unnamedEnds, wordsNote } from "./reportAnswer";
+import { type Company, LINES_SHOWN, PAYMENTS_SHOWN, type Payment, type Way, biggestWay, companies, dayWords, labelWords, largestPayments, leadBlock, leadFacts, nextBlock, payBlock, paymentsAt, splitBlock, stripBlock, sureText, timeWords, unnamedEnds, wordsNote } from "./reportAnswer";
 import { factsWarning } from "./reportShort";
 import { listingBlocks, reportName, requestBlocks } from "./reportParts";
 import { paymentBlocks } from "./reportPayment";
@@ -93,8 +93,9 @@ function paymentPart(t: Trace, chip: boolean, way: Way | null): Block[] {
   const to = first && !("gap" in first) && first.tx === t.starts[0]!.txid && /^[0-9A-Za-z]{26,}$/.test(first.to) ? first.to : null;
   return paymentBlocks(t, { short: true }).flatMap((b): Block[] => {
     if (to && b.kind === "fields") return [{ ...b, rows: b.rows.map((r) => (r.label === "To" ? { ...r, value: `${to}\nand the other addresses the transaction paid`, mono: true } : r)) }];
-    if (!chip || b.kind !== "text" || b.style !== "small") return [b];
-    const text = b.text.replace(/Sent from an address .*?A lead, not proof of who holds it\. ?/, "").trim();
+    if (b.kind !== "text" || b.style !== "small") return [b];
+    // How many addresses paid stands beside them.
+    const text = b.text.replace(chip ? /Sent from an address .*?A lead, not proof of who holds it\. ?/ : /$^/, "").replace(/This transaction spent from .*? Bitcoin does not record which of them paid which output\. ?/, "").replace(/, and every share is a share of that/, "").trim();
     return text ? [{ ...b, text }] : [];
   });
 }
@@ -245,7 +246,7 @@ function otherBlocks(t: Trace, told: ReadonlySet<number>, count: Count): Block[]
     {
       kind: "lines",
       columns: [
-        ...(one ? [] : [{ title: "What we know", width: 0.32 }]),
+        ...(one ? [] : [{ title: "What it is", width: 0.32 }]),
         { title: "Address", width: one ? 0.75 : 0.43, mono: true },
         { title: "Amount", width: 0.25, right: true },
       ],
@@ -284,7 +285,7 @@ function withMet(t: Trace, lead: Extract<Block, { kind: "lead" }>, way: Way | nu
   const met = metLabels(t).find((s) => on.has(s.address) && s.category !== "mixer");
   if (!met) return lead;
   const name = shortLabel(met.entity);
-  return { ...lead, chip: { text: `The biggest route passed an address labelled “${name}” (${categoryName(met.category).toLowerCase()}${unsure(met)})`, bad: true }, notes: lead.notes.filter((n) => !n.startsWith("On the way,") || !n.includes(name)) };
+  return { ...lead, chip: { name, what: labelWords(met.category, met.claim.kind !== "fact" && met.claim.confidence === "low"), text: `The biggest route passed an address labelled “${name}” (${categoryName(met.category).toLowerCase()}${unsure(met)})`, bad: true }, notes: lead.notes.filter((n) => !n.startsWith("On the way,") || !n.includes(name)) };
 }
 
 /** Short lines that belong to the names of the answer. */
@@ -319,7 +320,7 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   const ref = ctx.about ? aboutTrimmed(ctx.about).reference : "";
   const first = withMet(t, leadBlock(t, past), way);
   // The day it was made, and the person's own reference where a short one was given: what a reader files it under.
-  const lead = { ...first, report: [first.report, dayWords(generatedAt.getTime() / 1000), ref && ref.length <= 24 ? `Ref. ${ref}` : ""].filter(Boolean).join(" · ") };
+  const lead = { ...first, made: [dayWords(generatedAt.getTime() / 1000), ref && ref.length <= 24 ? `Ref. ${ref}` : ""].filter(Boolean).join(" · "), facts: leadFacts(t, first, /^The biggest/.test(first.chip?.text ?? "")) };
   const split = splitBlock(t, past);
   const next = nextBlock(t, past, asked);
   const count = new Count();
@@ -335,12 +336,12 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...warnings(t, ctx, past),
     ...(split ? [split] : []),
     ...(next ? [next] : []),
-    ...(split ? [small([wordsNote(t, split.rows), answerDocumentNote(t, storyAnswer(t))].filter(Boolean).join(" "))] : []),
+    ...(split ? [[wordsNote(t), answerDocumentNote(t, storyAnswer(t))].filter(Boolean).join(" ")].filter(Boolean).map(small) : []),
     ...boxed(swapBlocks(t), "info"),
     ...(known ? boxed(payoutMatchBlocks(t), "caution") : []),
     ...(known ? boxed([...feePayerBlocks(t), ...paysIntoBlocks(t)], "caution") : []),
     ...(past === null ? boxed(swapPayeeBlocks(t), "caution") : []),
-    ...(way && way.points.length > 2 ? [heading("The biggest route"), stripBlock(way), ...(way.joined ? [small("The amounts grow because other money joined on the way.")] : [])] : []),
+    ...(way && way.points.length > 2 ? [heading("The biggest route"), stripBlock(way)] : []),
     ...paymentPart(t, lead.chip !== null, way),
     ...aboutBlocks(ctx.about),
     ...lookBlocks(ctx.look),

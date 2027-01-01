@@ -100,11 +100,19 @@ export interface SplitRow {
   glyph: string | null;
 }
 
+/** One of the few facts a report on one trace opens with: what it is, the fact, and a word on it. */
+export interface LeadFact {
+  label: string;
+  value: string;
+  more: string;
+  bad: boolean;
+}
+
 export type Block =
   | { kind: "title"; text: string }
   /** The first lines of a report on one trace (ADR-0192): what it is, the answer in one sentence (`bold`: the words in it
    * set bold), the payment it is about, a label on who paid, and what limits the answer. */
-  | { kind: "lead"; report: string; text: string; bold: string | null; sub: string; chip: { text: string; bad: boolean } | null; notes: string[] }
+  | { kind: "lead"; report: string; made: string; facts: LeadFact[]; text: string; bold: string | null; sub: string; chip: { text: string; bad: boolean; name: string; what: string } | null; notes: string[] }
   /** The payment and the places its money went to (`back`: came from), a line to each as thick as its share. */
   | { kind: "split"; back: boolean; amount: string; word: string; rows: SplitRow[] }
   /** What to do now. */

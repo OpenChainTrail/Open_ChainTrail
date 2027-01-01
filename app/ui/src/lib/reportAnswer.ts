@@ -13,7 +13,7 @@ import { type MAsset, type MLead, type Trace, isAllocated, severalStarts } from 
 import { nameInTitle, shortLabel } from "./names";
 import { type PastService, nextSteps } from "./nextSteps";
 import { payoutChainNotes } from "./payoutChain";
-import type { Block, SplitRow } from "./report";
+import type { Block, LeadFact, SplitRow } from "./report";
 import { askedService, outcomeTone, payerNotKnown, routeSteps } from "./reportParts";
 import { mainRouteLead } from "./reportSections";
 import type { BarTone } from "./reportStyle";
@@ -262,7 +262,7 @@ function rowWords(t: Trace, r: PlaceRow): Pick<SplitRow, "name" | "what" | "when
   if (unnamed) return { name: r.leads.length > 1 && paid.length > 1 ? "Unknown services" : "An unknown service", what: r.sub && !r.sub.startsWith("at ") ? r.sub : "Likely an exchange or similar", when };
   const category = t.leads[r.leads[0]!]!.category;
   const kind = service && r.kind ? ((category && KIND_WORDS[category]?.[1]) ?? cap(r.kind)) : null;
-  return { name: r.name.replace(/^Likely /, ""), what: [kind, r.sub?.replace(/^at (?=\d)/, "")].filter(Boolean).join(", "), when };
+  return { name: cap(r.name.replace(/^(?:Likely|Came from) /, "")), what: [kind, r.sub?.replace(/^at (?=\d)/, "")].filter(Boolean).join(", "), when };
 }
 
 /** Where the money went, a row each, the largest first. */
@@ -325,7 +325,7 @@ function plainHead(t: Trace, a: StoryAnswer, past: PastService): { text: string;
   }
   if (r.claim === null || r.claim.kind === "fact") return null;
   if (/^Unknown services?$/.test(r.name)) {
-    const bold = r.leads.length > 1 ? "services we can't name" : "a service we can't name";
+    const bold = r.leads.length > 1 ? "unknown services" : "an unknown service";
     return { text: `${much(r.equiv)} ${lowClaim(r.claim) ? "possibly" : "likely"} ${went} ${bold}.`, bold };
   }
   if (r.kind === null) return null;
@@ -337,17 +337,54 @@ function plainHead(t: Trace, a: StoryAnswer, past: PastService): { text: string;
 }
 
 /** A label on who paid, or on the address paid: the first thing a reader has to know of the payment. */
-function startChip(t: Trace): { text: string; bad: boolean } | null {
+type Lead = Extract<Block, { kind: "lead" }>;
+
+function startChip(t: Trace): Lead["chip"] {
   const sender = t.direction === "forward" ? t.source.view.label_notes?.senders?.[0] : undefined;
   const start = t.startLabels[0];
   const l = sender ?? start;
   if (!l) return null;
   const words = `an address labelled “${l.entity || categoryName(l.category)}” (${categoryName(l.category).toLowerCase()}${l.claim.kind !== "fact" && l.claim.confidence === "low" ? ", unsure" : ""})`;
-  return { text: `${sender ? "From" : "Paid to"} ${words}`, bad: l.category === "sanctioned" || CRIME_CATEGORIES.has(l.category) };
+  const unsure = l.claim.kind !== "fact" && l.claim.confidence === "low";
+  return { text: `${sender ? "From" : "Paid to"} ${words}`, name: shortLabel(l.entity) || categoryName(l.category), what: labelWords(l.category, unsure), bad: l.category === "sanctioned" || CRIME_CATEGORIES.has(l.category) };
 }
 
-/** The report's first lines: the answer in one sentence, and the payment it is about. */
-export function leadBlock(t: Trace, past: PastService): Extract<Block, { kind: "lead" }> {
+/** "Ransomware, labelled": what a name on the way is, and how sure. */
+export const labelWords = (category: EntityCategory, unsure: boolean) => `${categoryName(category)}, ${unsure ? "unsure" : "labelled"}`;
+
+/** Where the most went, as a fact: what the picture's first row says. */
+function mostFact(t: Trace, a: StoryAnswer): LeadFact | null {
+  const r = rowsOf(t, a).sort((x, y) => (y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0))[0];
+  const row = splitRows(t, a).find((x) => r && x.name === rowWords(t, r).name);
+  if (!r || !row) return null;
+  // Money that stayed, was made, or was not followed went to nobody: the name says it alone.
+  const place = r.outcome.named !== null || !["open", "held", "origin", "swapped"].includes(r.outcome.group);
+  const much = r.equiv >= a.total ? "All" : r.equiv * 100n > a.total * 99n ? "Almost all" : r.equiv * 2n > a.total ? "Most" : "Largest part";
+  const share = `${row.share} of the money`;
+  return { label: place ? `${much} ${t.direction === "forward" ? "went to" : "came from"}` : `${much} of it`, value: row.name, more: row.chip ? `${row.chip}, ${share}` : cap(share), bad: false };
+}
+
+/** The top of the report: the payment, who paid it where a label says so, and where the most went. */
+export function leadFacts(t: Trace, lead: Lead, met: boolean): LeadFact[] {
+  const back = t.direction === "backward";
+  const times = daysWords(t.starts.map((s) => s.time));
+  const first = t.starts[0];
+  const symbol = t.seedAsset.symbol;
+  const part = t.starts.length === 1 && first!.traced < first!.amount ? `part of ${paidUnits(first!.amount, t.seedAsset.decimals)} ${symbol}` : "";
+  const money: LeadFact = {
+    label: back ? "Received" : "Paid",
+    value: `${paidUnits(t.seedAmount, t.seedAsset.decimals)} ${symbol}`,
+    more: cap([severalStarts(t) ? `${formatInt(t.starts.length)} payments` : "", times, part, aboutDollars(t, t.seedAmount) ? `${aboutDollars(t, t.seedAmount)} then` : ""].filter(Boolean).join(", ")),
+    bad: false,
+  };
+  const busy = busyStartNote(t);
+  const most = busy && stoppedAtStart(t, busy) ? null : mostFact(t, storyAnswer(t));
+  const label: LeadFact | null = lead.chip && { label: met ? "Passed through" : lead.chip.text.startsWith("From") ? "From" : "Paid to", value: lead.chip.name, more: lead.chip.what, bad: lead.chip.bad };
+  return [money, ...(label?.label === "From" ? [label, most] : [most, label])].filter((x) => x !== null);
+}
+
+/** The report's first lines: the payment, and the answer in one sentence. */
+export function leadBlock(t: Trace, past: PastService): Lead {
   const a = storyAnswer(t);
   const busy = busyStartNote(t);
   const back = t.direction === "backward";
@@ -361,9 +398,9 @@ export function leadBlock(t: Trace, past: PastService): Extract<Block, { kind: "
   const head = (): { text: string; bold: string | null; notes: string[] } => {
     if (busy && past === null && stoppedAtStart(t, busy)) return { text: busyHeadline(busy, false), bold: null, notes: [busyStoppedText(t, false)] };
     const plain = plainHead(t, a, past);
-    const limit = a.outcomes[0]?.group === "open" ? (limitSaid(t)?.replace(/, so some of .*$/, ".") ?? null) : null;
+    const limit = a.outcomes[0]?.group === "open" ? (limitSaid(t)?.replace(/, so some of .*$/, ".").replace(/^The trace reached/, "The trace stopped at").replace(" and used up its budget", " and its budget") ?? null) : null;
     const way = plain && a.way ? `On the way, ${a.way.equiv * 2n > a.total ? "most" : "part"} of it passed through an address labelled ${shortLabel(a.way.entity)}.` : null;
-    const notes = [way, busy && past === null ? "These are estimated shares, past a busy wallet. Report the address paid first." : null, limit].filter((x) => x !== null);
+    const notes = [way, busy && past === null ? "The shares past the busy wallet are estimates. Report the address paid first." : null, limit].filter((x) => x !== null);
     if (plain) return { ...plain, notes };
     const text = moneyAnswer(t, a, { past, own: false })?.short ?? a.short;
     const top = rowsOf(t, a)[0];
@@ -371,7 +408,10 @@ export function leadBlock(t: Trace, past: PastService): Extract<Block, { kind: "
     return { text, bold: name && text.includes(name) ? name : null, notes };
   };
   const chip = startChip(t);
-  return { kind: "lead", report: `${CHAIN_NAMES[t.chain]} trace report`, sub, chip, ...head() };
+  const h = head();
+  // The facts at the top say where the most went. What they do not say stays a line under them.
+  const more = plainHead(t, a, past) === null && (past !== null || (busy !== null && stoppedAtStart(t, busy)) || / another chain/.test(h.text));
+  return { kind: "lead", report: `${CHAIN_NAMES[t.chain]} trace report`, made: "", facts: [], sub, chip, ...h, notes: more ? [h.text, ...h.notes] : h.notes };
 }
 
 /** Where the money went (traced back: came from) as one picture. Null where nothing was followed. */
@@ -390,7 +430,7 @@ export function splitBlock(t: Trace, past: PastService): Extract<Block, { kind: 
 export function nextBlock(t: Trace, past: PastService, asked: readonly Company[] = companies(t)): Extract<Block, { kind: "next" }> | null {
   if (past === "service") return null;
   const busy = busyStartNote(t);
-  if (busy) return { kind: "next", bold: "Ask about the address paid first.", text: `It is a busy wallet and we could not find out whose. Whoever runs it can say whose account got the ${severalStarts(t) ? "payments" : "payment"}.` };
+  if (busy) return { kind: "next", bold: "Ask about the address paid first.", text: `It is a busy wallet, owner unknown. Whoever runs it can say whose account got the ${severalStarts(t) ? "payments" : "payment"}.` };
   const back = t.direction === "backward";
   const list = asked.filter((c) => c.category !== "bridge");
   const c = list[0];
@@ -408,11 +448,13 @@ export function nextBlock(t: Trace, past: PastService, asked: readonly Company[]
   const l = top === null ? undefined : t.leads[top];
   const NOBODY = { kind: "next", bold: "Nobody to ask yet.", text: "New names are added every week, so trace it again later." } as const;
   if (!l || unnamedService(l)) return NOBODY;
-  if (l.kind.kind === "unexplored") return { kind: "next", bold: "Nobody to ask yet.", text: "The trace stopped there. You can go on from there in the app." };
+  if (l.kind.kind === "unexplored") return { kind: "next", bold: "Nobody to ask yet.", text: "The trace stopped here and can go on in the app." };
   const step = shortSteps(t, l, nextSteps(t, l, past), past)[0];
   if (!step) return NOBODY;
+  // A step that names no company asks nobody, and a button is no word for paper.
+  if (/^No company was identified/.test(step)) return NOBODY;
   const cut = /^(.+?[.!?]) (.+)$/s.exec(step);
-  return { kind: "next", bold: cut?.[1] ?? step, text: cut?.[2] ?? "" };
+  return { kind: "next", bold: cut?.[1] ?? step, text: (cut?.[2] ?? "").replace(/^Press “[^”]+” to follow it\.$/, "") };
 }
 
 /** One move of the biggest route. */
@@ -478,7 +520,7 @@ export function biggestWay(t: Trace, max = STEPS_SHOWN): Way | null {
       from: ofEnd && back && new Set(together.map((p) => p.from)).size > 1 ? `${named ?? "Services"}, ${plural(new Set(together.map((p) => p.from)).size, "address", "addresses")}` : ends(i),
       to: ofEnd && !back && new Set(together.map((p) => p.to)).size > 1 ? `${named ?? "Services"}, ${plural(new Set(together.map((p) => p.to)).size, "address", "addresses")}` : ends(i + 1),
       tx: ofEnd ? "" : link.tx.replace(/^transactions? /, ""),
-      note: PLAIN_MOVES.has(link.what) ? null : link.what.replace(/^Likely change back to the sender \(.*\)$/, "Likely still the sender's: what was left over, moved to a new address of theirs (change)."),
+      note: PLAIN_MOVES.has(link.what) ? null : link.what.replace(/^Likely change back to the sender \(.*\)$/, "Likely change back to the sender."),
       several: ofEnd ? { n: together.length, of: same.length } : null,
     };
   });
@@ -516,22 +558,15 @@ export function stripBlock(way: Way): Extract<Block, { kind: "strip" }> {
 /** Account chains: every transfer followed was traced whole, so no amount of it is an estimate. */
 const wholeTransfers = (t: Trace) => t.chain !== "bitcoin" && t.flows.length > 0 && t.flows.every((f) => f.transfer !== null && (f.transfer - f.amount) * 1000n <= f.transfer);
 
-/** The line under the first page's picture: what its words mean. */
-export function wordsNote(t: Trace, rows: readonly SplitRow[]): string {
-  const has = (c: SplitRow["chip"]) => rows.some((r) => r.chip === c);
-  return [
-    has("Labelled") ? "Labelled: others gave the address this name." : null,
-    has("Likely") ? "Likely: fairly sure." : null,
-    has("Possibly") ? "Possibly: not sure." : null,
-    "None of this is proof.",
-    sharesNote(t) && t.leads.some((l) => isAllocated(t, l)) && !wholeTransfers(t) ? "The money was mixed with other money, so amounts are estimates." : null,
-  ].filter(Boolean).join(" ");
+/** The line under the first page's picture. */
+export function wordsNote(t: Trace): string {
+  return sharesNote(t) && t.leads.some((l) => isAllocated(t, l)) && !wholeTransfers(t) ? "Amounts are estimates." : "";
 }
 
 /** A payment as an entry of a list. */
 export function payBlock(p: Payment, n: string): Extract<Block, { kind: "pay" }> {
   const note = [
-    p.whole ? `Part of a payment of ${p.whole}. Only this much of it is traced.` : null,
+    p.whole ? `Part of a payment of ${p.whole}.` : null,
     p.deposit ? "“From” is possibly the customer's own deposit address." : null,
     p.note ? `${cap(p.note)}.`.replace(/\.\.$/, ".") : null,
   ].filter(Boolean).join(" ");
@@ -561,5 +596,5 @@ export function sureText(c: Company): string {
   const one = new Set(c.payments.map((p) => p.to)).size <= 1;
   const these = one ? "This address is" : "These addresses are";
   if (c.sure === "recorded") return `Known from a public record of ${whose(c.name)} swaps.`;
-  return c.sure === "likely" || c.sure === "possibly" ? `${these} ${c.sure} ${whose(c.name)}, not confirmed.` : `${these} labelled ${c.name}. ${c.name} has not confirmed it.`;
+  return c.sure === "likely" || c.sure === "possibly" ? `${these} ${c.sure} ${whose(c.name)}, not confirmed.` : `${these} labelled ${c.name}, not confirmed.`;
 }

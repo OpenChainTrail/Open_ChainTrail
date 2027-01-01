@@ -9,7 +9,7 @@
 
 import fontkit from "@pdf-lib/fontkit";
 import { LineCapStyle, type PDFFont, type PDFImage, type PDFPage, PDFDocument, rgb } from "pdf-lib";
-import type { Block, ReportDoc, RouteStep } from "./report";
+import type { Block, LeadFact, ReportDoc, RouteStep } from "./report";
 import { formatInt, withoutDirection } from "./format";
 import { requestEntries } from "./reportEntries";
 import { GRAPH_FONT, type GraphPicture, amountGap, amountLines, graphText } from "./reportGraph";
@@ -727,7 +727,43 @@ class Layout {
     this.page.drawSvgPath(`M ${r} 0 L ${w - r} 0 Q ${w} 0 ${w} ${r} L ${w} ${h - r} Q ${w} ${h} ${w - r} ${h} L ${r} ${h} Q 0 ${h} 0 ${h - r} L 0 ${r} Q 0 0 ${r} 0 Z`, { x, y, color, borderWidth: 0 });
   }
 
-  /** A report's opening: what it is, the answer in one sentence, and the payment it is about. */
+  /** The few facts a report opens with, side by side between two rules. */
+  private facts(facts: readonly LeadFact[]) {
+    const gap = 18;
+    const w = (this.width - gap * (facts.length - 1)) / facts.length;
+    const label: Style = { face: "regular", size: 9.6, color: MUTED };
+    const laid = facts.map((f) => {
+      let size = 14.5;
+      while (size > 11 && this.type.wrap(f.value, "bold", size, w).length > 2) size -= 0.5;
+      return { f, size, values: this.type.wrap(f.value, "bold", size, w), more: this.type.wrap(f.more, "regular", 10, w) };
+    });
+    const more: Style = { face: "regular", size: 10, color: MUTED };
+    const h = Math.max(...laid.map((l) => lineHeight(label) + 2 + l.values.length * l.size * 1.26 + l.more.length * lineHeight(more)));
+    this.y -= 8;
+    this.rule(this.y, c(SURFACE_2), 0.8);
+    const top = this.y - 9;
+    laid.forEach((l, i) => {
+      const x = MARGIN.left + i * (w + gap);
+      let y = top - lineHeight(label);
+      this.tags.leaf("P", () => {
+        this.drawLine(this.type.wrap(l.f.label, "regular", label.size, w)[0]!, x, y + lineHeight(label) * 0.27, label);
+        y -= 2;
+        for (const line of l.values) {
+          y -= l.size * 1.26;
+          this.drawLine(line, x, y + l.size * 0.28, { face: "bold", size: l.size, color: l.f.bad ? c(TONES.bad.bar) : INK });
+        }
+        for (const line of l.more) {
+          y -= lineHeight(more);
+          this.drawLine(line, x, y + lineHeight(more) * 0.27, more);
+        }
+      });
+    });
+    this.y = top - h - 9;
+    this.rule(this.y, c(SURFACE_2), 0.8);
+    this.y -= 4;
+  }
+
+  /** A report's opening: what it is, and its few facts. */
   private lead(b: Extract<Block, { kind: "lead" }>) {
     this.covered = true;
     const top = this.ph - 36;
@@ -735,31 +771,12 @@ class Layout {
     const brand: Style = { face: "bold", size: 11, color: INK };
     this.tags.leaf("P", () => {
       this.drawLine(this.type.wrap("OpenChainTrail", "bold", brand.size, this.width)[0]!, MARGIN.left + 50, top - 8, brand);
-      const kind = this.type.wrap(b.report, "regular", brand.size, this.width)[0]!;
-      this.drawLine(kind, MARGIN.left + this.width - kind.width, top - 8, { ...brand, face: "regular", color: MUTED });
+      const made = this.type.wrap(b.made, "regular", brand.size, this.width)[0]!;
+      this.drawLine(made, MARGIN.left + this.width - made.width, top - 8, { ...brand, face: "regular", color: MUTED });
     });
-    this.y = top - 40;
-    let size = 27;
-    while (size > 15 && this.mixed(b.text, b.bold, size, this.width).length > 3) size -= 1;
-    this.tags.leaf("H1", () => {
-      for (const l of this.mixed(b.text, b.bold, size, this.width)) {
-        this.y -= size * 1.2;
-        this.drawLine(l, MARGIN.left, this.y + size * 0.24, { face: "regular", size, color: INK });
-      }
-    });
-    this.y -= 4;
-    const sub: Style = { face: "regular", size: 12.5, color: MUTED };
-    this.paragraph(b.sub, sub);
-    if (b.chip) {
-      const st: Style = { face: "bold", size: 10.5, color: c(b.chip.bad ? TONES.bad.bar : TONES.info.text) };
-      const lines = this.type.wrap(b.chip.text, st.face, st.size, this.width - 18);
-      const lh = lineHeight(st);
-      const h = lines.length * lh + 7;
-      this.y -= 7;
-      this.round(MARGIN.left, this.y, Math.max(...lines.map((l) => l.width)) + 18, h, 6, c(b.chip.bad ? TONES.bad.wash : TONES.info.wash));
-      this.tags.leaf("P", () => lines.forEach((l, k) => this.drawLine(l, MARGIN.left + 9, this.y - 3.5 - (k + 1) * lh + lh * 0.27, st)));
-      this.y -= h;
-    }
+    this.y = top - 30;
+    this.tags.leaf("H1", () => this.paragraph(b.report, { face: "bold", size: 21, color: INK }));
+    this.facts(b.facts);
     for (const n of b.notes) {
       this.y -= 5;
       this.paragraph(n, this.look.normal);

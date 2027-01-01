@@ -31,6 +31,10 @@ describe("the report on one trace (ADR-0192)", () => {
     if (lead.bold) expect(lead.text).toContain(lead.bold);
     const split = one(blocks, "split");
     if (split) {
+      // The top says the picture's largest place, as sure as the picture does.
+      const most = lead.facts.find((f) => f.more.endsWith("of the money"))!;
+      const row = split.rows.find((r) => r.name === most.value)!;
+      expect(most.more.toLowerCase()).toBe(`${row.chip ? `${row.chip}, ` : ""}${row.share} of the money`.toLowerCase());
       expect(split.rows.length).toBeGreaterThan(0);
       expect(split.rows.length).toBeLessThanOrEqual(5);
       // The shares are of the whole, never more; the Poison rule's are upper bounds.
@@ -82,6 +86,12 @@ describe("the report on one trace (ADR-0192)", () => {
     }
   });
 
+  it.each(all)("speaks in plain statements, never as somebody: %s", (_, view) => {
+    const html = renderHtml(paperReport(view, {}, when)).replace(/<style>[^]*?<\/style>/, "").replace(/<[^>]+>/g, "\n");
+    expect(html).not.toMatch(/\b(?:we|our|us|I|my)\b/i);
+    expect(html).not.toMatch(/\bPress “/);
+  });
+
   it("keeps the largest examples to a few pages", async () => {
     for (const [name, most] of [["btc_trace_payout_chain", 2], ["tron_trace_hamas", 2], ["btc_trace_fanin", 3], ["btc_trace_large", 3], ["btc_trace_colonial_backward", 3]] as const) {
       const doc = await PDFDocument.load(await renderPdf(paperReport(of(name), {}, when), fontFiles()));
@@ -124,7 +134,13 @@ describe("the report on one trace (ADR-0192)", () => {
     const { blocks } = paperReport(view, { about: { name: "", reference: "R-17", own_address: "", what_happened: "" } } as never, when);
     expect(one(blocks, "ask")!.asks).toEqual(["Are these addresses yours?", "Please keep the records of the accounts behind these payments.", "Where did you send the money after the swap?"]);
     expect(words(blocks)).toContain("3 payments, 6.88934272 BTC in all, largest first.");
-    expect(one(blocks, "lead")!.report).toBe("Bitcoin trace report · 25 November 2025 · Ref. R-17");
+    const lead = one(blocks, "lead")!;
+    expect([lead.report, lead.made]).toEqual(["Bitcoin trace report", "25 November 2025 · Ref. R-17"]);
+    expect(lead.facts).toEqual([
+      { label: "Paid", value: "8.73 BTC", more: "3 August 2017", bad: false },
+      { label: "From", value: "Wannacry", more: "Ransomware, labelled", bad: true },
+      { label: "Most went to", value: "Changelly", more: "Likely, 79% of the money", bad: false },
+    ]);
     // Who sent money holds none of it: it is not asked to hold any.
     expect(one(paperReport(of("btc_trace_backward"), {}, when).blocks, "ask")!.asks).toEqual(["Is this address yours?", "Please keep the records of the account behind this payment."]);
   });

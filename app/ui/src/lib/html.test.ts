@@ -15,7 +15,7 @@ function texts(blocks: Block[]): string[] {
   return blocks.flatMap((b) => {
     switch (b.kind) {
       case "lead":
-        return [b.report, b.text, b.sub, ...(b.chip ? [b.chip.text] : []), ...b.notes];
+        return [b.made, b.report, ...b.facts.flatMap((x) => [x.label, x.value, x.more]), ...b.notes];
       case "split":
         return b.rows.flatMap((r) => [r.name, ...(r.chip ? [r.chip] : []), r.what, r.when, r.share, r.amount]).filter(Boolean);
       case "next":
@@ -139,7 +139,7 @@ describe("the HTML report", () => {
     expect(count(/<table>/g)).toBe(report.blocks.filter((b) => b.kind === "table" && !b.entries).length);
     expect(count(/<table class="lines">/g)).toBe(of("lines"));
     expect(count(/<aside>/g)).toBe(of("note"));
-    expect(count(/<dl>/g)).toBe(of("fields") + of("pay"));
+    expect(count(/<dl>/g)).toBe(of("fields") + of("pay") + of("lead"));
     expect(count(/<hr class="page">/g)).toBe(of("pagebreak"));
     // Every tag that opens closes.
     for (const tag of ["html", "head", "body", "main", "footer", "table", "thead", "tbody", "tr", "td", "th", "dl", "dt", "dd", "ul", "li", "aside", "p", "h1", "h2", "h3", "h4", "title", "style"])

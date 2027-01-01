@@ -97,13 +97,17 @@ nav.contents li.top { font-weight: 700; }
 nav.contents a { color: var(--ink); text-decoration: none; }
 nav.contents a:hover, nav.contents a:focus { text-decoration: underline; }
 header.lead { padding-top: 30px; margin-bottom: 26px; }
-header.lead .brand { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 34px; }
+header.lead .brand { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 22px; }
 header.lead .brand > span { display: flex; align-items: center; gap: 10px; }
-header.lead .brand .what { color: var(--muted); font-weight: 400; }
-header.lead h1 { font-size: 36px; line-height: 1.18; font-weight: 400; padding: 0; margin: 0 0 10px; }
-header.lead .sub { font-size: 17px; color: var(--muted); }
-.tag { display: inline-block; background: #e8f1f5; color: #1f5470; font-weight: 700; border-radius: 8px; padding: 5px 11px; }
-.tag.bad { background: #fbeceb; color: #b4372f; }
+header.lead .brand .made { color: var(--muted); font-weight: 400; }
+header.lead h1 { font-size: 28px; line-height: 1.2; padding: 0; margin: 0 0 14px; }
+header.lead dl { display: flex; gap: 24px; border: solid var(--rule); border-width: 1px 0; margin: 0 0 14px; padding: 14px 0; }
+header.lead dl div { flex: 1; min-width: 0; }
+header.lead dt { color: var(--muted); font-size: 13.5px; }
+header.lead dd { margin: 0; line-height: 1.3; overflow-wrap: anywhere; }
+header.lead dd strong { display: block; font-size: 19px; }
+header.lead dd.bad strong { color: #b4372f; }
+header.lead dd span { color: var(--muted); font-size: 14px; }
 figure.split { display: flex; margin-bottom: 20px; }
 figure.split svg { flex: none; }
 figure.split svg text { font: 12px "Atkinson Hyperlegible Next", system-ui, sans-serif; text-anchor: middle; fill: #5c6b78; }
@@ -142,7 +146,7 @@ hr.page { border: 0; border-top: 2px solid var(--rule); margin: 38px 0 0; }
 @media (max-width: 640px) {
   main, footer { padding-left: 16px; padding-right: 16px; }
   header.cover { margin: 0 -16px 18px; }
-  header.lead h1 { font-size: 27px; }
+  header.lead dl { flex-direction: column; gap: 12px; }
   figure.split svg { display: none; }
   figure.split ul { padding: 0; }
   figure.split li { height: auto; padding: 10px 0; }
@@ -161,7 +165,7 @@ hr.page { border: 0; border-top: 2px solid var(--rule); margin: 38px 0 0; }
   .mono { font-size: 8.5pt; }
   main, footer { max-width: none; padding-left: 0; padding-right: 0; }
   header.cover { margin-left: 0; margin-right: 0; }
-  header.cover .band, th, p.warn, p.callout, p.next, .tag, .chip, section.ask, aside, ul.stats li, svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  header.cover .band, th, p.warn, p.callout, p.next, .chip, section.ask, aside, ul.stats li, svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   hr.page { break-after: page; visibility: hidden; margin: 0; }
   h2, h3, h4 { break-after: avoid; }
   tr, aside, li, figure, section.place, section.pay, section.ask { break-inside: avoid; }
@@ -271,14 +275,8 @@ function block(b: Block, next: () => number, h: Heading): string {
 
 const MARK = `<svg class="mark" viewBox="0 0 54 24" width="54" height="24" aria-hidden="true"><path d="M5 6L26 18L47 11" fill="none" stroke="#7fa9c4" stroke-width="2"/><circle cx="5" cy="6" r="4.5" fill="#6ea8cf"/><circle cx="26" cy="18" r="4.5" fill="#6ea8cf"/><circle cx="47" cy="11" r="6" fill="#f0a03c"/></svg>`;
 
-/** `text` with the words of `bold` in it bold. */
-function boldIn(text: string, bold: string | null): string {
-  const at = bold ? text.indexOf(bold) : -1;
-  return at < 0 ? escapeHtml(text) : `${escapeHtml(text.slice(0, at))}<strong>${escapeHtml(bold!)}</strong>${escapeHtml(text.slice(at + bold!.length))}`;
-}
-
 function leadHtml(b: Extract<Block, { kind: "lead" }>): string {
-  return `<header class="lead">\n<p class="brand"><span>${MARK}OpenChainTrail</span> <span class="what">${escapeHtml(b.report)}</span></p>\n<h1>${boldIn(b.text, b.bold)}</h1>\n<p class="sub">${escapeHtml(b.sub)}</p>${b.chip ? `\n<p><span class="tag${b.chip.bad ? " bad" : ""}">${escapeHtml(b.chip.text)}</span></p>` : ""}${b.notes.map((n) => `\n<p>${escapeHtml(n)}</p>`).join("")}\n</header>`;
+  return `<header class="lead">\n<p class="brand"><span>${MARK}OpenChainTrail</span> <span class="made">${escapeHtml(b.made)}</span></p>\n<h1>${escapeHtml(b.report)}</h1>\n<dl>${b.facts.map((f) => `<div><dt>${escapeHtml(f.label)}</dt><dd${f.bad ? ' class="bad"' : ""}><strong>${escapeHtml(f.value)}</strong><span>${escapeHtml(f.more)}</span></dd></div>`).join("")}</dl>${b.notes.map((n) => `\n<p>${escapeHtml(n)}</p>`).join("")}\n</header>`;
 }
 
 const pointSvg = (tone: BarTone, glyph: string | null) => `<circle r="17" fill="${BAR_COLOURS[tone]}"/>${glyph ? `<path d="${glyph}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` : ""}`;
