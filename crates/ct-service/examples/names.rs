@@ -36,7 +36,7 @@ use serde_json::Value;
 const TRIES: usize = 5;
 /// Pages of D's history that are read to find its oldest payments (Bitcoin gives the newest
 /// first); an address with more is left out.
-const MAX_PAGES: usize = 40;
+const MAX_PAGES: usize = 2_000;
 /// Pages of the sender's history read for the payment before (as many as a trace reads).
 const SENDER_PAGES: usize = 10;
 /// Share of its transaction's outputs a Bitcoin payment into D must hold, in hundredths: the
