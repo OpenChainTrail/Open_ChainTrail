@@ -970,4 +970,16 @@ mod tests {
             [SwapCoin::UsdtTron]
         );
     }
+
+    #[test]
+    fn a_swap_is_between_dollars_only_where_both_coins_are() {
+        let ether_in = PaidIn {
+            coin: SwapCoin::Ether,
+            dollars: 1_000.0,
+        };
+        let payout = out(SwapCoin::UsdtTron, 995.0, 95.0);
+        let of = |paid: &PaidIn| compared(SwapService::FixedFloat, paid, &payout, &market());
+        assert!(!of(&ether_in).unwrap().dollars);
+        assert!(of(&TETHER_IN).unwrap().dollars);
+    }
 }

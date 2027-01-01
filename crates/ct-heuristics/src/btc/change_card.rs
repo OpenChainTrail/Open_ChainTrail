@@ -970,4 +970,19 @@ mod tests {
         let unconfirmed = habits(None, 0, &[(0xffff_fffe, None)]);
         assert_eq!(facts(&tx, 0, false, Some(&unconfirmed)).spent, None);
     }
+
+    #[test]
+    fn two_lock_times_near_their_own_heights_are_one_habit() {
+        // Different numbers, the same habit: each is the height of its own payment's time.
+        let paid = habits(Some(1_000), 1_000, &[]);
+        let spender = habits(Some(2_000), 1_990, &[]);
+        assert!(!differs(&paid, &spender).lock_time);
+    }
+
+    #[test]
+    fn only_the_second_output_is_the_last() {
+        let tx = payment();
+        assert!(!facts(&tx, 0, false, None).last);
+        assert!(facts(&tx, 1, false, None).last);
+    }
 }
