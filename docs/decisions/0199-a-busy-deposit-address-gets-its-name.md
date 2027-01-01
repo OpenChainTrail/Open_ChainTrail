@@ -29,6 +29,12 @@ because the first draw had left out most of 2021 to 2026. The address's own name
 - 25,791 busy wallets that get their own change back were asked: the tested form named one address, in five spans; the app's form cannot name any.
 - Point 3's second way was seldom needed (5 of the right ones); by itself, asked of all, it was right 3,326 times and wrong never, 8 companies.
 
+**The cases.** Of the 55 the app gets 44 right with this rule and ADR-0198, 40 before; they shaped both rules, so that is no score. The 41 stated cases of the names test stay right, and none of its people's wallets gets a name. One of its weaker
+cases (*ordered-032*) had no name and now has another one: the trace passes the deposit address as before, and the busy address it ends at later now says "Binance".
+
+**29 new cases,** sealed before the first was read, scored once: 23 right, 5 wrong, 1 not read. Nine are from papers not seen before (3 right, 5 wrong), 20 from two long lists the first set drew from too (all right, so likely easy ones).
+The 5 are one event: a swap service held a victim's coins for eight months and then handed them over to an account at Coinbase, which is what the app names. One of the 29 has its name from this rule.
+
 ## What it cannot do
 - It reads the page as it is today: an address used by one company years ago and by nobody since keeps the name, but one page does not show an earlier owner.
 - Names beside it mostly rest on shared spends themselves. The names from outside the ledger are the independent check.
