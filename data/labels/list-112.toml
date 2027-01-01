@@ -260,9 +260,7 @@ ethereum = [
 
 [[group]]
 entity = "Bybit"
-confidence = "low"
 role = "wallet that collects customers' deposits"
-caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0x7b5346e38749748e0f847e39f1f25fe983c64fae",
 ]
