@@ -527,10 +527,13 @@ try {
         // for an arrival, continue the trace on the other chain.
         const legend = (await page.$eval(".legend", (e) => e.textContent).catch(() => "")) ?? "";
         if (!/cross-chain link/i.test(legend) || !legend.includes("On another chain")) fail("the legend does not explain cross-chain links");
+        let before = "";
         for (const l of drawn.links) {
           await page.evaluate((id) => void window.__chaintrailCy.getElementById(id).emit("tap"), l.target);
-          await page.waitForSelector(".details .cross-tag", { timeout: 2000 }).catch(() => fail(`no details for the point of "${l.label}"`));
+          // This point's details, not still those of the one pressed before it.
+          await page.waitForFunction((was) => document.querySelector(".details .cross-tag") && document.querySelector(".details").textContent !== was, before, { timeout: 5000 }).catch(() => fail(`no details for the point of "${l.label}"`));
           const text = (await page.$eval(".details", (e) => e.textContent).catch(() => "")) ?? "";
+          before = text;
           const continues = await page.$$eval(".details .cross-exit a.btn", (els) => els.map((e) => [e.textContent ?? "", e.getAttribute("href") ?? ""]));
           const there = continues.filter(([t, h]) =>
             t.startsWith("Continue on ") && account.arrivals.some((a) => h.includes(`chain=${a.chain}`) && h.includes(`hash=${a.tx_hash}`) && h.includes(`to=${a.recipient.value}`)),
