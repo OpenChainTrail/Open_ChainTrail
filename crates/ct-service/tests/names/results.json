@@ -1088,7 +1088,7 @@
       ]
     },
     "ordered-007": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right",
       "named": [
         [
@@ -1300,11 +1300,13 @@
     },
     "ordered-032": {
       "read": "2026-12-27",
-      "verdict": "no_name",
-      "possibly": [
-        "Binance"
-      ],
-      "why": "went past, to an unnamed service"
+      "verdict": "wrong",
+      "named": [
+        [
+          "Binance",
+          1000
+        ]
+      ]
     },
     "ordered-033": {
       "read": "2026-12-27",
@@ -1392,7 +1394,7 @@
       "verdict": "right"
     },
     "own-006": {
-      "read": "2026-12-31",
+      "read": "2027-01-01",
       "verdict": "right"
     },
     "own-007": {
@@ -1547,7 +1549,8 @@
     },
     "own-044": {
       "read": "2027-01-01",
-      "verdict": "right"
+      "verdict": "not_decided",
+      "why": "needs reading again (bitcoin tx)"
     },
     "own-045": {
       "read": "2027-01-01",
