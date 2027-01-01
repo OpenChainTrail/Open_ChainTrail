@@ -1,4 +1,4 @@
-// The drawing of "How it got there" (ADR-0201, `lib/routePicture.ts`): a list of the route's points, laid out
+// The drawing of "How it got there" (ADR-0202, `lib/routePicture.ts`): a list of the route's points, laid out
 // in a row by the styles, one under another where the page is narrow. Other parts of the money stand under it.
 
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";

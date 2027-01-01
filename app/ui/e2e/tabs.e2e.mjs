@@ -61,7 +61,7 @@ try {
     return page;
   };
   const names = (page) => page.getByRole("tab").allTextContents();
-  /** The view on screen: the chosen tab, or without tabs the one the button does not lead to (ADR-0201). */
+  /** The view on screen: the chosen tab, or without tabs the one the button does not lead to (ADR-0202). */
   const on = (page) =>
     page.evaluate(() => {
       const tab = document.querySelector("[role=tab][aria-selected=true]");

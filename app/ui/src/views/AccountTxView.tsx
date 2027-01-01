@@ -85,7 +85,7 @@ const buttonsOf = (chain: AccountChain, tx: View, own: boolean, primary: RefObje
   );
   };
 
-/** A transaction with one payment, drawn: who paid, and whom (ADR-0201). */
+/** A transaction with one payment, drawn: who paid, and whom (ADR-0202). */
 function OnePayment({ chain, tx, s, buttons }: { chain: AccountChain; tx: View; s: TxStart; buttons: ReactNode }) {
   const moved = tx.transfers.filter((t) => t.to === s.to && t.from !== t.to && sameAsset(t.asset, s.asset));
   const payers = [...new Map(moved.map((t) => [t.from, t])).values()];

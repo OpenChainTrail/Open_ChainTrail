@@ -1,4 +1,4 @@
-// The head of an address's page (ADR-0201): whose it is, as the label data has it, how sure that is, the
+// The head of an address's page (ADR-0202): whose it is, as the label data has it, how sure that is, the
 // address itself, and what can be done from here. Without a label the address is the heading.
 
 import type { ReactNode } from "react";

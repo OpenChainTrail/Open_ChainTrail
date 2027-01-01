@@ -41,6 +41,10 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 **The answer and the views**
 - The page opens with the answer in your own money and what to do now, with words to copy for the exchange or the token's issuer.
 - Whether USDT or USDC still lies at the address you paid, and whether its issuer froze it, is said first.
+- Every page has a new, calmer look: one bar on top, large headings, fewer boxes and one main button.
+- The answer comes with a picture of the largest route: who was paid, each step with its amount and date, and where it ended.
+- A transaction is drawn as money going from one side to the other; "Follow this money" stands with each receiver.
+- "Open the full graph" and "Back to the answer" replace the tabs. Settings is one page with a menu.
 - A graph with the main route straight across, a list of every place the money ended, and under the answer every
   transfer of a route. Advanced adds a timeline, a check by a second source, exact
   amounts and the record of the trace, in the same plain words.

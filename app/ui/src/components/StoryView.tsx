@@ -77,7 +77,7 @@ export function StoryView({
   transfers?: ReactNode;
   /** The person said this is their own payment (display only). */
   own?: boolean;
-  /** Opens the graph, where no tab leads there (the Standard level, ADR-0201). */
+  /** Opens the graph, where no tab leads there (the Standard level, ADR-0202). */
   toGraph?: () => void;
   /** Opens or closes every place, one by one, beside the Story. */
   onShowList?: () => void;

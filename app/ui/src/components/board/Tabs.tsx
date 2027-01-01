@@ -18,7 +18,7 @@ const TAB_TITLES: Record<BoardView, string | undefined> = {
   timeline: "When the money moved on the selected lead's route: how long it sat at each point",
 };
 
-/** With the answer and the graph alone there are no tabs (ADR-0201): each has the way to the other. */
+/** With the answer and the graph alone there are no tabs (ADR-0202): each has the way to the other. */
 export const tabbed = (views: readonly BoardView[]): boolean => views.length > 2;
 
 /** The way from the answer to the graph, and back. */

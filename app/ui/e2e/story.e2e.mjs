@@ -175,7 +175,7 @@ try {
       (await page.locator("aside.side .side-leads").count()) === 0,
     "the report and saving stand in the bar once; the list of places is one click away",
   );
-  check(!(await page.locator(".story-line").first().isVisible()), "the steps in words are one click under the picture (ADR-0201)");
+  check(!(await page.locator(".story-line").first().isVisible()), "the steps in words are one click under the picture (ADR-0202)");
   await openSteps(page);
   check(!(await page.locator(".story-text").first().isVisible()), "a step shows one line until it is clicked");
   await page.locator(".story-line").first().click();
@@ -551,7 +551,7 @@ try {
   // How the name is known is a line under the answer; what to report is the main button, in the first screen.
   const offer = unnamed.locator(".story-todo .story-name-offer");
   await offer.waitFor({ state: "attached", timeout: 30000 });
-  // Under the picture of the route (ADR-0201): once in sight it is the page's one main button.
+  // Under the picture of the route (ADR-0202): once in sight it is the page's one main button.
   await unnamed.locator(".story-todo .main-action .btn").scrollIntoViewIfNeeded();
   await unnamed.waitForTimeout(300);
   const offerAt = await offer.evaluate((el) => {
@@ -1127,7 +1127,7 @@ try {
   }
 
   {
-    // Small windows: the answer and the head of its picture stay in view (ADR-0201), the closed
+    // Small windows: the answer and the head of its picture stay in view (ADR-0202), the closed
     // panel counts what the Story counts, and "Edit" shows the settings of the answer on screen.
     const p = await fresh();
     const card = `#/trace?txid=${TXID}&vout=1&dir=forward&hops=2&run=1`;

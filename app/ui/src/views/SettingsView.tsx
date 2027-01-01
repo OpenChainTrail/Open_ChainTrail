@@ -36,7 +36,7 @@ function groupOf(section: string | undefined): (typeof GROUPS)[number][0] {
   return "keys";
 }
 
-/** Settings kept on this computer, in four parts with a menu beside them (ADR-0201). First the keys,
+/** Settings kept on this computer, in four parts with a menu beside them (ADR-0202). First the keys,
  * each folded to its name and whether one is saved (a link to a key opens it): the Alchemy key every Ethereum trace and lookup reads with,
  * the Infura key "Check secondary source" checks Ethereum and rollup facts with (ADR-0023, ADR-0026), and the optional TronGrid
  * key that makes Tron faster (ADR-0020) and FastNEAR's for swaps through NEAR Intents (ADR-0125) and Blockscout's, Ethereum's backup (ADR-0193). A key is never shown again once saved.

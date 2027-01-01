@@ -1,4 +1,4 @@
-// "How it got there" as a drawing (ADR-0201): the points of the chosen route in a row, the line into each
+// "How it got there" as a drawing (ADR-0202): the points of the chosen route in a row, the line into each
 // with its amount and date, and up to two other parts of the money leaving it. It says nothing the
 // route's own steps do not (`storyRoute`); the steps themselves open under it.
 

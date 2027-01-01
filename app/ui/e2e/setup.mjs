@@ -33,7 +33,7 @@ export async function launchBrowser({ parked = false, ...options } = {}) {
 }
 
 /** Shows the "Graph" or the "Story" of a trace: by its tab where there are tabs (Advanced, or the
- * parked views), else by the button that leads from the one to the other (ADR-0201). */
+ * parked views), else by the button that leads from the one to the other (ADR-0202). */
 export async function showView(page, name) {
   const tab = page.getByRole("tab", { name, exact: true });
   const button = page.locator(`[data-view-switch="${name.toLowerCase()}"]`);
@@ -43,7 +43,7 @@ export async function showView(page, name) {
   else if ((await button.count()) > 0) await button.first().click();
 }
 
-/** Opens the steps in words, folded under the picture of the route (ADR-0201); where no picture is drawn they stand open. */
+/** Opens the steps in words, folded under the picture of the route (ADR-0202); where no picture is drawn they stand open. */
 export async function openSteps(page) {
   await page.locator(".story-steps").first().waitFor({ state: "attached", timeout: 30_000 });
   const fold = page.locator("details.story-by-step:not([open]) > summary");

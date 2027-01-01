@@ -1256,7 +1256,7 @@ function NodeDetails({
   return (
     <section className="details" aria-label="Selected item">
       {plainLead && (
-        // The Standard level (ADR-0201): how much ended here comes first.
+        // The Standard level (ADR-0202): how much ended here comes first.
         <p className="details-figure">
           {leadShare(t, plainLead) !== null && (
             <span className="muted">

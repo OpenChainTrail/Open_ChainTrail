@@ -64,7 +64,7 @@ describe("graph contrast", () => {
 
 // One type scale of six steps, body text 15 px, nothing under 13 px; a
 // rule takes a step, never a size of its own (the 3D scene's floating names keep theirs). Above the
-// steps stand two sizes for the one thing a page is about (ADR-0201): its heading, and the amount of a place.
+// steps stand two sizes for the one thing a page is about (ADR-0202): its heading, and the amount of a place.
 describe("one type scale", () => {
   const css = source.replace(/\/\*[\s\S]*?\*\//g, "");
   const steps = Object.fromEntries([...css.matchAll(/--text-(xs|s|m|l|xl|xxl):\s*([\d.]+)rem/g)].map((m) => [m[1]!, Number(m[2]) * 16]));

@@ -359,7 +359,7 @@ function bucketKeys(t: Trace): Map<number, string> {
   return m;
 }
 
-/** `plain`: what was too small to follow and the fees are one line (the Standard level, ADR-0201). */
+/** `plain`: what was too small to follow and the fees are one line (the Standard level, ADR-0202). */
 function buckets(t: Trace, plain = false): Bucket[] {
   const list: Bucket[] = storyAnswer(t).outcomes.map((o) => ({ key: o.key, name: o.label, colour: outcomeColour(t, o), amount: o.equiv, leads: o.leads }));
   if (plain) {

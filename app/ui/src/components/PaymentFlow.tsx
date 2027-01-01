@@ -1,4 +1,4 @@
-// A transaction as a picture (ADR-0201): who paid on the left, a card for each place the money went on the
+// A transaction as a picture (ADR-0202): who paid on the left, a card for each place the money went on the
 // right, and a line to each, thicker for the larger part. Where the page is narrow the cards stand one under another.
 
 import { type ReactNode, useEffect, useRef, useState } from "react";

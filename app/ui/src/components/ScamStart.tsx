@@ -1,4 +1,4 @@
-// "Were you scammed?" on the start page (ADR-0089, ADR-0201): two plain lines, the rest in a fold: where the id is in a wallet's history and in an exchange's
+// "Were you scammed?" on the start page (ADR-0089, ADR-0202): two plain lines, the rest in a fold: where the id is in a wallet's history and in an exchange's
 // withdrawal record (drawn as generic panels, not any product's screens), what it looks like,
 // and that the address paid works too.
 

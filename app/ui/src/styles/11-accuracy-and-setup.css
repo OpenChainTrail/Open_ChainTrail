@@ -224,7 +224,7 @@
 .scam-where {
   margin: 8px 0;
 }
-/* One line (ADR-0055, ADR-0201): each chain and whether it is ready; the longer words are in its tooltip. */
+/* One line (ADR-0055, ADR-0202): each chain and whether it is ready; the longer words are in its tooltip. */
 .readiness-list {
   display: flex;
   flex-wrap: wrap;
