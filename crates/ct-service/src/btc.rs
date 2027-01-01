@@ -59,6 +59,14 @@ pub(crate) fn same_key_views(twins: Vec<Address>) -> Vec<SameKeyView> {
         .collect()
 }
 
+/// Those of `sources` that answered a request of `sent`, in their order: what a trace says it was
+/// read from. `None`: none was asked (everything was in the local cache).
+fn answered(sources: &[String], sent: &ct_providers::RequestList) -> Option<String> {
+    let gave = |s: &&String| (sent.requests.iter()).any(|r| r.host == **s && r.sha256.is_some());
+    let names: Vec<&str> = sources.iter().filter(gave).map(String::as_str).collect();
+    (!names.is_empty()).then(|| names.join(", "))
+}
+
 impl AppService {
     pub async fn btc_address(&self, req: AddressRequest) -> Result<AddressView> {
         let _work = self.work();
@@ -240,7 +248,11 @@ impl AppService {
             .during(ct_providers::with_request_log(&log, run))
             .await?;
         if let Some(data) = &mut view.data {
-            data.requests = Some(log.list());
+            let sent = log.list();
+            if let Some(answered) = answered(&self.provider.sources(), &sent) {
+                data.source = answered;
+            }
+            data.requests = Some(sent);
             self.hold_answers(&log, data.evidence.as_deref(), &view.report);
         }
         // A trace the user stopped is not the answer to its request: never shown again as one.
@@ -435,5 +447,39 @@ fn shape_view(shape: &TxShape) -> ShapeView {
         service_confidence: shape.service_confidence(),
         coinjoin_confidence,
         evidence,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::answered;
+
+    /// A trace said "from mempool.space" also where another source had answered for it.
+    #[test]
+    fn a_trace_names_the_sources_that_answered() {
+        let sources = ct_providers::BitcoinProvider::sources(
+            &ct_providers::default_bitcoin_provider().unwrap(),
+        );
+        let request = |host: &str, answered: bool| ct_providers::RequestRecord {
+            at_ms: 0,
+            host: host.into(),
+            method: "GET".into(),
+            status: if answered { 200 } else { 0 },
+            bytes: 0,
+            sha256: answered.then(String::new),
+        };
+        let list = |requests| ct_providers::RequestList {
+            requests,
+            not_listed: 0,
+        };
+        let sent = list(vec![
+            request("mempool.emzy.de", true),
+            request("mempool.space", false),
+            request("blockstream.info", true),
+            request("api.trongrid.io", true),
+        ]);
+        let said = answered(&sources, &sent);
+        assert_eq!(said.as_deref(), Some("blockstream.info, mempool.emzy.de"));
+        assert_eq!(answered(&sources, &list(Vec::new())), None);
     }
 }

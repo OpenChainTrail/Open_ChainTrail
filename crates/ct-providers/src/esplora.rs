@@ -52,6 +52,16 @@ impl Esplora {
         Self::new("blockstream.info", "https://blockstream.info/api", http)
     }
 
+    /// Blockstream's software at a public address of its own (ADR-0187).
+    pub fn btcscan(http: HttpClient) -> Self {
+        Self::new("btcscan.org", "https://btcscan.org/api", http)
+    }
+
+    /// A volunteer's mempool explorer (ADR-0187).
+    pub fn emzy(http: HttpClient) -> Self {
+        Self::new("mempool.emzy.de", "https://mempool.emzy.de/api", http)
+    }
+
     async fn get<T: serde::de::DeserializeOwned>(&self, path: &str) -> Result<T> {
         let url = format!("{}{}", self.base, path);
         get_json(self.transport.as_ref(), &self.name, &url).await

@@ -134,6 +134,10 @@ names test are judged the same at every one of them.
 **Back**, 67 of the same wallets: 12 steps instead of 8 brought the money from a named exchange from 37.1 to 39.4%. Over the 37 traces read again without their exchange's
 name that gain was 3.9 points, and wrong names went from 2.8 to 4.3%, more than a third of it. So traces back keep 8 steps and 100 transactions.
 
+**Ethereum, a first look** (the pass lines fixed before): USDT and USDC from 21 wallets named in cases, of the 40 planned, because the reading allowed for it ended there. The 8 steps
+stopped 4 of the traces and 1.4% of the money; at 12 steps nothing was stopped and no more money reached a named exchange (14.5% at both). None met the 60 address
+histories. So the limits stay. In 2 of the 21 an address with more than 2,000 movements of ETH was not followed, 5.1% of the money.
+
 ## §4.7 On Tron and Ethereum
 
 **Measured** (ADR-0100; `crates/ct-verify/tests/named_service.rs` recomputes it offline from

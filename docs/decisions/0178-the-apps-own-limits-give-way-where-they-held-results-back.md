@@ -35,4 +35,5 @@ The pass lines were written down before the addresses were read; the counts are 
 
 ## What it cannot do
 - It names nobody by itself: more ends are reached and looked at, by the same rules and at the same confidence.
-- The 8 steps on Tron and the stop at an unnamed wallet with 1,000 payments or more were measured before and stay. The steps on Ethereum are not measured yet and stay at 8.
+- The 8 steps on Tron and the stop at an unnamed wallet with 1,000 payments or more were measured before and stay. On Ethereum a first
+  look (21 traces of USDT and USDC) found nothing more at a named exchange past 8 steps, so they stay too.

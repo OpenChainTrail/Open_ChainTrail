@@ -357,6 +357,10 @@ impl BitcoinProvider for ReadAhead<'_> {
         self.inner.name()
     }
 
+    fn sources(&self) -> Vec<String> {
+        self.inner.sources()
+    }
+
     fn ahead(&self, expected: Vec<Expected>) {
         *self
             .expected
