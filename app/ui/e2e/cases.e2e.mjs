@@ -266,7 +266,7 @@ try {
     "the handover report comes first, alone; then the full reports; Data the JSON and CSV",
   );
   check(
-    (await page.locator(".export-items .export-check").count()) === 4 && (await page.locator(".export-items .export-options .export-check").count()) === 4,
+    (await page.locator(".export-items .export-check").count()) === 3 && (await page.locator(".export-items .export-options .export-check").count()) === 3,
     "every option sits under its own group's actions, none between them",
   );
   check(!(await page.locator(".export-items [data-with-notes]").isChecked()), "notes go into a report only once asked for");
@@ -278,7 +278,7 @@ try {
     traceHtml.name.startsWith("DEMO-OpenChainTrail-report") && traceHtml.name.endsWith(".html") && traceHtmlText.startsWith("<!doctype html>") && traceHtmlText.includes("Content-Security-Policy") && !/<script/i.test(traceHtmlText),
     "a saved trace saves its report as one HTML file that loads nothing",
   );
-  check(traceHtmlText.includes(`<title>${DEMO}Trace report</title>`) && traceHtmlText.includes("Leads are leads, not proof") && /<h2[^>]*>/.test(traceHtmlText), "the HTML report has the trace report's title, headings and disclaimer");
+  check(traceHtmlText.includes(`<title>${DEMO}Trace report</title>`) && traceHtmlText.includes("Names are leads, not proof") && /<h2[^>]*>/.test(traceHtmlText), "the HTML report has the trace report's title, headings and disclaimer");
 
   // The case page lists the trace and the note; case notes save.
   await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Colonial Pipeline ransom/ }).first().click();
@@ -294,17 +294,17 @@ try {
   // Before a report: the check lists what to know, and stops nothing.
   await openReport();
   check(
-    ((await pointedOut("trace_unverified").textContent()) ?? "").includes("No check of its facts is recorded"),
-    "before a report, the check says the saved trace's facts were never verified",
+    ((await pointedOut("trace_unverified").textContent()) ?? "").includes("No second source was asked"),
+    "before a report, the check says no second source was asked about the saved trace",
   );
   check(
     ((await report.locator(".report-checks").textContent()) ?? "").includes("nothing is left out because of it"),
     "the check says the report can still be made, with nothing left out",
   );
-  // The parts only: the 3D picture is a choice of its own, off unless chosen (ADR-0068).
-  check((await report.locator(".report-part").getByRole("checkbox").count()) === 11 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 9, "every part of the report is in to begin with but the person's own notes");
+  // The parts only.
+  check((await report.locator(".report-part").getByRole("checkbox").count()) === 11 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 5, "every part of the report is in to begin with but the person's own notes, the reasons, the transfers, the method and its accuracy");
   check(!(await report.getByRole("checkbox", { name: /^Case notes/ }).isChecked()) && !(await report.getByRole("checkbox", { name: /^Notes on traces/ }).isChecked()), "notes written for oneself go into a report only when ticked");
-  check(!(await report.locator(".report-scene").getByRole("checkbox").isChecked()), "the 3D picture is not in a report unless chosen");
+  check((await report.locator(".report-scene").count()) === 0, "no picture of the parked 3D view is offered (ADR-0186)");
   const casePdf = await pdfOf("Save as PDF");
   check(casePdf.name.startsWith("DEMO-OpenChainTrail-case-") && casePdf.doc.getPageCount() >= 3, "the case saves a PDF report with every trace");
   check(casePdf.doc.getTitle() === `${DEMO}Case report: Colonial Pipeline ransom`, "the case report is titled with the case");
@@ -394,7 +394,7 @@ try {
   // The activity log: what was done, newest first, including the reports made.
   const activity = (await page.locator(".activity-list").textContent()) ?? "";
   check(
-    ["Finding f1 changed", "Finding f1 added", "Bookmark “", "Trace saved as t1", "Case notes changed", "Case report saved (PDF; left out: Case notes, Notes on traces, addresses and transactions)", "Report on saved trace t1", "Evidence bundle of saved trace t1 made"].every(
+    ["Finding f1 changed", "Finding f1 added", "Bookmark “", "Trace saved as t1", "Case notes changed", "Case report saved (PDF; left out: Case notes, Why each place is taken for what it is, Transfers, Notes on traces, addresses and transactions, Method, How accurate the method is)", "Report on saved trace t1", "Evidence bundle of saved trace t1 made"].every(
       (t) => activity.includes(t),
     ),
     "the case's activity lists traces, notes, findings, bookmarks and reports",
@@ -449,7 +449,9 @@ try {
   // file is one page that asks the network for nothing and runs nothing.
   await report.getByRole("checkbox", { name: /^Case notes/ }).check();
   await report.getByRole("checkbox", { name: /^Notes on traces/ }).check();
-  await report.getByRole("checkbox", { name: /^Method/ }).uncheck();
+  await report.getByRole("checkbox", { name: /^How accurate/ }).check();
+  await report.getByRole("checkbox", { name: /^Why each place/ }).check();
+  await report.getByRole("checkbox", { name: /^Transfers/ }).check();
   check(((await report.locator(".report-kept").textContent()) ?? "").includes("this part was left out: Method"), "leaving a part out is said before the report is made");
   const html = await saved("Save as HTML");
   const htmlText = html.bytes.toString("utf8");
@@ -472,7 +474,7 @@ try {
   check(asked.length === 1 && asked[0].startsWith("file:"), "opening the HTML report asks the network for nothing");
   check(
     (await sheet.title()) === `${DEMO}Case report: Colonial Pipeline ransom` &&
-      ["Limits of this report", "Findings", "Operator is known", "Leads are leads, not proof"].every((t) => sheetText.includes(t)),
+      ["Limits of this report", "Findings", "Operator is known", "Names are leads, not proof"].every((t) => sheetText.includes(t)),
     "the HTML report reads as the case report: its limits, findings and the leads-are-not-proof line",
   );
   check(
@@ -539,14 +541,14 @@ try {
   check((await page.title()) === "Saved trace · OpenChainTrail", "the window's title names the page");
   // Opened as it was left: the details stand over the list the check's result is in.
   if (await page.getByRole("button", { name: "Back to results" }).isVisible()) await page.getByRole("button", { name: "Back to results" }).click();
-  await page.getByRole("button", { name: "Verify facts" }).click();
+  await page.getByRole("button", { name: "Check secondary source" }).click();
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
   await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Colonial Pipeline ransom/ }).first().click();
   await page.waitForSelector(".case-trace", { timeout: 5000 });
   await openReport();
   check(
-    (await pointedOut("trace_unverified").count()) === 1 && /no fact could be checked/.test((await pointedOut("trace_unverified").textContent()) ?? ""),
-    "after a check that could check nothing (the demo's), the saved trace is still said as not checked",
+    (await pointedOut("trace_unverified").count()) === 1 && /could confirm no fact/.test((await pointedOut("trace_unverified").textContent()) ?? ""),
+    "after a check that could check nothing (the demo's), the saved trace is still said as without one",
   );
   await report.getByRole("button", { name: "Close" }).click();
 
@@ -577,7 +579,7 @@ try {
   await page.waitForSelector(".case-trace", { timeout: 5000 });
   check((await page.locator(".imported-trace").count()) === 0, "a trace made here carries no imported mark");
 
-  // A case file brought in from elsewhere: its traces say so until Verify facts passes here.
+  // A case file brought in from elsewhere: its traces say so until Check secondary source passes here.
   const ownCase = page.url();
   const exported = await saved("Export case file");
   const bundlePath = join(tmpdir(), `chaintrail-e2e-${process.pid}.json`);
@@ -599,7 +601,7 @@ try {
   const importedHtml = (await saved("Save report (HTML)")).bytes.toString("utf8");
   check(importedHtml.includes("Imported from another case file: not checked on this computer"), "the imported trace's report carries the mark");
   await page.keyboard.press("Escape");
-  await mark.getByRole("button", { name: "Verify facts" }).click();
+  await mark.getByRole("button", { name: "Check secondary source" }).click();
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
   check((await mark.count()) === 1, "a check that does not pass (demo mode) leaves the mark");
 
@@ -675,19 +677,19 @@ try {
   });
   check(box.right <= box.width + 1, "the current case fits a narrow window");
 
-  // "Verify facts" (ADR-0016) on a live trace: in demo mode nothing is checked, and the
+  // "Check secondary source" (ADR-0016) on a live trace: in demo mode nothing is checked, and the
   // result says so instead of passing.
   await page.goto(`${BASE}/?mock=1#/trace?${TRACE}&run=1`);
   await page.waitForSelector(".summary-amount", { timeout: 30000 });
-  await page.getByRole("button", { name: "Verify facts" }).click();
+  await page.getByRole("button", { name: "Check secondary source" }).click();
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
   const panel = (await page.textContent(".verify-panel")) ?? "";
-  check(panel.includes("no fact could be checked") && panel.includes("demo mode"), "Verify facts shows its result, and demo mode does not pass");
+  check(panel.includes("No second source") && panel.includes("demo mode"), "Check secondary source shows its result, and demo mode does not pass");
   // The verdict is said in one sentence from a status line that was there before;
   // the panel itself is not a live region (it would be read whole).
   check((await page.locator(".verify-panel").getAttribute("role")) === null, "the result panel is not a live region");
   check(
-    await page.locator('.side .sr-only[role="status"]').evaluateAll((els) => els.some((e) => (e.textContent ?? "").startsWith("Verify facts finished: Not checked"))),
+    await page.locator('.side .sr-only[role="status"]').evaluateAll((els) => els.some((e) => (e.textContent ?? "").startsWith("Check secondary source finished: No second source"))),
     "the verdict is said once, in a sentence",
   );
   // "Report to hand over" (ADR-0089): the short report (ADR-0061), the same trace on two pages
@@ -704,15 +706,15 @@ try {
   );
   const handoverSaid = await page
     .locator(".handover-status")
-    .filter({ hasText: "The report says its facts were not checked: the check could confirm none." })
+    .filter({ hasText: "No second source in the demo" })
     .first()
     .waitFor({ timeout: 10000 })
     .then(() => true, () => false);
   check((await page.locator("[data-check-again]:visible").count()) === 1, "a check on record is printed, and a new one is the person's choice");
-  check(handoverSaid, "after Verify facts, the handover report is saved with the check's result, and the line says so");
+  check(handoverSaid, "after Check secondary source, the handover report is saved with the check's result, and the line says so");
   {
     // Not checked yet: it runs the check first, says so with the check's progress, and can be
-    // saved before the check ends: that copy says its facts were not checked, and is the only one.
+    // saved before it ends: that copy is the only one.
     const slow = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await slow.goto(`${BASE}/?mock=1&delay=3000#/trace?${TRACE}&run=1`);
     await slow.waitForSelector(".story-headline", { timeout: 30000 });
@@ -721,8 +723,8 @@ try {
     check(asked, "while the form for page one is open, the place of the check's progress says it waits for the answer");
     await skipAbout(slow);
     check((await slow.locator("[data-handover-waiting]").count()) === 0, "and no longer once it is answered");
-    // Skipped before the check's plan has come (a tenth of a second), it says "that matter most": as right.
-    const waiting = await slow.locator(".handover-status").filter({ hasText: /Checking the facts (first|that matter most)/ }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+    // Skipped before the check's plan has come (a tenth of a second), it says which facts or not: both right.
+    const waiting = await slow.locator(".handover-status").filter({ hasText: /Asking a second source/ }).waitFor({ timeout: 5000 }).then(() => true, () => false);
     check(waiting, "the handover report on a trace not checked yet waits for the check, and says so");
     // One line with a bar, in one place on the page; the reasons are behind a fold.
     const line = slow.locator("aside.side .verify-progress");
@@ -730,16 +732,15 @@ try {
     check((await line.count()) === 1 && (await line.locator("progress").count()) === 1, "the check's progress is one line with a bar");
     check((await slow.locator(".handover-status").textContent()).match(/\d+ of \d+ checked/) === null, "and the report's line does not repeat it");
     check(!(await line.locator("details").evaluate((d) => d.open)) && (await line.locator("summary").textContent()) === "Why does it take this long?", "why it takes this long is behind a fold");
-    const [early] = await Promise.all([slow.waitForEvent("download", { timeout: 15000 }), slow.getByRole("button", { name: "Save it now, without the check" }).click()]);
+    const [early] = await Promise.all([slow.waitForEvent("download", { timeout: 15000 }), slow.getByRole("button", { name: "Save it now" }).click()]);
     check(early.suggestedFilename().startsWith("DEMO-OpenChainTrail-short-report"), "it can be saved at once, without waiting for the check");
-    check(early.suggestedFilename().includes("-not-checked"), "and its name says it is not checked");
     let second = false;
     slow.on("download", () => (second = true));
     await line.waitFor({ state: "detached", timeout: 20000 });
     await slow.waitForTimeout(1500);
     check(!second, "one press gives one file: none follows when the check ends");
-    const after = await slow.locator(".handover-status").filter({ hasText: "Its facts were not checked: it was saved without waiting for the check." }).count();
-    check(after === 1, "and the line says that copy's facts were not checked");
+    const after = await slow.locator(".handover-status").filter({ hasText: /second source|check/i }).count();
+    check(after === 0, "and the line says where it went, no more");
     await slow.close();
   }
   // By keyboard the focus stays with the action: never dropped to the top of the page because its
@@ -747,9 +748,10 @@ try {
   for (const [width, view] of [[1440, null], [1024, "Graph"]]) {
     const where = `${width} px, ${view ?? "Story"}`;
     const kb = await browser.newPage({ viewport: { width, height: 900 } });
+    await kb.addInitScript(() => localStorage.setItem("chaintrail-level", "advanced"));
     await kb.goto(`${BASE}/?mock=1&delay=1500#/trace?${TRACE}&run=1`);
-    await kb.waitForSelector(".story-headline", { timeout: 30000 });
-    if (view) await kb.getByRole("tab", { name: view, exact: true }).click();
+    await kb.waitForSelector("[role=tab]", { timeout: 30000 });
+    await kb.getByRole("tab", { name: view ?? "Story", exact: true }).click();
     const on = (selector) =>
       kb.waitForFunction((x) => document.activeElement?.matches(x) && document.activeElement.getClientRects().length > 0, selector, { timeout: 4000 }).then(() => true, () => false);
     const press = async (locator) => {
@@ -759,9 +761,9 @@ try {
     const REPORT = "[data-handover-report]";
     const VERIFY = "[data-verify-facts]";
     // The details form, then the report without waiting for its check.
-    await press(kb.locator(`${REPORT}:visible`));
+    await press(kb.locator(`${REPORT}:visible`).first());
     await press(kb.locator("[data-about-skip]"));
-    const early = kb.getByRole("button", { name: "Save it now, without the check" });
+    const early = kb.getByRole("button", { name: "Save it now" });
     await early.waitFor({ timeout: 5000 });
     check(await on(REPORT), `${where}: while the report waits for its check, the focus is on the report's button`);
     const [file] = await Promise.all([kb.waitForEvent("download", { timeout: 20000 }), press(early)]);
@@ -769,7 +771,7 @@ try {
     await kb.locator(".verify-progress").waitFor({ state: "detached", timeout: 20000 });
     await press(kb.locator(`${VERIFY}:visible`));
     await kb.locator(".verify-progress:visible").waitFor({ timeout: 5000 });
-    check(await on(VERIFY), `${where}: while the facts are checked, the focus is on "Verify facts"`);
+    check(await on(VERIFY), `${where}: while the facts are checked, the focus is on "Check secondary source"`);
     await kb.locator(".verify-progress").waitFor({ state: "detached", timeout: 20000 });
     await kb.waitForTimeout(300);
     check(await on(VERIFY), `${where}: and still when the check has ended`);
@@ -782,25 +784,26 @@ try {
     // An account trace (ADR-0093 point 5): the check of the answer's facts runs, the report is
     // saved with it once, and checking every fact is offered, never started.
     const acct = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await acct.addInitScript(() => localStorage.setItem("chaintrail-level", "advanced"));
     await acct.goto(
       `${BASE}/?mock=1&delay=3000#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&run=1`,
     );
-    await acct.waitForSelector(".story-headline", { timeout: 30000 });
+    await acct.waitForSelector("[role=tab]", { timeout: 30000 });
     const before = acct.locator("aside.side .check-time");
     await before.waitFor({ timeout: 5000 });
-    check((await before.textContent()) === "Checking every fact takes 1 to 3 minutes. Check only the facts behind the answer (under a minute).", "before a check starts, the panel says how long it takes and offers the check of the answer's facts");
+    check((await before.textContent()) === "Asking a second source about every fact takes 1 to 3 minutes. Ask only about the facts behind the answer (under a minute).", "before a check starts, the panel says how long it takes and offers the check of the answer's facts");
     const status = (text) => acct.locator(".handover-status").filter({ hasText: text }).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
     const first = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
-    await acct.locator(".story-todo [data-handover-report]").click();
+    await acct.locator("[data-handover-report]:visible").first().click();
     await skipAbout(acct);
-    check(await status("Checking the facts that matter most; the report is saved when that ends."), "on an account trace the handover report starts with the short check, and says so");
+    check(await status("Asking a second source; the report is saved when it has answered."), "on an account trace the handover report starts with the short check, and says so");
     const quickCopy = await first;
     check(quickCopy !== null && quickCopy.suggestedFilename().startsWith("DEMO-OpenChainTrail-short-report"), "the report is saved as soon as that check is in");
     let more = false;
     acct.on("download", () => (more = true));
-    // The demo's check confirms nothing, and the line says so plainly: never "checked (Not checked)".
-    check(await status("the check could confirm none"), "its line says what the check of the answer's facts found");
-    const all = acct.locator(".handover-status").getByRole("button", { name: "Check every fact too" }).first();
+    // The demo's check confirms nothing, and the line says so plainly: never as agreed.
+    check(await status("No second source in the demo"), "its line says what the check of the answer's facts found");
+    const all = acct.locator(".handover-status").getByRole("button", { name: "Ask about every fact too" }).first();
     check((await all.count()) === 1 && (await acct.locator(".verify-progress").count()) === 0, "checking every fact is offered beside it, not started");
     await all.click();
     const running = acct.locator("aside.side .verify-progress");

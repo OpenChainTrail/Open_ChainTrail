@@ -476,7 +476,7 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
       </p>
       {isImported(t) && (
         <p className="small imported-trace" role="note">
-          <strong>{IMPORTED_BADGE}.</strong> Open it and press Verify facts to check it from here.
+          <strong>{IMPORTED_BADGE}.</strong> Open it and press “Check secondary source”.
         </p>
       )}
       {isImportedChecked(t) && (

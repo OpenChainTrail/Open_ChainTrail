@@ -9,7 +9,6 @@ import { type ReactNode, useContext, useId, useMemo, useRef, useState } from "re
 import { isMock } from "../api/client";
 import { busyAfter, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "../lib/busyStart";
 import { documentSays, isDocumentedCase, mostStoppedAt, sentFromFlagged } from "../lib/documented";
-import { otherLimitNotes } from "../lib/export";
 import { feePayerAt, feePayerNotes } from "../lib/feePayer";
 import { formatShare } from "../lib/format";
 import { freezeAtHand } from "../lib/freezeRead";
@@ -28,13 +27,13 @@ import { payoutMatchAt, payoutMatchNotes } from "../lib/payoutMatch";
 import { paysIntoAt, paysIntoNotes } from "../lib/paysInto";
 import { busyReportLines, paymentLines } from "../lib/reportPayment";
 import { href, ownHref, parseRoute, safeHref } from "../lib/route";
-import { confidenceOf, headRow, holds, nameCaution, placeRows, senderCaution, sharesCaution, shortSteps } from "../lib/shortAnswer";
+import { REPORT, REPORT_AND_TELL, confidenceOf, headRow, holds, nameCaution, placeRows, senderCaution, sharesCaution, shortSteps } from "../lib/shortAnswer";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { answerDocumentNote, backwardAddresses, namesNobody, sharesNote, storyAnswer, storyRoute, wayLeads } from "../lib/story";
 import { aboutUnits, moneyAnswer } from "../lib/storyMoney";
 import { swapPayeeNotes, swapPayeesLine } from "../lib/swapPayees";
 import { swapAt, swapNotes } from "../lib/swaps";
-import { NO_WORTH, WORTH_IS, useWorth, worthLine, worthSource } from "../lib/worth";
+import { useWorth, worthLine } from "../lib/worth";
 import { AutoLookLine, AutoLookRead, useLookRead, useLookShown } from "./AutoLook";
 import { Basis, Id, Meter } from "./bits";
 import { BusyStartNotice } from "./BusyStart";
@@ -45,8 +44,7 @@ import { FeePayerNotice } from "./FeePayer";
 import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
 import { LookalikeNotice } from "./Lookalike";
-import { BackwardSummaryBox, CopyDetails, CopyText, LOOK_PAST_HINT, LOOK_PAST_SHORT, LookPastBox, NextStepsBlock, ThroughServiceBox, lookPastRoute, pastService, startsAtMatch } from "./NextSteps";
-import { PayoutChainWords } from "./PayoutChain";
+import { BackwardSummaryBox, CopyDetails, CopyText, hasBriefSteps, LOOK_PAST_HINT, LOOK_PAST_SHORT, LookPastBox, NextStepsBlock, ThroughServiceBox, lookPastRoute, pastService, startsAtMatch } from "./NextSteps";
 import { FollowPayout, MatchedStartBox, PayoutMatchNotice } from "./PayoutMatch";
 import { PaysIntoNotice } from "./PaysInto";
 import { type KnowItem, StoryKnow } from "./story/Know";
@@ -62,6 +60,7 @@ export function StoryView({
   lead: chosen,
   onChooseLead,
   onShowRoute,
+  transfers = null,
   own = false,
   report,
 }: {
@@ -69,7 +68,10 @@ export function StoryView({
   /** The lead whose route is told (null: the first of the short answer). */
   lead: number | null;
   onChooseLead: (lead: number) => void;
+  /** Opens or closes the list of the route's transfers under the Story. */
   onShowRoute?: () => void;
+  /** That list, while it is open. */
+  transfers?: ReactNode;
   /** The person said this is their own payment (display only). */
   own?: boolean;
   /** "Report to hand over", where the page has no other place for it (the Standard level). */
@@ -164,29 +166,23 @@ export function StoryView({
   );
   const know = useMemo((): KnowItem[] => {
     const items: KnowItem[] = [];
-    const p = (x: string) => <p key={x}>{x}</p>;
     const document = answerDocumentNote(t, answer);
     const name = known && !atStart && !answer.way ? nameCaution(t, answer.outcomes[0]?.leads[0]) : null;
-    if (name) items.push({ key: "name", line: name.line, body: <>{p(name.text)}{document && p(document)}</> });
-    else if (document) items.push({ key: "document-name", line: "This name and the payment rest on one record, not two.", body: p(document) });
+    if (name) items.push({ key: "name", line: name.line });
+    else if (document) items.push({ key: "document-name", line: "This name and the payment rest on one record, not two." });
     if (known && !atStart)
       for (const x of linkedNotes(t))
         items.push({
           key: `linked:${x.text}`,
           line: /^.+?\.(?= |$)/.exec(x.text)?.[0] ?? x.text,
-          body: (
-            <p>
-              {x.text}
-            </p>
-          ),
         });
     if (known)
-      for (const n of chains) items.push({ key: `chain:${n.found.first}`, line: `${formatShare(n.leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n), t.shareBase)} may be other people's money.`, body: <PayoutChainWords note={n} /> });
-    for (const n of known ? payouts : []) if (n.claim) items.push({ key: `payout:${n.found.deposit_tx}`, line: "The payment out is a match, not a record of this swap.", body: <p>{n.short} {n.means[0]}</p> });
+      for (const n of chains) items.push({ key: `chain:${n.found.first}`, line: `${formatShare(n.leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n), t.shareBase)} may be other people's money.` });
+    for (const n of known ? payouts : []) if (n.claim) items.push({ key: `payout:${n.found.deposit_tx}`, line: "The payment out is a match, not a record of this swap." });
     const mixed = quiet ? null : sharesCaution(shares);
-    if (mixed) items.push({ key: "shares", line: mixed.line, body: p(mixed.text) });
+    if (mixed) items.push({ key: "shares", line: mixed.line });
     const sender = senderText(t);
-    if (sender) items.push({ key: "sender", line: senderCaution(sender), body: <>{p(sender)}</> });
+    if (sender) items.push({ key: "sender", line: senderCaution(sender) });
     if (says)
       items.push({
         key: "document",
@@ -209,7 +205,6 @@ export function StoryView({
       });
     return items;
   }, [t, answer, known, atStart, quiet, chains, payouts, shares, says]);
-  const limits = useMemo(() => otherLimitNotes(t), [t]);
   const lookRead = useLookRead(t);
 
   // ---- what to do now, at the chosen place -----------------------------------------------------
@@ -309,11 +304,20 @@ export function StoryView({
   const tell = useMemo(() => whoToTell(t, past), [t, past]);
   const said = useMemo((): string[] => {
     if (!lead || !steps) return [];
-    if (reportFirst) return [`Report the address ${own ? "you paid" : "paid"} first: whoever runs it can say whose account the money went to.`, ...(tell ? ["If the money was stolen, report the theft in your country and add the report. Tell the company you sent the payment from too."] : ["If the money was stolen, report the theft and add the report."])];
+    if (reportFirst) return [`Report the address ${own ? "you paid" : "paid"} first: whoever runs it can say whose account the money went to.`, tell ? REPORT_AND_TELL : REPORT];
     const short = shortSteps(t, lead, steps, past).map((x) => (further && !picked && x.startsWith("The trace stopped at its limit") ? further.line : x));
     const first = payout?.follow ? ["Follow the payout: the money may have gone on there."] : swap?.outs.some((o) => o.next) && !short.some((x) => x.includes("Continue ")) ? [forward ? "Follow the payment out: the trail goes on there." : "Follow it back: the trail goes on there."] : [];
     return [...first, ...(possibly ? [`Ask ${possibly} first: this is possibly an address there (inferred).`, ...short.slice(-1)] : short)];
   }, [t, lead, steps, past, reportFirst, own, tell, payout, swap, possibly, forward, further, picked]);
+
+  const explorer =
+    offer?.explorer && !offer.who ? (
+      <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener" title={offer.explorer.then}>
+        Look it up on {offer.explorer.link.name}
+      </a>
+    ) : null;
+  // What the fold holds beyond the steps above it, which are not said twice at Standard (ADR-0188).
+  const moreToDo = (next && !shownNext) || sayOwn || looking || next?.others?.length || (tooBusy && node && !(atStart && further)) || offer?.who || explorer || (lead && hasBriefSteps(t, lead));
 
   const top = (
     <>
@@ -384,22 +388,12 @@ export function StoryView({
 
   const more = (
     <>
-      {/* The whole answer in shares, as reports print it. */}
-      {(money || answer.headline !== answer.short) && <p>{answer.headline}</p>}
-      {money && answer.sub && <p>{answer.sub}</p>}
-      {limits.map((n) => (
-        <p key={n}>{n}</p>
-      ))}
       {/* The start's label, where the record has none, and sanctions labels' listing dates beside the transfers'. */}
       <StartLabelLine trace={t} />
       <ListingNotice trace={t} />
-      {ledByBusy && t.chain !== "bitcoin" && <BusyStartNotice chain={t.chain} note={busy} folded />}
       {answer.starts && (
         <section className="story-more-part">
-          <h3>How several payments are counted</h3>
-          {answer.starts.more.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
+          <h3>The payments</h3>
           <ol className="story-starts-list small">
             {t.starts.slice(0, STARTS_SHOWN).map((s) => (
               <li key={`${s.txid}:${s.vout ?? ""}:${s.address ?? ""}`}>{startText(t, s)}</li>
@@ -410,23 +404,12 @@ export function StoryView({
       )}
       {swapPayees.length > 0 && <SwapPayeesPart notes={swapPayees} id={swapPart} />}
       {past === null && <AutoLookRead trace={t} />}
-      {worth && worth.state !== "asked" && (
-        <section className="story-more-part">
-          <h3>Worth in dollars</h3>
-          <p>{worth.state === "known" ? `${worthSource(t)} ${WORTH_IS}` : NO_WORTH}</p>
-        </section>
-      )}
     </>
   );
   const hasMore =
-    money !== null ||
-    answer.headline !== answer.short ||
-    limits.length > 0 ||
-    ledByBusy ||
     Boolean(answer.starts) ||
     swapPayees.length > 0 ||
     (past === null && lookRead) ||
-    (worth !== null && worth.state !== "asked") ||
     t.startLabels.length > 0 ||
     listingNotes(t).length > 0;
 
@@ -497,7 +480,7 @@ export function StoryView({
         ) : (
           !atStart && places
         )}
-        <StoryKnow items={items} story={story} more={hasMore ? more : null} moreRef={moreRef} />
+        <StoryKnow items={items} more={hasMore ? more : null} moreRef={moreRef} />
       </section>
 
       {story && lead && (
@@ -521,49 +504,48 @@ export function StoryView({
             note={further && acts.some((a) => a.key === "further") && !said.includes(further.line) ? <p className="small muted story-further-why">{further.line}</p> : undefined}
             scam={warnsOfRecovery(t, past) ? RECOVERY_SCAM : null}
           >
-            {((next && !shownNext) || sayOwn) && (
-              <div className="story-actions">
-                {next && !shownNext && (
-                  <a className="btn" href={safeHref(href(next.route))} title={next.caution}>
-                    {next.label}
-                  </a>
+            {moreToDo && (
+              <>
+                {((next && !shownNext) || sayOwn || explorer) && (
+                  <div className="story-actions">
+                    {next && !shownNext && (
+                      <a className="btn" href={safeHref(href(next.route))} title={next.caution}>
+                        {next.label}
+                      </a>
+                    )}
+                    {sayOwn && (
+                      <a className="btn" href={sayOwn} title="The answer is then told as yours. Nothing is sent or saved">
+                        This is my own payment
+                      </a>
+                    )}
+                    {explorer}
+                  </div>
                 )}
-                {sayOwn && (
-                  <a className="btn" href={sayOwn} title="The answer is then told as yours. Nothing is sent or saved">
-                    This is my own payment
-                  </a>
+                {looking && <p className="small muted story-look">{LOOK_PAST_SHORT}</p>}
+                {/* A trace on from one of several transfers says so (ADR-0088 part C). */}
+                {next?.others?.length ? <p className="small muted">{next.caution}</p> : null}
+                {next && <OtherTransfers next={next} />}
+                {tooBusy && node && !(atStart && further) && <TooBusy text={tooBusy} form={busyForm(t, node, lead)} />}
+                {offer?.who && (
+                  <div className="story-name-offer">
+                    <p>{offer.line}</p>
+                  </div>
                 )}
-              </div>
+                <NextStepsBlock trace={t} lead={lead} node={node} lookShown={look !== null} brief />
+              </>
             )}
-            {looking && <p className="small muted story-look">{LOOK_PAST_SHORT}</p>}
-            {/* A trace on from one of several transfers says so (ADR-0088 part C). */}
-            {next?.others?.length ? <p className="small muted">{next.caution}</p> : null}
-            {next && <OtherTransfers next={next} />}
-            {tooBusy && node && !(atStart && further) && <TooBusy text={tooBusy} form={busyForm(t, node, lead)} />}
-            {offer && (
-              <div className="story-name-offer">
-                <p>{offer.line}</p>
-                {offer.explorer && !offer.who && (
-                  <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener" title={offer.explorer.then}>
-                    Look it up on {offer.explorer.link.name}
-                  </a>
-                )}
-              </div>
-            )}
-            {tell && <p className="small story-tell">{tell}</p>}
-            <NextStepsBlock trace={t} lead={lead} node={node} lookShown={look !== null} copyShown={acts.some((a) => a.key === "copy")} />
           </StoryTodo>
-          {(!quiet || after) && <StoryRoute trace={t} story={story} lead={lead} largest={!picked && row?.leads[0] === leadIndex} among={row?.leads ?? []} onChooseLead={onChooseLead} onShowRoute={onShowRoute} />}
+          {(!quiet || after) && <StoryRoute trace={t} story={story} lead={lead} largest={!picked && row?.leads[0] === leadIndex} among={row?.leads ?? []} onChooseLead={onChooseLead} onShowRoute={onShowRoute} routeOpen={transfers !== null} />}
         </aside>
       )}
       {!lead && (
         // "The trace found no end": there is no route to tell, and still something to do.
         <aside className="story-side" aria-label="What to do">
-          <StoryTodo steps={forward && known ? [tell ? "If the money was stolen, report the theft in your country and add the report. Tell the company you sent the payment from too." : "If the money was stolen, report the theft and add the report."] : []} acts={furtherAct ? [furtherAct] : []} leads={false} report={report} about={null} scam={warnsOfRecovery(t, past) ? RECOVERY_SCAM : null}>
-            {tell && <p className="small story-tell">{tell}</p>}
+          <StoryTodo steps={forward && known ? [tell ? REPORT_AND_TELL : REPORT] : []} acts={furtherAct ? [furtherAct] : []} leads={false} report={report} about={null} scam={warnsOfRecovery(t, past) ? RECOVERY_SCAM : null}>
           </StoryTodo>
         </aside>
       )}
+      {transfers}
     </div>
   );
 }

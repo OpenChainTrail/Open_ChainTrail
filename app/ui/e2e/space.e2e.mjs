@@ -45,7 +45,7 @@ const check = (ok, what) => {
 };
 try {
   await waitForServer();
-  const browser = await launchBrowser({ args: SOFTWARE_GL });
+  const browser = await launchBrowser({ parked: true, args: SOFTWARE_GL });
   const errors = [];
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on("pageerror", (e) => errors.push(String(e)));
@@ -186,7 +186,7 @@ try {
   await browser.close();
 
   // ---- No WebGL: the tab says so ---------------------------------------------------------------------
-  const plain = await launchBrowser({ args: ["--disable-3d-apis"] });
+  const plain = await launchBrowser({ parked: true, args: ["--disable-3d-apis"] });
   const p2 = await plain.newPage({ viewport: { width: 1200, height: 800 } });
   await p2.goto(`${BASE}/?mock=1${trace}`);
   await p2.locator(".story-headline").waitFor();

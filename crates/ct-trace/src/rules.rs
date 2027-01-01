@@ -221,7 +221,7 @@ fn foundations(stop: Confidence) -> Vec<Rule> {
                       the way."
                 .into(),
             thresholds: vec![
-                "\"Verify facts\" checks them against independent sources: for Bitcoin the transaction's own \
+                "\"Check secondary source\" checks them against independent sources: for Bitcoin the transaction's own \
                  hash, its Merkle proof and its block's proof of work; for Ethereum, its rollups and Tron a \
                  second data source."
                     .into(),
@@ -1177,7 +1177,7 @@ fn possible_patterns() -> Vec<Rule> {
             limits: "Whose account the address is, and whether it is the exchange's own wallet, a customer's \
                      deposit address there, or a person's wallet that forwards everything to their account at \
                      the exchange: the ledger shows the same payments for all three, and only the exchange's \
-                     records say which. The page read is not among the facts \"Verify facts\" checks. A busy \
+                     records say which. The page read is not among the facts \"Check secondary source\" checks. A busy \
                      wallet without the note was not shown to be anyone else's."
                 .into(),
         },
@@ -1226,7 +1226,7 @@ fn possible_patterns() -> Vec<Rule> {
             limits: "No ledger joins the two payments: only the service's records can confirm it. The rates and \
                      wallets are those of December 2026; if the service changes them, fewer payments are named. \
                      Payments out in other coins or on other chains are not looked at, and where none is named, \
-                     none was ruled out. What was read is not among the facts \"Verify facts\" checks."
+                     none was ruled out. What was read is not among the facts \"Check secondary source\" checks."
                 .into(),
         },
         in_the_services_list(),
@@ -1319,8 +1319,8 @@ fn at_the_payers_own_address() -> Rule {
         limits: "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to \
                  a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be \
                  taken for the payment's. Ether paid by a contract on Arbitrum One and OP Mainnet is in no list and is \
-                 missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \"Verify \
-                 facts\" checks."
+                 missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \
+                 \"Check secondary source\" checks."
             .into(),
     }
 }
@@ -1398,7 +1398,7 @@ fn in_the_services_list() -> Rule {
         ],
         limits: "The list is SideShift's statement, not a record of a ledger, and only SideShift can confirm whose \
                  swap it was. A swap ordered long before it was paid is not found. What was read is not among the \
-                 facts \"Verify facts\" checks."
+                 facts \"Check secondary source\" checks."
             .into(),
     }
 }

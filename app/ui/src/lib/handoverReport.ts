@@ -118,7 +118,7 @@ export class HandoverReports {
       },
       (e: unknown) => {
         if (!this.saves.delete(key)) return;
-        this.set(key, { kind: "failed", reason: `the check of the facts did not finish (${reasonOf(e)}); no report was saved` });
+        this.set(key, { kind: "failed", reason: `the second source did not answer to the end (${reasonOf(e)}); no report was saved` });
       },
     );
   }
@@ -161,26 +161,22 @@ export function saveNowFirst(started: number | null, now: number): boolean {
   return started !== null && now - started >= SAVE_NOW_AFTER;
 }
 
-const NOTHING_TITLE = "Not checked";
-
 /** What the report's line says, in words. */
 export function handoverText(s: HandoverState): string | null {
   switch (s.kind) {
     case "idle":
       return null;
     case "asking":
-      return `Checking the facts first takes ${s.time}. The report can also be saved now: it then says its facts were not checked.`;
+      return `Asking a second source first takes ${s.time}. The report can also be saved now.`;
     case "checking":
       return s.quick
-        ? "Checking the facts that matter most; the report is saved when that ends."
-        : "Checking the facts first; the report is saved when the check ends.";
+        ? "Asking a second source; the report is saved when it has answered."
+        : "Asking a second source about every fact; the report is saved when it has answered.";
     case "saving":
       return "Saving the report…";
     case "saved":
-      if (s.verdict === null) return `${s.where} Its facts were not checked${s.why ? `: ${s.why}` : ""}.`;
-      // A check that confirmed nothing checked nothing: the report says so, and so does this line.
-      if (s.verdict.startsWith(NOTHING_TITLE)) return `${s.where} The report says its facts were not checked: the check could confirm none.`;
-      return `${s.where} The report prints the check of its facts${s.made ? ` made ${formatUtc(s.made)}` : ""}: ${s.verdict}.`;
+      if (s.verdict === null) return s.why === NO_RECORD ? `${s.where} No second source was asked: ${NO_RECORD}.` : s.where;
+      return `${s.where} ${s.verdict}${s.made ? ` (asked ${formatUtc(s.made)})` : ""}.`;
     case "failed":
       return `The report to hand over: ${s.reason}.`;
   }
@@ -192,4 +188,4 @@ export const WAITING_TEXT = "Waiting for your answer above: the details for the 
 
 /** What the action says about itself. */
 export const HANDOVER_TITLE =
-  "The report to hand over: two pages with the answer, the main route and who to ask for records. The facts behind its answer are checked first, and it can be saved without waiting";
+  "The report to hand over: two pages with the answer, the main route and who to ask for records. A second source is asked first, and it can be saved without waiting";

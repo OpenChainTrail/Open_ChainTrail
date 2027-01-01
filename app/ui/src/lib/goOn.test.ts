@@ -100,7 +100,7 @@ describe("the address paid is just past what a trace reads", () => {
 
   it("says the wait on Tron, with and without its free keys, longer for a longer history", () => {
     expect(tronReadOnWait(2211)).toBe(
-      "On Tron that takes 5 to 15 minutes, or 2 to 4 minutes with a free TronGrid key (Settings). “Verify facts” on every fact can then take over half an hour.",
+      "On Tron that takes 5 to 15 minutes, or 2 to 4 minutes with a free TronGrid key (Settings).",
     );
     expect(tronReadOnWait(10_000)).toContain("On Tron that takes 10 to 20 minutes, or 7 to 9 minutes with");
     // With both saved, the one time that applies.

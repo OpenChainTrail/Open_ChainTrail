@@ -27,7 +27,7 @@ ChainTrail **fetches on demand** and **analyses locally**, caching what it fetch
                           │ invoke(<command>, { req })                            │
                           └──────────────────────┬───────────────────────────────┘
 ┌────────────────────────────────────────────────▼──────────────────────────────────────────────────┐
-│ ct-service     AppService: one method per UI command; case files, settings, Verify facts           │
+│ ct-service     AppService: one method per UI command; case files, settings, Check secondary source           │
 │ ct-trace       the trace engines (Bitcoin, account chains), reports, graphs, rules for "Why?"      │
 │ ct-heuristics  pure heuristics: CoinJoin, change, service shapes, deposit addresses, links         │
 │ ct-labels      label packs, index, OFAC importer          ct-store   SQLite cache of chain data    │
@@ -37,7 +37,7 @@ ChainTrail **fetches on demand** and **analyses locally**, caching what it fetch
    Bitcoin: mempool.space and three more · Ethereum, Arbitrum, OP Mainnet, Base: Alchemy (user's key)
    Tron: TronGrid · contract names: Sourcify
 
- ct-verify: "Verify facts" in the app (ct-service runs it) and the accuracy gate's tests. It checks facts
+ ct-verify: "Check secondary source" in the app (ct-service runs it) and the accuracy gate's tests. It checks facts
  against second sources, Infura (user's key) and publicnode for Ethereum and the rollups, Alchemy or ZAN for Tron, both Esplora hosts for
  Bitcoin. No trace reads through it, and it has its own
  requests, parsers and rules; only the HTTP client (pacing, proxy, list of requests) is the readers'.
@@ -96,7 +96,7 @@ by `src/sets_file.rs`, ADR-0092) and searched in place there (`src/compact.rs`).
 
 **`ct-service`** is `AppService`, one method per UI command. `views.rs` is the contract with the UI.
 Its commands sit by kind in `btc.rs`, `accounts.rs`, `case_commands.rs` and `label_commands.rs`.
-It also keeps case files (`cases.rs`, `cases/`), what each trace read (`evidence.rs`), "Verify facts"
+It also keeps case files (`cases.rs`, `cases/`), what each trace read (`evidence.rs`), "Check secondary source"
 (`verify.rs`) and the settings with the users' keys (`settings.rs`, the keys in the system's keychain, `keychain.rs`, ADR-0172; never sent to the UI or logs).
 `fault.rs` keeps a panic to the command it happened in (ADR-0118).
 
@@ -131,8 +131,9 @@ there only, ADR-0009).
 from several starts, ADR-0095: its `starts`, and `shareBase`, the traced amount less what the starts count
 twice, which every share is a share of; `lib/starts.ts` words it, `lib/route.ts` carries the other starts in
 a link's `more`, `lib/tickStarts.ts` builds one from an address page's ticked payments). The
-trace board shows it in tabs: at the Standard level <!-- tabs:standard -->Story, Graph and Route<!-- /tabs -->, with <!-- tabs:standard-more -->River and 3D<!-- /tabs --> under "More views" on the same row (ADR-0089); at the Advanced
-level <!-- tabs:advanced -->Story, Graph, Route, River, 3D and Timeline<!-- /tabs --> (`levelViews` in `lib/boardView.ts`). Reports come out as PDF, HTML or Excel from the same blocks (`lib/report.ts`
+trace board shows it in tabs: at the Standard level <!-- tabs:standard -->Story and Graph<!-- /tabs -->; at the Advanced
+level <!-- tabs:advanced -->Story, Graph and Timeline<!-- /tabs --> (`levelViews` in `lib/boardView.ts`).
+Route, River and 3D are parked: their code and tests stay, no level shows them (ADR-0186). Reports come out as PDF, HTML or Excel from the same blocks (`lib/report.ts`
 and its writers). `?mock=1` runs the UI on recorded fixtures with no network.
 
 ## The rules, file by file

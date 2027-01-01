@@ -47,7 +47,7 @@ stop depends on it.
   payer's most recent activity are read (not past the block the trace is taken as of) and the
   start is reported if it is the later address of a pair. The transactions the report names are
   read through the trace's recorder, so they are kept with the facts the trace read and checked
-  by "Verify facts" like every other transaction. If any of these reads fails nothing is shown.
+  by "Check secondary source" like every other transaction. If any of these reads fails nothing is shown.
 - **What it does not establish.** Which of the two is the copy (the order is the order among the
   movements read: with only the later part of a history read, the copy can come first), who made
   it, or that a payment was a mistake; one owner can hold two similar addresses. Nothing shown
@@ -144,7 +144,7 @@ Bitcoin) the paying transaction's `OP_RETURN` holds a swap instruction:
    deposits, §4.4), largest lead first, each a trace of its own with its own accounting and facts
    check; a trace started this way starts none by itself.
 
-The note is not in the trace's record and is not checked by "Verify facts".
+The note is not in the trace's record and is not checked by "Check secondary source".
 
 ### 4.9 A payment into NEAR Intents: the ledger it settles on, and what the other chain shows (a note, never a step)
 
@@ -176,7 +176,7 @@ payments of the trace, largest traced part first:
    coin at rest that the service holds is said to be the service's, never as money that could be frozen there.
 6. "Continue on <chain>" and carrying on by itself: as in §4.8, for a payment out that was read or that fits.
 
-The note is not in the trace's record and is not checked by "Verify facts".
+The note is not in the trace's record and is not checked by "Check secondary source".
 
 ### 4.10 A payment into FixedFloat or SideShift: the payment out possibly made for it (a note, never a step)
 
@@ -334,7 +334,7 @@ no note, and **silence is no finding**: the lender may only be missing from the 
 The claim is an inference (`service.fee_payer`), worded "possibly a deposit address of …". Where
 the lender's label is a payment processor's or a wallet service's, it is "possibly a payment
 address run with …": the shop behind it is not known. No lead, amount or end changes. The loan is
-kept with the trace's facts (`AccountRecording::fee_loans`), and "Verify facts" reads the
+kept with the trace's facts (`AccountRecording::fee_loans`), and "Check secondary source" reads the
 transaction again: the lender, the receiver (both against the raw bytes) and that it took effect.
 "Same lender" is no sign that two addresses have one owner, and "Are these wallets connected?"
 does not use it.
@@ -359,7 +359,7 @@ Ethereum, Arbitrum One, OP Mainnet and Base, forward traces (ADR-0180). Relay ta
 4. With no such transaction, two on one chain, or a chain that could not be read, the note says so and names none.
 
 That the transaction answers this payment is a fact of both ledgers: no amount and no time decides it. What is paid out is Relay's own money, not the same coins, and who holds
-the address paid is not known. No lead, amount or end changes; the trace carries on there by itself (ADR-0104). "Verify facts" reads the event and the call data
+the address paid is not known. No lead, amount or end changes; the trace carries on there by itself (ADR-0104). "Check secondary source" reads the event and the call data
 again from the second source on each chain.
 
 **Measured:** 17,345 payments with a payment out on another chain, never two for one. The counts are in [MEASURED.md](MEASURED.md#414-relay).
@@ -383,7 +383,7 @@ four. A payment that leaves OP Mainnet is not followed: that direction is not me
    that answers two payments of the trace is named for neither. A chain that could not be read is said in the note.
 
 No lead, amount or end changes. A "likely" one carries on there by itself as a trace of its own (ADR-0104), a "possibly" only when asked. It is not among the facts
-"Verify facts" checks.
+"Check secondary source" checks.
 
 **Measured:** "likely" 9,224 right and 18 wrong on four unseen days. The counts are in [MEASURED.md](MEASURED.md#415-the-payers-own-address).
 

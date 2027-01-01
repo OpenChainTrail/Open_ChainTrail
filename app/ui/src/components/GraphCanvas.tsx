@@ -14,7 +14,7 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { Core } from "cytoscape";
 import { onThemeChange } from "../lib/theme";
-import { glide } from "./graph/arrange";
+import { glide, inRows } from "./graph/arrange";
 import { makeControls } from "./graph/controls";
 import { DEBUG, MARK_CLASSES, draw, drawnFor } from "./graph/draw";
 import { coarsePointer, createGraph } from "./graph/events";
@@ -25,7 +25,7 @@ import type { Named, Peek } from "./graph/names";
 import { leftOpening, openUp } from "./graph/opening";
 import { type GraphCanvasProps, type GraphControls, type Shared, newShared, pointAt, showPeek } from "./graph/shared";
 import { drawDisplay } from "./graph/update";
-import { inView, isSmall, opensWrapped, view } from "./graph/view";
+import { inView, isSmall, opensWrapped, view, wholeIsReadable } from "./graph/view";
 import { Minimap } from "./Minimap";
 import { FollowMarks, PointBar } from "./PointBar";
 
@@ -163,7 +163,11 @@ function useChoice(g: Shared, { display, path, pathKept = false, focusId, viewTa
     for (const id of viewTarget.ids) eles = eles.union(cy.getElementById(display.nodeOf.get(id) ?? id));
     if (eles.nonempty() && !(viewTarget.ifOut && inView(cy, eles))) {
       leftOpening(g);
-      view(cy, eles, eles.first(), true);
+      // After a trace joined: the whole way from the start, where that can be read, else what is new.
+      if (viewTarget.joined && inRows(cy) && wholeIsReadable(cy)) {
+        view(cy, cy.elements(), null, true, true);
+        g.refit = () => view(cy, cy.elements(), null, false, true);
+      } else view(cy, eles, eles.first(), true);
     }
   }, [g, display, viewTarget]);
 

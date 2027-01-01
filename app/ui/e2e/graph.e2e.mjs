@@ -210,7 +210,7 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "previe
 const failures = [];
 try {
   await waitForServer();
-  const browser = await launchBrowser();
+  const browser = await launchBrowser({ parked: true });
   for (const [name, query, account] of CASES) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     // These checks are about the graph: open traces on it, as a returning user who chose it would (ADR-0041).
@@ -327,7 +327,7 @@ try {
     }
     if (worst > 2) fail(`selecting leads moved drawn nodes up, down or left by up to ${Math.round(worst)}px`);
     // "Why am I seeing this?" (ADR-0036 stage 4): the selected lead says which rule made it,
-    // how that rule decides (its thresholds) and what it does not establish; so does a
+    // what was found here and where the method is explained; so does a
     // change output on Bitcoin.
     const whyText = async () => {
       const why = await page.$(".details .why");
@@ -338,7 +338,7 @@ try {
     const leadWhy = await whyText();
     if (leadWhy === null) fail('the selected lead has no "Why am I seeing this?"');
     else
-      for (const want of ["How it decides", "What it does not establish", "TRACING.md §"])
+      for (const want of ["in the glossary", "TRACING.md §"])
         if (!leadWhy.includes(want)) fail(`the lead's "Why am I seeing this?" does not say "${want}"`);
     // Glossary terms (ADR-0036 stage 4): a dotted word in the details opens its meaning in
     // place with a link to its glossary entry. Nothing navigates, and Escape closes it.
@@ -418,6 +418,9 @@ try {
       accounting: v.accounting.replace(/^Where it (went|came from)/, "Leads").replace("in proportion to value, rounded", "in proportion to value (pro-rata), rounded"),
     });
     const standardShown = tradeWords(await shown());
+    // What is certain whatever the rule, and the accounting, are at Advanced alone (ADR-0188).
+    advancedShown.leads = advancedShown.leads.replace(/at least [\d,.]+ \S+ certain/g, "");
+    if (standardShown.accounting === "") standardShown.accounting = advancedShown.accounting;
     if (standardShown.leads !== advancedShown.leads || standardShown.accounting !== advancedShown.accounting || standardShown.graph !== advancedShown.graph)
       fail(`Standard view changed ${["leads", "accounting", "graph"].filter((k) => standardShown[k] !== advancedShown[k]).join(", ")}`);
     await page.click(".level-switch");
@@ -524,10 +527,13 @@ try {
         // for an arrival, continue the trace on the other chain.
         const legend = (await page.$eval(".legend", (e) => e.textContent).catch(() => "")) ?? "";
         if (!/cross-chain link/i.test(legend) || !legend.includes("On another chain")) fail("the legend does not explain cross-chain links");
+        let before = "";
         for (const l of drawn.links) {
-          await page.evaluate((id) => window.__chaintrailCy.getElementById(id).emit("tap"), l.target);
-          await page.waitForSelector(".details .cross-tag", { timeout: 2000 }).catch(() => fail(`no details for the point of "${l.label}"`));
+          await page.evaluate((id) => void window.__chaintrailCy.getElementById(id).emit("tap"), l.target);
+          // This point's details, not still those of the one pressed before it.
+          await page.waitForFunction((was) => document.querySelector(".details .cross-tag") && document.querySelector(".details").textContent !== was, before, { timeout: 5000 }).catch(() => fail(`no details for the point of "${l.label}"`));
           const text = (await page.$eval(".details", (e) => e.textContent).catch(() => "")) ?? "";
+          before = text;
           const continues = await page.$$eval(".details .cross-exit a.btn", (els) => els.map((e) => [e.textContent ?? "", e.getAttribute("href") ?? ""]));
           const there = continues.filter(([t, h]) =>
             t.startsWith("Continue on ") && account.arrivals.some((a) => h.includes(`chain=${a.chain}`) && h.includes(`hash=${a.tx_hash}`) && h.includes(`to=${a.recipient.value}`)),
@@ -555,7 +561,7 @@ try {
       if (tapped) {
         await page.waitForTimeout(300);
         const changeWhy = await whyText();
-        if (!changeWhy?.includes("Change detection") || !changeWhy.includes("Address reuse (weight 0.95)"))
+        if (!changeWhy?.includes("Change detection") || !changeWhy.includes("rule id change"))
           fail('a change output\'s "Why am I seeing this?" does not explain change detection');
       }
     }
@@ -641,7 +647,7 @@ try {
     if (!far && (await page.locator(".graph-name").count()) > 0) fail("captions are drawn and names stand over the graph as well");
     if (far) {
       if (fitted.drawn > 0) fail(`the whole graph, too small for captions, still draws ${fitted.drawn}`);
-      if (!/only the main names and amounts are drawn/.test((await page.locator(".small-note").textContent().catch(() => "")) ?? ""))
+      if (!/ of [\d,]+ (addresses|points)|Point at an address to read its name/.test((await page.locator(".view-note").textContent().catch(() => "")) ?? ""))
         fail("the whole graph leaves captions out and nothing says how to read one");
       await page.locator(".canvas").focus();
       await page.keyboard.press("Escape");

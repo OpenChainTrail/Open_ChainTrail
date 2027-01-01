@@ -90,6 +90,11 @@ class CheckArchitecture(unittest.TestCase):
         self.assertIn("<!-- tabs:standard-more -->River and 3D<!-- /tabs -->", self.read("app/ui/CLAUDE.md"))
         self.assertEqual(self.check().returncode, 0)
 
+    def test_no_more_views_at_all_is_no_crash(self):
+        self.write("app/ui/src/lib/boardView.ts", BOARD.replace('["river", "space"]', "[]"))
+        r = self.check()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_links_that_lead_somewhere_pass(self):
         self.write("README.md", "[a](docs/ROADMAP.md#open-now) [b](docs/ROADMAP.md#open-now-1) [c](../../releases) "
                    "[d](https://example.org/x.md) [e](docs) `[f](none.md)`\n```\n[g](none.md)\n```\n")

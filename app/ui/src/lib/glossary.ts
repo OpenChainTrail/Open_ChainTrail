@@ -50,7 +50,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "basis",
     short: "Read directly from the blockchain: a transaction, an amount, an address, a time. It says what the chain recorded, not who was behind it.",
     long: [
-      "Facts are marked “On-chain fact” and have the confidence Certain. They are what “Verify facts” checks against independent sources.",
+      "Facts are marked “On-chain fact” and have the confidence Certain. “Check secondary source” asks another source for them again.",
       "Who controls an address is never an on-chain fact: that comes from a label or from an inference, and is marked as such.",
     ],
     rules: ["fact"],
@@ -63,7 +63,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "basis",
     short: "Worked out by one of the app's rules from what the chain shows, with a confidence. A lead to check, not proof.",
     long: [
-      "Every inference names the rule that made it and lists what the rule found. “Why am I seeing this?” under it shows how that rule decides and what it does not establish.",
+      "Every inference names the rule that made it and lists what the rule found. At Advanced, “Why am I seeing this?” under it shows how that rule decides and what it does not establish.",
       "An identification made by inference is worded as “likely” and drawn with a dashed outline, so it is not mistaken for a fact.",
     ],
     see: ["rule", "confidence", "fact"],
@@ -90,27 +90,27 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     long: [
       ...CONFIDENCE_LEVELS,
       "A route's confidence is the lowest confidence of any step on it.",
-      "Confidence is about the reasoning behind a statement. Whether the chain data itself is right is a separate question: see Verification.",
+      "Confidence is about the reasoning behind a statement. Whether the chain data itself is right is a separate question: see “Check secondary source”.",
     ],
     see: ["verification", "fact", "inference"],
   },
   {
     id: "verification",
-    term: "Verification (“Verify facts”)",
+    term: "Check secondary source",
     group: "basis",
-    short: "A separate check of the on-chain facts a trace read, against independent sources. It says nothing about inferences or labels.",
+    short: "The on-chain facts a trace read, asked again of another source. It says nothing about inferences or labels.",
     long: [
-      "Proved: the chain's own data shows it. Confirmed: independent sources say the same and none disagrees. Wrong: the sources contradict the data the trace used. Not verified: no source could check it, or they disagree. Note: not a fault; changed since the trace ran (for example, spent since), or two sources that count different things.",
-      "A verified trace has correct facts. Its inferences and labels keep the confidence they had: verification does not make a “likely exchange” certain.",
+      "Proved: the chain's own data shows it. The same: independent sources say the same and none disagrees. Differs: the sources contradict the data the trace used. Not confirmed: no source could answer, or they disagree with each other. Note: not a fault; changed since the trace ran (for example, spent since), or two sources that count different things.",
+      "Inferences and labels keep the confidence they had: a second source does not make a “likely exchange” certain.",
     ],
     see: ["confidence", "fact", "data-record"],
-    words: ["verify facts", "verification"],
+    words: ["check secondary source", "second source"],
   },
   {
     id: "rule",
     term: "Rule (method)",
     group: "basis",
-    short: "One of the engine's fixed tests that turn what the chain shows into a verdict. “Why am I seeing this?” shows the rule behind a verdict with its thresholds.",
+    short: "One of the engine's fixed tests that turn what the chain shows into a verdict. At Advanced, “Why am I seeing this?” shows the rule behind a verdict with its thresholds.",
     long: [
       "The rules are listed in this glossary under the terms they decide, printed from the engine's own list: the numbers shown are the ones the code applies. The method document (TRACING.md) explains the reasons for each.",
       "Advanced view also shows each rule's id, as it is written in the JSON export.",

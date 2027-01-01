@@ -851,7 +851,7 @@ export const BEHIND_SERVICE_TEXT =
 
 /** What "Trace further back anyway" says before it is pressed. */
 export const BEHIND_SERVICE_CAUTION =
-  "A service pools many customers' funds: behind its wallet, which payments in carried these funds is an allocation, not a link. The result shows the wallet's own sources. Records from the service are more reliable. ";
+  "A service mixes many customers' money, so behind its wallet the app can only estimate which payments in were this money. The result shows the wallet's own sources. The service's own records are better. ";
 
 /** Said first on a trace taken on from an end behind a possible payout chain (ADR-0098): the new
  * trace starts after the chain, so nothing in it shows the doubt any more. */

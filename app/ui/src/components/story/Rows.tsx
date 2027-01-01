@@ -8,8 +8,8 @@ import type { Trace } from "../../lib/model";
 import { type PlaceRow, confidenceOf, holds } from "../../lib/shortAnswer";
 import { type StoryAnswer, wayLabel, wayLeads } from "../../lib/story";
 import { aboutUnits } from "../../lib/storyMoney";
-import { Basis, Meter } from "../bits";
-import { labelColour, outcomeColour } from "../LeadsPanel";
+import { Basis, KindIcon, Meter, labelColour } from "../bits";
+import { outcomeCategory, outcomeColour } from "../LeadsPanel";
 import { StoryText } from "./Steps";
 
 /** Groups whose name, or lack of one, has to say how it is known. */
@@ -43,7 +43,7 @@ export function StoryRows({ trace: t, answer, rows, head, lead, onChooseLead, un
           <ul className="story-outcomes story-way">
             <li>
               <button type="button" className={`story-outcome${on ? " on" : ""}`} aria-pressed={on} disabled={through.length === 0} onClick={() => onChooseLead(through[0]!)} title="Tell the largest route through this address">
-                <span className="swatch" style={{ background: labelColour(answer.way.category) }} aria-hidden="true" />
+                <KindIcon category={answer.way.category} colour={labelColour(answer.way.category)} />
                 <span className="story-share">{formatShare(answer.way.equiv, answer.total)}</span>
                 <span className="story-outcome-text">
                   <strong>
@@ -67,7 +67,7 @@ export function StoryRows({ trace: t, answer, rows, head, lead, onChooseLead, un
           return (
             <li key={r.key} className={chosen ? "on" : undefined}>
               <button type="button" className={`story-outcome${chosen ? " on" : ""}`} aria-pressed={chosen} onClick={() => onChooseLead(r.leads[0]!)} title={r.leads.length === 1 ? "Tell the route to this end" : "Tell the route to the largest of these ends"}>
-                <span className="swatch" style={{ background: outcomeColour(t, r.outcome) }} aria-hidden="true" />
+                <KindIcon category={outcomeCategory(r.outcome)} colour={outcomeColour(t, r.outcome)} />
                 <span className="story-share">{r.share}</span>
                 <span className="story-outcome-text">
                   <strong>

@@ -1,6 +1,6 @@
 //! Deposit-address detection on Ethereum (ADR-0035 B.7): the exchange accounts court
 //! documents name, each reached one transfer in by a trace of the app's engine, read through
-//! the app's own reader (Alchemy, the user's free key) and checked by "Verify facts" against
+//! the app's own reader (Alchemy, the user's free key) and checked by "Check secondary source" against
 //! Infura's and publicnode's nodes (another operator; Infura with the user's free key).
 //!
 //! A case is an address D a document describes as an account (or a deposit address) at an
@@ -257,7 +257,7 @@ const SAID_1907: &[Said1907] = &[
     },
 ];
 
-/// Transactions "Verify facts" may have to read for one case (each is several node calls on
+/// Transactions "Check secondary source" may have to read for one case (each is several node calls on
 /// Infura, whose free plan is shared with the accuracy gate): a case whose trace read more is
 /// left out with the count.
 const MAX_TO_CHECK: usize = 400;

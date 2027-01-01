@@ -227,12 +227,8 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
                 className="btn small"
                 onClick={() => document.querySelector<HTMLButtonElement>("[data-verify-facts]")?.click()}
               >
-                Verify facts
+                Check secondary source
               </button>
-              <details className="fold">
-                <summary>What that does</summary>
-                <p>Verify facts checks it against the chains from here; once every fact passes, this note says so.</p>
-              </details>
             </div>
           )}
           {isImportedChecked(entry) && (

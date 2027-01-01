@@ -279,7 +279,7 @@ than what it read, often by minutes: it is never the height a history is complet
   the block its query ended at; TronGrid: the solidified block, its lists holding solidified
   blocks only), and a cache that serves the page later keeps it; or up to the last movement
   the history holds, if that is later. A movement a second source lists after that height
-  arrived after the trace read the address: "Verify facts" says so in a note, never as a wrong
+  arrived after the trace read the address: "Check secondary source" says so in a note, never as a wrong
   fact. One at or below it that the history lacks is wrong (when a source confirms it in its
   transaction). A recording made before pages said how far they were read is complete only up
   to the last movement each history holds; a movement after it and before the tip it recorded
@@ -631,7 +631,7 @@ Each case file quotes the document and states exactly what is and is not verifie
   authorization is not a transaction it sent (a sponsor's transaction can carry it), so the
   count cannot close. The reader then refuses the history ("… its history would be short"),
   and the branch ends there with that error: nothing wrong is reported, but such a wallet's
-  ether cannot be traced through. "Verify facts" counts the nonce the same way and reports a
+  ether cannot be traced through. "Check secondary source" counts the nonce the same way and reports a
   gap. A rule that counts the authorizations is planned (ROADMAP); until then this is a gap,
   as the rollups' unlisted ether is (above). Token histories are unaffected.
 - **Two internal ether transfers between the same two addresses in one Ethereum

@@ -17,7 +17,6 @@ export function ThemeSection() {
           </label>
         ))}
       </div>
-      <p className="muted small">River, Route and 3D are drawn on a night sky in the dark theme and on the page in the light one.</p>
     </section>
   );
 }

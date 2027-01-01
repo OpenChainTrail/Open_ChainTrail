@@ -3,8 +3,9 @@ import type { AccountTraceView, StatusView, TraceView } from "../api/types";
 import forward from "../../fixtures/btc_trace_forward.json";
 import weth from "../../fixtures/eth_trace_weth.json";
 import status from "../../fixtures/status.json";
+import { toTrace } from "./model";
 import { groupLeads } from "./leadGroups";
-import { leadsCsv, leadsCsvWithProvenance, partialNotes, plainShare, provenance } from "./export";
+import { leadsCsv, leadsCsvWithProvenance, partialNotes, pictureLine, plainShare, provenance } from "./export";
 
 const view = forward as unknown as TraceView;
 
@@ -150,6 +151,19 @@ describe("partial and labelled results are never lost in exports", () => {
     expect(groups).toHaveLength(2);
     expect(groups[0]!.members).toHaveLength(3);
     expect(groups[0]!.amount).toBe(33);
+  });
+});
+
+describe("a saved picture of the graph (ADR-0188)", () => {
+  const t = toTrace(forward as unknown as TraceView);
+  it("says one small line, and no more", () => {
+    expect(pictureLine(t, false)).toBe("Names are leads, not proof");
+    expect(pictureLine(t, true)).toBe("DEMO, not a real trace · Names are leads, not proof");
+  });
+  it("says so where the trace is not complete, or came from an imported file", () => {
+    const stopped = { ...t, leads: t.leads.map((l, i) => (i === 0 ? { ...l, kind: { kind: "unexplored", stop: { reason: "stopped" } } as never } : l)) };
+    expect(pictureLine(stopped, false)).toBe("Trace not complete · Names are leads, not proof");
+    expect(pictureLine(t, false, "not_checked")).toContain("From an imported case file");
   });
 });
 

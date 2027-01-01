@@ -5,7 +5,7 @@
 //! A fixed number of addresses is drawn from the set in hash order. On each, the deposit
 //! check (TRACING.md §4.5 rule 15) is run alone on the address's USDT history, as a forward
 //! trace that reached it would run it, labels off, through the app's own keyless reader up to
-//! one block; everything it read is recorded and checked by "Verify facts" against TronGrid's
+//! one block; everything it read is recorded and checked by "Check secondary source" against TronGrid's
 //! node and ZAN's. The offline test replays each recording and decides the row.
 
 use super::*;
@@ -14,7 +14,7 @@ use ct_trace::account::testing::{AccountRecorder, AccountReplay, UpTo};
 use ct_trace::account::{AccountTraceConfig, deposit_probe};
 use ct_verify::account::FactSource;
 
-/// Transactions a recording may hold for "Verify facts" to check it here.
+/// Transactions a recording may hold for "Check secondary source" to check it here.
 const MAX_TO_CHECK: usize = 60;
 
 fn recorded(probe: &ct_trace::account::DepositProbe) -> String {
@@ -161,7 +161,7 @@ impl Builder {
                 again.outcome, probe.outcome
             ));
         }
-        // "Verify facts" on a keyless Tron source takes about a second a transaction: a
+        // "Check secondary source" on a keyless Tron source takes about a second a transaction: a
         // recording that holds more is kept unchecked, and says so.
         let mut all: BTreeSet<&str> = recording.txs.keys().map(|k| k.as_str()).collect();
         for page in recording.history.values() {

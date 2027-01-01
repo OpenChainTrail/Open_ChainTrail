@@ -30,7 +30,7 @@ pub const NO_INFURA_KEY: &str = "Ethereum facts are checked against Infura, whic
 pub const IMPORTED_CHECKED: &str = "its facts were checked here; its result is the file's";
 
 /// A note on a saved trace's check that its case's activity log did not record (audit ER-8).
-pub const ACTIVITY_LOG_NOT_WRITTEN: &str = "This check could not be written to the case's activity log, so the case report may still show an earlier check of this trace as its latest. Verify facts again to record it.";
+pub const ACTIVITY_LOG_NOT_WRITTEN: &str = "This check could not be written to the case's activity log, so the case report may still show an earlier check of this trace as its latest. Press “Check secondary source” again to record it.";
 
 /// The gap stated when the facts kept with a saved trace do not hold the transaction the
 /// trace starts at (none at all, or those of another trace).
@@ -70,36 +70,37 @@ pub(crate) fn facts_checked_text(
     // Never to be read as the full check (ADR-0093).
     let facts = match t.scope {
         CheckScope::Payment => {
-            "The payment and the address paid only (not the answer) of saved trace"
+            "the payment and the address paid only (not the answer) of saved trace"
         }
-        CheckScope::Answer => "Facts behind the answer only (not every fact) of saved trace",
-        CheckScope::All => "Facts of saved trace",
+        CheckScope::Answer => "the facts behind the answer only (not every fact) of saved trace",
+        CheckScope::All => "saved trace",
     };
     let what = if before_saving {
-        format!("{facts} {trace} checked before it was saved")
+        format!("Second source asked about {facts} {trace} before it was saved")
     } else {
-        format!("{facts} {trace} checked")
+        format!("Second source asked about {facts} {trace}")
     };
     if t.wrong > 0 {
-        format!("{what}: {} wrong (do not rely on it)", t.wrong)
+        format!(
+            "{what}: it differs on {} (do not rely on the trace)",
+            t.wrong
+        )
     } else if t.differs {
         format!(
-            "{what}: its result is not the one its facts give, made again from them (do not rely on it)"
+            "{what}: made again from its facts, the result is not the one saved (do not rely on it)"
         )
     } else if t.passed {
-        format!("{what}: all verified, none wrong")
+        format!("{what}: it agrees")
     } else if t.answer_passed {
-        format!(
-            "{what}: all verified, none wrong; the full check of every fact the trace read was not run"
-        )
+        format!("{what}: it agrees; the other facts the trace read were not compared")
     } else if t.stopped && t.confirmed > 0 {
-        format!("{what}: stopped before the check finished; none wrong in what it had checked")
+        format!("{what}: stopped before it finished; no difference found by then")
     } else if t.confirmed == 0 {
         // Never "none wrong" of facts nobody could check.
-        format!("{what}: no fact could be checked, so its facts are not checked")
+        format!("{what}: it could confirm no fact")
     } else {
         format!(
-            "{what}: none wrong, but not everything could be checked ({} not verified, {} kinds of fact not checked yet)",
+            "{what}: it agrees where it could be compared ({} not confirmed, {} kinds of fact not compared yet)",
             t.unverified, t.gaps
         )
     }
@@ -271,7 +272,7 @@ async fn second_sources(
         Chain::Arbitrum | Chain::Optimism | Chain::Base => {
             let Some(k) = &settings.infura_key else {
                 return Err(ServiceError::invalid(format!(
-                    "Verify facts checks {} traces against Infura, which needs your free Infura key: add it in Settings",
+                    "The second source for {} traces is Infura, which needs your free Infura key: add it in Settings",
                     chain.display_name()
                 )));
             };
@@ -1322,11 +1323,11 @@ mod tests {
                 },
                 false
             ),
-            "Facts of saved trace t2 checked: no fact could be checked, so its facts are not checked"
+            "Second source asked about saved trace t2: it could confirm no fact"
         );
         assert_eq!(
             facts_checked_text("t2", &tally, false),
-            "Facts of saved trace t2 checked: its result is not the one its facts give, made again from them (do not rely on it)"
+            "Second source asked about saved trace t2: made again from its facts, the result is not the one saved (do not rely on it)"
         );
     }
 
@@ -1700,7 +1701,7 @@ mod tests {
         let first = saved.traces[0].id.clone();
         let entries = checks(&first);
         assert_eq!(entries.len(), 1, "{entries:?}");
-        assert!(entries[0].text.contains("checked before it was saved"));
+        assert!(entries[0].text.contains("before it was saved"));
         let data = entries[0].data.as_ref().unwrap();
         assert_eq!(data["passed"], true);
         assert_eq!(data["wrong"], 0);
@@ -1827,11 +1828,7 @@ mod tests {
         assert!(s.record_check_where_saved(&id, &tally));
         let entries = checks();
         assert_eq!(entries.len(), 1, "{entries:?}");
-        assert!(
-            entries[0]
-                .text
-                .contains("checked: all verified, none wrong")
-        );
+        assert!(entries[0].text.contains(": it agrees"));
         assert!(!entries[0].text.contains("before it was saved"));
         assert_eq!(
             entries[0].data.as_ref().unwrap()["verified_at"],

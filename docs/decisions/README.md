@@ -188,5 +188,9 @@ Accepted unless the line says otherwise.
 | [0183](0183-copilot-takes-its-jobs-by-itself.md) | Copilot takes its waiting jobs by itself |
 | [0184](0184-behind-a-bridge-nobody-reads-the-payers-own-address.md) | Behind a bridge nobody reads: the payer's own address, as likely |
 | [0185](0185-a-bitcoin-source-that-does-not-answer-is-given-up-soon.md) | A Bitcoin source that does not answer is given up soon, and Tron asked meanwhile |
+| [0186](0186-route-river-and-3d-are-parked.md) | Route, River and 3D are parked; the Graph is the one picture |
 | [0187](0187-two-more-bitcoin-sources.md) | Two more Bitcoin sources stand in, and a history may change source halfway |
+| [0188](0188-one-calm-graph-picture-and-report.md) | One calm graph, a plain picture, shorter reports |
+| [0189](0189-check-secondary-source.md) | "Verify facts" is "Check secondary source", at Advanced only |
 | [0190](0190-an-address-without-a-name-is-worked-out-on-its-page.md) | An address without a name is worked out on its page, from its own payments |
+| [0191](0191-long-reports-say-alike-things-once.md) | Reports give facts, without explanations, and say alike things once |

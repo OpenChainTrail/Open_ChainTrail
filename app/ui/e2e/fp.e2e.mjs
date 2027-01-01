@@ -64,7 +64,7 @@ async function open(browser, options = {}) {
 
 try {
   await waitForServer();
-  const browser = await launchBrowser({ args: SOFTWARE_GL });
+  const browser = await launchBrowser({ parked: true, args: SOFTWARE_GL });
   const { page, errors } = await open(browser);
   const scene = page.locator(".scene");
   const canvas = page.locator(".scene-canvas");

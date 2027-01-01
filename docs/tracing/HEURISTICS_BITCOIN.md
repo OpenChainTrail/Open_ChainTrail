@@ -862,7 +862,7 @@ another key, and whether that one was is not looked at.
 
 **In a trace** the name counts wherever a label does. On Bitcoin nothing extra is read; on an account chain one request is made,
 and only where the same digits carry a service's label on another chain. At the stop level the trace ends there: "Likely ‹service› (‹category›)". The address
-pages say the name, and list the key's other addresses whether or not one is labelled. "Verify facts" reads again who signed the
+pages say the name, and list the key's other addresses whether or not one is labelled. "Check secondary source" reads again who signed the
 transaction that shows the account's key: on Tron it recovers the key itself, on the others Infura states the sender.
 
 **What it cannot tell**: whether the label it comes from is right, who else has a copy of the key, or
@@ -877,7 +877,7 @@ which payment in it answers. An address whose own payments carry those notes is 
 conditions, the same one request, the same count), after a name by a company's key (§3.6) and before the deposit rule. The coin ends
 there, and the answer is kept for the trace like that rule's. At a **busy** address the trace ends as before, "Likely service (busy wallet)": the page is
 then read beside the trace, for the same ends as in §4.7 (5% of the traced amount or more), and a vault found there is said beside the result. It
-is not in the trace's record, and "Verify facts" does not check it. The Bitcoin address page asks it of the payments it shows, where no label names the address.
+is not in the trace's record, and "Check secondary source" does not check it. The Bitcoin address page asks it of the payments it shows, where no label names the address.
 
 **Exact rule** (`ct_heuristics::btc::swap_vault`), on a page of the address's history, leaving out what the deposit rule leaves out. A
 transaction's *note* is the text of its first `OP_RETURN` output that holds one.

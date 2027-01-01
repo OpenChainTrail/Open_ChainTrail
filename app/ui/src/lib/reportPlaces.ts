@@ -1,27 +1,26 @@
-// Every place a trace found, one entry each (ADR-0167): what it is, how much, how that is known and the way there.
+// Every place a trace found, one entry each (ADR-0167): what it is, how much and how sure that is (ADR-0188).
 // A transaction is printed in full once, in the Transfers table, and named by its number (T1, T2 …) everywhere
 // else in the part; before, a trace of twenty places printed the same ids over eleven pages. What two places have
-// word for word in common is said at the first of them and pointed to from the next. Nothing is left out: an id
-// the table does not print stands here in full.
+// word for word in common is said at the first of them and pointed to from the next. An id the table does not
+// print stands here in full.
 
 import { bridgeExitText, cap } from "./bridge";
-import { amountBasis, exactAmount } from "./export";
+import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUtc } from "./format";
 import { type LeadGroup, groupLeads } from "./leadGroups";
 import { leadCategory } from "./leadNames";
 import { linksAt, linksText } from "./links";
-import { labelCaution, labelStatement } from "./labelBasis";
-import { CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, describeClaim, knownAtStop } from "./meaning";
-import { type MLead, type Trace, assetKey, certainPart, foundBySpend, isAllocated, isAtStart, labelRecord, leadKind, leadShare, saysConfidence } from "./model";
+import { labelCaution } from "./labelBasis";
+import { CONFIDENCE_NAMES, atStartText, describeClaim, knownAtStop } from "./meaning";
+import { type MLead, type Trace, assetKey, foundBySpend, isAllocated, isAtStart, labelRecord, leadShare, saysConfidence } from "./model";
 import { nameFromText } from "./namedBy";
 import type { Block } from "./report";
-import { placesHeading, transferNumbers } from "./reportParts";
+import { placesHeading, reportName, transferNumbers } from "./reportParts";
 import { leadPayment, paidFrom } from "./routeTable";
 import { leadCanBeAsked } from "./story";
 import { heldMeaning } from "./swaps";
-import type { Confidence } from "../api/types";
 
-/** Places given with all that is known of them; the smaller ones keep their first lines and the way there. */
+/** Places given with all that is known of them; the smaller ones keep their first lines. */
 export const DETAIL_LEADS = 40;
 
 /** A place: the leads at one address with one outcome, and what they come to together. */
@@ -56,24 +55,11 @@ export const withNumbers = (text: string, name: NameTx): string => text.replace(
     return short === null ? whole : short.startsWith("T") ? `${word ?? ""}${short}` : short;
   });
 
-/** The way to a place, as numbers in the order the trace followed them. A trace back is said so: its arrows would
- * read as the money's. */
-export function pathLine(t: Trace, l: MLead, name: NameTx): string {
-  const spend = foundBySpend(t, l);
-  // The transaction that showed a service moved the money on from it: it is no step to the place.
-  const path = spend ? l.path.filter((x) => x !== spend.txid) : l.path;
-  const steps = path.map((x) => name(x) ?? x);
-  if (steps.length === 0) return "the start itself";
-  const coin = l.vout !== null && l.vout !== undefined && l.txid === path[path.length - 1] ? ` (output ${l.vout})` : "";
-  return t.direction === "backward" ? `back from ${steps.join(", then ")}${coin}` : `${steps.join(" → ")}${coin}`;
-}
-
 type Line = Extract<Block, { kind: "place" }>["lines"][number];
 
 /** Says a long text once: the next place with the same one points to the first. */
 export class Said {
   private texts = new Map<string, number>();
-  private evidence: { n: number; items: string[] }[] = [];
 
   text(label: string, text: string, n: number): string {
     const key = `${label}|${text}`;
@@ -82,22 +68,12 @@ export class Said {
     if (at === undefined) this.texts.set(key, n);
     return text;
   }
-
-  /** The evidence of a place: what an earlier one has whole, by its number, then what is this one's own. */
-  list(items: string[], n: number): string {
-    const has = (a: string[], b: string[]) => b.every((x) => a.includes(x));
-    const before = this.evidence.filter((e) => has(items, e.items)).sort((a, b) => b.items.length - a.items.length || a.n - b.n)[0];
-    this.evidence.push({ n, items });
-    if (!before || before.items.join("; ").length <= 60) return items.join("; ");
-    const own = items.filter((x) => !before.items.includes(x));
-    return own.length === 0 ? `the same as at ${before.n}` : `the same as at ${before.n}; and ${own.join("; ")}`;
-  }
 }
 
 export interface PlaceOptions {
   /** The report prints the Transfers table: its numbers stand for the ids. */
   transfers: boolean;
-  /** How each place is known and the way there; without it, its first lines alone. */
+  /** Why each place is taken for what it is, and its cautions; without it, its facts alone (ADR-0191). */
   details: boolean;
   /** Places given in full whatever their size (a note or a picture is on them). */
   inFull: (p: Place) => boolean;
@@ -107,51 +83,45 @@ export interface PlaceOptions {
 
 const amountText = (t: Trace, l: Pick<MLead, "amount" | "equiv" | "asset">): string => exactAmount(t, l.amount, l.asset);
 
-/** The first lines of a place: its amount and share, and in a line what else a table row would say. */
-function placeMeta(t: Trace, p: Place, name: NameTx): string {
+/** The line under a place: how sure its name is, when the money arrived and how far it is. */
+function placeMeta(t: Trace, p: Place): string {
   const l = p.first;
   const swapped = t.chain !== "bitcoin" && assetKey(l.asset) !== assetKey(t.seedAsset);
-  const shared = p.members.filter((x) => isAllocated(t, x.lead)).length;
-  const part = certainPart(l);
   const one = p.members.length === 1;
+  const shared = p.members.filter((x) => isAllocated(t, x.lead)).length;
   const when = foundBySpend(t, l)?.arrived ?? leadPayment(t, p.members[0]!.index).time;
   return [
-    `${leadKind(t, l)}${l.category ? `, ${leadCategory(l)}` : ""}`,
+    ...(l.category ? [cap(leadCategory(l))] : []),
     // At an end not followed only the amount has a basis: "On-chain fact" there read as if the end were known.
-    ...(saysConfidence(l) ? [`${describeClaim(l.claim).kind.toLowerCase()}${l.claim.kind === "fact" ? "" : `, ${CONFIDENCE_NAMES[l.confidence].toLowerCase()} confidence`}`] : []),
+    ...(saysConfidence(l) ? [`${cap(describeClaim(l.claim).kind.toLowerCase())}${l.claim.kind === "fact" ? "" : `, ${CONFIDENCE_NAMES[l.confidence].toLowerCase()} confidence`}`] : []),
     ...(swapped ? [`= ${exactAmount(t, p.equiv)} of the traced amount`] : []),
-    one ? `amount ${withNumbers(amountBasis(t, l, true), name)}` : `amount ${shared === 0 ? "on-chain" : shared === p.members.length ? "allocated" : "partly allocated"}`,
-    // An account trace's basis says it already.
-    ...(one && t.chain === "bitcoin" && part !== null && isAllocated(t, l) ? [`at least ${exactAmount(t, part, l.asset)} of it whatever the rule`] : []),
+    ...(shared === 0 ? [] : [shared === p.members.length ? "allocated" : "partly allocated"]),
     ...(when !== null ? [`${one ? "" : "first "}${formatUtc(when)}`] : []),
     `${formatInt(l.hops)} step${l.hops === 1 ? "" : "s"}`,
   ].join(" · ");
 }
 
-function placeLines(t: Trace, p: Place, n: number, name: NameTx, said: Said): Line[] {
+/** What a person has to know of a place, a line each, with `reasons` why it is taken for what it is and its cautions. All of the
+ * evidence is in the CSV export and the evidence bundle (ADR-0188). */
+function placeLines(t: Trace, p: Place, n: number, name: NameTx, said: Said, reasons: boolean): Line[] {
   const l = p.first;
   const index = p.members[0]!.index;
   const c = describeClaim(l.claim);
   const record = labelRecord(t, l.address, l.claim);
   const from = nameFromText(t, l);
   const caution = record ? labelCaution(record) : (from?.caution ?? null);
-  const spend = foundBySpend(t, l);
   // The records request says it of the services it lists; those past a payout chain are told here alone.
   const before = l.pastChain && leadCanBeAsked(t, index) ? paidFrom(t, index) : null;
   const once = (label: string, text: string): Line => ({ label, text: said.text(label, withNumbers(text, name), n) });
+  // That the money was mixed is what "allocated" says already.
+  const why = l.claim.kind === "inference" ? c.evidence.find((e) => !e.startsWith("the traced funds were mixed")) : undefined;
   return [
     ...(isAtStart(l) ? [once("Why no share", atStartText(t.direction))] : []),
-    ...(saysConfidence(l)
-      ? [once("How it is known", `${c.headline}${record ? ` ${labelStatement(record)}` : ""}`)]
-      : [once("What is known", heldMeaning(t, index) ?? knownAtStop(l.kind, t.direction))]),
-    ...(from ? [once("The name", from.says)] : []),
+    ...(!reasons ? [] : saysConfidence(l) ? (why ? [once("Why", why)] : []) : [once("What is known", heldMeaning(t, index) ?? knownAtStop(l.kind, t.direction))]),
+    ...(from && reasons ? [once("The name", `${from.says.split(". Of that address: ")[0]!}.`)] : []),
     ...(linksAt(t, l).length > 0 ? [once("Linked company", linksText(linksAt(t, l)))] : []),
-    ...(caution ? [once("Caution", caution)] : []),
-    ...(c.evidence.length > 0 ? [{ label: "Evidence", text: said.list(c.evidence.map((e) => withNumbers(e, name)), n) }] : []),
-    ...(spend
-      ? [{ label: "Found by", text: `transaction ${name(spend.txid) ?? spend.txid}${spend.time !== null ? ` (${formatUtc(spend.time)})` : ""}, the last step, which moved the funds on from the address and shows it is a service` }]
-      : []),
-    ...(before ? [{ label: "Paid from", text: `${before.address}: the deposit address, if the service gathered it into this wallet` }] : []),
+    ...(caution && reasons ? [once("Caution", reportCaution(caution))] : []),
+    ...(before ? [{ label: "Paid from", text: `${before.address} (possibly the deposit address)` }] : []),
     ...(l.bridgeExits ?? []).map((e): Line => {
       const x = bridgeExitText(e);
       return { label: x.kind, text: withNumbers([cap(x.headline), ...x.details].join("; "), name) };
@@ -170,7 +140,14 @@ function joined(lines: Line[]): Line[] {
   return out;
 }
 
-/** Every place of the trace, largest first. */
+/** A caution in a report: how a wallet's addresses were put together is one sentence here, all of it in the CSV export. */
+export const reportCaution = (text: string): string =>
+  text.replace(/That this address belongs to the wallet is .*?the customer is whoever was given the address\.(?: A grouping by shared spending can join another owner's addresses to a wallet\.)?/, "It was joined to the wallet by shared spending, which can take in another owner's address.");
+
+/** What a place without a name is known by, for one line: the same of two places makes the second a line in a list. */
+const kindOf = (t: Trace, l: MLead): string | null => (l.category === null || l.category === "unknown_service" ? `${reportName(l.title)}|${l.kind.kind}|${l.claim.kind}|${l.confidence}|${isAllocated(t, l)}` : null);
+
+/** Every place of the trace, largest first. Those without a name that are like the one before take one line each. */
 export function placeBlocks(t: Trace, o: PlaceOptions): Block[] {
   const places = placesOf(t);
   const name = txNames(t, o.transfers);
@@ -178,33 +155,38 @@ export function placeBlocks(t: Trace, o: PlaceOptions): Block[] {
   const each = t.chain === "bitcoin" ? "coins" : "leads";
   const out: Block[] = [{ kind: "heading", level: 2, text: `${placesHeading(t)} (${formatInt(places.length)})` }];
   if (places.length === 0) return [...out, { kind: "text", text: "None." }];
-  const inFull = (p: Place, i: number) => o.details && (i < DETAIL_LEADS || p.first.category === "exchange" || o.inFull(p));
-  const left = o.details ? places.filter((p, i) => !inFull(p, i)).length : 0;
-  const used = (["high", "medium", "low"] as Confidence[]).filter((x) => places.some((p) => saysConfidence(p.first) && p.first.claim.kind !== "fact" && p.first.confidence === x));
-  const guide = [
-    "Largest first.",
-    ...(o.details && o.transfers && t.flows.length > 0 ? ["T1, T2 … are the transactions of the Transfers table, each printed there in full."] : []),
-    ...(used.length > 0 ? [`${used.map((x) => `${CONFIDENCE_NAMES[x]} confidence: ${CONFIDENCE_MEANING[x].charAt(0).toLowerCase()}${CONFIDENCE_MEANING[x].slice(1)}`).join(". ")}.`] : []),
-    ...(places.length < t.leads.length ? [`${cap(each)} at one address with the same outcome are one place, their amounts added up; each one is in the Excel workbook and the JSON export of this trace.`] : []),
-    ...(left > 0 ? [`How it is known is told for the ${formatInt(DETAIL_LEADS)} largest and any that reached an exchange or carry a note; for the other ${formatInt(left)} it is in the Excel workbook and the JSON export.`] : []),
-  ];
-  out.push({ kind: "text", style: "small", text: guide.join(" ") });
+  const inFull = (p: Place, i: number) => (i < DETAIL_LEADS || p.first.category === "exchange" || o.inFull(p));
   places.forEach((p, i) => {
     const l = p.first;
     const share = leadShare(t, { ...l, equiv: p.equiv }) ?? "not a share";
     const many = p.members.length > 1;
     const full = inFull(p, i);
+    const before = places[i - 1];
+    if (before && !many && !o.inFull(p) && !l.pastChain && (l.bridgeExits ?? []).length === 0 && linksAt(t, l).length === 0 && kindOf(t, l) !== null && kindOf(t, l) === kindOf(t, before.first)) {
+      const why = l.claim.kind === "inference" ? describeClaim(l.claim).evidence.find((e) => !e.startsWith("the traced funds were mixed")) : undefined;
+      const when = foundBySpend(t, l)?.arrived ?? leadPayment(t, p.members[0]!.index).time;
+      out.push({
+        kind: "place",
+        n: String(i + 1),
+        title: reportName(l.title),
+        figure: `${amountText(t, { ...l, amount: p.amount, equiv: p.equiv })} · ${share}`,
+        address: l.address,
+        meta: [l.address || !why ? null : cap(withNumbers(why, name)), when === null ? null : formatUtc(when)].filter((x) => x !== null).join(" · "),
+        lines: [],
+        compact: true,
+      });
+      return;
+    }
     out.push({
       kind: "place",
       n: String(i + 1),
-      title: l.title,
+      title: reportName(l.title),
       figure: `${amountText(t, { ...l, amount: p.amount, equiv: p.equiv })} · ${share}`,
       address: l.address,
-      meta: placeMeta(t, p, name),
+      meta: placeMeta(t, p),
       lines: [
-        ...(many ? [{ label: "In all", text: `${formatInt(p.members.length)} ${each}, the largest ${amountText(t, l)} (${formatShare(l.equiv, t.shareBase)}). From here on about the largest:` }] : []),
-        ...(full ? joined(placeLines(t, p, i + 1, name, said)) : []),
-        ...(o.details ? [{ label: "Path", text: pathLine(t, l, name) }] : []),
+        ...(many ? [{ label: "In all", text: `${formatInt(p.members.length)} ${each}, the largest ${amountText(t, l)} (${formatShare(l.equiv, t.shareBase)})` }] : []),
+        ...(full ? joined(placeLines(t, p, i + 1, name, said, o.details)) : []),
       ],
     });
     if (full) out.push(...o.under(p, i + 1));

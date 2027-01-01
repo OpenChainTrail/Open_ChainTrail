@@ -209,7 +209,7 @@ also paid by the service at that same address, so that the right one is known:
 What the table does not show: people who swap back to their own address are not all customers, and the rates may
 change. Where they do, payments stop fitting and fewer are named; the rule does not follow by itself. The rows
 are not among the measured error rates below. The note is not in the trace's record and is not checked by
-"Verify facts"; a trace started at the payment out is checked like any other.
+"Check secondary source"; a trace started at the payment out is checked like any other.
 
 ## §4.12 Bridgers
 

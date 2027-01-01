@@ -56,8 +56,10 @@ function gapsOf(cy: Core): number[][] {
 }
 
 /** What the lines' routing adds to a line's classes: kept while the drawing's own change. `flat`: its
- * amount stands level; `at-src`, `at-tgt`: over the level piece at that end. */
-export const ROUTED = ["flat", "at-src", "at-tgt"];
+ * amount stands level; `at-src`, `at-tgt`: over the level piece at that end;
+ * `turned`: the line has corners, so its arrow is at the point it reaches: on its middle, the short upright piece,
+ * it pointed down where the money goes on to the right. */
+export const ROUTED = ["flat", "turned", "at-src", "at-tgt"];
 
 /** Where a line's amount stands: at its middle, or over the level piece at its first or last point. */
 type Spot = "mid" | "src" | "tgt";
@@ -127,7 +129,7 @@ function routeAroundNodesNow(cy: Core) {
     return amountOn(label, Number(e.data("labelDy") ?? -8), s, t, ctrl && { x: (s.x + 2 * ctrl.x + t.x) / 4, y: (s.y + 2 * ctrl.y + t.y) / 4 });
   };
   /** How far along its level piece an amount stands: the middle, a little off the arrow head of a comb. */
-  const spotAt = (e: EdgeSingular, a: Position, b: Position, spot: Spot) => Math.abs(b.x - a.x) / 2 + (spot === "tgt" && fanned(e) ? 3 : 0);
+  const spotAt = (a: Position, b: Position, spot: Spot) => Math.abs(b.x - a.x) / 2 + (spot === "tgt" ? 3 : 0);
   /** The same on a way with corners, always level; undefined where the piece is too short for it. */
   const spotBox = (e: EdgeSingular, way: Way, spot: Spot): Tilted | null | undefined => {
     const label = String(e.data("label") ?? "");
@@ -140,7 +142,7 @@ function routeAroundNodesNow(cy: Core) {
     }
     const [a, b] = spot === "src" ? [pts[0]!, pts[1]!] : [pts[pts.length - 1]!, pts[pts.length - 2]!];
     if (Math.abs(b.x - a.x) < 2 * hw + SPOT_ROOM) return undefined;
-    return { x: a.x + Math.sign(b.x - a.x) * spotAt(e, a, b, spot), y: a.y + dy, hw, hh, a: 0 };
+    return { x: a.x + Math.sign(b.x - a.x) * spotAt(a, b, spot), y: a.y + dy, hw, hh, a: 0 };
   };
   /** The upright box round it, for the grid. */
   const round = (l: Tilted): Box => {
@@ -210,7 +212,7 @@ function routeAroundNodesNow(cy: Core) {
   const edges = cy.edges().sort((a, b) => first(b) - first(a) || Number(b.data("amount") ?? 0) - Number(a.data("amount") ?? 0));
   edges.forEach((e) => {
     e.removeStyle(`curve-style control-point-distances control-point-weights edge-distances text-margin-y target-text-offset ${WAY_STYLES}`);
-    e.removeClass("at-src at-tgt");
+    e.removeClass("turned at-src at-tgt");
     // Amounts follow the line when it is nearly level; on steeper lines they stay level,
     // so they are never read at a slant.
     const s = e.source().position();
@@ -281,6 +283,14 @@ function routeAroundNodesNow(cy: Core) {
     const between = gaps!.filter(([x]) => x! > Math.min(s.x, t.x) && x! < Math.max(s.x, t.x));
     if (dir < 0) between.reverse();
     const trunk = fanned(e) ? trunks.get(trunkOf(e).key) : undefined;
+    // No gap between the captions of the two columns: where the comb at one of its points turns, else half way.
+    if (between.length === 0 && trunk === undefined) {
+      const room = Math.abs(t.x - s.x) - (sn.outerWidth() + tn.outerWidth()) / 2;
+      if (room < 2 * TURN_APART) return null;
+      const comb = trunks.get(`out ${sn.id()}`) ?? trunks.get(`in ${tn.id()}`) ?? (dir < 0 ? trunks.get(`out ${tn.id()}`) : undefined);
+      const x = comb ?? (s.x + t.x) / 2;
+      between.push([x, x - TURN_APART / 2, x + TURN_APART / 2]);
+    }
     if (between.length === 0 && trunk === undefined) return null;
     const [su, tu] = [meetsAt(sn, e, trunk !== undefined, dir < 0), meetsAt(tn, e, trunk !== undefined, dir < 0)];
     const from = { x: s.x + dir * halfAt(sn, su), y: s.y + su };
@@ -357,11 +367,11 @@ function routeAroundNodesNow(cy: Core) {
   /** Draws a line that way, its amount where it was found clear. */
   const take = (e: EdgeSingular, { way, spot, lb }: Swept) => {
     e.style({ ...wayStyle(e, way), ...(spot === "mid" || !lb ? { "text-margin-y": turnedDy(e) } : {}) });
-    e.addClass("flat");
+    e.addClass("flat turned");
     if (lb && spot !== "mid") {
       const pts = ptsOf(way);
       const [a, b] = spot === "src" ? [pts[0]!, pts[1]!] : [pts[pts.length - 1]!, pts[pts.length - 2]!];
-      e.data("spotOffset", spotAt(e, a, b, spot));
+      e.data("spotOffset", spotAt(a, b, spot));
       e.addClass(spot === "src" ? "at-src" : "at-tgt");
     }
     settle(e, ptsOf(way), lb);
@@ -421,6 +431,8 @@ function routeAroundNodesNow(cy: Core) {
       // The first clear curve, else the one that collides least (gentler curves win ties).
       let bend = 0;
       for (const c of [50, -50, 90, -90, 140, -140, 200, -200, 270, -270]) {
+        // Never rounder than it is long: a short line swung over its neighbours and back.
+        if (gaps && Math.abs(c) > len) continue;
         const p = { x: mid.x + nx * c, y: mid.y + ny * c };
         // A curve never makes the drawing larger than its points and captions: a line bowed out
         // past them made a small graph too large to be read whole (its furthest point is half
