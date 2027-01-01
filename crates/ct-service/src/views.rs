@@ -1276,6 +1276,13 @@ pub enum SwapStatus {
     NoRecord,
     /// The record could not be read.
     NotRead { reason: String },
+    /// No record can be read: `out` is what the payer's own address got on another chain, a fact there. That it
+    /// is this payment's is `claim`, an inference (ADR-0184); `percent`: its chance, rounded down.
+    OwnAddress {
+        percent: u8,
+        out: Box<SwapOutView>,
+        claim: Box<ct_core::Claim>,
+    },
 }
 
 /// One payment out, as the service's record states it, and what the chain it names shows.

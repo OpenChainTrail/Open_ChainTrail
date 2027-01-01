@@ -2448,6 +2448,9 @@ export type SwapStatus =
   | { status: "mixed"; account: string; tx: string }
   /** The address is labelled as the network's, and the network has no record of this payment. */
   | { status: "no_record" }
+  /** No record at all: what the payer's own address got on another chain, which is likely this payment's money
+   * (`claim`, an inference; ADR-0184). `percent`: its chance, rounded down. */
+  | { status: "own_address"; percent: number; out: SwapOutView; claim: Claim }
   | { status: "not_read"; reason: string };
 
 /** How a payment out was found that the record does not name: the service's published wallet

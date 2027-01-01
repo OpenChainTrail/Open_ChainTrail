@@ -3,7 +3,7 @@ id = "list-127"
 title = "Labels, list-127"
 source = "Ask with this list's number and the address"
 licence = "Addresses and names of services (facts); required credits are in the third-party notices"
-as_of = "2026-12-28"
+as_of = "2026-12-31"
 category = "exchange"
 confidence = "medium"
 basis = "entity_published"
@@ -978,4 +978,77 @@ bitcoin = [
 ]
 optimism = [
     "0x1c3944173abee256456b1498299fc501ad5bbd6f",
+]
+
+[[group]]
+entity = "Azbit"
+category = "exchange"
+confidence = "low"
+role = "wallet the exchange shows as its own"
+bitcoin = [
+    "bc1q8xwgec34y2294eh46xgza4j05yqj2k9c7z48ak",
+    "bc1qa8qy4snpwkfz325vkdm57spsdlhuw8wq3kcr2l",
+    "bc1qslf2uuyv2c4vxx3fmdgnhz7nr9tgemkwakpkd8",
+    "bc1qzpq35hu43fq2y2hu375xzaytkzy528y3a3lhdr",
+]
+ethereum = [
+    "0x093d49ded8a0c29691077ea12eb1489a036c3e83",
+    "0x0ee01d618a7a812ae1b109224fdb68b8092d5c09",
+    "0x0f9af200148b8db859be48f0463e562714dd92ca",
+    "0x626108fdb20897f691f3dfdc1d7192d3e6e46e82",
+    "0xd7712f42dc4adafd272158a507327a1efccb4351",
+]
+
+[[group]]
+entity = "Checksig"
+category = "wallet_service"
+confidence = "medium"
+role = "reserve wallet"
+bitcoin = [
+    "bc1qnqvuv7wl7wdzenkqegxsz8mw2trzjavelcyw3mgvg3ghrhgxlnxsjl33qp",
+    "bc1qqaxs5djza9yj3hmgdaxahxg65qp8wn6yncrzlkvnzjr08gshpq7qy5c69v",
+]
+ethereum = [
+    "0x3f67bab8d1ec5d1af86b428690ce64f7d1331ddf",
+]
+
+[[group]]
+entity = "Flipster"
+category = "exchange"
+confidence = "medium"
+role = "reserve wallet"
+bitcoin = [
+    "bc1q5s6vvmwrhm392mv33m84mxx2ecrjqnsrp6fxsdxlk5vjenlvccnsfhwpjm",
+    "bc1qd50cl8d6zj6t3vu5cucl022qfxj97uu4l2kfuv",
+    "bc1qkpw2szcg4gj8hmudwq2mgkdqqv89f48xjj8e5u47dm25sypwv4sslsk80a",
+]
+ethereum = [
+    "0x245849edb47142fa36b096aab23bfa6eec99e2c7",
+    "0x8280aeeaa70dabd90fb904de4b8ed37c1bc412c8",
+    "0xb16286d8480f6cb5015613a3703e298b42ad72c0",
+    "0xbe767170f35de8dc1412cd5db35dc4f8cd50cfdf",
+    "0xbeec0a93fbf6c812dee49c2922905f6106224de5",
+    "0xc2df778900e8be144f7182c4c31fe4b9964ead2e",
+]
+tron = [
+    "TBsLnrsNEkq4Rf5oiwTMGXY7SPgaVqvYab",
+    "TTRNdJZkfjtmAqMkA6GBwPSEuPYfdRHgV6",
+]
+
+[[group]]
+entity = "OrangeX"
+category = "exchange"
+confidence = "low"
+role = "wallet the exchange shows as its own"
+bitcoin = [
+    "13yriFoqUy1smiLKSmttWHNFcbtNkRpJtf",
+]
+
+[[group]]
+entity = "NBX"
+category = "exchange"
+confidence = "medium"
+role = "cold wallet"
+bitcoin = [
+    "bc1q9aux8kcl84cmqeyeqp4yav262gak479n5hw7eu",
 ]

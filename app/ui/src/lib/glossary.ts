@@ -668,9 +668,11 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     short: "Funds paid into a bridge to move them to another chain. The app reads the bridge's own record of the deposit: the recipient and amount it names.",
     long: [
       "The recipient and amount in the bridge's record are on-chain facts. Which bridge the contract belongs to comes from its label. Where no matching record is read, or several differ, the lead says so instead of guessing.",
+      "Where the app cannot read a bridge's records, it looks at what the payer's own address got on the other chains: most people move money to themselves, and one key holds the same address on Ethereum and its rollups. Nearly the same worth at about the same time is said as “likely” or “possibly” the same money, with its chance. No ledger joins the two payments, and money sent to somebody else's address is not found this way.",
     ],
-    see: ["bridge-arrival", "bridge-withdrawal", "label"],
-    words: ["bridge deposit"],
+    rules: ["service.own_address"],
+    see: ["bridge-arrival", "bridge-withdrawal", "label", "inference"],
+    words: ["bridge deposit", "payer's own address"],
   },
   {
     id: "bridge-arrival",

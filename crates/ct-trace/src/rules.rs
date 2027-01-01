@@ -73,6 +73,11 @@ use ct_heuristics::listed_swap::{
 use ct_heuristics::lookalike::{
     LOOKALIKE_MIN_END, LOOKALIKE_MIN_SHARED_EVM, LOOKALIKE_MIN_SHARED_TRON,
 };
+use ct_heuristics::own_address::{
+    OWN_ADDRESS_AFTER, OWN_ADDRESS_AROUND, OWN_ADDRESS_BEFORE, OWN_ADDRESS_HEURISTIC,
+    OWN_ADDRESS_LEAST, OWN_ADDRESS_LIKELY, OWN_ADDRESS_MIN_DOLLARS, OWN_ADDRESS_MOST,
+    OWN_ADDRESS_POSSIBLY,
+};
 use ct_heuristics::payout_match::{
     PAYOUT_MATCH_AFTER, PAYOUT_MATCH_AFTER_BITCOIN, PAYOUT_MATCH_AROUND, PAYOUT_MATCH_CHANCE,
     PAYOUT_MATCH_HEURISTIC, PAYOUT_MATCH_MIN_DOLLARS,
@@ -1224,6 +1229,7 @@ fn possible_patterns() -> Vec<Rule> {
                 .into(),
         },
         in_the_services_list(),
+        at_the_payers_own_address(),
     ]
 }
 
@@ -1266,6 +1272,54 @@ fn fees_paid_by_one_companys_wallet() -> Rule {
                  for shops (a payment processor) does the same for theirs, and the shop is not known. Two addresses with the \
                  same lender are not one owner's. An end without this note was not shown to be nobody's: the \
                  wallet that paid its fees may only be missing from the list."
+            .into(),
+    }
+}
+
+/// A payment into a bridge nobody can read, followed to the payer's own address on another chain (ADR-0184).
+fn at_the_payers_own_address() -> Rule {
+    Rule {
+        id: OWN_ADDRESS_HEURISTIC,
+        name: "Likely moved on to the payer's own address on another chain",
+        chains: &["account"],
+        section: "4.15",
+        detects: "A trace ends at a bridge, a swap service or a contract whose records OpenChainTrail cannot read. \
+                  At about the same time the address that sent the payment got nearly the same worth on another chain."
+            .into(),
+        thresholds: vec![
+            "Ethereum, Arbitrum One and Base, where one key holds the same address. OP Mainnet is read too, and where \
+             the money may have gone there nothing is said: the rule is not measured on it yet. Compared are ether, \
+             bitcoin and dollar coins; a payment that also bought another coin is left out, and so is an end at an exchange."
+                .into(),
+            format!(
+                "What arrived is worth {:.0}% to {:.0}% of what was paid, at the day's prices, and came at most {} \
+                 seconds before the payment or {} minutes after it. What the address's own transactions brought does \
+                 not count.",
+                OWN_ADDRESS_LEAST * 100.0,
+                OWN_ADDRESS_MOST * 100.0,
+                OWN_ADDRESS_BEFORE,
+                OWN_ADDRESS_AFTER / 60
+            ),
+            format!(
+                "Its chance comes from how much oftener such a receipt follows a payment than precedes one, by the part \
+                 that arrived, the time, the sum and the coin. Every other such receipt within {} minutes either side \
+                 counts against it.",
+                OWN_ADDRESS_AROUND / 60
+            ),
+            format!(
+                "\"Likely\" from a chance of {:.0}% on (Medium), \"possibly\" from {:.0}% (Low), below it nothing. \
+                 Payments worth less than ${OWN_ADDRESS_MIN_DOLLARS:.0} are not looked at.",
+                OWN_ADDRESS_LIKELY * 100.0,
+                OWN_ADDRESS_POSSIBLY * 100.0
+            ),
+            "It changes no amount and no end. Only a \"likely\" one is followed on by itself, as a trace of its own."
+                .into(),
+        ],
+        limits: "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to \
+                 a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be \
+                 taken for the payment's. Ether paid by a contract on Arbitrum One and OP Mainnet is in no list and is \
+                 missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \"Verify \
+                 facts\" checks."
             .into(),
     }
 }
