@@ -783,14 +783,21 @@ impl HttpClient {
         let mut answered = false;
         loop {
             let key = self.config.keys.get(&host);
-            if self.config.stand_in && !stand_in {
-                self.wait_out_refusal(&host).await;
-            }
             // A resting host is not asked, and takes no slot (checked again after the wait,
             // in case another request put it to rest meanwhile).
-            self.may_ask(source_name, &host, key.as_ref()).await?;
-            self.wait_for_turn(&host, &kinds).await;
-            self.may_ask(source_name, &host, key.as_ref()).await?;
+            let mut may = self.may_ask(source_name, &host, key.as_ref()).await;
+            if may.is_ok() {
+                self.wait_for_turn(&host, &kinds).await;
+                may = self.may_ask(source_name, &host, key.as_ref()).await;
+            }
+            if let Err(e) = may {
+                // A read that is not to be given up waits for the host's pause to end.
+                if self.config.stand_in && !stand_in && matches!(e, ProviderError::RateLimited(_)) {
+                    self.wait_out_refusal(&host).await;
+                    continue;
+                }
+                return Err(e);
+            }
             let mut request = match body {
                 Some(b) => self
                     .inner
@@ -873,7 +880,11 @@ impl HttpClient {
                     if limited && (tries >= retries || long) {
                         if stand_in {
                             let until = Instant::now() + retry_after.unwrap_or(REFUSED_PAUSE);
-                            self.pace(&host, |p, _| p.refused_until = Some(until)).await;
+                            // Never sooner than an earlier refusal said.
+                            self.pace(&host, |p, _| {
+                                p.refused_until = p.refused_until.max(Some(until));
+                            })
+                            .await;
                         }
                         return Err(ProviderError::RateLimited(source_name.to_string()));
                     }

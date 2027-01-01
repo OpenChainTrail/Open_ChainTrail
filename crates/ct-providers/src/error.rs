@@ -104,6 +104,12 @@ impl ProviderError {
         )
     }
 
+    /// Whether the request never left this computer: the proxy in Settings cannot be used. Asking
+    /// again gives the same until that is put right.
+    pub fn never_sent(&self) -> bool {
+        matches!(self, ProviderError::Unavailable { detail, .. } if detail.starts_with("nothing was sent"))
+    }
+
     /// Where every source failed, how much this failure says of why, against another's: that a source
     /// does not offer a call or does not hold what was asked says less than a real failure, and a
     /// day's allowance used up (with the hour it is new) says most of those. An answer such as "not

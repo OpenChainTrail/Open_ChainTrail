@@ -334,8 +334,7 @@ enum Did {
 /// The error where no source answered: what each did. `None` where that is not for the moment, or
 /// where the one error says more (a proxy from Settings, which every source is asked through).
 fn none_answered(last: &ProviderError, failures: &[(String, Did)]) -> Option<ProviderError> {
-    let own = last.to_string().contains("nothing was sent");
-    if !last.is_transient() || own || crate::configured_proxy().is_some() {
+    if last.never_sent() || crate::configured_proxy().is_some() {
         return None;
     }
     let did = failures.iter().map(|(name, did)| match did {
@@ -378,6 +377,8 @@ impl FallbackBitcoin {
             if let Some(first) = first.filter(|&i| !self.rests_now(i)) {
                 order.sort_by_key(|&i| i != first);
             }
+            // Whether any source may answer a little later, whatever the others said.
+            let later = std::sync::atomic::AtomicBool::new(false);
             let answer = first_answer(
                 order,
                 |i| {
@@ -393,6 +394,9 @@ impl FallbackBitcoin {
                 |i, e| {
                     let name = self.providers[i].name();
                     if let Some(e) = e {
+                        if e.is_transient() {
+                            later.store(true, std::sync::atomic::Ordering::Relaxed);
+                        }
                         tracing::warn!(
                             provider = name,
                             error = %crate::redact_ids(&e.to_string()),
@@ -414,7 +418,8 @@ impl FallbackBitcoin {
             )
             .await;
             let Err(e) = answer else { return answer };
-            if !e.is_transient() {
+            let later = later.into_inner() || e.is_transient();
+            if !e.should_fall_back() || !later || e.never_sent() {
                 return Err(e);
             }
             let Some(pause) = pauses.next() else {
@@ -498,7 +503,12 @@ impl BitcoinProvider for FallbackBitcoin {
                     }
                     last = Some(e);
                 }
-                answer => return answer,
+                answer => {
+                    if answer.is_ok() {
+                        self.answered(i);
+                    }
+                    return answer;
+                }
             }
         }
         Err(last.expect("providers is non-empty"))
@@ -641,7 +651,9 @@ mod tests {
             match &self.1 {
                 Ok(n) => Ok(*n),
                 Err(ProviderError::NotFound(w)) => Err(ProviderError::NotFound(w.clone())),
-                Err(_) => Err(down()),
+                Err(ProviderError::Rejected { status, .. }) => Err(blocked(*status)),
+                Err(ProviderError::Unavailable { detail, .. }) => Err(failed(detail)),
+                Err(e) => panic!("{e}"),
             }
         }
         async fn address_summary(&self, _: &Address) -> Result<AddressSummary> {
@@ -658,10 +670,22 @@ mod tests {
         }
     }
 
-    fn down() -> ProviderError {
+    fn failed(detail: &str) -> ProviderError {
         ProviderError::Unavailable {
             source_name: "after".into(),
-            detail: "down".into(),
+            detail: detail.into(),
+        }
+    }
+
+    fn down() -> ProviderError {
+        failed("down")
+    }
+
+    fn blocked(status: u16) -> ProviderError {
+        ProviderError::Rejected {
+            source_name: "after".into(),
+            status,
+            body: String::new(),
         }
     }
 
@@ -739,6 +763,26 @@ mod tests {
         let pauses: u64 = ROUND_PAUSES.iter().map(|p| p.as_secs()).sum();
         assert_eq!(t.elapsed().as_secs(), 2 + 5 * 2 + pauses);
         assert_eq!(asked(), (6, 6));
+    }
+
+    /// One source refuses this connection for good, the other fails for the moment: a trace goes
+    /// round again for the second. What no source was sent is not asked again.
+    #[tokio::test(start_paused = true)]
+    async fn one_source_that_may_answer_later_is_enough_to_ask_again() {
+        let blocked = || blocked(403);
+        let all = 5;
+        let (tip, _, asked) =
+            tip_of(After::new(1, Err(down())), After::new(1, Err(blocked()))).await;
+        assert!(matches!(tip, Err(ProviderError::NoneAnswered(_))));
+        assert_eq!(asked, [all, all]);
+        let (_, _, asked) =
+            tip_of(After::new(1, Err(blocked())), After::new(1, Err(blocked()))).await;
+        assert_eq!(asked, [1, 1]);
+        let unsent = || failed("nothing was sent: the proxy");
+        let (tip, _, asked) =
+            tip_of(After::new(0, Err(unsent())), After::new(0, Err(unsent()))).await;
+        assert!(tip.unwrap_err().never_sent());
+        assert_eq!(asked, [1, 1]);
     }
 
     /// A source that keeps failing is left alone longer each time, and a spell counts once.
