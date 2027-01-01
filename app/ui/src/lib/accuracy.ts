@@ -1,5 +1,5 @@
 // "How accurate is it?" (ADR-0040): the measured error rates and the facts checks, in plain
-// words, for the Accuracy page, the "Why am I seeing this?" box and reports.
+// words, for the Accuracy page, the glossary and reports.
 //
 // Every number comes from two generated files, never from this one:
 // - errorRates.json: the rows of docs/tracing/ERROR_RATES.md, written by the test

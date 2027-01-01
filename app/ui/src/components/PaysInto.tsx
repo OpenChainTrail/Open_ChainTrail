@@ -5,10 +5,8 @@
 import type { PaysIntoNote } from "../lib/paysInto";
 import type { Chain } from "../api/types";
 import { href } from "../lib/route";
-import { claimRule, reasons } from "../lib/rules";
 import { cellLine } from "../lib/shortAnswer";
 import { UnderRow } from "./story/UnderRow";
-import { Why } from "./Why";
 
 export function PaysIntoNotice({ note, chain }: { note: PaysIntoNote; chain: Chain }) {
   const { claim, address, entity } = note.found;
@@ -23,7 +21,6 @@ export function PaysIntoNotice({ note, chain }: { note: PaysIntoNote; chain: Cha
       {note.means.map((p) => (
         <p key={p}>{p}</p>
       ))}
-      <Why reasons={reasons(claimRule(claim))} />
     </UnderRow>
   );
 }

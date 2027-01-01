@@ -14,7 +14,7 @@ const traces: [string, Trace][] = Object.entries(files).flatMap(([path, m]) => {
 });
 const named = (name: string) => traces.find(([n]) => n === name)![1];
 const all: EndFilter = { text: "", kinds: new Set(), order: "largest", within: null };
-const nameIn = (t: Trace) => (e: End) => leadName(t.leads[e.leads[0]!]!, false);
+const nameIn = (t: Trace) => (e: End) => leadName(t.leads[e.leads[0]!]!);
 
 const drawn = (t: Trace, w: Workspace, mainOnly: boolean, ticked: string[] = []) => {
   const lead = answerLead(t);

@@ -68,9 +68,9 @@ stage of ROADMAP Phase 6 has since changed say so ("stage N"); the rest describe
 | Requirement | Status | Evidence / note |
 |---|---|---|
 | Plain language first, detail on request | Done | `describeClaim` headline + evidence list; `<details>` for limits and method text in trace forms; route timeline collapsed past 6 steps. |
-| Technical level (provider, fetch time, rule ids) | Done (stage 4b) | Advanced view (`lib/level.ts`, the switch in the top bar; `components/Advanced.tsx`): rule ids in "Why am I seeing this?" and the glossary, raw fields of a lead, flow or point, the data record on every trace, the data source and time received under looked-up pages. Lookups have no recorded fetch time (the time shown is when the window received the answer). |
+| Technical level (provider, fetch time, rule ids) | Done (stage 4b) | Advanced view (`lib/level.ts`, the switch in the top bar; `components/Advanced.tsx`): rule ids in the glossary, the data record on every trace, the data source and time received under looked-up pages. Lookups have no recorded fetch time (the time shown is when the window received the answer). |
 | Glossary and tooltips | Done (stage 4b) | `views/GlossaryView.tsx` (`#/glossary`, `#/glossary/<word>`) from `lib/glossary.ts`; `components/Term.tsx` puts its words in the details, lead and accounting headings, legend, verification, case headings and a transaction's page: short meaning on hover, opened in place when pressed, linked to the entry. Not inside buttons, links, labels or list options. |
-| "Why am I seeing this?" | Done (stage 4a) | `components/Why.tsx` under every verdict (leads, flows, labels, a transaction's page): the rule and its thresholds from the engine's own list (`ct_trace::rules` → `lib/rules.json`), what it found, the records it rests on, what it does not establish. |
+| "Why am I seeing this?" | Taken out (ADR-0200; the glossary has the rules) | Was `components/Why.tsx` under every verdict (leads, flows, labels, a transaction's page): the rule and its thresholds from the engine's own list (`ct_trace::rules` → `lib/rules.json`), what it found, the records it rests on, what it does not establish. |
 
 ## Guided workflow (spec §8)
 

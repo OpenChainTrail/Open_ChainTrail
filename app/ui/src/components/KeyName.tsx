@@ -5,10 +5,8 @@
 import type { Chain, KeyNameView, SameKeyView, SwapVaultView } from "../api/types";
 import { CHAIN_NAMES } from "../lib/assets";
 import { keyNameWords } from "../lib/keyName";
-import { claimRule, reasons, ruleById } from "../lib/rules";
 import { href } from "../lib/route";
 import { CategoryTag, Meter } from "./bits";
-import { Why } from "./Why";
 
 export function KeyNameNote({ found }: { found: KeyNameView }) {
   const w = keyNameWords(found);
@@ -28,7 +26,6 @@ export function KeyNameNote({ found }: { found: KeyNameView }) {
             {p}
           </p>
         ))}
-        <Why reasons={reasons(ruleById(found.rule))} />
       </details>
     </section>
   );
@@ -54,7 +51,6 @@ export function VaultNote({ found }: { found: SwapVaultView }) {
           </p>
         ))}
         <p className="small">A vault pools what everybody pays in, so it belongs to no customer. Where a payment went is in the network's own record of the swap. This is a lead, not proof.</p>
-        <Why reasons={reasons(claimRule(found.claim))} />
       </details>
     </section>
   );

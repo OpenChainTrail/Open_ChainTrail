@@ -326,20 +326,6 @@ try {
       prev = cur.pos;
     }
     if (worst > 2) fail(`selecting leads moved drawn nodes up, down or left by up to ${Math.round(worst)}px`);
-    // "Why am I seeing this?" (ADR-0036 stage 4): the selected lead says which rule made it,
-    // what was found here and where the method is explained; so does a
-    // change output on Bitcoin.
-    const whyText = async () => {
-      const why = await page.$(".details .why");
-      if (!why) return null;
-      await why.$eval("summary", (s) => s.click());
-      return (await why.textContent()) ?? "";
-    };
-    const leadWhy = await whyText();
-    if (leadWhy === null) fail('the selected lead has no "Why am I seeing this?"');
-    else
-      for (const want of ["in the glossary", "TRACING.md §"])
-        if (!leadWhy.includes(want)) fail(`the lead's "Why am I seeing this?" does not say "${want}"`);
     // Glossary terms (ADR-0036 stage 4): a dotted word in the details opens its meaning in
     // place with a link to its glossary entry. Nothing navigates, and Escape closes it.
     const hashBefore = await page.evaluate(() => location.hash);
@@ -363,8 +349,8 @@ try {
       }
       if ((await page.evaluate(() => location.hash)) !== hashBefore) fail("looking a term up left the trace");
     }
-    // Standard or Advanced (ADR-0036 stage 4): Advanced adds the rule's id, the lead's raw
-    // fields and the data record. The leads, the accounting and the graph stay as they were.
+    // Standard or Advanced (ADR-0036 stage 4): Advanced adds the data record
+    // (the words, the raw fields and the rules went with ADR-0200). The leads, the accounting and the graph stay as they were.
     const shown = () =>
       page.evaluate(() => ({
         // A lead's name is worded by level (a limit in plain words at Standard): everything else
@@ -379,24 +365,14 @@ try {
         accounting: document.querySelector(".accounting")?.textContent ?? "",
         graph: JSON.stringify(window.__chaintrailCy.nodes().map((n) => [n.id(), n.position()])),
       }));
-    const ADVANCED = ".rule-id, .technical, .data-record";
+    const ADVANCED = ".data-record";
     // These checks run at the Advanced level (the graph is an Advanced view, ADR-0041 point 10).
     // The record stands with the list, behind the details of the chosen lead.
     await page.waitForSelector(".data-record", { state: "attached", timeout: 2000 }).catch(() => fail("Advanced view shows no data record"));
     const advancedShown = await shown();
-    if (!(await page.$(".details .why .rule-id"))) fail("Advanced view does not show the rule's id");
+    if (await page.$(".details .why, .details .technical")) fail("Advanced view shows a rule or raw fields (ADR-0200)");
     if (!/Traced at/.test((await page.$eval(".data-record", (e) => e.textContent).catch(() => "")) ?? ""))
       fail("the data record does not say when the trace ran");
-    const rawText = await page.$eval(".details .technical pre", (e) => e.textContent).catch(() => null);
-    let rawLead = null;
-    try {
-      rawLead = JSON.parse(rawText ?? "");
-    } catch {
-      // reported below
-    }
-    const heading = await page.$eval(".details h2", (h) => h.textContent);
-    // The record keeps the engine's own words; the heading says a step, and a contract's own name, as the rest of the app does.
-    if (!rawLead || rawLead.title.replace("hop limit reached", "step limit reached").replace(/^Sent to a contract: (.+) \(not identified\)$/, "Sent to a contract that calls itself $1") !== heading) fail(`Advanced view does not show the selected lead's raw fields (${rawLead?.title} | ${heading})`);
     // Standard: no Advanced details, the graph still shown (ADR-0048); the leads, the accounting
     // and the graph stay as they were.
     await page.click(".level-switch");
@@ -406,18 +382,7 @@ try {
     if ((await page.getByRole("tab", { name: "Timeline", exact: true }).count()) !== 0) fail("the Standard level shows the Timeline tab");
     if ((await page.getByRole("tab", { name: "Graph", exact: true }).getAttribute("aria-selected")) !== "true")
       fail("the Standard level does not keep the graph chosen");
-    // The Standard level says the same in the Story's words (`lib/panelWords.ts`): exactly those
-    // words are put back, so any other difference, an amount or a count, still fails.
-    const tradeWords = (v) => ({
-      ...v,
-      leads: v.leads
-        .replace(/Where it (ended|came from)/g, "Endpoint")
-        .replace(/amounts are estimated shares|estimated share/g, "proportional share")
-        .replace(/(\d+) step(s?)/g, "$1 hop$2")
-        .replace(/ payments, total/g, " leads, total"),
-      accounting: v.accounting.replace(/^Where it (went|came from)/, "Leads").replace("in proportion to value, rounded", "in proportion to value (pro-rata), rounded"),
-    });
-    const standardShown = tradeWords(await shown());
+    const standardShown = await shown();
     // What is certain whatever the rule, and the accounting, are at Advanced alone (ADR-0188).
     advancedShown.leads = advancedShown.leads.replace(/at least [\d,.]+ \S+ certain/g, "");
     if (standardShown.accounting === "") standardShown.accounting = advancedShown.accounting;
@@ -549,20 +514,6 @@ try {
           if ((await page.$$(".route-table tr.route-cross[aria-current='true']")).length !== 1) fail("the point of a cross-chain link does not mark its row");
           await tab("Graph").click();
         }
-      }
-    }
-    if (!account) {
-      const tapped = await page.evaluate(() => {
-        const e = window.__chaintrailCy.edges(".change").first();
-        if (e.empty()) return false;
-        e.emit("tap");
-        return true;
-      });
-      if (tapped) {
-        await page.waitForTimeout(300);
-        const changeWhy = await whyText();
-        if (!changeWhy?.includes("Change detection") || !changeWhy.includes("rule id change"))
-          fail('a change output\'s "Why am I seeing this?" does not explain change detection');
       }
     }
     // What a screen reader says: a lead's name and a point's announcement

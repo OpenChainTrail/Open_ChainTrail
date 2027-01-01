@@ -3,7 +3,7 @@
 // list. A link to one term (#/glossary/<id>) opens the page at it.
 
 import { useEffect, useMemo, useState } from "react";
-import { RuleHeading, RuleMethod } from "../components/Why";
+import { RuleHeading, RuleMethod } from "../components/RuleMethod";
 import { GROUP_NAMES, GROUP_ORDER, type GlossaryEntry, entry, entryRules, searchGlossary } from "../lib/glossary";
 import { href } from "../lib/route";
 

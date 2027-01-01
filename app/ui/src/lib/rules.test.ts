@@ -16,7 +16,7 @@ import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc, isAllocated } from "./model";
-import { RULES, claimHeuristic, claimRule, combinedReasons, edgeReasons, leadReasons, leadRecords, ruleFor, rulesVersionNote, txReasons } from "./rules";
+import { RULES, claimRule, edgeRules, leadRules, ruleFor, rulesVersionNote } from "./rules";
 
 const traces: [string, Trace][] = [
   ...(
@@ -68,51 +68,22 @@ describe("rules", () => {
     expect(claimRule({ kind: "fact" })!.id).toBe("fact");
     expect(claimRule({ kind: "attribution", source: "ofac", confidence: "high", as_of: null })!.id).toBe("label");
   });
-
-  // Advanced view shows the id the engine wrote where the rule goes by a shorter one.
-  it("keep the id written on a claim when it is narrower than the rule's", () => {
-    const inferred = (heuristic: string) => ({ kind: "inference" as const, heuristic, confidence: "medium" as const, evidence: [] });
-    expect(claimHeuristic(inferred("allocation.fifo"))).toEqual({ heuristic: "allocation.fifo" });
-    expect(claimHeuristic(inferred("service.busy_wallet"))).toEqual({});
-    expect(claimHeuristic({ kind: "fact" })).toEqual({});
-    expect(claimHeuristic({ kind: "attribution", source: "ofac", confidence: "high", as_of: null })).toEqual({});
-  });
 });
 
-describe("why on a transaction page", () => {
-  const ids = (kind: string, change: unknown, peel: boolean) => txReasons({ shape: { kind }, change, peel }).map((r) => r.rule.id);
-
-  it("names the rules behind its shape, its change and a peel step", () => {
-    expect(ids("coinjoin", null, false)).toEqual(["coinjoin"]);
-    expect(ids("whirlpool_tx0", { output: 1 }, false)).toEqual(["coinjoin.whirlpool_tx0", "change"]);
-    expect(ids("batch_payout", null, false)).toEqual(["service.tx_shape"]);
-    expect(ids("consolidation", null, false)).toEqual(["service.tx_shape"]);
-    expect(ids("simple", { output: 0 }, true)).toEqual(["change", "peel"]);
-  });
-
-  it("has nothing to explain on a plain payment without change", () => {
-    expect(ids("simple", null, false)).toEqual([]);
-    expect(ids("coinbase", null, false)).toEqual([]);
-  });
-});
-
-describe.each(traces)("why: %s", (_, t) => {
+describe.each(traces)("the rules behind %s", (_, t) => {
   it("explains every lead by its claim's rule, and its amount's when that is an allocation", () => {
     for (const lead of t.leads) {
-      const ids = leadReasons(t, lead).map((r) => r.rule.id);
+      const ids = leadRules(t, lead).map((r) => r.id);
       expect(ids.length, lead.title).toBeGreaterThan(0);
       if (lead.claim.kind === "inference") expect(ids[0], lead.claim.heuristic).toBe(ruleFor(lead.claim.heuristic)!.id);
-      const written = leadReasons(t, lead)[0]!.heuristic;
-      if (written !== undefined) expect(lead.claim.kind === "inference" && lead.claim.heuristic, lead.title).toBe(written);
       if (isAllocated(t, lead)) expect(ids, lead.title).toContain("allocation");
       expect(new Set(ids).size).toBe(ids.length);
-      for (const r of leadRecords(lead)) expect(r.id).toMatch(/^(0x)?[0-9a-f]{64}$/i);
     }
   });
 
   it("explains change, peel steps, swaps and allocations on flows", () => {
     for (const e of t.graph.edges) {
-      const ids = edgeReasons(t, e).map((r) => r.rule.id);
+      const ids = edgeRules(t, e).map((r) => r.id);
       if (e.role.role === "change") expect(ids).toContain("change");
       if (e.peel) expect(ids).toContain("peel");
       if (e.role.role === "swap") expect(ids).toContain("swap");
@@ -140,35 +111,13 @@ describe("the version a trace's rules are printed from", () => {
   });
 });
 
-describe("why on a change flow", () => {
+describe("the rules of a change flow", () => {
   const t = fromBtc(btcForward as unknown as TraceView);
   const change = t.graph.edges.find((e) => e.role.role === "change")!;
 
   it("is in the recorded trace", () => expect(change).toBeDefined());
 
-  it("shows the signals that picked the output", () => {
-    const e = { ...change, role: { role: "change" as const, confidence: "high" as const, evidence: ["sends back to an input address (address reuse)"] } };
-    const why = edgeReasons(t, e).find((r) => r.rule.id === "change")!;
-    expect(why.signals).toEqual(["sends back to an input address (address reuse)"]);
-    expect(why.note).toBeUndefined();
-  });
-
-  it("says when a saved trace did not record them", () => {
-    const e = { ...change, role: { role: "change" as const, confidence: "high" as const } };
-    const why = edgeReasons(t, e).find((r) => r.rule.id === "change")!;
-    expect(why.signals).toBeUndefined();
-    expect(why.note).toMatch(/before the signals .* were recorded/);
-  });
-
-  it("keeps a lone transfer's signals on a combined line, and only the rules for several", () => {
-    const e = { ...change, role: { role: "change" as const, confidence: "high" as const, evidence: ["only output smaller than every input"] } };
-    expect(combinedReasons(t, [e]).find((r) => r.rule.id === "change")!.signals).toEqual(["only output smaller than every input"]);
-    const both = combinedReasons(t, [e, { ...e, peel: true }]);
-    expect(both.map((r) => r.rule.id)).toEqual(expect.arrayContaining(["change", "peel"]));
-    expect(both.every((r) => r.signals === undefined && r.note === undefined)).toBe(true);
-  });
-
   it("adds the allocation rule when the transfer's funds were mixed", () => {
-    expect(edgeReasons(t, change, true).map((r) => r.rule.id)).toContain("allocation");
+    expect(edgeRules(t, change, true).map((r) => r.id)).toContain("allocation");
   });
 });

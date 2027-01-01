@@ -5,14 +5,12 @@ import { SourceLine } from "../components/Advanced";
 import { Btc, CategoryTag, CopyButton, ErrorBox, LinkedCompanies, Loading, Meter, labelKind, useLoad } from "../components/bits";
 import { KeyNameNote, SameKeyNote, VaultNote } from "../components/KeyName";
 import { WatchButton } from "../components/Watch";
-import { Why } from "../components/Why";
 import { findOlderPayments, listNote, mergeRows, shownRows } from "../lib/addressPage";
 import { TickBar } from "../components/TickBar";
 import { bitcoinPlan, bitcoinTickable } from "../lib/tickStarts";
 import { formatInt, formatUtc, shortId } from "../lib/format";
 import { basisTag, groupLabels, labelStatement, reportLabelHref } from "../lib/labelBasis";
 import { href } from "../lib/route";
-import { reasons, ruleById } from "../lib/rules";
 
 export function LabelList({ labels, address }: { labels: LabelView[]; address?: string }) {
   if (labels.length === 0) {
@@ -187,7 +185,6 @@ export function AddressView({ address, own = false }: { address: string; own?: b
               {!((data.by_key || data.swap_vault) && data.labels.length === 0) && <LabelList labels={data.labels} address={address} />}
               {data.by_key && <KeyNameNote found={data.by_key} />}
               {data.swap_vault && !data.by_key && <VaultNote found={data.swap_vault} />}
-              {data.labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
               <SameKeyNote chain="bitcoin" found={data.same_key} />
             </section>
             <section className="panel">

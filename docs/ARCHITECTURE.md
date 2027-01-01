@@ -80,7 +80,7 @@ replaying an address's history in order, swaps, bridges, rollup arrivals and wit
 `account/engine/`, one file per concern, its per-key state in `state.rs`, ADR-0094). It produces a
 report and a graph, and keeps the invariant that leads, fees and below-threshold amounts add up to the
 seed amount. `rules.rs` describes the rule behind every verdict
-(generated into the UI's `lib/rules.json` for "Why am I seeing this?"). `testing` has an in-memory
+(generated into the UI's `lib/rules.json` for the glossary). `testing` has an in-memory
 provider and transaction builders; `tests/golden` holds recorded public cases.
 
 **`ct-labels`** reads label packs (TOML, embedded from `data/labels` at build time), builds the lookup

@@ -102,7 +102,7 @@ describe("a listed person's deposit address at a service (ADR-0165)", () => {
     expect(text).toMatch(FIRST);
     expect(text).toContain(`with the address paid, ${paid}. A label calls that address their deposit address at An Exchange`);
     expect(answerBlocks(s).filter((b) => b.kind !== "heading")[0]).toEqual({ kind: "text", text, style: "warn" });
-    expect(finishedSummary(s, false, false)).toMatch(/^On a sanctions list: A PERSON\. /);
+    expect(finishedSummary(s, false)).toMatch(/^On a sanctions list: A PERSON\. /);
   });
   it("is not said of a start whose money is still there because another start's went on", () => {
     const v = structuredClone(view);
@@ -117,7 +117,7 @@ describe("a listed person's deposit address at a service (ADR-0165)", () => {
     const v = structuredClone(view);
     v.label_notes!.listings[0]!.listed_to = "2023-01-01";
     const s = toTrace(v);
-    expect(finishedSummary(s, false, false)).not.toMatch(FIRST);
+    expect(finishedSummary(s, false)).not.toMatch(FIRST);
     expect(s.leads[lead]!.title).toBe("An Exchange (exchange)");
     expect(s.graph.nodes.find((x) => x.address === address)!.label).not.toContain("Sanctioned person");
     // The dates are still told.
@@ -125,7 +125,7 @@ describe("a listed person's deposit address at a service (ADR-0165)", () => {
     // Listed again by another list still in force: said.
     const again = structuredClone(v);
     again.label_notes!.listings.push({ address, entity: "A PERSON", pack: "other", listed_from: "2024-01-01", listed_to: null });
-    expect(finishedSummary(toTrace(again), false, false)).toMatch(FIRST);
+    expect(finishedSummary(toTrace(again), false)).toMatch(FIRST);
   });
   it("is said by the point in every picture, in the danger colour", () => {
     const n = t.graph.nodes.find((x) => x.address === address)!;
@@ -136,7 +136,7 @@ describe("a listed person's deposit address at a service (ADR-0165)", () => {
   });
   it("opens the end's name in the lists, the Route heading, the details and the files", () => {
     const l = t.leads[lead]!;
-    for (const advanced of [true, false]) expect(leadName(l, advanced)).toBe("On a sanctions list (A PERSON): An Exchange (exchange)");
+    expect(leadName(l)).toBe("On a sanctions list (A PERSON): An Exchange (exchange)");
     // The service's name is still read from it, for the headline and the words to send.
     expect(nameInTitle(l.title)).toBe("An Exchange");
     expect(storyAnswer(t).headline).toContain("An Exchange");
@@ -146,7 +146,7 @@ describe("a listed person's deposit address at a service (ADR-0165)", () => {
     const letter = requestLetter(t, l, "exchange");
     expect(letter.split("\n\n")[0]).toBe("To An Exchange:");
     expect(letter.split("\n\n")[1]).toMatch(/^Please note first: this address is on a sanctions list, as an address of A PERSON\./);
-    expect(finishedSummary(t, false, false)).toMatch(FIRST);
+    expect(finishedSummary(t, false)).toMatch(FIRST);
     expect(savedTitle(t)).toMatch(FIRST);
   });
   it("opens the letter for several addresses at one service, naming the listed one, whichever end is pressed", () => {

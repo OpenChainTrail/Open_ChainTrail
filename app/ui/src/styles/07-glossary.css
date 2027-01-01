@@ -150,40 +150,12 @@
   margin-bottom: 6px;
 }
 
-.why-terms {
-  margin: 0;
-  color: var(--muted);
-}
 .rule-id {
   font-family: var(--mono);
   color: var(--ink);
 }
 
-/* Advanced view: raw fields and the record of what a trace was made with. */
-.technical {
-  font-size: var(--text-s);
-  border-left: 3px solid var(--rule);
-  padding-left: 10px;
-}
-.technical > summary {
-  cursor: pointer;
-  color: var(--trail);
-  width: fit-content;
-}
-.technical pre {
-  margin: 6px 0 0;
-  padding: 8px 10px;
-  max-height: 320px;
-  overflow: auto;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-s);
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-  line-height: 1.35;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
+/* Advanced view: the record of what a trace was made with. */
 .data-record {
   display: grid;
   gap: 8px;

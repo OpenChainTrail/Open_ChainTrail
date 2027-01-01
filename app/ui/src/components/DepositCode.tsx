@@ -2,11 +2,9 @@
 // one line marked as inferred with its level; what was counted and the rule open in place.
 
 import type { AccountChain, DepositCodeView } from "../api/types";
-import { depositCodeWords, DEPOSIT_CODE_RULE } from "../lib/depositCode";
+import { depositCodeWords } from "../lib/depositCode";
 import { href } from "../lib/route";
-import { reasons, ruleById } from "../lib/rules";
 import { CategoryTag, Id, Meter } from "./bits";
-import { Why } from "./Why";
 
 export function DepositCodeNote({ chain, found }: { chain: AccountChain; found: DepositCodeView }) {
   const w = depositCodeWords(found);
@@ -35,7 +33,6 @@ export function DepositCodeNote({ chain, found }: { chain: AccountChain; found: 
             <span className="basis caution">Caution</span> {found.label.caution}
           </p>
         )}
-        <Why reasons={reasons(ruleById(DEPOSIT_CODE_RULE))} />
       </details>
     </section>
   );
