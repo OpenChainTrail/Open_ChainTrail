@@ -725,9 +725,10 @@ impl BitcoinProvider for Replay {
         address: &Address,
         after_txid: Option<&str>,
     ) -> Result<Vec<UtxoTx>, ProviderError> {
-        match (self.recording.histories).get(&history_key(address, after_txid)) {
+        let key = history_key(address, after_txid);
+        match self.recording.histories.get(&key) {
             Some(page) => Ok(page.clone()),
-            None => Err(self.missing(format!("address transactions {address}"))),
+            None => Err(self.missing(format!("address transactions {key}"))),
         }
     }
 

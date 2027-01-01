@@ -31,12 +31,12 @@ Rule and pass marks were written down, with checksums, before the days were draw
 | Part | Judged on | Right | Wrong | |
 |---|---|---|---|---|
 | 1, two wallets | 24 random weeks, 2019 to 2026 | 300,789 | 16 | passed; without the largest company 120,949 and 16 |
-| 2, the longer run | 40 random spans of 3 days | 574 | 0 | passed |
-| 3, moved first | the same | 4,612 | 2 | passed; without Coinbase only 17 judged, 15 and 2 |
-| 3, spent beside | the same | 46 | 0 | too few; 40 more spans are being read |
-| 4, the busy address | 18 weeks of 2021 and 2023 | 992 | 0 | being read; all of them Garantex's |
+| 2, the longer run | 79 random spans of 3 days | 1,110 | 0 | passed |
+| 3, moved first | the same | 9,135 | 4 | passed; of companies other than Coinbase only 28 judged, all right |
+| 3, spent beside | the same | 83 | 0 | too few (100 asked); 40 more spans are being read |
+| 4, the busy address | 18 weeks of 2021 and 2023 | 992 | 0 | passed; all of them Garantex's, none of Nexo's could be judged |
 
-- Of 1,208 payments out of people's own wallets that the longer run and the two new starts could be asked about, none got a name. That is too few for a rate.
+- Of 2,243 payments out of people's own wallets that the longer run and the two new starts could be asked about, none got a name. That is too few for a rate.
 - Part 4's first test did **not** pass: 275 wrong on its seventh week. All went on to three wallets whose Medium labels give the exchange, and which the same addresses fill: more accounts of the same two companies.
   The second test lets only High labels judge, on weeks not read before.
 - The names test: 39 of the 41 stated Bitcoin cases right (28 before), 12 of 28 others (9 before), no answer worse, no person's wallet named. The 41 were used to find the causes, so they no longer say how the app does on other cases.
