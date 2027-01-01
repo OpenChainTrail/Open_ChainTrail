@@ -137,6 +137,15 @@ async fn said_further(
     let optimism = MemoryAccount::new(optimism).with_chain(Chain::Optimism);
     let accounts: Vec<Box<dyn AccountProvider>> =
         vec![Box::new(ethereum), Box::new(base), Box::new(optimism)];
+    noted(&accounts, further, found).await
+}
+
+/// What is said of these ends, with these chains to read.
+async fn noted(
+    accounts: &[Box<dyn AccountProvider>],
+    further: &[Further],
+    found: Vec<Ending>,
+) -> Vec<SwapView> {
     let near = NearLedger::with_transport(Arc::new(NoOne));
     let thor = ThorNode::with_transport(Arc::new(NoOne));
     let bitcoin = MemoryBitcoin::new([]);
@@ -144,7 +153,7 @@ async fn said_further(
         thor: &thor,
         near: &near,
         bitcoin: &bitcoin,
-        accounts: &accounts,
+        accounts,
         further,
     };
     notes(&readers, found).await
@@ -223,8 +232,23 @@ async fn a_payment_that_leaves_each_of_the_traced_chains_is_followed() {
         Chain::Optimism,
         Chain::Base,
     ] {
-        let (_, found) = ended(chain, "bridge", None).await;
+        let (from, found) = ended(chain, "bridge", None).await;
         assert_eq!(found.len(), 1, "{chain:?}");
+        let to = if chain == Chain::Ethereum {
+            Chain::Base
+        } else {
+            Chain::Ethereum
+        };
+        let mut there =
+            MemoryAccount::new([paid_on(to, 1, 9, 2, 3_996_000_000, 12)]).with_chain(to);
+        // Asked of Ethereum.
+        there.prices = from.prices;
+        let accounts: Vec<Box<dyn AccountProvider>> = vec![Box::new(from), Box::new(there)];
+        let v = noted(&accounts, &[], found).await;
+        let (_, confidence, out) = what(&v).unwrap();
+        assert_eq!(confidence, Confidence::Medium, "{chain:?}");
+        let payer = on(to, 2).to_string();
+        assert_eq!((out.chain, &out.recipient), (Some(to), &payer), "{chain:?}");
     }
 }
 
