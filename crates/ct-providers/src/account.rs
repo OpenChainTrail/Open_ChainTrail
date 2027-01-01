@@ -61,6 +61,16 @@ pub struct Moment {
     pub time: u64,
 }
 
+/// One of the newest payments of an address, as [`AccountProvider::newest_paid`] lists them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Paid {
+    /// Whom it paid, or who paid it.
+    pub other: Address,
+    /// The token's contract; `None`: the chain's own coin.
+    pub contract: Option<Address>,
+    pub raw: u128,
+}
+
 #[async_trait]
 pub trait AccountProvider: Send + Sync {
     /// Short name for messages and provenance, e.g. "eth-mainnet.g.alchemy.com".
@@ -181,6 +191,23 @@ pub trait AccountProvider: Send + Sync {
         )))
     }
 
+    /// The newest payments of the chain's own coin and of these tokens `address` made (`out`) or got, newest
+    /// first, at most `rows` (1,000 at most): who and how much, and no times, for counting over many
+    /// addresses. Payments a contract makes of the chain's own coin are not among them.
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        let _ = (out, tokens, rows);
+        Err(ProviderError::Unsupported(format!(
+            "{} does not list only the payments of {address} one way",
+            self.name()
+        )))
+    }
+
     /// The newest transaction the account signed with its own key, where the source shows one:
     /// it proves that a key runs the account, and which. `None` where another key signed the
     /// newest one (a Tron account whose rights were handed out). Ethereum and its rollups know
@@ -188,6 +215,15 @@ pub trait AccountProvider: Send + Sync {
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         let newest = self.signed_by(address).await?.into_iter().next();
         Ok(newest.filter(|s| s.key == *address).map(|s| s.tx_hash))
+    }
+
+    /// Keccak-256 of the contract code the address holds now; `None` for an account without any.
+    /// One request. Sources that cannot tell answer `Unsupported`.
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        Err(ProviderError::Unsupported(format!(
+            "{} does not read the code of {address}",
+            self.name()
+        )))
     }
 
     /// The address's native balance (base units) after block `block`: how unlisted ether
@@ -366,8 +402,21 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
         (**self).bridgers_orders(hash).await
     }
 
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        (**self).newest_paid(address, out, tokens, rows).await
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         (**self).own_signature(address).await
+    }
+    async fn contract_code(&self, address: &Address) -> Result<Option<String>> {
+        (**self).contract_code(address).await
     }
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         (**self).balance_at(address, block).await
@@ -633,6 +682,16 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, |p| p.bridgers_orders(hash))
     }
 
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        try_each_account!(self, |p| p.newest_paid(address, out, tokens, rows))
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {
         try_each_account!(self, |p| p.own_signature(address))
     }
@@ -795,6 +854,17 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn bridgers_orders(&self, hash: &str) -> Result<Vec<BridgersOrder>> {
         self.guard(self.inner.bridgers_orders(hash)).await
+    }
+
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        self.guard(self.inner.newest_paid(address, out, tokens, rows))
+            .await
     }
 
     async fn own_signature(&self, address: &Address) -> Result<Option<String>> {

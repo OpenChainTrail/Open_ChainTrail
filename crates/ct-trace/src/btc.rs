@@ -170,7 +170,6 @@ pub async fn trace_bitcoin(
     }
 
     t.note_start(&parts);
-    t.followed_from = min_amount;
     match config.direction {
         Direction::Forward => {
             let mut coins = Vec::new();
@@ -675,8 +674,6 @@ struct Tracer<'a> {
     split: Splits,
     /// The change found per transaction (`btc/change.rs`).
     changes: HashMap<String, Option<ChangeGuess>>,
-    /// The smallest amount this trace follows: which question the card asks first goes by it.
-    followed_from: u64,
     /// How transactions were put together that are only compared with a payment (`btc/change.rs`).
     compared: HashMap<String, TxHabits>,
     /// The wallet found behind a payment by its next payments, per payment (`btc/batches.rs`).
@@ -1103,7 +1100,6 @@ impl<'a> Tracer<'a> {
             start_coins: HashSet::new(),
             split: Splits::default(),
             changes: HashMap::new(),
-            followed_from: 0,
             compared: HashMap::new(),
             batch_payers: HashMap::new(),
             homes: HashMap::new(),

@@ -211,6 +211,19 @@ writes this table from the code and fails when a constant has no row here.
 | The same: of what came in, paid on, at least | 90% | `WHOSE_PASSED_ON_PERCENT` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
 | The same: a dollar token never paid on, at most | $100 | `WHOSE_LEFT_DOLLARS` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
 | The same: "likely" from payments on of | 2 | `WHOSE_LIKELY_PAYMENTS` | [ct-heuristics/whose.rs](../crates/ct-heuristics/src/whose.rs) | [§4.16](#416-whose-customers-deposit-address-an-account-likely-is-on-its-page) |
+| The same, a company's own wallet: newest payments read, each way | 1000 | `OWN_PAYMENTS_READ` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: addresses that paid it, at least | 10 | `OWN_PAYERS_LEAST` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: of them asked what else they paid, at most | 16 | `OWN_PAYERS_ASKED` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: newest payments read of each | 100 | `OWN_PAYER_PAYMENTS` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: a payer's payment, at least | $10 | `OWN_LEAST_DOLLARS` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: or in ether, at least | 0.003 ETH | `OWN_LEAST_WEI` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: a deposit address pays, at most | 3 addresses | `OWN_PAYER_PAYS_MOST` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: such payers that also paid the company, at least | 2 | `OWN_PAYERS_AGREE` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: of all that point to a company, the one, at least | 90% | `OWN_ONE_COMPANY_PERCENT` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: money one way only, recipients, at least | 20 | `OWN_RECIPIENTS_LEAST` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: of the worth it paid, to the one exchange, at least | 5% | `OWN_TO_EXCHANGE_PERCENT` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: and in dollars, at least | $1000 | `OWN_TO_EXCHANGE_DOLLARS` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
+| The same: ether weighed beside dollars at | $3000 | `OWN_ETHER_DOLLARS` | [ct-heuristics/own_wallet.rs](../crates/ct-heuristics/src/own_wallet.rs) | [§4.17](#417-whose-own-wallet-an-account-likely-is-on-its-page) |
 | **Are these wallets connected?** | | | | |
 | Emptied together: into one address within, at most | 60 minutes | `CONNECT_WINDOW_SECS` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
 | Emptied together: the share of all payments into that address, at least | 50% | `CONNECT_WAVE_MIN_SHARE_PCT` | [ct-heuristics/btc/connect.rs](../crates/ct-heuristics/src/btc/connect.rs) | [§3.5](#35-are-these-wallets-connected) |
@@ -536,9 +549,14 @@ same worth on another chain at about the same time, the note names it as "likely
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#415-likely-moved-on-to-the-payers-own-address-on-another-chain-a-note-never-a-step).
 
 ### 4.16 Whose customer's deposit address an account likely is (on its page)
-The page of an Ethereum account no label names asks where its money goes on. Where all of it goes to one service's own wallets, it says
-"Likely a customer's deposit address at X", or "Possibly" after a single payment on; otherwise the owner is unknown (ADR-0190).
+The page of an account on Ethereum, Arbitrum One or Base no label names asks where its money goes on. Where all of it goes to one service's own wallets, it says
+"Likely a customer's deposit address at X", or "Possibly" after a single payment into a wallet that others than deposit addresses pay too; otherwise the owner is unknown (ADR-0190).
 [Exactly](tracing/NOTES_BESIDE_A_RESULT.md#416-whose-customers-deposit-address-an-account-likely-is-on-its-page).
+
+### 4.17 Whose own wallet an account likely is (on its page)
+An Ethereum account without a name that is no customer's deposit address (§4.16) is asked two things: which companies' wallets its payers also paid, where it has many, and which
+exchange's wallets it pays and is paid by. Where that is one company, the page says "Likely a wallet of X"; otherwise the owner is unknown (ADR-0197).
+[Exactly](tracing/NOTES_BESIDE_A_RESULT.md#417-whose-own-wallet-an-account-likely-is-on-its-page).
 
 ## 5. Allocation in mixed wallets
 

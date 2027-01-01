@@ -264,6 +264,7 @@ impl AppService {
             thor: ct_providers::ThorNode::new(http.clone()),
             near: ct_providers::NearLedger::new(http.clone()),
             saved: ct_providers::SavedSwaps::new(http.clone()),
+            further: swaps::own_address::further::Further::all(&http, &key),
         }));
         // Arrivals are read live, not from the cache: a deposit not there yet may be later.
         let readers = [Chain::Ethereum]
@@ -382,6 +383,7 @@ impl AppService {
             near: &records.near,
             bitcoin: self.provider.as_ref(),
             accounts: &self.accounts,
+            further: &records.further,
         }
     }
 

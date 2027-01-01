@@ -1405,6 +1405,8 @@ pub fn recording(
             if tx_count >= 6 && !rec.histories.contains_key(a.as_str()) {
                 rec.histories
                     .insert(a.as_str().to_string(), history_page(txs, a));
+                rec.uses
+                    .insert(a.as_str().to_string(), said_uses(txs, a, tx_count));
             }
             rec.summaries.insert(
                 a.as_str().to_string(),
@@ -3174,6 +3176,16 @@ fn counted(txs: &BTreeMap<String, UtxoTx>) -> HashMap<Address, (u64, u64, u64)> 
     n
 }
 
+/// When `a` was used, for an address said to have `said` transactions: those it has beyond the
+/// graph's lie in later blocks, so that its page never contradicts its counts.
+fn said_uses(txs: &BTreeMap<String, UtxoTx>, a: &Address, said: u64) -> Vec<(String, u64)> {
+    let mut page = ct_providers::bitcoin::uses(&history_page(txs, a));
+    while page.len() < 25 && (page.len() as u64) < said {
+        page.insert(0, (format!("later {}", page.len()), u64::MAX));
+    }
+    page
+}
+
 /// Serves the case as a recording in which every address's counts are those of the graph
 /// (but where the case set them) and every address has its history page. What the case's
 /// recording already lacked stays left out.
@@ -3187,13 +3199,8 @@ fn honest(case: &mut Case) {
         rec.histories
             .insert(a.as_str().to_string(), history_page(&case.txs, a));
         if let Some((said, _)) = case.summaries.get(a) {
-            // The transactions it is said to have beyond these lie in later blocks, so that its
-            // page never contradicts its counts.
-            let mut page = ct_providers::bitcoin::uses(&history_page(&case.txs, a));
-            while page.len() < 25 && (page.len() as u64) < *said {
-                page.insert(0, (format!("later {}", page.len()), u64::MAX));
-            }
-            rec.uses.insert(a.as_str().to_string(), page);
+            rec.uses
+                .insert(a.as_str().to_string(), said_uses(&case.txs, a, *said));
             if let Some(s) = rec.summaries.get_mut(a.as_str()) {
                 s.received_outputs = s.received_outputs.max(*paid);
             }

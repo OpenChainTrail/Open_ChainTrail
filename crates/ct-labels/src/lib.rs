@@ -22,6 +22,7 @@ mod lenders_tests;
 mod links;
 pub mod ofac;
 pub mod pack;
+mod paid_by;
 mod sets_file;
 mod update;
 
@@ -34,6 +35,7 @@ pub use links::{CompanyLink, CompanyLinkKind, company_links, links_of};
 pub use pack::{
     AddressSet, Basis, CodeRow, Group, KeyRow, LenderRow, PackFile, PackMeta, SET_RECORD,
 };
+pub use paid_by::only_deposit_addresses_pay;
 pub use sets_file::{set_sets_folder, sets_file_name, sets_file_path, sets_file_sha256};
 pub use update::{PassedOver, UpdatePack};
 
