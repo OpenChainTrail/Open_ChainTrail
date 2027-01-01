@@ -181,7 +181,9 @@ try {
   await page.locator("li[data-lead]").first().click();
   await side.locator(".details").waitFor();
   check(!(await side.locator(".side-scroll").isVisible()), "a lead chosen there opens its details in place of the list");
-  check(await page.evaluate(() => document.activeElement?.matches(".details h2")), "the focus goes to the details' heading");
+  // The heading takes the focus once the panel is drawn: a moment after it can be seen.
+  const headed = page.waitForFunction(() => document.activeElement?.matches(".details h2"), null, { timeout: 5000 });
+  check(await headed.then(() => true, () => false), "the focus goes to the details' heading");
   await page.evaluate(() => document.querySelectorAll("aside.side .details details").forEach((d) => (d.open = true)));
   const parts = await scrollers();
   check(parts.length === 1, `with everything in the details open, one part of the panel scrolls (${parts.join(", ")})`);

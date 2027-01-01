@@ -1691,6 +1691,15 @@ pub struct AccountSummaryView {
     pub same_key: Vec<SameKeyView>,
 }
 
+/// Whose customer's deposit address an account likely is, by its own payments (ADR-0190).
+#[derive(Debug, Clone, Serialize)]
+pub struct WhoseView {
+    pub entity: String,
+    pub category: EntityCategory,
+    /// Low is said as "possibly".
+    pub confidence: Confidence,
+}
+
 /// Whose deposit address a contract likely is, by its code (ADR-0127, TRACING.md §4.1a): an
 /// inference from what contracts with the same code were counted doing.
 #[derive(Debug, Clone, Serialize)]

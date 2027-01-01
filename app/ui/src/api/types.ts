@@ -1155,6 +1155,7 @@ export interface Commands {
   account_trace_recall: [AccountTraceRequest, AccountTraceView | null];
   account_address: [AccountAddressRequest, AccountAddressView];
   account_facts: [AccountPlaceRequest, AccountSummaryView];
+  account_whose: [AccountPlaceRequest, WhoseView | null];
   account_holdings: [AccountPlaceRequest, AccountHoldingsView];
   coin_worth: [WorthRequest, WorthView | null];
   case_list: [Record<string, never>, CaseListView];
@@ -2737,6 +2738,14 @@ export interface AccountSummaryView {
   by_key?: KeyNameView | null;
   /** The address the same key has on Tron or Ethereum; empty for a contract. */
   same_key?: SameKeyView[];
+}
+
+/** Whose customer's deposit address an account likely is, by its own payments (ADR-0190). */
+export interface WhoseView {
+  entity: string;
+  category: EntityCategory;
+  /** Low is said as "possibly". */
+  confidence: Confidence;
 }
 
 /** Whose deposit address a contract likely is, by its code (ADR-0127): an inference from what
