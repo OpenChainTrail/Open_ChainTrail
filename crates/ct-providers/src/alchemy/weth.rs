@@ -91,7 +91,7 @@ impl Alchemy {
             unaddressed: Vec::new(),
             transfers,
             fees: Vec::new(),
-            next: next_of_blocks(dir, from, &blocks, h),
+            next: next_of_blocks(dir, from, &blocks, h, self.tag()),
             unlisted: Vec::new(),
             complete_to: Some(self.complete_to(tip)),
         })

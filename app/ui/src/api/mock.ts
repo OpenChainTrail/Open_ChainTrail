@@ -104,6 +104,8 @@ async function labelsInTraces(chain: string, address: string): Promise<LabelView
 }
 
 /** That contract's page: what the service says of its code. */
+/** A made-up address that the demo works out whose it likely is (ADR-0190). */
+const WHOSE_ADDRESS = "0x7be1c40d92a65f3e18d07b4c2f9a6e5d3081bc74";
 const DEPOSIT_CONTRACT = "0x2e70b9c4583fd16a7b0498ecf2d35a61c80fe41d";
 const DEPOSIT_CODE: DepositCodeView = {
   label: {
@@ -140,7 +142,7 @@ const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** The service's answer for an id the chain does not have (`crates/ct-service/src/error.rs`). */
 const NOT_FOUND = { kind: "not_found", message: "Not found on the blockchain (check for a typo)." };
 
-/** Recorded traces, marked as holding their facts so "Verify facts" can be shown in demo mode. */
+/** Recorded traces, marked as holding their facts so "Check secondary source" can be shown in demo mode. */
 function withEvidence(view: unknown): unknown {
   const v = view as { data?: Record<string, unknown> | null };
   return v.data ? { ...v, data: { ...v.data, evidence: "demo" } } : view;
@@ -151,6 +153,7 @@ let mockAlchemyKey: string | null = null;
 let mockInfuraKey: string | null = null;
 let mockTronGridKey: string | null = null;
 let mockFastNearKey: string | null = null;
+let mockBlockscoutKey: string | null = null;
 let mockProxy: string | null = null;
 let mockDamaged = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).has("damaged");
 const RELEASES_PAGE = "https://github.com/OpenChainTrail/Open_ChainTrail/releases";
@@ -214,6 +217,8 @@ function mockSettings() {
     trongrid_key_end: mockTronGridKey?.slice(-2) ?? null,
     fastnear_key_set: mockFastNearKey !== null,
     fastnear_key_end: mockFastNearKey?.slice(-2) ?? null,
+    blockscout_key_set: mockBlockscoutKey !== null,
+    blockscout_key_end: mockBlockscoutKey?.slice(-2) ?? null,
     proxy: mockProxy,
     // The proxy applies when the app starts: this page's run uses none.
     proxy_in_use: null,
@@ -230,10 +235,10 @@ function mockSettings() {
 }
 
 /** A verification in demo mode: no network, so nothing is really checked. */
-function mockVerification(req: { evidence?: string | null; case?: string | null }): Verification {
+function mockVerification(): Verification {
   return {
     chain: "bitcoin",
-    sources: ["demo data (no network: nothing was checked)"],
+    sources: ["demo data (no network)"],
     verified_at: Math.floor(Date.now() / 1000),
     trace_tip: null,
     transactions: { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 },
@@ -242,7 +247,7 @@ function mockVerification(req: { evidence?: string | null; case?: string | null 
     histories: { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 },
     findings: [],
     gaps: [
-      `demo mode: the facts of this ${req.case ? "saved " : ""}trace were not checked (open OpenChainTrail itself to verify them)`,
+      "demo mode: no source is asked",
     ],
   };
 }
@@ -402,6 +407,10 @@ export async function mockCall<K extends keyof Commands>(
       if (address === SAME_KEY_ADDRESS) return (await import("../../fixtures/synthetic-tron_facts_same_key.json")).default;
       return address.toLowerCase() === DEPOSIT_CONTRACT ? { ...summary, is_contract: true, deposit_code: DEPOSIT_CODE } : summary;
     }
+    case "account_whose": {
+      const { address } = req as { address: string };
+      return address.toLowerCase() === WHOSE_ADDRESS ? { entity: "Example Exchange", category: "exchange", confidence: "medium" } : null;
+    }
     case "coin_worth":
       return (await import("./mockWorth")).coinWorth(req as WorthRequest);
     case "account_holdings": {
@@ -412,6 +421,7 @@ export async function mockCall<K extends keyof Commands>(
       const r = req as { chain: string; address: string; cursor?: string | null };
       if (r.address.toLowerCase() === ethAddressDp171.address) return { ...ethAddressDp171, freezes: DP171_FREEZES };
       if (r.address.toLowerCase() === ethAddressWeth.address) return ethAddressWeth;
+      if (r.address.toLowerCase() === WHOSE_ADDRESS) return { ...ethAddress, address: WHOSE_ADDRESS };
       if (r.address === SAME_KEY_ADDRESS) return { ...tronAddress, address: r.address, labels: [], transfers: [], next: null };
       if (r.address === tronAddressTp36.address) return { ...tronAddressTp36, freezes: TP36_FREEZES };
       if (r.chain === "tron") return { ...tronAddress, ...SYNTH_TRON_HELD };
@@ -551,7 +561,7 @@ export async function mockCall<K extends keyof Commands>(
     case "verify_trace": {
       await delay(500);
       const q = req as { evidence?: string | null; case?: string | null; trace?: string | null; scope?: string };
-      const v = { ...mockVerification(q), ...(q.scope && q.scope !== "all" ? { scope: q.scope as CheckScope } : {}) };
+      const v = { ...mockVerification(), ...(q.scope && q.scope !== "all" ? { scope: q.scope as CheckScope } : {}) };
       if (q.case && q.trace) (await import("./mockCases")).mockLogVerification(q.case, q.trace, v);
       return v;
     }
@@ -626,6 +636,19 @@ export async function mockCall<K extends keyof Commands>(
       return {
         ...mockSettings(),
         ...(key ? { fastnear_check: "Demo mode: the key was kept in this page only and not tried." } : {}),
+      };
+    }
+    case "settings_set_blockscout_key": {
+      const key = String((req as { key: string }).key).trim();
+      if (key && !/^[0-9A-Za-z._-]{12,200}$/.test(key))
+        throw {
+          kind: "invalid_input",
+          message: "That does not look like a Blockscout API key. Copy it from dev.blockscout.com.",
+        };
+      mockBlockscoutKey = key || null;
+      return {
+        ...mockSettings(),
+        ...(key ? { blockscout_check: "Demo mode: the key was kept in this page only and not tried." } : {}),
       };
     }
     case "settings_set_proxy": {

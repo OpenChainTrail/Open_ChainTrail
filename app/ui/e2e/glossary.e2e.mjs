@@ -151,20 +151,12 @@ try {
   await page.waitForSelector("#term-change.current");
   check((await level().getAttribute("aria-checked")) === "true", "the choice is remembered");
 
-  // A looked-up page says where its data came from only in Advanced view; its content is the same.
-  // ("Why am I seeing this?" gains its rule ids in Advanced view, so it is left out here.)
-  const content = () =>
-    page.$$eval(".page-inner .panel", (els) =>
-      els
-        .map((e) => {
-          const copy = e.cloneNode(true);
-          for (const why of copy.querySelectorAll(".why")) why.remove();
-          return copy.textContent;
-        })
-        .join("\n"),
-    );
+  // A looked-up page says where its data came from, and its output numbers, only in Advanced view; the
+  // addresses on it are the same.
+  const content = () => page.$$eval(".page-inner .io a.mono", (els) => els.map((e) => e.textContent).filter((x) => !x.includes("…")).join("\n"));
   await page.goto(`${BASE}/?mock=1#/tx/${TXID}`);
   await page.waitForSelector(".source-line");
+  await page.waitForSelector(".page-inner .io a.mono");
   check(
     /^Data source: .+\. Received \d{4}-\d\d-\d\d \d\d:\d\d UTC/.test(await page.$eval(".source-line", (e) => e.textContent)),
     "Advanced view names a page's data source and when it was received",
@@ -173,11 +165,13 @@ try {
   await level().click();
   check((await level().getAttribute("aria-checked")) === "false", "the switch turns off again");
   check(!(await page.$(".source-line")), "Standard view leaves the data source out");
-  check((await content()) === advancedContent, "the page's own content is the same in both views");
+  check(advancedContent !== "" && (await content()) === advancedContent, "the page has the same addresses in both views");
+  check(!/#\d|block [\d,]+/.test(await page.locator(".page-inner .io").innerText()), "Standard view leaves output and block numbers out");
   check((await page.evaluate(() => localStorage.getItem("chaintrail-level"))) === null, "Standard view leaves nothing stored");
 
   // A word on a page opens its meaning there, and its link goes to the glossary.
-  await page.locator(".page-inner .term").first().click();
+  await page.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=1&dir=forward&run=1`);
+  await page.locator(".story-view .term").first().click({ timeout: 30000 });
   await page.waitForSelector(".term-pop");
   const target = await page.$eval(".term-pop a", (a) => a.getAttribute("href"));
   await page.click(".term-pop a");

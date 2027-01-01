@@ -11,7 +11,7 @@ use ct_providers::coin_price::CoinPrices;
 use ct_providers::damage::{Damaged, Dice, rounds, survives, words};
 use ct_providers::{
     AccountProvider, Alchemy, BitcoinProvider, Esplora, HostKeys, IntentsPayment, NearLedger,
-    PaymentsAsked, SavedSwaps, Side, Sourcify, ThorNode, TronGrid, ZAN_HOST, network,
+    PaymentsAsked, SavedSwaps, Side, Sourcify, ThorNode, TronGrid, ZAN_HOST, blockscout, network,
     set_alchemy_tron_key,
 };
 
@@ -169,6 +169,18 @@ async fn ethereum_and_rollup_readers_survive_damaged_answers() {
             .network(net)
             .unpaced();
         ask(&p, net.chain, set, &mut dice).await;
+    })
+    .await;
+}
+
+#[tokio::test(start_paused = true)]
+async fn ethereums_stand_in_survives_damaged_answers() {
+    let sets = sets("blockscout");
+    survives(rounds(500), async |seed| {
+        let mut dice = Dice::new(seed);
+        let set = dice.pick(&sets).unwrap();
+        let p = blockscout::reader(Arc::new(Damaged::new(set.clone(), seed)), || true);
+        ask(&p, Chain::Ethereum, set, &mut dice).await;
     })
     .await;
 }

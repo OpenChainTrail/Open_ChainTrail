@@ -147,12 +147,12 @@ describe("board views", () => {
     expect(parseBoardView("sankey")).toBeNull();
   });
 
-  it("orders the tabs Story, Graph, Route, River, 3D, keeping an Advanced choice for later", () => {
-    expect(levelViews("standard")).toEqual(["story", "graph", "route", "river", "space"]);
-    expect(levelViews("advanced")).toEqual(["story", "graph", "route", "river", "space", "timeline"]);
+  it("orders the tabs Story, Graph, keeping an Advanced choice for later", () => {
+    expect(levelViews("standard")).toEqual(["story", "graph"]);
+    expect(levelViews("advanced")).toEqual(["story", "graph", "timeline"]);
     expect(shownView("standard", "graph")).toBe("graph");
     expect(shownView("standard", "timeline")).toBe("story");
-    expect(shownView("standard", "river")).toBe("river");
+    expect(shownView("standard", "river")).toBe("story");
     expect(shownView("advanced", "graph")).toBe("graph");
   });
 });

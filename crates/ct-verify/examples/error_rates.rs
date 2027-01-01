@@ -2464,7 +2464,7 @@ impl Builder {
                 };
             let tip = retry(|| reader.tip_height()).await?;
             // With the source that answered (on Tron TronGrid), so
-            // "Verify facts" never checks the counts against the source that gave them.
+            // "Check secondary source" never checks the counts against the source that gave them.
             let (summary, answered_by) = match retry(|| reader.account_sourced(&a)).await {
                 Ok(s) => s,
                 Err(e) => {

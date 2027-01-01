@@ -31,7 +31,10 @@ export const STOPPED_GAP = "stopped by the user";
 
 /** The verdict's words where the demo's check confirmed nothing: it never can. */
 export const NOTHING_IN_DEMO =
-  "This is the demo: it shows recorded examples and its check reaches no source, so it can confirm nothing here. Treat these facts as not checked. In the installed app the same button checks every fact against the chain.";
+  "The demo shows recorded examples and asks no source. In the installed app the same button asks a second one.";
+
+/** How the title of a check that confirmed nothing begins. */
+export const NO_SECOND_SOURCE = "No second source";
 
 export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
   const wrong = count(v, "mismatch");
@@ -42,8 +45,8 @@ export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
   if (wrong > 0)
     return {
       kind: "wrong",
-      title: `${formatInt(wrong)} fact${wrong === 1 ? "" : "s"} ${quick ? part : "the trace used"} ${wrong === 1 ? "is" : "are"} wrong`,
-      text: "The data this trace was built on does not match the chain. Do not rely on this trace: run it again, and report the findings below if they persist.",
+      title: `The sources differ on ${formatInt(wrong)} fact${wrong === 1 ? "" : "s"} ${quick ? part : "the trace used"}`,
+      text: "What this trace was built on is not what the second source gives. Do not rely on this trace: run it again.",
     };
   // ADR-0088 part B: the result the file shows is not the one its facts give.
   if (v.remade?.outcome === "differs")
@@ -56,9 +59,9 @@ export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
     return {
       kind: "nothing",
       // The title says why in the demo: under the Story its sentence is a press away.
-      title: `Not checked: no fact ${quick ? `${part} ` : ""}could be checked${demo ? " in the demo" : ""}`,
+      title: demo ? `${NO_SECOND_SOURCE} in the demo` : `${NO_SECOND_SOURCE} could confirm a fact`,
       // In the demo no check can confirm anything: "run it again" would be poor advice there.
-      text: demo ? NOTHING_IN_DEMO : "No independent source confirmed any fact of this trace. Treat its facts as not checked, and run the check again.",
+      text: demo ? NOTHING_IN_DEMO : "The result still stands on the source it was read from. Try again later.",
     };
   // A check the person stopped is said as stopped first: what it reached is right, the rest is
   // not checked. (The verifier states the stop as a gap, in these words.)
@@ -66,41 +69,39 @@ export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
     return {
       kind: "incomplete",
       title: "The check was stopped before it finished",
-      text: `Nothing it had checked by then was wrong${unverified > 0 ? `, and ${formatInt(unverified)} fact${unverified === 1 ? "" : "s"} could not be checked` : ""}. The rest was not checked (how far it got is listed below): run the check again for a full one.`,
+      text: `No difference was found by then${unverified > 0 ? `, and ${formatInt(unverified)} fact${unverified === 1 ? "" : "s"} could not be compared` : ""}. The rest was not compared (how far it got is listed below).`,
     };
   if (unverified > 0)
     return {
       kind: "unverified",
       // What a reader needs first is that nothing was wrong; the few left open come second.
-      title: `Nothing checked was wrong; ${formatInt(unverified)} fact${unverified === 1 ? "" : "s"} could not be checked`,
-      text: `Every other fact was confirmed. ${unverified === 1 ? "This one" : "These"} could not be checked (a source could not answer, or the sources disagree): treat ${unverified === 1 ? "it" : "them"} as unconfirmed.${quick ? ` ${only}` : ""}`,
+      title: `Two sources agree; ${formatInt(unverified)} fact${unverified === 1 ? "" : "s"} could not be confirmed`,
+      text: `Every other fact was confirmed. For ${unverified === 1 ? "this one" : "these"} a source did not answer, or could not settle it: treat ${unverified === 1 ? "it" : "them"} as unconfirmed.${quick ? ` ${only}` : ""}`,
     };
   if (v.gaps.length > 0)
     return {
       kind: "incomplete",
-      title: "No wrong fact found, but not everything could be checked",
-      text: `Every fact that was checked is right. Some kinds of fact cannot be checked yet (listed below), so this is not a full verification.${quick ? ` ${only}` : ""}`,
+      title: "Two sources agree on everything that could be compared",
+      text: `Some kinds of fact have no second source yet (listed below).${quick ? ` ${only}` : ""}`,
     };
   // The payment alone: it says nothing about the way the money went.
   if (v.scope === "payment")
     return {
       kind: "payment",
-      title: "The payment and the address paid: checked, none wrong",
-      text: `They were checked live against independent sources, not the app's cache. ${PAYMENT_ONLY}`,
+      title: "Two sources agree on the payment and the address paid",
+      text: PAYMENT_ONLY,
     };
   // The check of the answer only (ADR-0093): never said as the full check's pass.
   if (quick)
     return {
       kind: "answer",
-      title: "The facts behind the answer: checked, none wrong",
+      title: "Two sources agree on the facts behind the answer",
       text: `${QUICK_CHECKED} ${QUICK_ONLY}`,
     };
   return {
     kind: "passed",
-    title: "Every fact this trace read was checked: none is wrong",
-    text: `Checked live against independent sources, not the app's cache.${
-      v.remade?.outcome === "same" ? ` ${REMADE_SAME}` : ""
-    }${arrivedAfter(v) ? ` ${ARRIVED_AFTER}` : ""}`,
+    title: "Two sources agree on every fact",
+    text: ["Asked live, not from the app's cache.", v.remade?.outcome === "same" ? REMADE_SAME : "", arrivedAfter(v) ? ARRIVED_AFTER : ""].filter(Boolean).join(" "),
   };
 }
 
@@ -110,7 +111,7 @@ export function wasStoppedCheck(v: Verification): boolean {
 }
 
 /** Said beside an earlier check that a later, stopped one did not replace. */
-export const STOPPED_AFTER = "A later check was started and stopped before it finished: nothing it had checked by then was wrong. The result shown is the earlier check's.";
+export const STOPPED_AFTER = "A later check was started and stopped before it finished: no difference was found by then. The result shown is the earlier check's.";
 
 /** The check to show and print when another ends. The later one, except that a check that was
  * stopped, or was of the answer's facts only, and found nothing wrong never takes the place of a
@@ -139,15 +140,15 @@ export const CHECK_OF = { answer: "Facts behind the answer", payment: "The payme
 
 /** What the check of the payment alone did not check. */
 export const PAYMENT_ONLY =
-  "Only the payment and the address paid were checked, not the way the money went from there. \"Verify facts\" checks every fact.";
+  "The way the money went from there was not compared.";
 
 /** What the check of the answer only checked (ADR-0093), said beside its verdict. */
 export const QUICK_CHECKED =
-  "The transactions of the routes the answer shows and the facts of the addresses on them were checked live against independent sources, not the app's cache.";
+  "The transactions and addresses on the routes the answer shows were compared.";
 
 /** What it did not check: said with every such check, so it is never taken for the full one. */
 export const QUICK_ONLY =
-  "Only the facts behind the answer were checked, not the other facts the trace read (whole address histories among them). \"Verify facts\" checks every fact.";
+  "The other facts the trace read were not compared.";
 
 /** Said beside a pass when the saved result was made again from its facts (ADR-0088 part B). */
 export const REMADE_SAME =
@@ -174,8 +175,8 @@ export function arrivedAfter(v: Verification): boolean {
 }
 
 export const SEVERITY_NAMES: Record<Severity, string> = {
-  mismatch: "Wrong",
-  unverified: "Not verified",
+  mismatch: "Differs",
+  unverified: "Not confirmed",
   // Not "Changed since": a note is also a fact two sources count differently, which never
   // changed.
   note: "Note",
@@ -185,11 +186,11 @@ export const SEVERITY_NAMES: Record<Severity, string> = {
 function tallyText(t: Tally): string {
   const parts = [
     t.proved > 0 ? `${formatInt(t.proved)} proved from the chain's own data` : "",
-    t.agreed > 0 ? `${formatInt(t.agreed)} confirmed by independent sources` : "",
-    t.mismatched > 0 ? `${formatInt(t.mismatched)} wrong` : "",
-    t.unverified > 0 ? `${formatInt(t.unverified)} not verified` : "",
+    t.agreed > 0 ? `${formatInt(t.agreed)} the same in a second source` : "",
+    t.mismatched > 0 ? `${formatInt(t.mismatched)} different` : "",
+    t.unverified > 0 ? `${formatInt(t.unverified)} not confirmed` : "",
   ].filter(Boolean);
-  return `${formatInt(t.checked)} checked${parts.length ? `: ${parts.join(", ")}` : ""}`;
+  return `${formatInt(t.checked)} compared${parts.length ? `: ${parts.join(", ")}` : ""}`;
 }
 
 /** The kinds of fact checked, with their tallies (kinds not in this trace left out). */
@@ -213,19 +214,19 @@ export function keysAskedFor(v: Verification): ("Infura" | "Alchemy")[] {
 }
 
 export function whenAndWhere(v: Verification): string {
-  // A check that confirmed nothing is not said as "checked" (the verdict beside it says "Not checked").
+  // A check that confirmed nothing is not said as "checked" (the verdict beside it says none could).
   if (verdict(v).kind === "nothing")
-    return `Tried ${formatUtc(v.verified_at)}${v.sources.length ? ` against ${v.sources.join(", ")}` : ""}: no fact could be checked.`;
-  return `Checked ${formatUtc(v.verified_at)} against ${v.sources.join(", ")} (read live, not the app's cache)${
+    return `Tried ${formatUtc(v.verified_at)}${v.sources.length ? ` with ${v.sources.join(", ")}` : ""}.`;
+  return `Compared ${formatUtc(v.verified_at)} with ${v.sources.join(", ")}${
     v.trace_tip !== null ? `; the trace's chain tip was block ${formatInt(v.trace_tip)}` : ""
   }.`;
 }
 
 /** What each word means, for the reader. */
 export const VERIFICATION_GUIDE =
-  "Proved: the chain's own data shows it (Bitcoin: the transaction hashes to its id, a Merkle proof places it in a block whose proof of work is valid, and both sources name that block). Confirmed: independent sources say the same and none disagrees. Wrong: the sources contradict the data the trace used. Not verified: no source could check it, or they disagree. Note: not a fault; either true when the trace ran and different now (for example, spent since), or checked another way (for example, two sources that count different things, which says nothing changed).";
+  "Proved: the chain's own data shows it (Bitcoin: the transaction hashes to its id, a Merkle proof places it in a block whose proof of work is valid, and both sources name that block). The same: independent sources say the same and none disagrees. Differs: the sources contradict the data the trace used. Not confirmed: no source could answer, or they disagree with each other. Note: not a fault; either true when the trace ran and different now (for example, spent since), or checked another way (for example, two sources that count different things, which says nothing changed).";
 
-/** What "Verify facts" is doing now, in a few words. */
+/** What "Check secondary source" is doing now, in a few words. */
 export function checkingText(step: CheckStep | null | undefined): string | null {
   switch (step) {
     case "transactions":
@@ -330,7 +331,7 @@ export function beforeCheck(plan: CheckPlanView, chain?: Chain): { all: string; 
     keys: plan.with_keys ? `With the free TronGrid and Alchemy keys: ${bandText(plan.with_keys)}.` : null,
     // The time is worked out from the trace's facts; on Tron a busy wallet's history can take far
     // longer than that, and nobody should learn it only while waiting.
-    all: `Checking every fact takes ${bandText(plan.all)}.${chain === "tron" && plan.all.high < SAID_LONG ? ` ${TRON_CAN_BE_LONG}` : ""}`,
+    all: `Asking a second source about every fact takes ${bandText(plan.all)}.${chain === "tron" && plan.all.high < SAID_LONG ? ` ${TRON_CAN_BE_LONG}` : ""}`,
     payment: plan.payment ? bandText(plan.payment) : null,
     answer: plan.answer && plan.all.high >= LONG_CHECK ? bandText(plan.answer) : null,
   };
@@ -349,11 +350,11 @@ function aboutTime(s: number): string {
   return "more than 45 minutes";
 }
 
-/** The one sentence a screen reader hears when "Verify facts" ends: the
+/** The one sentence a screen reader hears when "Check secondary source" ends: the
  * verdict's title, and for wrong facts its warning; the panel itself is read on request. */
 export function verifySpoken(v: Verification): string {
   const d = verdict(v);
-  return `Verify facts finished: ${d.title}.${d.kind === "wrong" || d.kind === "differs" ? " Do not rely on this trace." : ""}`;
+  return `Check secondary source finished: ${d.title}.${d.kind === "wrong" || d.kind === "differs" ? " Do not rely on this trace." : ""}`;
 }
 
 /** Findings of one severity that say the same thing about different transactions or addresses. */

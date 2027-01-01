@@ -7,7 +7,7 @@ export type PrivacyArea = "bitcoin" | "ethereum" | "rollups" | "tron" | "labels"
 
 export type PrivacyAction =
   | "Lookups and traces"
-  | "Verify facts"
+  | "Check secondary source"
   | "New labels, once a week"
   | "Label updates"
   | "Links you open yourself"
@@ -120,7 +120,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
   },
   {
     area: "bitcoin",
-    action: "Verify facts",
+    action: "Check secondary source",
     hosts: [
       { host: "mempool.space", what: "raw transactions, Merkle proofs and block headers" },
       { host: "blockstream.info", what: "the same again: both must agree" },
@@ -146,6 +146,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     action: "Lookups and traces",
     hosts: [
       { host: "eth-mainnet.g.alchemy.com", what: "transactions, addresses, balances and histories", key: "required" },
+      { host: "api.blockscout.com", what: "the same, when Alchemy does not answer; never without a key", key: "optional" },
       {
         host: "mainnet.infura.io",
         what: "an address page's issuer freeze lists, asked again (ethereum-rpc.publicnode.com when no key is saved)",
@@ -163,7 +164,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
   },
   {
     area: "ethereum",
-    action: "Verify facts",
+    action: "Check secondary source",
     hosts: [
       { host: "mainnet.infura.io", what: "every fact the trace read, from a second source", key: "required" },
       { host: "ethereum-rpc.publicnode.com", what: "recent facts only, when no Infura key is saved" },
@@ -206,7 +207,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
   },
   {
     area: "rollups",
-    action: "Verify facts",
+    action: "Check secondary source",
     hosts: [
       { host: "arbitrum-mainnet.infura.io", what: "Arbitrum facts from a second source", key: "required" },
       { host: "optimism-mainnet.infura.io", what: "OP Mainnet facts", key: "required" },
@@ -240,7 +241,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
   },
   {
     area: "tron",
-    action: "Verify facts",
+    action: "Check secondary source",
     hosts: [
       { host: "api.trongrid.io", what: "the node's own copy of each fact", key: "optional" },
       { host: "tron-mainnet.g.alchemy.com", what: "the same from a second company, with your Alchemy key", key: "optional" },

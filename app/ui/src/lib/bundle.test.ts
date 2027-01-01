@@ -91,7 +91,7 @@ describe("the evidence bundle", () => {
     expect(text).toContain("Not in this bundle");
     expect(text).toContain("facts.json: the facts this trace read are no longer held");
     expect(text).toContain("requests-trace.csv: this trace was made before");
-    expect(text).toContain('requests-check.csv: no "Verify facts" check');
+    expect(text).toContain('requests-check.csv: no "Check secondary source" check');
     expect(text).not.toContain("      Every fact the trace read");
   });
 });

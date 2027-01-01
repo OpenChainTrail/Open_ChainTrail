@@ -22,12 +22,15 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 - A trace ends at the first service that took the money: at an exchange's deposit address, a labelled wallet, or a wallet that
   behaves like a service. It does not run on into other customers' money.
 - A Bitcoin deposit that an exchange spends on other customers at once, as Coinbase does, is named by where the change of that payment went.
+- Open an Ethereum address nobody has named, and the app works out from its payments at which exchange it is likely a customer's deposit address, or says that it is unknown.
 - A busy wallet nobody can name is called that, with its owner unknown; a possible owner is said as "possibly".
 - "Are these wallets connected?" compares up to 20 addresses and says what joins them, and how that can be wrong.
 - Look-alike addresses (address poisoning) are pointed out.
 - When a Bitcoin source does not answer, the next one is asked after a few seconds, and a Tron payment is found meanwhile; where nobody answers, one
   sentence says so, with "Try again".
 - Bitcoin has four free sources instead of two: when one does not answer, the next is asked.
+- With an optional free Blockscout key, Ethereum wallets first used since January 2024 can still be followed while Alchemy is not
+  answering.
 
 **Labels**
 - About 52.7 million labelled addresses are built in. Each says what the wallet is thought to be and how sure that is.
@@ -37,16 +40,22 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 **The answer and the views**
 - The page opens with the answer in your own money and what to do now, with words to copy for the exchange or the token's issuer.
 - Whether USDT or USDC still lies at the address you paid, and whether its issuer froze it, is said first.
-- A graph with the main route straight across, a list of every place the money ended, a route table, a river, a timeline and a 3D view.
+- A graph with the main route straight across, a list of every place the money ended, and under the answer every
+  transfer of a route. Advanced adds a timeline.
+- Following a trace on keeps the main route level, with the whole graph in view and every arrow at the point it leads to.
+- Every kind of wallet has its own picture on the graph and in the lists, and "Full screen" shows the graph alone, for a large screen.
+- A saved picture is the graph with a small logo. Pages say what was found and what to do, in a few plain words.
 - Hide, light and mark points, follow a trace on from any end on the same graph, keep pictures, with undo.
 
 **Reports and cases**
 - "Report to hand over": two pages, the first complete by itself. Also a full report as PDF, HTML or Excel, a report on a whole case,
   and an evidence bundle with every fact, request and checksum.
+- The full report gives answers and facts in plain words, at about half its former length.
+- Reports give the facts without explanations, and alike payments and places take one line: our largest example went from 14 pages to 4. Every transfer is in the Excel report.
 - Cases keep traces, notes, findings, bookmarks and pictures on your computer.
 
 **Checks**
-- "Verify facts" reads a trace's facts again from a second source, says its time first, and starts with those behind the answer.
+- "Check secondary source" (at Advanced; before, "Verify facts") asks a second source for a trace's facts and says whether the two agree.
 - How often guesses and names were wrong is measured and published on the Accuracy page and in
   [ERROR_RATES.md](docs/tracing/ERROR_RATES.md) and [NAMES.md](docs/tracing/NAMES.md).
 

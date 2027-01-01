@@ -78,6 +78,7 @@ impl From<ct_providers::ProviderError> for ServiceError {
             | P::Unavailable { .. }
             | P::NoneAnswered(_)
             | P::NotHeld { .. }
+            | P::BeforeBackup(_)
             | P::BadResponse { .. } => ErrorKind::Unavailable,
             P::Rejected { .. } | P::Unsupported(_) => ErrorKind::Internal,
             P::Cancelled => ErrorKind::Cancelled,

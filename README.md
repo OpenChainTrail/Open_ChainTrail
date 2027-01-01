@@ -53,8 +53,8 @@ More, and what to do when macOS says the app "is damaged": [docs/INSTALL.md](doc
 ## Your first trace
 
 The start page lists documented court cases: *Run trace* replays one against live data. For your own payment, paste its transaction id
-into the search box and follow the transfer you made. Then press *Verify facts* to have what the trace read checked, *Report to hand
-over* for two pages to pass on, and *Save to case…* to keep it with your notes.
+into the search box and follow the transfer you made. Then press *Report to hand over* for two pages to pass on, and
+*Save to case…* to keep it with your notes. At the Advanced level, *Check secondary source* asks a second source for the same facts.
 
 | Chain | Assets | Needs |
 |---|---|---|
@@ -85,7 +85,8 @@ asked, and *Settings → Who sees your lookups* lists them in the app.
 
 - **Bitcoin:** mempool.space, blockstream.info, btcscan.org, mempool.emzy.de; enterprise.blockstream.info and login.blockstream.com only when the
   program is started with a Blockstream key.
-- **Ethereum:** eth-mainnet.g.alchemy.com, mainnet.infura.io, ethereum-rpc.publicnode.com.
+- **Ethereum:** eth-mainnet.g.alchemy.com, mainnet.infura.io, ethereum-rpc.publicnode.com; api.blockscout.com only with
+  your key for it.
 - **Arbitrum One, OP Mainnet, Base:** arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com,
   base-mainnet.g.alchemy.com, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io.
 - **Contract names there:** sourcify.dev, api.4byte.sourcify.dev.

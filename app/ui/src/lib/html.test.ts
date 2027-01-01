@@ -30,6 +30,8 @@ function texts(blocks: Block[]): string[] {
         // A cell whose first line is its name is written as the name and what is under it.
         return [...b.columns.map((c) => c.title), ...b.rows.flatMap((r) => r.flatMap((cell, i) => (b.columns[i]?.strong ? cell.split(/\n([\s\S]*)/).filter(Boolean) : [cell])))];
       case "place":
+        // One like the place before it is a line: that place has its name.
+        if (b.compact) return [b.n, b.address ?? "", b.meta, b.figure];
         return [b.n, b.title, b.figure, b.address ?? "", b.meta, ...b.lines.flatMap((l) => [`${l.label}:`, l.text])];
       case "answer":
         return [b.text, b.figure ?? "", ...b.rows.flatMap((r) => [r.name, r.share, [r.amount, r.detail].filter(Boolean).join("; ")])];
@@ -73,10 +75,10 @@ function tags(html: string): string[] {
 
 /** The only tags the report is written with, attributes included. */
 const TAG =
-  /^<(!doctype html|html lang="en"|meta (charset|http-equiv|name)="[^"<>]*"( content="[^"<>]*")?|col style="width:[0-9.]+%"|hr class="page"|\/?(html|head|title|style|body|main|footer|h[1-4]|dl|dt|ul|li|table|colgroup|thead|tbody|tr|aside|header|div|strong|span)|section class="place"|\/section|br|h[2-4]( class="look[34]")? id="part-[0-9]+"|h2 class="look3"|header class="cover"|div class="(band|frame)"|ul class="key"|dl class="meta"|ul class="stats"|figure class="(graph|route)"|li style="border-top-color:#[0-9a-f]{6}"|span class="(label|value|detail|more|n|mono|what)"|strong class="figure"|p( class="(head|answer|figure|small|bold|warn|note-title|kicker|subtitle|callout (neutral|good|caution|bad|info))")?|dd( class="mono")?|ul class="mono"|th scope="col"( class="right")?|td( class="(mono|right|mono right)")?|\/(p|dd|th|td))>$/;
+  /^<(!doctype html|html lang="en"|meta (charset|http-equiv|name)="[^"<>]*"( content="[^"<>]*")?|col style="width:[0-9.]+%"|hr class="page"|\/?(html|head|title|style|body|main|footer|h[1-4]|dl|dt|ul|li|table|colgroup|thead|tbody|tr|aside|header|div|strong|span)|section class="place( compact)?"|\/section|br|h[2-4]( class="look[34]")? id="part-[0-9]+"|h2 class="look3"|header class="cover"|div class="(band|frame)"|ul class="key"|dl class="meta"|ul class="stats"|figure class="(graph|route)"|li style="border-top-color:#[0-9a-f]{6}"|span class="(label|value|detail|more|n|mono|what)"|strong class="figure"|p( class="(head|answer|figure|small|bold|warn|note-title|kicker|subtitle|callout (neutral|good|caution|bad|info))")?|dd( class="mono")?|ul class="mono"|th scope="col"( class="right")?|td( class="(mono|right|mono right)")?|\/(p|dd|th|td))>$/;
 
 /** The pictures' tags: SVG shapes and text, the figure around them and the bars' table. */
-const PICTURE_TAG = /^<\/?(svg|rect|text|line|path|figure|figcaption|table|td|col)( [a-zA-Z0-9-]+="[^"<>]*")*\/?>$/;
+const PICTURE_TAG = /^<\/?(svg|rect|circle|text|line|path|figure|figcaption|table|td|col)( [a-zA-Z0-9-]+="[^"<>]*")*\/?>$/;
 
 describe("the HTML report", () => {
   const reports: [string, ReportDoc][] = [

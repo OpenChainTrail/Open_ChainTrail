@@ -81,17 +81,17 @@ describe("the answer at a glance (ADR-0167)", () => {
     expect(n.line).toBe("Changelly has not confirmed this address is its own.");
     expect(n.text).toContain("Ask the service to confirm the address is its own.");
     expect(sharesCaution(sharesNote(t))!.line).toBe("The money was mixed, so amounts are estimates.");
-    expect(sharesCaution(sharesNote(demo("btc_trace_colonial")))!.line).toBe("More than 99.99% of the amounts is certain, the small rest is an estimate.");
+    expect(sharesCaution(sharesNote(demo("btc_trace_colonial")))!.line).toBe("The amounts are almost exact.");
     expect(sharesCaution(sharesNote(demo("synthetic-eth_trace_forward_poison")))!.line).toBe("The money was mixed, so each amount is the most it can be.");
     expect(nameCaution(demo("eth_trace_bridge"), storyAnswer(demo("eth_trace_bridge")).outcomes[0]!.leads[0])).toBeNull();
     expect(senderCaution("Sent from an address labelled “Wannacry” (Ransomware, a label of medium confidence). A lead, not proof of who holds it.")).toBe("It was sent from an address labelled “Wannacry”.");
   });
 
   it("says what to do in at most three short lines", () => {
-    expect(steps(demo("btc_trace_payout_chain"))).toEqual(["Ask Changelly's compliance team to look at these 3 deposits.", "If the money was stolen, report the theft and add the report."]);
+    expect(steps(demo("btc_trace_payout_chain"))).toEqual(["Ask Changelly's compliance team to look at these 3 deposits.", "If the money was stolen, report it and attach this report."]);
     expect(steps(demo("eth_trace_exchange10"))).toEqual([
       "Ask ProBit's compliance team to look at this deposit and, if they can, hold the money.",
-      "If the money was stolen, report the theft and add the report. ProBit usually names the account holder only on an official request.",
+      "If the money was stolen, report it and attach this report. ProBit usually names the account holder only on an official request.",
     ]);
     for (const [name, t] of all) {
       const s = steps(t);
@@ -163,7 +163,7 @@ describe("the answer at a glance (ADR-0167)", () => {
   it("says to tell the company the payment was sent from, where no exchange is named", () => {
     const told = all.filter(([, t]) => whoToTell(t, null) !== null && ["service_likely", "at_rest", "contract"].includes(nextSteps(t, t.leads[storyAnswer(t).outcomes[0]!.leads[0]!]!, null).kind) && !t.leads[storyAnswer(t).outcomes[0]!.leads[0]!]!.swapped);
     expect(told.length).toBeGreaterThan(0);
-    for (const [name, t] of told) expect(steps(t).join(" "), name).toContain("Tell the company you sent the payment from too.");
+    for (const [name, t] of told) expect(steps(t).join(" "), name).toContain("If you sent it from an exchange or an app, tell them too.");
   });
 
   it("never says a swapped coin may still be frozen where it is", () => {

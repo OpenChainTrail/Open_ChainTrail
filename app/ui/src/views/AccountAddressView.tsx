@@ -12,6 +12,7 @@ import { FreezeLists } from "../components/FreezeLists";
 import { FreezeRouteNote } from "../components/FreezeRoute";
 import { KeyNameNote, SameKeyNote } from "../components/KeyName";
 import { LookalikeNotice } from "../components/Lookalike";
+import { Whose, WHOSE_CHAINS } from "../components/Whose";
 import { Why } from "../components/Why";
 import { CHAIN_NAMES, tokenStatus } from "../lib/assets";
 import { formatCount, formatUtc, shortId } from "../lib/format";
@@ -261,7 +262,12 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
               </a>
             </div>
             {/* "No labels: unknown" does not stand beside what its code or its key says. */}
-            {(labels.length > 0 || !(byCode || byKey)) && <LabelList labels={labels} address={shown} />}
+            {labels.length > 0 || !WHOSE_CHAINS.includes(chain) ? (
+              (labels.length > 0 || !(byCode || byKey)) && <LabelList labels={labels} address={shown} />
+            ) : (
+              // Asked once its payments are on screen, and not where its code or its key names it.
+              data && !byCode && !byKey && <Whose chain={chain} address={shown} />
+            )}
             {byCode && <DepositCodeNote chain={chain} found={byCode} />}
             {byKey && <KeyNameNote found={byKey} />}
             {labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}

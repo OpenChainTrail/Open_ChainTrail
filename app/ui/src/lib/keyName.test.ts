@@ -12,6 +12,7 @@ import { nameInTitle } from "./names";
 import { endingKind, nameOffer, nextSteps } from "./nextSteps";
 import { traceBlocks } from "./report";
 import { storyAnswer } from "./story";
+import { ALL_SECTIONS } from "./reportSections";
 
 // The service's own answers for a payment into such an address (ADR-0132), all of it made up.
 const view = trace as unknown as TraceView;
@@ -45,7 +46,7 @@ describe("an address named by a company's key", () => {
   });
 
   it("a report prints what the name rests on, never the list it is in", () => {
-    const said = JSON.stringify(traceBlocks(view));
+    const said = JSON.stringify(traceBlocks(view, { sections: ALL_SECTIONS }));
     expect(said).toContain("Likely Example Exchange (exchange)");
     expect(said).toContain("the same in all of 4,210 addresses seen with it");
     expect(said).not.toMatch(/synthetic-(keys|demo)/);

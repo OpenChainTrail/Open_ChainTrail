@@ -10,7 +10,7 @@ export function boardKeys(act: { undo: () => void; redo: () => void; snip: () =>
   return (e: Pressed) => {
     // A box drawn leaves the focus on the page, not on the graph: Escape lets the points go from there too,
     // and closes the details of what is chosen, from the page, the graph or inside them.
-    if (e.key === "Escape" && !e.defaultPrevented && (e.target === document.body || (e.target as HTMLElement).matches(".canvas, .side-details *"))) return act.escape?.();
+    if (e.key === "Escape" && !e.defaultPrevented && (e.target === document.body || (e.target as HTMLElement).matches(".canvas, .side-details *, .board.full .canvas-tools *"))) return act.escape?.();
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toLowerCase();
     const t = e.target as HTMLElement;

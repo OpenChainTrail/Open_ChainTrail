@@ -11,7 +11,7 @@ use ct_core::{
 };
 use serde_json::{Value, json};
 
-use super::{Alchemy, CURSOR_TAG, Cat, Row, sort, take};
+use super::{Alchemy, Cat, Row, sort, take};
 use crate::account::normalize_tx_hash;
 use crate::error::{ProviderError, Result};
 use crate::evm::{self, hex_u64, hex_u128};
@@ -792,7 +792,7 @@ impl Alchemy {
     ) -> Result<HistoryPage> {
         self.need_key()?;
         let dir = Dir::Desc;
-        let from = window::decode_cursor(&self.name, CURSOR_TAG, dir, cursor)?;
+        let from = self.cursor_block(dir, cursor)?;
         let tip = self.tip().await?;
         let filter = json!({"category": self.categories(&["external", "internal", "erc20"]),
                             "excludeZeroValue": true});
@@ -858,7 +858,7 @@ impl Alchemy {
             unaddressed: Vec::new(),
             transfers,
             fees: Vec::new(),
-            next: super::next_of_blocks(dir, from, &blocks, h),
+            next: super::next_of_blocks(dir, from, &blocks, h, self.tag()),
             unlisted: Vec::new(),
             complete_to: None,
         })

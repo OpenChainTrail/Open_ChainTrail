@@ -5,16 +5,24 @@ HTTP 429 (waiting at most 15 seconds for a Retry-After). A source that keeps fai
 is skipped for 60 seconds (Bitcoin: longer each time, up to 5 minutes, ADR-0185) and the fallback is used. An answer that cannot be right is a data error and is never cached.
 
 Sources used before and dropped: Etherscan (ADR-0022, ADR-0023) and eth.blockscout.com, whose data had silent defects
-([below](#found-by-these-checks)). What was measured on the way, such as the trial of Alchemy alone, is in ADR-0017 to ADR-0024.
+([below](#found-by-these-checks)); from January 2024 on they are gone, and it stands in again (ADR-0193). What was measured on the way, such as the trial of Alchemy alone, is in ADR-0017 to ADR-0024.
 
 ## Chain data
 
 | Chain | Primary | Fallback | Key needed | Notes |
 |---|---|---|---|---|
 | Bitcoin | mempool.space (Esplora API) | blockstream.info, btcscan.org, mempool.emzy.de (Esplora API; ADR-0187) | No | Address stats, address txs (25/page), tx detail with prevouts, **outspends** (needed for forward tracing); historical BTC price in USD/CAD offered (not used: see Prices) |
-| Ethereum | **eth-mainnet.g.alchemy.com** (the user's free key; ADR-0023) | — (no fallback: without a key Ethereum stops and says so) | **Yes**: a free Alchemy key, saved in Settings or in place where a page asks for it (ADR-0042) | Native, internal and ERC-20 transfers, transactions (node receipts), address details, token balances. "Verify facts" checks it against Infura, with a second free key (below) |
+| Ethereum | **eth-mainnet.g.alchemy.com** (the user's free key; ADR-0023) | api.blockscout.com with the user's optional free key, for addresses first used since January 2024 (ADR-0193) | **Yes**: a free Alchemy key, saved in Settings or in place where a page asks for it (ADR-0042) | Native, internal and ERC-20 transfers, transactions (node receipts), address details, token balances. "Check secondary source" checks it against Infura, with a second free key (below) |
 | Arbitrum One, OP Mainnet, Base | **arb-, opt-, base-mainnet.g.alchemy.com** (the same key; ADR-0026) | — | **Yes**: the Alchemy key, with these networks enabled in the user's Alchemy app | As Ethereum, but **no internal transfers on Arbitrum One and OP Mainnet** (Transfers API: "not supported for this network"; traces are a paid feature): native histories are checked against `eth_getBalance` and unlisted ether is reported. Base lists them |
 | Tron | api.trongrid.io | tron-mainnet.g.alchemy.com with the user's Alchemy key, else api.zan.top (single transactions; ADR-0179) | No (an optional free TronGrid key in Settings; ADR-0020) | TRX transfers with internal transfers and fees, TRC-20 transfers, transaction info with event logs |
+
+### Ethereum's backup: api.blockscout.com (ADR-0193)
+
+Code: `crates/ct-providers/src/blockscout.rs`. Key (`CT_BLOCKSCOUT_KEY`, or Settings) in the `Authorization` header. Free plan: 100,000 credits
+a day, 20 a request, 5 requests a second, 5 calls a batch (413 above). 401 is a wrong key, 402 a paid call, 429 too fast.
+- Lists: `/v2/api?chain_id=1&module=account&action=txlist|txlistinternal|tokentx`; node: `/1/json-rpc`, old states included.
+- `eth_getBalance` says "Balance not found" for an address that held no ether yet: read as 0.
+- `eth_getLogs` passes over an empty (`null`) topic and answers for the next one: not used.
 
 ### Ethereum: eth-mainnet.g.alchemy.com (the reader, ADR-0023)
 
@@ -47,7 +55,7 @@ Code: `ct_providers::Alchemy`; as a second source for traces read before ADR-002
 - **WETH** wraps and unwraps are the address's ether moves to and from the WETH contract, confirmed by receipts (ADR-0021).
 - **Before Byzantium** (block 4,370,000) receipts have no `status`: success is unavailable there, never guessed.
 - **Rows from replaced blocks** can stay in the list (ADR-0029): settled from the chain where rows contradict each other or a receipt; a lone
-  one is found by "Verify facts" by the block's time.
+  one is found by "Check secondary source" by the block's time.
 - **Key:** sent as `Authorization: Bearer`, never in a URL by the reader; removed from every error. A bad key answers HTTP 401.
 - **Bridges** (contracts, selectors and checked implementations are in the records): ZKsync asks the Bridgehub which contract is the chain's
   (ADR-0030); Hop's token comes from Hop's own list and is asked of each bridge by the verifier (ADR-0031); Synapse and Wormhole are read only
@@ -172,7 +180,7 @@ must hold every transfer the sources see touching that address, in that asset, i
 
 ### Found by these checks
 
-In eth.blockscout.com's data (December 2026), and why it is not used:
+In eth.blockscout.com's data (December 2026), and why it is not used for payments before 2024 (ADR-0193):
 - **Missing logs**, silently: none for some 2020 transactions with successful USDT transfers (blocks 10081755, 10081906, 10109549, 10340642).
 - **Wrong gas used, so wrong fees:** 8 of 26 transactions of one account (`0x5e90…291b`).
 - **An unprocessed block:** the internal transfers of block 23,397,594 were still missing more than a year later.
@@ -182,7 +190,7 @@ In eth.blockscout.com's data (December 2026), and why it is not used:
 ### Contract and method names: sourcify.dev, api.4byte.sourcify.dev (ADR-0024)
 
 No key, no stated limit; 250 ms between requests. Only contract addresses and 4-byte selectors are sent.
-- **Contract names** from the verified source. "Verify facts" asks again and checks that Sourcify's code hash equals the one Infura gives.
+- **Contract names** from the verified source. "Check secondary source" asks again and checks that Sourcify's code hash equals the one Infura gives.
 - **Method names:** from the called contract's verified ABI (a fact); else from up to three implementations of a proxy, or the signature database,
   only where the selector's hash matches ("probably", with how many other names share it).
 - Its code is MIT; no data licence is stated. Only a name and a code hash per contract are stored.

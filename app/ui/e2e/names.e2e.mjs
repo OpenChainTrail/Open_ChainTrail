@@ -68,15 +68,25 @@ try {
   });
   const text = async (sel) => ((await page.locator(sel).first().textContent()) ?? "").replace(/\s+/g, " ");
 
+  /** What the end's own panel says it means: the Story says the name and that it is inferred, this says by what. */
+  const means = async () => {
+    await page.getByRole("tab", { name: "Graph", exact: true }).click();
+    await page.waitForFunction(() => window.__chaintrailCy?.nodes(".lead").length > 0, null, { timeout: 15000 });
+    // `void`: what `emit` gives back is the whole graph, and sending it took gigabytes.
+    await page.evaluate(() => void window.__chaintrailCy.nodes(".lead")[0].emit("tap"));
+    await page.locator("aside.side .details").waitFor({ timeout: 10000 });
+    return await text("aside.side .details");
+  };
+
   // ---- The Story of a payment into such a contract --------------------------------------------------
   await page.goto(`${BASE}/?mock=1&debug=1#/trace?chain=ethereum&hash=${PAID}&to=${WALLET}&token=${USDT}&dir=forward&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   const headline = await text(".story-headline");
   check(/likely reached Example Exchange, an exchange\./.test(headline) && (await page.locator(".story-figure .basis.inference").count()) === 1, "the Story's answer names the exchange, as likely and inferred");
   const story = await text(".story-layer");
-  check(/its contract code ties it to an address labelled Example Exchange \(inferred, medium confidence\)/.test(story), "what you can do now says the contract's code ties it to the exchange, with the level");
   check(!/how it moved the (funds|money)/.test(story), "it is never said to be known by how it moved the money");
   await shot(page, "code-story.png");
+  check(/Inferred by the contract's code .*medium confidence/.test(await means()), "the end's panel says the contract's code ties it to the exchange, with the level");
 
   // ---- The contract's own page --------------------------------------------------------------------
   await page.goto("about:blank");
@@ -92,13 +102,22 @@ try {
   check(/Anyone can make a contract with the same code, so this is a lead, not proof/.test(more), "and what the code does not show");
   await shot(page, "code-address.png");
 
+  // ---- An account without a name, worked out from its own payments (ADR-0190) ------------------------
+  await page.goto("about:blank");
+  await page.goto(`${BASE}/?mock=1&debug=1#/ethereum/address/0x7be1c40d92a65f3e18d07b4c2f9a6e5d3081bc74`);
+  const whose = page.getByRole("group", { name: "Likely a customer's deposit address at Example Exchange" });
+  await whose.waitFor({ timeout: 15000 });
+  check((await whose.locator(".basis.inference").count()) === 1 && /Medium/.test(await whose.innerText()), "an account without a name: whose it likely is, as inferred, with its level");
+  check((await page.getByText("No labels for this address").count()) === 0, "and does not say beside it that it is unknown");
+  await shot(page, "whose-address.png");
+
   // ---- A Bitcoin address that holds an exchange's key (ADR-0132) ------------------------------------
   await page.goto("about:blank");
   await page.goto(`${BASE}/?mock=1&debug=1#/trace?chain=bitcoin&txid=${KEY_PAID}&vout=0&dir=forward&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   check(/likely reached Example Exchange, an exchange\./.test(await text(".story-headline")) && (await page.locator(".story-figure .basis.inference").count()) === 1, "a Bitcoin trace names the exchange whose key the address holds, as likely and inferred");
-  check(/a key in its script ties it to an address labelled Example Exchange \(inferred, medium confidence\)/.test(await text(".story-layer")), "what you can do now says a key in its script ties it to the exchange");
   await shot(page, "key-story.png");
+  check(/Inferred by .*key.*medium confidence/.test(await means()), "the end's panel says a key in its script ties it to the exchange");
   await page.goto("about:blank");
   await page.goto(`${BASE}/?mock=1&debug=1#/address/${KEY_ADDRESS}`);
   const key = page.locator("section.key-name");
@@ -116,8 +135,8 @@ try {
   await page.goto(`${BASE}/?mock=1&debug=1#/trace?chain=tron&hash=${SAME_KEY_PAID}&to=${SAME_KEY_WALLET}&token=${TRON_USDT}&dir=forward&run=1`);
   await page.locator(".story-headline").waitFor({ timeout: 30000 });
   check(/likely reached Example Exchange, an exchange\./.test(await text(".story-headline")) && (await page.locator(".story-figure .basis.inference").count()) === 1, "a Tron trace names the exchange whose key runs the address, as likely and inferred");
-  check(/the private key that runs it ties it to an address labelled Example Exchange \(inferred, high confidence\)/.test(await text(".story-layer")), "what you can do now says the private key ties it to the exchange");
   await shot(page, "same-key-story.png");
+  check(/Inferred by .*key.*high confidence/.test(await means()), "the end's panel says the private key ties it to the exchange");
   await page.goto("about:blank");
   await page.goto(`${BASE}/?mock=1&debug=1#/tron/address/${SAME_KEY_ADDRESS}`);
   await page.locator("section.key-name").waitFor({ timeout: 15000 });

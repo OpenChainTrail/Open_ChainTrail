@@ -12,7 +12,7 @@
       "name": "On-chain fact",
       "section": "6",
       "thresholds": [
-        "\"Verify facts\" checks them against independent sources: for Bitcoin the transaction's own hash, its Merkle proof and its block's proof of work; for Ethereum, its rollups and Tron a second data source."
+        "\"Check secondary source\" checks them against independent sources: for Bitcoin the transaction's own hash, its Merkle proof and its block's proof of work; for Ethereum, its rollups and Tron a second data source."
       ]
     },
     {
@@ -462,7 +462,7 @@
       ],
       "detects": "The trace ended at a busy wallet no label names, and that wallet's own payments went to wallets one exchange lists as its own. A deposit address the exchange gave a customer forwards what it receives like this, and so does one of the exchange's own wallets.",
       "id": "service.pays_into",
-      "limits": "Whose account the address is, and whether it is the exchange's own wallet, a customer's deposit address there, or a person's wallet that forwards everything to their account at the exchange: the ledger shows the same payments for all three, and only the exchange's records say which. The page read is not among the facts \"Verify facts\" checks. A busy wallet without the note was not shown to be anyone else's.",
+      "limits": "Whose account the address is, and whether it is the exchange's own wallet, a customer's deposit address there, or a person's wallet that forwards everything to their account at the exchange: the ledger shows the same payments for all three, and only the exchange's records say which. The page read is not among the facts \"Check secondary source\" checks. A busy wallet without the note was not shown to be anyone else's.",
       "name": "Possibly an address at a named exchange",
       "section": "4.7",
       "thresholds": [
@@ -499,7 +499,7 @@
       ],
       "detects": "The trace paid into FixedFloat or SideShift, which take one coin and pay out another, often on another chain. Of the service's own payments out in the minutes after, one is worth what the service pays for such a deposit.",
       "id": "service.payout_match",
-      "limits": "No ledger joins the two payments: only the service's records can confirm it. The rates and wallets are those of December 2026; if the service changes them, fewer payments are named. Payments out in other coins or on other chains are not looked at, and where none is named, none was ruled out. What was read is not among the facts \"Verify facts\" checks.",
+      "limits": "No ledger joins the two payments: only the service's records can confirm it. The rates and wallets are those of December 2026; if the service changes them, fewer payments are named. Payments out in other coins or on other chains are not looked at, and where none is named, none was ruled out. What was read is not among the facts \"Check secondary source\" checks.",
       "name": "Possibly the payment a swap service made for it",
       "section": "4.10",
       "thresholds": [
@@ -518,7 +518,7 @@
       ],
       "detects": "The trace paid into SideShift, which publishes its finished swaps with the exact amounts that went in and came out. One of them has exactly this payment's amount at that time.",
       "id": "service.payout_listed",
-      "limits": "The list is SideShift's statement, not a record of a ledger, and only SideShift can confirm whose swap it was. A swap ordered long before it was paid is not found. What was read is not among the facts \"Verify facts\" checks.",
+      "limits": "The list is SideShift's statement, not a record of a ledger, and only SideShift can confirm whose swap it was. A swap ordered long before it was paid is not found. What was read is not among the facts \"Check secondary source\" checks.",
       "name": "Possibly the swap in the service's own list",
       "section": "4.11",
       "thresholds": [
@@ -536,7 +536,7 @@
       ],
       "detects": "A trace ends at a bridge, a swap service or a contract whose records OpenChainTrail cannot read. At about the same time the address that sent the payment got nearly the same worth on another chain.",
       "id": "service.own_address",
-      "limits": "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be taken for the payment's. Ether paid by a contract on Arbitrum One and OP Mainnet is in no list and is missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \"Verify facts\" checks.",
+      "limits": "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be taken for the payment's. Ether paid by a contract on Arbitrum One and OP Mainnet is in no list and is missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \"Check secondary source\" checks.",
       "name": "Likely moved on to the payer's own address on another chain",
       "section": "4.15",
       "thresholds": [
@@ -545,6 +545,21 @@
         "Its chance comes from how much oftener such a receipt follows a payment than precedes one, by the part that arrived, the time, the sum and the coin. Every other such receipt within 61 minutes either side counts against it.",
         "\"Likely\" from a chance of 95% on (Medium), \"possibly\" from 80% (Low), below it nothing. Payments worth less than $50 are not looked at.",
         "It changes no amount and no end. Only a \"likely\" one is followed on by itself, as a trace of its own."
+      ]
+    },
+    {
+      "chains": [
+        "account"
+      ],
+      "detects": "The page of an Ethereum account no label names. All that came in went on to one service's own wallets, as at a deposit address the service gives a customer.",
+      "id": "service.whose_deposit_address",
+      "limits": "Whose account it is; only the service can say. A company that sends all it earns to its own account at an exchange looks the same. Contracts are left out. Where nothing is said, the owner is unknown.",
+      "name": "Whose customer's deposit address it likely is",
+      "section": "4.16",
+      "thresholds": [
+        "Read are its newest movements in ether, USDT and USDC, 3 pages at most. Of each coin paid out, at least 99% went to wallets labelled as that one service's own, and at least 90% of what had come in was paid on.",
+        "A coin never paid on may be 100 dollars at most, or 0.05 ether, which pays fees.",
+        "\"Likely\" (Medium) from 2 payments on, \"possibly\" (Low) with fewer. Never surer: it reads less than the deposit check of a trace."
       ]
     },
     {

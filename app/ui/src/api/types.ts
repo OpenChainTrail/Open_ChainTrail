@@ -725,7 +725,7 @@ export interface TraceData {
   /** Run as the chain stood at this block: later transactions were ignored (address activity
    * counts and contract checks are still today's). */
   as_of_height?: number | null;
-  /** The facts this trace read are kept under this id for "Verify facts" (ADR-0016). */
+  /** The facts this trace read are kept under this id for "Check secondary source" (ADR-0016). */
   evidence?: string | null;
   /** Every request this trace sent while it ran (ADR-0060). Data answered from the local
    * cache sent none and is not listed. Absent on traces made before the list was kept. */
@@ -927,7 +927,7 @@ export interface SettingsView {
   alchemy_key_end: string | null;
   /** After a change: what Alchemy said when the key was tried. */
   alchemy_check?: string;
-  /** Infura key: the second source of Ethereum and the rollups in "Verify facts" (ADR-0023, ADR-0026). */
+  /** Infura key: the second source of Ethereum and the rollups in "Check secondary source" (ADR-0023, ADR-0026). */
   infura_key_set: boolean;
   /** Its last two characters. */
   infura_key_end: string | null;
@@ -941,6 +941,10 @@ export interface SettingsView {
   fastnear_key_set: boolean;
   fastnear_key_end: string | null;
   fastnear_check?: string;
+  /** Optional Blockscout key (ADR-0193): Ethereum while Alchemy does not answer. */
+  blockscout_key_set: boolean;
+  blockscout_key_end: string | null;
+  blockscout_check?: string;
   /** The proxy saved in Settings, its password hidden (applies when ChainTrail starts). */
   proxy?: string | null;
   /** The proxy this run uses, its password hidden (null: direct connections, unless proxy_unusable). */
@@ -1079,15 +1083,15 @@ export interface TraceProgress {
   txs_examined: number;
   pending: number;
   leads: number;
-  /** "Verify facts" only: the kind of fact being checked now (`ct_trace::CheckStep`). */
+  /** "Check secondary source" only: the kind of fact being checked now (`ct_trace::CheckStep`). */
   checking?: CheckStep | null;
   /** Account traces: what is being read now (`ct_trace::Reading`), told as each request
    * starts. */
   reading?: Reading | null;
-  /** "Verify facts" only: the time left in seconds, from the work done and the work left
+  /** "Check secondary source" only: the time left in seconds, from the work done and the work left
    * (ADR-0093); the last such time while the check waits for a source. */
   seconds_left?: number | null;
-  /** "Verify facts" only: how much of the work is done, 0 to 99. */
+  /** "Check secondary source" only: how much of the work is done, 0 to 99. */
   percent?: number | null;
   /** The source a trace or a check waits for, when it has not answered for a while. */
   waiting?: Waiting | null;
@@ -1120,7 +1124,7 @@ export type Reading =
   | { kind: "balances"; address: string }
   | { kind: "finishing" };
 
-/** The kind of fact "Verify facts" is checking; `second_try`: the facts a source did not answer
+/** The kind of fact "Check secondary source" is checking; `second_try`: the facts a source did not answer
  * for the first time, asked once more. */
 export type CheckStep = "transactions" | "spends" | "addresses" | "balances" | "histories" | "second_try";
 
@@ -1151,6 +1155,7 @@ export interface Commands {
   account_trace_recall: [AccountTraceRequest, AccountTraceView | null];
   account_address: [AccountAddressRequest, AccountAddressView];
   account_facts: [AccountPlaceRequest, AccountSummaryView];
+  account_whose: [AccountPlaceRequest, WhoseView | null];
   account_holdings: [AccountPlaceRequest, AccountHoldingsView];
   coin_worth: [WorthRequest, WorthView | null];
   case_list: [Record<string, never>, CaseListView];
@@ -1192,6 +1197,7 @@ export interface Commands {
   settings_set_infura_key: [{ key: string }, SettingsView];
   settings_set_trongrid_key: [{ key: string }, SettingsView];
   settings_set_fastnear_key: [{ key: string }, SettingsView];
+  settings_set_blockscout_key: [{ key: string }, SettingsView];
   settings_set_proxy: [{ proxy: string }, SettingsView];
   settings_set_aside: [Record<string, never>, SettingsView];
   settings_open_keychain: [Record<string, never>, SettingsView];
@@ -1668,9 +1674,9 @@ export interface CaseTraceEntry {
   continued_from: string | null;
   /** The request that made it, to run it again. */
   request: TraceRequest | AccountTraceRequest;
-  /** Came in with an imported case file and has not passed Verify facts on this computer since. */
+  /** Came in with an imported case file and has not passed Check secondary source on this computer since. */
   imported?: boolean;
-  /** Came in with an imported case file and has passed Verify facts here since: its facts were checked here, its
+  /** Came in with an imported case file and has passed Check secondary source here since: its facts were checked here, its
    * result is the file's. */
   imported_checked?: boolean;
   /** What the person making a report said about this payment, for its first page. */
@@ -2640,7 +2646,7 @@ export interface FeePayerView {
   entity: string;
   category: EntityCategory;
   lender: string;
-  /** The loan shown, which "Verify facts" reads again. */
+  /** The loan shown, which "Check secondary source" reads again. */
   loan_tx: string;
   loan_time: number;
   /** Loans by that company's lenders, and addresses paid USDT, on the page read. */
@@ -2732,6 +2738,14 @@ export interface AccountSummaryView {
   by_key?: KeyNameView | null;
   /** The address the same key has on Tron or Ethereum; empty for a contract. */
   same_key?: SameKeyView[];
+}
+
+/** Whose customer's deposit address an account likely is, by its own payments (ADR-0190). */
+export interface WhoseView {
+  entity: string;
+  category: EntityCategory;
+  /** Low is said as "possibly". */
+  confidence: Confidence;
 }
 
 /** Whose deposit address a contract likely is, by its code (ADR-0127): an inference from what

@@ -21,7 +21,7 @@ asks the freeze list's second source (listed below under an address page's freez
   reads the address the traced payment went to, once while it runs: what it holds now and
   whether it is frozen. This also happens when you open such a trace again later: one you saved
   in a case. For a trace in a case file you imported it waits until you press *Check what it holds now*, or
-  *Verify facts* has passed here. Making a case report does it for each such trace in
+  *Check secondary source* has passed here. Making a case report does it for each such trace in
   the case that has no reading kept with it. The chain's reader then sees that address.
 
 ## What stays on your computer
@@ -58,14 +58,15 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Chain | When | Host | Asked for |
 |---|---|---|---|
 | Bitcoin | lookups and traces | mempool.space; while it does not answer blockstream.info, then btcscan.org, then mempool.emzy.de (run by a volunteer) | transactions, addresses and their histories; after a trace read from mempool.space, what a bitcoin was worth when the payment was made (only that time is sent, and no other host is asked). An id that these have not answered about within a second is also asked of Tron's hosts below, for it could be a Tron payment's |
-| Bitcoin | Verify facts | mempool.space and blockstream.info (both must agree) | raw transactions, Merkle proofs, block headers |
-| Bitcoin | Verify facts, only when the program was started with a Blockstream key in `CT_BLOCKSTREAM_CLIENT_ID` and `CT_BLOCKSTREAM_CLIENT_SECRET` (no setting does this) | enterprise.blockstream.info in place of blockstream.info; login.blockstream.com | the same facts; the key itself goes to login.blockstream.com, which is told no transaction or address |
+| Bitcoin | Check secondary source | mempool.space and blockstream.info (both must agree) | raw transactions, Merkle proofs, block headers |
+| Bitcoin | Check secondary source, only when the program was started with a Blockstream key in `CT_BLOCKSTREAM_CLIENT_ID` and `CT_BLOCKSTREAM_CLIENT_SECRET` (no setting does this) | enterprise.blockstream.info in place of blockstream.info; login.blockstream.com | the same facts; the key itself goes to login.blockstream.com, which is told no transaction or address |
 | Ethereum | lookups and traces | eth-mainnet.g.alchemy.com (your key) | transactions, addresses, balances, histories; after a trace of ether, there or on a rollup, what one was worth when the payment was made (only that time is sent) |
-| Ethereum | Verify facts | mainnet.infura.io (your key); ethereum-rpc.publicnode.com when no Infura key is saved; eth-mainnet.g.alchemy.com for traces saved before Ethereum was read from Alchemy | every fact the trace read |
+| Ethereum | the same, when Alchemy does not answer, only with a Blockscout key in Settings | api.blockscout.com (your key) | transactions, addresses, balances, histories |
+| Ethereum | Check secondary source | mainnet.infura.io (your key); ethereum-rpc.publicnode.com when no Infura key is saved; eth-mainnet.g.alchemy.com for traces saved before Ethereum was read from Alchemy | every fact the trace read |
 | Arbitrum, OP Mainnet, Base | lookups and traces | arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com, base-mainnet.g.alchemy.com (your key) | as for Ethereum |
-| Arbitrum, OP Mainnet, Base | Verify facts | arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key) | every fact the trace read |
-| Ethereum and rollups | lookups, traces, Verify facts | sourcify.dev, api.4byte.sourcify.dev | names of the contracts met and of the methods called: contract addresses and method selectors, not the wallets you trace |
-| Tron | lookups, traces, Verify facts | api.trongrid.io (key optional); tron-mainnet.g.alchemy.com with your Alchemy key, to check facts and when TronGrid does not answer; api.zan.top instead, without that key or when Alchemy does not answer for Tron | transactions, addresses, histories, balances; after a trace of TRX, what one was worth when the payment was made (only that time is sent to api.trongrid.io) |
+| Arbitrum, OP Mainnet, Base | Check secondary source | arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key) | every fact the trace read |
+| Ethereum and rollups | lookups, traces, Check secondary source | sourcify.dev, api.4byte.sourcify.dev | names of the contracts met and of the methods called: contract addresses and method selectors, not the wallets you trace |
+| Tron | lookups, traces, Check secondary source | api.trongrid.io (key optional); tron-mainnet.g.alchemy.com with your Alchemy key, to check facts and when TronGrid does not answer; api.zan.top instead, without that key or when Alchemy does not answer for Tron | transactions, addresses, histories, balances; after a trace of TRX, what one was worth when the payment was made (only that time is sent to api.trongrid.io) |
 | Bitcoin, Ethereum, Base, Tron | only when a forward trace pays into THORChain (a network that swaps coins across chains) | gateway.liquify.com, a public node of that network; then the host listed above for the chain the network paid out on | the id of the payment into the network, to read its own record of what it paid out; then the one paying transaction on the other chain. A Bitcoin trace can so ask the Ethereum or Tron host for one transaction, and the other way round |
 | Bitcoin, Ethereum, Tron | only when a forward trace pays into FixedFloat or SideShift (services that swap one coin for another) | the hosts listed above for Bitcoin, Ethereum and Tron, all three | what the service itself paid out in the hours around the payment into it, and what the coins were worth then: the service's wallets and those times are asked for, never your transaction or address. A Bitcoin trace so asks the Ethereum and Tron hosts, and the other way round |
 | Bitcoin, Ethereum, rollups, Tron | only when a forward trace pays into SideShift, which publishes the swaps it finished | raw.githubusercontent.com, this project's page at GitHub; then the host listed above for the chain SideShift paid out on | the day of the payment, to read SideShift's public list of that day's swaps as this project saved it: never the transaction, the address or the amount; then what SideShift's own wallet paid out in the hours after |
@@ -143,7 +144,7 @@ kept; the record also keeps the fingerprint of the file as you added it.
 ## Case files you receive
 
 A trace in a case file imported from elsewhere is marked *Imported from another case file: not
-checked on this computer* until Verify facts passes for it on your computer: until then, what
+checked on this computer* until Check secondary source passes for it on your computer: until then, what
 it shows is what the file said. After that it is marked *Imported from another case file: its
 facts were checked here; its result is the file's*: the facts it read were checked, but its leads,
 amounts and ends were not made again here (run it again for that).

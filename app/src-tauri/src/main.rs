@@ -84,6 +84,14 @@ async fn account_facts(
 }
 
 #[tauri::command]
+async fn account_whose(
+    service: State<'_, AppService>,
+    req: AccountPlaceRequest,
+) -> Res<Option<WhoseView>> {
+    caught(service.account_whose(req)).await
+}
+
+#[tauri::command]
 async fn account_holdings(
     service: State<'_, AppService>,
     req: AccountPlaceRequest,
@@ -265,6 +273,14 @@ async fn settings_set_fastnear_key(
     req: ct_service::views::SetFastNearKeyRequest,
 ) -> Res<ct_service::views::SettingsView> {
     caught(service.settings_set_fastnear_key(req)).await
+}
+
+#[tauri::command]
+async fn settings_set_blockscout_key(
+    service: State<'_, AppService>,
+    req: ct_service::views::SetBlockscoutKeyRequest,
+) -> Res<ct_service::views::SettingsView> {
+    caught(service.settings_set_blockscout_key(req)).await
 }
 
 /// Save or remove the proxy (applies when the app starts again).
@@ -794,6 +810,7 @@ fn main() {
             account_tx,
             account_address,
             account_facts,
+            account_whose,
             account_holdings,
             coin_worth,
             account_trace,
@@ -805,6 +822,7 @@ fn main() {
             settings_set_alchemy_key,
             settings_set_trongrid_key,
             settings_set_fastnear_key,
+            settings_set_blockscout_key,
             settings_set_proxy,
             settings_set_aside,
             settings_open_keychain,

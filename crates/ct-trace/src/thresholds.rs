@@ -33,6 +33,7 @@ use ct_heuristics::own_address::*;
 use ct_heuristics::payout_match::*;
 use ct_heuristics::pays_into::*;
 use ct_heuristics::relay::*;
+use ct_heuristics::whose::*;
 
 use crate::account::engine::{
     ACCOUNT_CHECKS_PER_ADDRESS, IN_PART_LIMITS, REPLAYS_PER_ADDRESS, SELF_TRANSFER_ROOM,
@@ -1049,6 +1050,36 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     OWN_ADDRESS_POSSIBLY,
                     |v| format!("{:.0}%", v * 100.0),
                     "4.15"
+                ),
+                row!(
+                    "An account without a name: pages of its movements read, at most",
+                    WHOSE_PAGES,
+                    |v| v.to_string(),
+                    "4.16"
+                ),
+                row!(
+                    "The same: of a coin paid out, to the one service, at least",
+                    WHOSE_TO_SERVICE_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.16"
+                ),
+                row!(
+                    "The same: of what came in, paid on, at least",
+                    WHOSE_PASSED_ON_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.16"
+                ),
+                row!(
+                    "The same: a dollar token never paid on, at most",
+                    WHOSE_LEFT_DOLLARS,
+                    |v| format!("${v}"),
+                    "4.16"
+                ),
+                row!(
+                    "The same: \"likely\" from payments on of",
+                    WHOSE_LIKELY_PAYMENTS,
+                    |v| v.to_string(),
+                    "4.16"
                 ),
             ],
         ),

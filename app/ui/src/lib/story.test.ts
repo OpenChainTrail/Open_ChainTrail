@@ -270,7 +270,7 @@ describe("story: the short answer", () => {
     expect(a.outcomes.map((o) => o.group)).toEqual(["service"]);
     expect(a.named).toBeNull();
     expect(a.headline).toMatch(/^[\d.,<>]+% reached addresses that behave like a service \(an exchange or similar\); no label names them\.$/);
-    expect(a.outcomes[0]!.label).toBe("Reached services no label names (an exchange or similar)");
+    expect(a.outcomes[0]!.label).toBe("Unknown services (an exchange or similar)");
     // A low-confidence label on the largest end's address: said, as a label, with its confidence.
     const at = services.leads[0]!;
     const claim = { kind: "attribution" as const, source: "list-023", confidence: "low" as const, as_of: null };

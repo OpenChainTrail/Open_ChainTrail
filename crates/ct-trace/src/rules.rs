@@ -83,6 +83,7 @@ use ct_heuristics::payout_match::{
     PAYOUT_MATCH_HEURISTIC, PAYOUT_MATCH_MIN_DOLLARS,
 };
 use ct_heuristics::pays_into::{PAYS_INTO_ELSEWHERE_DIVISOR, PAYS_INTO_MIN_PAYMENTS};
+use ct_heuristics::whose::*;
 use serde::Serialize;
 
 use crate::account::SWAP_DUST_PER_WHOLE;
@@ -220,7 +221,7 @@ fn foundations(stop: Confidence) -> Vec<Rule> {
                       the way."
                 .into(),
             thresholds: vec![
-                "\"Verify facts\" checks them against independent sources: for Bitcoin the transaction's own \
+                "\"Check secondary source\" checks them against independent sources: for Bitcoin the transaction's own \
                  hash, its Merkle proof and its block's proof of work; for Ethereum, its rollups and Tron a \
                  second data source."
                     .into(),
@@ -1176,7 +1177,7 @@ fn possible_patterns() -> Vec<Rule> {
             limits: "Whose account the address is, and whether it is the exchange's own wallet, a customer's \
                      deposit address there, or a person's wallet that forwards everything to their account at \
                      the exchange: the ledger shows the same payments for all three, and only the exchange's \
-                     records say which. The page read is not among the facts \"Verify facts\" checks. A busy \
+                     records say which. The page read is not among the facts \"Check secondary source\" checks. A busy \
                      wallet without the note was not shown to be anyone else's."
                 .into(),
         },
@@ -1225,11 +1226,12 @@ fn possible_patterns() -> Vec<Rule> {
             limits: "No ledger joins the two payments: only the service's records can confirm it. The rates and \
                      wallets are those of December 2026; if the service changes them, fewer payments are named. \
                      Payments out in other coins or on other chains are not looked at, and where none is named, \
-                     none was ruled out. What was read is not among the facts \"Verify facts\" checks."
+                     none was ruled out. What was read is not among the facts \"Check secondary source\" checks."
                 .into(),
         },
         in_the_services_list(),
         at_the_payers_own_address(),
+        whose_deposit_address(),
     ]
 }
 
@@ -1317,8 +1319,39 @@ fn at_the_payers_own_address() -> Rule {
         limits: "No ledger joins the two payments, so it stays an inference. Money sent to somebody else's address, or to \
                  a chain OpenChainTrail does not read, is not found, and money that only passed through such a chain can be \
                  taken for the payment's. Ether paid by a contract on Arbitrum One and OP Mainnet is in no list and is \
-                 missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \"Verify \
-                 facts\" checks."
+                 missed. Where nothing is said, nothing was ruled out. What was read is not among the facts \
+                 \"Check secondary source\" checks."
+            .into(),
+    }
+}
+
+/// An account without a name, worked out from its own payments on its page (ADR-0190).
+fn whose_deposit_address() -> Rule {
+    Rule {
+        id: WHOSE_HEURISTIC,
+        name: "Whose customer's deposit address it likely is",
+        chains: &["account"],
+        section: "4.16",
+        detects: "The page of an Ethereum account no label names. All that came in went on to one service's own \
+                  wallets, as at a deposit address the service gives a customer."
+            .into(),
+        thresholds: vec![
+            format!(
+                "Read are its newest movements in ether, USDT and USDC, {WHOSE_PAGES} pages at most. Of each coin paid \
+                 out, at least {WHOSE_TO_SERVICE_PERCENT}% went to wallets labelled as that one service's own, and at least \
+                 {WHOSE_PASSED_ON_PERCENT}% of what had come in was paid on."
+            ),
+            format!(
+                "A coin never paid on may be {WHOSE_LEFT_DOLLARS} dollars at most, or {} ether, which pays fees.",
+                SWEEP_RESERVE_MOST as f64 / 1e18
+            ),
+            format!(
+                "\"Likely\" (Medium) from {WHOSE_LIKELY_PAYMENTS} payments on, \"possibly\" (Low) with fewer. Never \
+                 surer: it reads less than the deposit check of a trace."
+            ),
+        ],
+        limits: "Whose account it is; only the service can say. A company that sends all it earns to its own account at \
+                 an exchange looks the same. Contracts are left out. Where nothing is said, the owner is unknown."
             .into(),
     }
 }
@@ -1365,7 +1398,7 @@ fn in_the_services_list() -> Rule {
         ],
         limits: "The list is SideShift's statement, not a record of a ledger, and only SideShift can confirm whose \
                  swap it was. A swap ordered long before it was paid is not found. What was read is not among the \
-                 facts \"Verify facts\" checks."
+                 facts \"Check secondary source\" checks."
             .into(),
     }
 }

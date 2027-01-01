@@ -1,0 +1,7 @@
+{
+  "POST https://api.blockscout.com/1/json-rpc [{\"id\":0,\"jsonrpc\":\"2.0\",\"method\":\"eth_blockNumber\",\"params\":[]}]": "goes_on-000.json",
+  "POST https://api.blockscout.com/1/json-rpc [{\"id\":0,\"jsonrpc\":\"2.0\",\"method\":\"eth_getTransactionReceipt\",\"params\":[\"0x0549b5e547170023005c17469410edb02263489d4a6bafed1d618d53a8cf3804\"]},{\"id\":1,\"jsonrpc\":\"2.0\",\"method\":\"eth_getTransactionReceipt\",\"params\":[\"0xe868f795ba6fac61cd702984fd9b1c073a54141eafc09516ee000d17d82da2c3\"]}]": "goes_on-002.json",
+  "POST https://api.blockscout.com/1/json-rpc [{\"id\":0,\"jsonrpc\":\"2.0\",\"method\":\"eth_getTransactionReceipt\",\"params\":[\"0x81b3c984860a3812e0c461c0512da45c7b6dc9fa97f3e351d769952a12ff0647\"]}]": "goes_on-003.json",
+  "https://api.blockscout.com/v2/api?chain_id=1&module=account&action=tokentx&startblock=25241476&endblock=26754923&page=1&offset=1000&sort=asc&address=0x6a0e6639dfe6a34227572f8e841bd878359600fe&contractaddress=0xdac17f958d2ee523a2206206994597c13d831ec7": "goes_on-001.json",
+  "https://api.blockscout.com/v2/api?chain_id=1&module=token&action=getToken&contractaddress=0xdac17f958d2ee523a2206206994597c13d831ec7": "goes_on-004.json"
+}

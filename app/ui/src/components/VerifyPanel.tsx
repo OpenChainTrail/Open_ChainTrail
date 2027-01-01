@@ -7,7 +7,7 @@ import { KeySetup } from "./KeySetup";
 /** Findings shown before "Show all". */
 const SHOW = 12;
 
-/** The outcome of "Verify facts" on a trace: the verdict first, then what was checked, the
+/** The outcome of "Check secondary source" on a trace: the verdict first, then what was checked, the
  * gaps and every finding. `name`: the name the answer rests on, which no check of facts covers. */
 export function VerifyPanel({ v, folded = false, name = null }: { v: Verification; folded?: boolean; name?: string | null }) {
   const [all, setAll] = useState(false);
@@ -20,7 +20,7 @@ export function VerifyPanel({ v, folded = false, name = null }: { v: Verificatio
   const keys = keysAskedFor(v);
   const tucked = folded && d.kind !== "wrong" && d.kind !== "differs";
   return (
-    <section className={`verify-panel verify-${d.kind}`} aria-label="Verification of the facts">
+    <section className={`verify-panel verify-${d.kind}`} aria-label="Second source">
       <h3>{d.title}</h3>
       {/* As a bar under the Story the verdict is its title and one line to open: its sentence
           too is behind that line, or the bar covers the answer's bars.
@@ -45,14 +45,14 @@ export function VerifyPanel({ v, folded = false, name = null }: { v: Verificatio
       ))}
       {v.gaps.length > 0 && (
         <div className="small">
-          <strong>Not checked yet:</strong>
+          <strong>Not compared yet:</strong>
           <ul className="evidence">
             {v.gaps.map((g) => (
               <li key={g}>{g}</li>
             ))}
           </ul>
           {keys.map((k) => (
-            // The key set up in place (ADR-0042); then Verify facts again.
+            // The key set up in place (ADR-0042); then Check secondary source again.
             <details key={k} className="key-setup-offer">
               <summary>Add your free {k} key now, to check what the list above says needs it</summary>
               <KeySetup which={k === "Infura" ? "infura" : "alchemy"} title={`Set up the ${k} key`} forCheck />
@@ -62,7 +62,7 @@ export function VerifyPanel({ v, folded = false, name = null }: { v: Verificatio
       )}
       {wrong.length > 0 && (
         <div className="small">
-          <strong>Wrong ({wrong.length}):</strong>
+          <strong>Different ({wrong.length}):</strong>
           <ul className="verify-findings">
             {wrong.map((f, i) => (
               <li key={`${f.subject}-${i}`} className={`finding-${f.severity}`}>
@@ -76,7 +76,7 @@ export function VerifyPanel({ v, folded = false, name = null }: { v: Verificatio
         <div className="small">
           {/* What was not verified, by reason: one line for many findings that say the same. */}
           <strong>
-            {others.length === 1 ? "One finding" : `${others.length} findings`} that {others.length === 1 ? "is" : "are"} not a wrong fact, by reason:
+            {others.length === 1 ? "One note" : `${others.length} notes`}, by reason:
           </strong>
           <ul className="verify-findings verify-groups">
             {groups.map((g) => (
@@ -108,7 +108,7 @@ export function VerifyPanel({ v, folded = false, name = null }: { v: Verificatio
         <summary>What the words mean</summary>
         <p>{VERIFICATION_GUIDE}</p>
         <p>
-          <Term id="verification">Verification</Term> covers the on-chain facts the trace read. It does not raise the{" "}
+          The <Term id="verification">second source</Term> covers the on-chain facts the trace read. It does not raise the{" "}
           <Term id="confidence">confidence</Term> of anything inferred or taken from a label.
         </p>
       </details>
@@ -123,7 +123,7 @@ function Rest({ folded, children }: { folded: boolean; children: ReactNode }) {
   if (!folded) return <>{children}</>;
   return (
     <details className="fold verify-rest">
-      <summary>What was checked, and what was not</summary>
+      <summary>What was compared</summary>
       {children}
     </details>
   );
