@@ -36,7 +36,7 @@ impl Tracer<'_> {
     /// The card's facts of `tx`, as far as `alone`'s answer with them hangs on them; `None`
     /// where one it hangs on cannot be read.
     async fn card(&mut self, tx: &UtxoTx, alone: Option<&ChangeGuess>) -> Option<[Facts; 2]> {
-        let mut known = Known::new(tx, self.followed_from);
+        let mut known = Known::new(tx);
         let mut missing = Vec::new();
         loop {
             let on = hangs_on(alone, known.read);
@@ -158,8 +158,6 @@ enum Question {
 /// What was read of a payment's two outputs.
 struct Known<'t> {
     tx: &'t UtxoTx,
-    /// The smallest amount the trace follows.
-    followed_from: u64,
     read: [Read; 2],
     /// Whether the address's counts were read.
     counted: [bool; 2],
@@ -171,10 +169,9 @@ struct Known<'t> {
 }
 
 impl<'t> Known<'t> {
-    fn new(tx: &'t UtxoTx, followed_from: u64) -> Self {
+    fn new(tx: &'t UtxoTx) -> Self {
         Known {
             tx,
-            followed_from,
             read: [0, 1].map(|n| Read::start(tx, n)),
             counted: [false; 2],
             spenders: [None, None],
@@ -191,8 +188,8 @@ impl<'t> Known<'t> {
     }
 
     /// What can be asked about the facts the answer hangs on, the most useful first: the
-    /// counts of an address the trace may go on to are read anyway; of any other, the page of its
-    /// uses is one request however busy it is, and often shows what spent the output as well.
+    /// page of an address's uses is one request however busy it is, settles all its counts would and
+    /// often shows what spent the output as well.
     fn questions(&self, on: [(bool, bool); 2]) -> Vec<Question> {
         let larger = usize::from(self.tx.outputs[1].value >= self.tx.outputs[0].value);
         let mut all = Vec::new();
@@ -203,12 +200,7 @@ impl<'t> Known<'t> {
             } else if on[n].0 {
                 let counts = (!self.counted[n]).then_some(Question::Activity(n));
                 let uses = Some(Question::Uses(n));
-                let order = if self.tx.outputs[n].value >= self.followed_from {
-                    [counts, uses]
-                } else {
-                    [uses, counts]
-                };
-                all.extend(order.into_iter().flatten());
+                all.extend([uses, counts].into_iter().flatten());
             }
         }
         for n in [larger, 1 - larger] {
