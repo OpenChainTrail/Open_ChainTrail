@@ -537,15 +537,16 @@ impl AppService {
                 },
             },
         };
+        let did = |e: ProviderError| match e {
+            ProviderError::NoneAnswered(did) => did,
+            e => e.to_string(),
+        };
         let unavailable = |short: &str, e: ProviderError| {
             // Nothing went out: what to put right in Settings, not "try again".
             if e.never_sent() {
                 return Err(e.into());
             }
-            let detail = match e {
-                ProviderError::NoneAnswered(did) => did,
-                e => e.to_string(),
-            };
+            let detail = did(e);
             Err(ServiceError::unavailable(format!(
                 "{short} not answering right now. Try again in a minute. (Detail: {detail})"
             )))
@@ -567,7 +568,11 @@ impl AppService {
             (Err(e), Some(Err(ProviderError::NotFound(_)))) => {
                 unavailable("This payment is not on Tron, and Bitcoin's sources are", e)
             }
-            (Err(e), Some(Err(_))) => unavailable("Bitcoin's and Tron's sources are", e),
+            (Err(e), Some(Err(_))) if e.never_sent() => Err(e.into()),
+            (Err(e), Some(Err(t))) => unavailable(
+                "Bitcoin's and Tron's sources are",
+                ProviderError::NoneAnswered(format!("{}; Tron: {}", did(e), did(t))),
+            ),
             (Err(e), None) => Err(e.into()),
         }
     }

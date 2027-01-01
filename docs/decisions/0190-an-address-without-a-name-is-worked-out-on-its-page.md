@@ -1,6 +1,6 @@
 # 0190: An address without a name is worked out on its page, from its own payments
 
-**Status:** Proposed (2026-12-31). The owner asked for it: any address typed into the app should be worked out on the spot. It goes in on their word, after the test below.
+**Status:** Accepted (2026-12-31). The owner asked for it: any address typed into the app should be worked out on the spot; and said yes after the test below.
 
 ## Context
 Built-in names know 2 of 300 random Ethereum receivers. A trace already concludes from an address's payments that it is a customer's deposit address (ADR-0045, ADR-0053); the

@@ -83,7 +83,7 @@ asked, and *Settings → Who sees your lookups* lists them in the app.
 
 <details><summary>Every host the app can ask</summary>
 
-- **Bitcoin:** mempool.space, blockstream.info; enterprise.blockstream.info and login.blockstream.com only when the
+- **Bitcoin:** mempool.space, blockstream.info, btcscan.org, mempool.emzy.de; enterprise.blockstream.info and login.blockstream.com only when the
   program is started with a Blockstream key.
 - **Ethereum:** eth-mainnet.g.alchemy.com, mainnet.infura.io, ethereum-rpc.publicnode.com.
 - **Arbitrum One, OP Mainnet, Base:** arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com,
@@ -118,4 +118,4 @@ your own use of it ([DATA_SOURCES.md](docs/DATA_SOURCES.md)).
 
 Apache License 2.0, see [LICENSE](LICENSE). Third-party components and label data, with their licences and credits,
 are in [THIRD_PARTY_NOTICES.md](app/src-tauri/THIRD_PARTY_NOTICES.md), which is installed with the app. Thanks for
-free public access to mempool.space, Blockstream, Alchemy, Infura, TronGrid, ZAN, publicnode.com and Sourcify.
+free public access to mempool.space, Blockstream, btcscan.org, mempool.emzy.de, Alchemy, Infura, TronGrid, ZAN, publicnode.com and Sourcify.
