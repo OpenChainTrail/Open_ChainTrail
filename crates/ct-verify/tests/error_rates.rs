@@ -1893,17 +1893,18 @@ fn court_row(
     let defaults = TraceConfig::default();
     let config = court_config();
     let settings = format!(
-        "the app's default settings (`TraceConfig::default()`: a budget of {} transactions, \
-         branches under 0.1% of the amount not followed, stops at {} or above, address checks \
-         {}, up to {} peel-chain steps outside the budget) except at most {} transactions from \
-         the start instead of {}, so that the transaction S that spent the coin is decided; \
-         labels off",
-        config.max_txs,
+        "the app's default settings (`TraceConfig::default()`: branches under 0.1% of the amount \
+         not followed, stops at {} or above, address checks {}, up to {} peel-chain steps \
+         outside the budget) except a budget of {} transactions instead of {} and at most {} \
+         transactions from the start instead of {}, so that the transaction S that spent the \
+         coin is decided; labels off",
         capitalise(&config.stop_confidence.to_string()),
         if config.check_addresses { "on" } else { "off" },
         config
             .max_chain_steps
             .unwrap_or(ct_trace::btc::MAX_CHAIN_TXS),
+        config.max_txs,
+        defaults.max_txs,
         config.max_hops,
         defaults.max_hops
     );

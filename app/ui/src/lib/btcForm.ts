@@ -4,7 +4,7 @@ import { pasteHint } from "./pasteHint";
 import type { TraceRequest } from "../api/types";
 import type { FieldError } from "./formError";
 import { extractId, looksLikeAccountAddress, looksLikeAddress, parseBtc } from "./format";
-import { DEFAULT_MAX_HOPS, MAX_STARTS, type TraceParams, usualReads, usualTxs } from "./route";
+import { DEFAULT_MAX_HOPS, FORWARD_MAX_HOPS, MAX_STARTS, type TraceParams, usualHops, usualReads, usualTxs } from "./route";
 
 /** One more payment of a trace from several (ADR-0095), as typed: a transaction with the output
  * number or the address paid. */
@@ -52,21 +52,27 @@ export interface FormState {
 }
 
 /** The transactions a trace of this form's payments reads at most, unless set. */
-const usual = (f: FormState): string => String(usualTxs(1 + filledRows(f).length));
+const usual = (f: FormState): string => String(usualTxs(1 + filledRows(f).length, f.direction));
+/** And the steps it follows. */
+const steps = (f: FormState): string => String(f.direction === "forward" ? FORWARD_MAX_HOPS : DEFAULT_MAX_HOPS);
 
 /** The form with these limits back at the defaults. */
-export const withDefaults = (f: FormState): FormState => ({ ...f, ...DEFAULT_LIMITS, maxTxs: usual(f), linkLimits: false });
+export const withDefaults = (f: FormState): FormState => ({ ...f, ...DEFAULT_LIMITS, maxHops: steps(f), maxTxs: usual(f), linkLimits: false });
 
-/** The form with these further payments. What the trace may read goes with their number, unless it was set (ADR-0178). */
-export function withPayments(f: FormState, more: MoreRow[]): FormState {
-  const next = { ...f, more };
-  return f.maxTxs.trim() === usual(f) ? { ...next, maxTxs: usual(next) } : next;
+/** The form with these further payments, or the other way round. The limits go with both, unless they were set (ADR-0178). */
+export function withPayments(f: FormState, change: Partial<Pick<FormState, "more" | "direction">>): FormState {
+  const next = { ...f, ...change };
+  return {
+    ...next,
+    ...(f.maxTxs.trim() === usual(f) ? { maxTxs: usual(next) } : {}),
+    ...(f.maxHops.trim() === steps(f) ? { maxHops: steps(next) } : {}),
+  };
 }
 
 /** Limits that differ from the defaults, in words ("at most 3 steps"). */
 export function customLimits(f: FormState): string[] {
   const out: string[] = [];
-  if (f.maxHops.trim() && f.maxHops.trim() !== String(DEFAULT_MAX_HOPS)) out.push(`at most ${f.maxHops.trim()} step${f.maxHops.trim() === "1" ? "" : "s"}`);
+  if (f.maxHops.trim() && f.maxHops.trim() !== steps(f)) out.push(`at most ${f.maxHops.trim()} step${f.maxHops.trim() === "1" ? "" : "s"}`);
   if (f.maxTxs.trim() && f.maxTxs.trim() !== usual(f)) out.push(`max transactions ${f.maxTxs.trim()}`);
   if (f.minBtc.trim()) out.push(`branches under ${f.minBtc.trim()} BTC ignored`);
   if (!f.checkAddresses) out.push("address checks off");
@@ -74,7 +80,6 @@ export function customLimits(f: FormState): string[] {
 }
 
 const DEFAULT_LIMITS = {
-  maxHops: String(DEFAULT_MAX_HOPS),
   minBtc: "",
   checkAddresses: true,
 };
@@ -88,8 +93,8 @@ export function fromParams(p: TraceParams | null): FormState {
       ? { more: p.more.map((m) => ({ txid: m.txid, vout: m.vout !== undefined ? String(m.vout) : "", to: m.to ?? "" })) }
       : {}),
     direction: p?.direction ?? "forward",
-    maxHops: String(p?.maxHops ?? DEFAULT_MAX_HOPS),
-    maxTxs: String(p?.maxTxs ?? (p ? usualReads(p) : usualTxs(1))),
+    maxHops: String(p?.maxHops ?? (p ? usualHops(p) : FORWARD_MAX_HOPS)),
+    maxTxs: String(p?.maxTxs ?? (p ? usualReads(p) : usualTxs(1, "forward"))),
     minBtc: p?.minBtc ?? "",
     checkAddresses: p?.checkAddresses ?? true,
     share: p?.share,
@@ -104,7 +109,7 @@ export function fromParams(p: TraceParams | null): FormState {
     own: p?.own,
     linkLimits:
       p !== null &&
-      ((p.maxHops ?? DEFAULT_MAX_HOPS) !== DEFAULT_MAX_HOPS ||
+      ((p.maxHops !== undefined && p.maxHops !== usualHops(p)) ||
         (p.maxTxs !== undefined && p.maxTxs !== usualReads(p)) ||
         !!p.minBtc ||
         p.checkAddresses === false),
@@ -181,9 +186,9 @@ export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField>
     const n = Number(s.trim());
     return n < 1 || n > max ? `${name} must be between 1 and ${max}.` : n;
   };
-  const hops = limit(f.maxHops, "Most steps", 100, DEFAULT_MAX_HOPS);
+  const hops = limit(f.maxHops, "Most steps", 100, Number(steps(f)));
   if (typeof hops === "string") return bad("maxHops", hops);
-  const txs = limit(f.maxTxs, "Max transactions", 5000, usualTxs(1 + rows.length));
+  const txs = limit(f.maxTxs, "Max transactions", 5000, usualTxs(1 + rows.length, f.direction));
   if (typeof txs === "string") return bad("maxTxs", txs);
   return {
     txid,

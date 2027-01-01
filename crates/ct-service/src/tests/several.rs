@@ -46,9 +46,9 @@ async fn a_bitcoin_trace_from_several_payments_may_read_more() {
     };
     let further = ct_trace::TXS_PER_FURTHER_START;
     for (more, set, read) in [
-        (&[][..], None, 100),
-        (&[3], None, 100 + further),
-        (&[3, 5], None, 100 + 2 * further),
+        (&[][..], None, 150),
+        (&[3], None, 150 + further),
+        (&[3, 5], None, 150 + 2 * further),
         (&[3, 5], Some(100), 100),
     ] {
         let v = s.btc_trace(request(more, set), &mut |_| {}).await.unwrap();
