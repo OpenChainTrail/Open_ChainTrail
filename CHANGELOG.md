@@ -33,7 +33,7 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
   answering.
 
 **Labels**
-- About 64.8 million labelled addresses are built in. Each says what the wallet is thought to be and how sure that is.
+- About 70.3 million labelled addresses are built in. Each says what the wallet is thought to be and how sure that is.
 - Where a company keeps its customers' deposits in an account at another company, the name says so: "Nexo's account at Kraken".
 - New labels arrive once a week, signed and checked; Settings switches it off. You can add your own, also from your own withdrawal at
   an exchange.
