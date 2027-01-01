@@ -29,6 +29,10 @@ The owner asked for more of the 890 to be named. Three causes explained most of 
 A new test, fixed before 1,061 addresses of 28 to 30 December were read: 314 right as "likely", none wrong (at most 1.0%), 85% of the known deposit addresses instead of 69%, none of 300
 private wallets.
 
+## Arbitrum One and Base
+The same rule on both, fixed before the addresses were read (20 to 24 December 2026): 137 right as "likely", none wrong (at most 2.2%), none of 200 private wallets. Point 6 holds for these
+two as well. Tether's USDT on Arbitrum One is read here, though traces do not follow it.
+
 ## Not decided here
-- The busy wallets of services themselves, and wallets that pass everything to a wallet without a name.
-- Tron, Bitcoin and the rollups.
+- The busy wallets of services themselves (ADR-0197), and wallets that pass everything to a wallet without a name.
+- Tron, Bitcoin and Optimism.

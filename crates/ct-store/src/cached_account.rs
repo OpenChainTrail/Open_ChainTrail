@@ -11,7 +11,8 @@ use ct_core::{
 };
 use ct_providers::account::normalize_tx_hash;
 use ct_providers::{
-    AccountProvider, Moment, Payments, PaymentsAsked, Prices, Result, TransfersPast, redact_ids,
+    AccountProvider, Moment, Paid, Payments, PaymentsAsked, Prices, Result, TransfersPast,
+    redact_ids,
 };
 use futures_util::FutureExt;
 use futures_util::future::{BoxFuture, Shared};
@@ -481,6 +482,17 @@ impl<P: AccountProvider + 'static> AccountProvider for CachedAccount<P> {
     /// Never cached: it can change with any transaction.
     async fn owner_right(&self, address: &Address) -> Result<Option<OwnerRight>> {
         self.inner.owner_right(address).await
+    }
+
+    /// Never cached: the newest payments change.
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>> {
+        self.inner.newest_paid(address, out, tokens, rows).await
     }
 
     /// Never cached: asked only where the same key has a name on another chain.

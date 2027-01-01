@@ -947,6 +947,29 @@ async fn recent_activity_newest_first_across_assets() {
     assert!(all.iter().all(|t| t.from == me || t.to == me));
 }
 
+/// One way only, and no other token than those asked for.
+#[tokio::test]
+async fn the_newest_payments_one_way() {
+    let al = api("newest_paid");
+    let (me, dollars) = (eth(EOA), [eth(USDT), eth(USDC)]);
+    let out = al.newest_paid(&me, true, &dollars, 100).await.unwrap();
+    let come = al.newest_paid(&me, false, &dollars, 100).await.unwrap();
+    for list in [&out, &come] {
+        assert!(list.iter().any(|p| p.contract.is_none()));
+        assert!(list.iter().all(|p| p.raw > 0 && p.other != me));
+        assert!(
+            list.iter()
+                .all(|p| (p.contract.as_ref()).is_none_or(|c| dollars.contains(c)))
+        );
+    }
+    // The newest of them, as the page of all movements lists it.
+    let page = al.recent(&me, None).await.unwrap();
+    let first = (page.transfers.iter())
+        .find(|t| t.from == me && (t.asset.contract.as_ref()).is_none_or(|c| dollars.contains(c)))
+        .unwrap();
+    assert_eq!((&out[0].other, out[0].raw), (&first.to, first.amount.raw));
+}
+
 #[tokio::test]
 async fn weth_history_holds_wraps_and_unwraps() {
     let al = api("weth_history");

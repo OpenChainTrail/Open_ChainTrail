@@ -39,7 +39,7 @@ use crate::views::{AssetView, SwapOutView, SwapSeen, SwapStatus, SwapView};
 
 mod bridgers;
 mod intents;
-mod own_address;
+pub(crate) mod own_address;
 mod relay;
 pub(crate) use relay::links as relay_links;
 
@@ -55,6 +55,8 @@ pub(crate) struct Records {
     pub near: NearLedger,
     /// SideShift's list, for `payout_match` (ADR-0143).
     pub saved: SavedSwaps,
+    /// The chains read only for what a payer's own address got there (ADR-0184).
+    pub further: Vec<own_address::further::Further>,
 }
 
 /// The readers a swap note needs: the services' records, and this app's readers of the chains
@@ -64,6 +66,7 @@ pub(crate) struct Readers<'a> {
     pub near: &'a NearLedger,
     pub bitcoin: &'a dyn BitcoinProvider,
     pub accounts: &'a [Box<dyn AccountProvider>],
+    pub further: &'a [own_address::further::Further],
 }
 
 /// A payment into the network found in a trace.

@@ -13,7 +13,8 @@ use ct_core::{
     HistoryPage, Label, LabelLookup, Transfer, TransferKind,
 };
 use ct_providers::{
-    AccountProvider, Moment, Payment, Payments, PaymentsAsked, Prices, ProviderError, TransfersPast,
+    AccountProvider, Moment, Paid, Payment, Payments, PaymentsAsked, Prices, ProviderError,
+    TransfersPast,
 };
 
 use crate::testing::twin_key;
@@ -378,6 +379,34 @@ impl AccountProvider for MemoryAccount {
     }
 
     /// Tron: by the keys it was given. Elsewhere the sender's own key signs.
+    async fn newest_paid(
+        &self,
+        address: &Address,
+        out: bool,
+        tokens: &[Address],
+        rows: usize,
+    ) -> Result<Vec<Paid>, ProviderError> {
+        self.count("newest_paid");
+        self.fail(address)?;
+        let mut items: Vec<&Transfer> = (self.txs.iter())
+            .filter(|t| t.success)
+            .flat_map(|t| &t.transfers)
+            .filter(|x| if out { &x.from } else { &x.to } == address)
+            .filter(|x| x.kind != TransferKind::Internal)
+            .filter(|x| x.asset.contract.as_ref().is_none_or(|c| tokens.contains(c)))
+            .collect();
+        items.sort_by_key(|t| std::cmp::Reverse(t.position()));
+        Ok(items
+            .into_iter()
+            .take(rows)
+            .map(|x| Paid {
+                other: if out { &x.to } else { &x.from }.clone(),
+                contract: x.asset.contract.clone(),
+                raw: x.amount.raw,
+            })
+            .collect())
+    }
+
     async fn own_signature(&self, address: &Address) -> Result<Option<String>, ProviderError> {
         self.fail(address)?;
         *self

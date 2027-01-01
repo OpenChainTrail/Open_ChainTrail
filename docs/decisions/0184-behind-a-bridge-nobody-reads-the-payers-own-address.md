@@ -19,13 +19,18 @@ address on the other chains often shows where the money came out.
 7. **OP Mainnet** was held back until its own measurement was in (2026-12-31, below). Money that arrives there is now said like any other. A payment that leaves it is not
    followed: that direction is not measured.
 
-No new host, no key beyond the one Ethereum needs, no cost.
+8. **BNB Chain, Polygon, Avalanche and Linea** (2027-01-01) are read for this question alone, each after its own measurement: no pages, histories or traces there, so they are no
+   `Chain` of the app, and a "likely" one there has no button to go on. Unichain and Scroll were measured too and are left out: not passed, and too few answers.
+
+One host more for each of the four, the same key, no cost. The key reads them only where its owner has switched these networks on at Alchemy; where not, the note says
+that they could not be read.
 
 ## Measured
 See [MEASURED.md](../tracing/MEASURED.md#415-the-payers-own-address). The pass line was fixed before four unseen days were read: "likely" 9,224 right and 18 wrong,
 "possibly" 1,428 right and 50 wrong. OP Mainnet, read for payments whose bridge number leads there: 377 right and 6 wrong at 95%; no right answer elsewhere turned into a wrong one.
+The four of 2027: 345 right and 3 wrong.
 
 ## Not decided here
-- Ether paid by a contract on Arbitrum One and OP Mainnet is in no list, so it is missed; it could be placed by balance (ADR-0026).
+- Ether paid by a contract on Arbitrum One, OP Mainnet and Linea is in no list, so it is missed; it could be placed by balance (ADR-0026).
 - Taking into account what a contract's other payers show: it finds more and makes more mistakes.
-- Backward; payments out of OP Mainnet; BNB Chain; payments signed by a helper for a smart account, where the sender is not the payer.
+- Backward; payments out of OP Mainnet or the four; payments signed by a helper for a smart account, where the sender is not the payer.
