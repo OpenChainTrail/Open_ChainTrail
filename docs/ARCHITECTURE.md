@@ -34,7 +34,7 @@ ChainTrail **fetches on demand** and **analyses locally**, caching what it fetch
 │ ct-providers   adapters for each data source              ct-core    domain types, no I/O          │
 └───────────────────────────────────────────────▲───────────────────────────────────────────────────┘
                                                 │ HTTPS, free plans only
-   Bitcoin: mempool.space, blockstream.info · Ethereum, Arbitrum, OP Mainnet, Base: Alchemy (user's key)
+   Bitcoin: mempool.space and three stand-ins · Ethereum, Arbitrum, OP Mainnet, Base: Alchemy (user's key)
    Tron: TronGrid · contract names: Sourcify
 
  ct-verify: "Verify facts" in the app (ct-service runs it) and the accuracy gate's tests. It checks facts
@@ -231,7 +231,7 @@ a time, and every string in it is checked for text that reads as something it is
 
 - One shared HTTP client with per-host pacing, backoff on 429 and 5xx, and the system's proxy and CA
   settings.
-- Bitcoin has a fallback: mempool.space and blockstream.info speak the same Esplora API. Ethereum and
+- Bitcoin has a fallback: mempool.space, blockstream.info, btcscan.org and mempool.emzy.de speak the same Esplora API. Ethereum and
   the rollups have none: without an Alchemy key they stop and say so. Tron reads TronGrid; when it
   does not answer, single transactions come from Alchemy's or ZAN's node.
 - Connecting to your own node is not supported yet (see the ROADMAP's "Later").
