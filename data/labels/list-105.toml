@@ -5650,7 +5650,7 @@ ethereum = [
 
 [[group]]
 entity = "BitoPro"
-role = "wallet that collects customers' deposits; it is the company's own address at FTX"
+role = "BitoPro's account at FTX; it collects customers' deposits"
 ethereum = [
     "0x87dbf716a9bf6281fafeeb79263d5f485d71b1d0",
 ]
@@ -5666,7 +5666,7 @@ ethereum = [
 [[group]]
 entity = "ChangeNOW"
 category = "swap_service"
-role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+role = "ChangeNOW's account at Binance; it collects customers' deposits"
 ethereum = [
     "0xa305fab8bda7e1638235b054889b3217441dd645",
 ]
@@ -5689,7 +5689,7 @@ ethereum = [
 
 [[group]]
 entity = "Garantex"
-role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+role = "Garantex's account at Binance; it collects customers' deposits"
 caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 ethereum = [
     "0x0823beba3f1f0caad19ce9e5724c4f5ce0a2fb97",
@@ -5699,7 +5699,7 @@ ethereum = [
 
 [[group]]
 entity = "Garantex"
-role = "wallet that collects customers' deposits; it is the company's own address at Huobi (HTX)"
+role = "Garantex's account at Huobi (HTX); it collects customers' deposits"
 caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
 ethereum = [
     "0x22852cdfdda5eb9b0e25d6581bdb82a156ac4c40",
@@ -5723,7 +5723,7 @@ ethereum = [
 
 [[group]]
 entity = "MaskEX"
-role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+role = "MaskEX's account at Binance; it collects customers' deposits"
 ethereum = [
     "0xf9381e6c170966b2fdeb9ccdbe27b15022a2833b",
 ]
@@ -5731,7 +5731,7 @@ ethereum = [
 [[group]]
 entity = "SimpleSwap"
 category = "swap_service"
-role = "wallet that collects customers' deposits; it is the company's own address at Bybit"
+role = "SimpleSwap's account at Bybit; it collects customers' deposits"
 ethereum = [
     "0x0ac9f81252cb7bad5c244f61442b5658f6278f03",
 ]
@@ -5739,7 +5739,7 @@ ethereum = [
 [[group]]
 entity = "SimpleSwap"
 category = "swap_service"
-role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+role = "SimpleSwap's account at Binance; it collects customers' deposits"
 ethereum = [
     "0x18c4bf7c470069b9d18b6a5670e457de3983c299",
     "0x87c69e3c7ac26af7f50283bee794922b627dd529",
@@ -5749,7 +5749,7 @@ ethereum = [
 [[group]]
 entity = "SimpleSwap"
 category = "swap_service"
-role = "wallet that collects customers' deposits; it is the company's own address at KuCoin"
+role = "SimpleSwap's account at KuCoin; it collects customers' deposits"
 ethereum = [
     "0x9ef8a758af51ef51c8cb26d55114dc7dd7ab1ba3",
     "0xb1c9eaa62e05397e32cf4b1e6d4eb80c096a9e1e",
@@ -5759,14 +5759,14 @@ ethereum = [
 [[group]]
 entity = "SimpleSwap"
 category = "swap_service"
-role = "wallet that collects customers' deposits; it is the company's own address at Gate"
+role = "SimpleSwap's account at Gate; it collects customers' deposits"
 ethereum = [
     "0xf1f91e0592488ad3638c8472cdd5c31852e94b55",
 ]
 
 [[group]]
 entity = "Voyager"
-role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+role = "Voyager's account at Binance; it collects customers' deposits"
 ethereum = [
     "0xa6aac20c2f51101a92a01e28c8da87927677f9cc",
 ]
@@ -5784,7 +5784,7 @@ tron = [
 
 [[group]]
 entity = "WazirX"
-role = "wallet that collects customers' deposits; it is the company's own address at Binance"
+role = "WazirX's account at Binance; it collects customers' deposits"
 ethereum = [
     "0x7db77e4c967c95a5a9e2ec57ec21788dab481893",
 ]
@@ -25847,7 +25847,7 @@ arbitrum = [
 [[group]]
 entity = "ChangeNOW"
 category = "swap_service"
-role = "the company's own address at Binance"
+role = "ChangeNOW's account at Binance"
 ethereum = [
     "0x19f00b3a7b6f55c9da966fe3723251784a797fa7",
 ]
@@ -25938,7 +25938,7 @@ arbitrum = [
 
 [[group]]
 entity = "Coinhako"
-role = "the company's own address at Binance"
+role = "Coinhako's account at Binance"
 ethereum = [
     "0xe769a22209688b2359d6ebc46461f89a6b62005b",
 ]
@@ -26401,7 +26401,7 @@ ethereum = [
 
 [[group]]
 entity = "Pluang"
-role = "the company's own address at Binance"
+role = "Pluang's account at Binance"
 ethereum = [
     "0x2c364e476641ce57eb335f074f3a21a414090919",
 ]
@@ -26628,7 +26628,7 @@ ethereum = [
 [[group]]
 entity = "SimpleSwap"
 category = "swap_service"
-role = "wallet that collects customers' deposits; it is the company's own address at Huobi (HTX)"
+role = "SimpleSwap's account at Huobi (HTX); it collects customers' deposits"
 ethereum = [
     "0x934bbb5e640a80ca48ddd8d30bc4ea919d3a429a",
 ]
@@ -44552,7 +44552,7 @@ tron = [
 
 [[group]]
 entity = "Bitvavo"
-role = "wallet of Bitvavo kept at Coinbase (custody)"
+role = "Bitvavo's account at Coinbase (custody)"
 bitcoin = [
     "16iAhaxJMKfK1dGdGvCkbiUu9hyaGvVu1S",
     "bc1q0mqjswzp2x6ayrlvcj24r7y8erw0z65mjh2grw",
