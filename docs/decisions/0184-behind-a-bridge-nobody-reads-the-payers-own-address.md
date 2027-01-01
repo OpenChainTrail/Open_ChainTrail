@@ -32,7 +32,7 @@ that they could not be read.
 ## Measured
 See [MEASURED.md](../tracing/MEASURED.md#415-the-payers-own-address). The pass line was fixed before four unseen days were read: "likely" 9,224 right and 18 wrong,
 "possibly" 1,428 right and 50 wrong. OP Mainnet, read for payments whose bridge number leads there: 377 right and 6 wrong at 95%; no right answer elsewhere turned into a wrong one.
-The six of 2027: 519 right and 3 wrong in the tests they passed; by the jump of the balance alone 291 right and 2 wrong on Linea and Unichain.
+The six of 2027: 519 right and 3 wrong in the tests they passed; by the jump of the balance, ether alone, 568 right and 5 wrong on Linea, Unichain, Arbitrum One and OP Mainnet.
 
 ## Not decided here
 - Ether paid by a contract on those chains for a payment in another coin: the balance is not read for it, so it is missed.
