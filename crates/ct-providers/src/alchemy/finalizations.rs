@@ -518,4 +518,30 @@ mod tests {
         );
         assert_eq!(IS_SPENT, &k("isSpent(uint256)")[..10]);
     }
+
+    #[test]
+    fn data_word_reads_each_requested_word_and_rejects_a_short_answer() {
+        let first = "A".repeat(64);
+        let second = "B".repeat(64);
+        let third = "C".repeat(64);
+        let data = json!({
+            "data": format!("0x{first}{second}{third}"),
+        });
+
+        assert_eq!(
+            data_word(&data, 0),
+            Some(format!("0x{}", first.to_ascii_lowercase()))
+        );
+        assert_eq!(
+            data_word(&data, 1),
+            Some(format!("0x{}", second.to_ascii_lowercase()))
+        );
+        assert_eq!(
+            data_word(&data, 2),
+            Some(format!("0x{}", third.to_ascii_lowercase()))
+        );
+
+        let too_short = json!({"data": format!("0x{first}{second}")});
+        assert_eq!(data_word(&too_short, 2), None);
+    }
 }
