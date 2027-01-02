@@ -2482,7 +2482,6 @@ ethereum = [
 entity = "OKX"
 role = "wallet that collects customers' deposits"
 ethereum = [
-    "0x6d481b0a48f59c8d72ea2e1bd383f7a52bc10a34",
     "0xd4c7a1b18af484a2fbd2e164365c81e861467e9d",
 ]
 
@@ -26341,12 +26340,15 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Kraken"
+role = "deposit address of a business with an account at Kraken; it collects for that business"
+ethereum = [
+    "0x6d481b0a48f59c8d72ea2e1bd383f7a52bc10a34",
+]
+
+[[group]]
 entity = "OKX"
 role = "wallet that pays the fees of customers' deposit addresses"
-ethereum = [
-    "0x4da97a6043d20f98619f4de86195816459ab1a7f",
-    "0x5cd4ec3eaef750987610f8e3f85a7c8ebbcc4d2f",
-]
 arbitrum = [
     "0x7c0b5c9db7641725f7ad060985c26a5e9c349944",
 ]
