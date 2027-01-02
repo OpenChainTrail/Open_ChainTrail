@@ -52,8 +52,8 @@ PAYMENTS = {
 }
 
 # What may differ from the stored report. The command line has no option for the first two: the second says that a
-# rule newer than the stored report was asked (ADR-0156), and what the rule changes is compared like all else. The
-# other two count the program's own work, which follows from how many rows a source gives at once and not from what
+# rule newer than the stored report was asked (ADR-0156), and what the rule changes is compared like all else. So is
+# any setting the stored report does not have at all (`differences`): it came with a newer program. The other two count the program's own work, which follows from how many rows a source gives at once and not from what
 # they say.
 NOT_COMPARED = {"config.max_chain_steps", "config.batch_runs", "stats.requests", "stats.addresses_checked"}
 # This check runs without labels, since they change every week, but the withdrawals were stored with them. An end
@@ -111,7 +111,7 @@ def differences(before, now):
         f"leads[{i}].{field}"
         for i, lead in enumerate(before["leads"]) if lead["claim"]["kind"] == "attribution"
         for field in OF_A_LABEL
-    }
+    } | {f"config.{name}" for name in now["config"] if name not in before["config"]}
     return list(unlike({**before, "labels_seen": []}, now, skip=skip))
 
 

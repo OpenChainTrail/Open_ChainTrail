@@ -131,6 +131,8 @@ class Differences(unittest.TestCase):
             now = {**copy.deepcopy(report), "labels_seen": []}
             now["config"].pop("max_chain_steps", None)
             now["config"]["batch_runs"] = True
+            # A setting that came with a newer program is in no stored report: what it changes is compared, not itself.
+            now["config"].update(change_home=True, some_later_rule=3)
             now["stats"].update(requests=99, addresses_checked=99)
             self.assertEqual(live.differences(report, now), [], chain)
 

@@ -433,6 +433,35 @@ mod tests {
         }
     }
 
+    /// Tron counts no account's transactions: the balance alone has to fit, and the fee is money that left.
+    #[tokio::test]
+    async fn a_trx_history_needs_its_balance_to_agree_with_the_fees_taken_off() {
+        let tron = |after| Ledger {
+            on: Some(ct_core::Chain::Tron),
+            ..Ledger::default()
+                .balance(A, "", 0, 5)
+                .balance(A, "", 15, after)
+        };
+        assert_eq!(check(&native(), &tron(73), 20).await, None);
+        // 75 without the fee, 77 with it the wrong way round.
+        for after in [72, 74, 75, 77] {
+            let gap = check(&native(), &tron(after), 20).await;
+            let gap = gap.expect("another balance is a gap");
+            assert!(
+                gap.contains("the history moved 68 (in 100, out 30, fees 2)"),
+                "{gap}"
+            );
+        }
+        // What a Bancor exchange paid it or took from it counts too, each its own way (ADR-0039).
+        let mut h = histories(&native(), 20).remove(0);
+        h.unaddressed.insert((hash(1), true, 9));
+        h.unaddressed.insert((hash(2), false, 4));
+        let fits = balance_check_history(&h, &tron(78), 20).await.unwrap();
+        assert_eq!(fits, None);
+        let wrong = balance_check_history(&h, &tron(68), 20).await.unwrap();
+        assert!(wrong.is_some());
+    }
+
     #[tokio::test]
     async fn what_the_history_holds_after_the_window_is_left_out() {
         let mut rec = native();

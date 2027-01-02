@@ -22,6 +22,8 @@ pub(super) const ZERO: &str = "0x0000000000000000000000000000000000000000";
 /// that cannot read it.
 #[derive(Default)]
 pub(super) struct Ledger {
+    /// Ethereum unless said.
+    pub(super) on: Option<Chain>,
     /// The balance from a block on, by address and token (empty: native).
     pub(super) balances: BTreeMap<(String, String), BTreeMap<u64, u128>>,
     pub(super) nonces: BTreeMap<u64, u64>,
@@ -66,7 +68,7 @@ impl FactSource for Ledger {
         "ledger"
     }
     fn chain(&self) -> Chain {
-        Chain::Ethereum
+        self.on.unwrap_or(Chain::Ethereum)
     }
     async fn tx(&self, hash: &str, _: Option<u64>) -> Result<Option<TxFacts>> {
         Ok(self.txs.get(hash).cloned())

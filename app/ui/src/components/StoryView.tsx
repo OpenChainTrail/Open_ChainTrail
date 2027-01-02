@@ -143,10 +143,10 @@ export function StoryView({
         ...paysInto.map((n) => ({ leads: n.leads, row: <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} /> })),
       ]
     : [];
-  // Where the address paid is a busy wallet and nobody past it is named, what to report is the answer: the shares
-  // of wallets nobody knows stand under a line that says they are estimates, and can be folded away.
+  // Where the address paid is a busy wallet and nobody past it is named, what to do is beside the
+  // shares at once, and the route to wallets nobody knows opens on a press, or where an end is chosen on another view.
   const quiet = ledByBusy && !atStart && namesNobody(t, answer) && under.length === 0;
-  const [after, setAfter] = useState(true);
+  const [after, setAfter] = useState(picked);
   const [told, setTold] = useState(chosen);
   if (told !== chosen) {
     setTold(chosen);
@@ -488,16 +488,14 @@ export function StoryView({
         <h2 id={placesHead} className={atStart ? "sr-only" : "story-part"}>
           {forward ? "Where the money is" : "Where the money came from"}
         </h2>
-        {quiet ? (
-          <details className="fold story-after" open={after} onToggle={(e) => setAfter(e.currentTarget.open)}>
-            <summary>Where the money may have gone next, as estimated shares</summary>
-            {places}
-          </details>
-        ) : (
-          !atStart && places
-        )}
+        {!atStart && places}
         {(onShowList || (!routed && graph)) && (
           <p className="story-places-more">
+            {story && lead && !routed && (
+              <button type="button" className="linklike story-after" onClick={() => setAfter(true)}>
+                Show how it got there
+              </button>
+            )}
             {!routed && graph}
             {onShowList && (
               <button type="button" className="linklike" aria-expanded={listOpen} data-show-list onClick={onShowList}>

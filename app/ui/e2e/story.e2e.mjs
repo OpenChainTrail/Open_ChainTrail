@@ -721,14 +721,15 @@ try {
   {
     const swapped = await fresh();
     await swapped.goto(`${BASE}/?mock=1#/trace?chain=tron&hash=0d73217df04c30ac97803ad62b04ee78f468111f720ff7f4835c98f876f193ca&to=THQKidZhdjyaemxCM4XEGmuAyiTEAmpaUE&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=forward&run=1`);
-    // Nobody past the address paid is named: what to report is the answer, the shares open in place.
+    // Nobody past the address paid is named: the shares and what to do are in sight, the route opens on a press.
     const next = swapped.locator(".story-after");
     await next.waitFor({ timeout: 20000 });
-    check((await swapped.locator(".story-view .btn.primary").count()) === 1 && (await swapped.locator(".story-route").count()) === 0 && !(await swapped.locator(".story-outcomes").first().isVisible()), "with every owner unknown the Story is what to report, with one main button and no rows of unknown wallets");
-    check(/tell them too|report it/.test(await swapped.locator(".story-todo").innerText()) && (await next.evaluate((e) => e.getBoundingClientRect().bottom)) < 900 - 60, "who to tell is still said, and the fold is on the first screen");
-    await next.locator("summary").click();
+    check((await swapped.locator(".story-view .btn.primary").count()) === 1 && (await swapped.locator(".story-route").count()) === 0 && (await swapped.locator(".story-outcomes").first().isVisible()), "with every owner unknown the shares are in sight, with one main button and no route yet");
+    const todo = swapped.locator(".story-todo");
+    check(/report it in your country now/.test(await todo.innerText()) && !/whoever runs it/i.test(await todo.innerText()) && (await todo.locator("ol").evaluate((e) => e.getBoundingClientRect().bottom)) < 900 - 60, "what to do can be done by the person, and is on the first screen");
+    await next.click();
     await swapped.locator(".story-route").waitFor({ timeout: 5000 }).catch(() => {});
-    check((await swapped.locator(".story-route").count()) === 1, "opened, the shares stand with the route to them");
+    check((await swapped.locator(".story-route").count()) === 1, "pressed, the route to them is shown");
     const line = swapped.locator(".story-swapped");
     await line.waitFor({ timeout: 20000 });
     const text = (await line.textContent()) ?? "";
@@ -752,9 +753,9 @@ try {
   const top1 = await busy.locator(".story-headline").evaluate((e) => e.getBoundingClientRect().top);
   check(Math.abs(top1 - top0) <= 40, `the headline keeps its place when the freeze line arrives (moved ${Math.round(top1 - top0)}px)`);
   check((await busy.locator(".callout.busy-start").count()) === 0, "the busy-wallet box does not stand before the freeze route");
-  // The answer opens with what to report, as the report's page one does; the shares come second.
+  // The answer opens with where the money went, as the report's page one does; the shares come second.
   const clause = (await busy.locator(".story-answer .story-headline").textContent()) ?? "";
-  check(/^Report the address (you )?paid first\. It is a busy wallet\. The owner is not known\./.test(clause), `the answer opens with what to report, its owner not known (${clause})`);
+  check(/^(Your|The) money went to a busy wallet\. Its owner is not known\.$/.test(clause), `the answer says where the money went, its owner not known (${clause})`);
   const after = (await busy.locator(".story-answer .story-after-busy").textContent()) ?? "";
   check(/^Past that address(, as estimated shares| the trace could not go):/.test(after), `the shares follow as the second sentence (${after.slice(0, 80)})`);
   check(
