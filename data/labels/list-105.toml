@@ -45506,12 +45506,18 @@ role = "PrivX's account at Binance"
 ethereum = [
     "0x56bb0402b550bc1083e227982fcc1ff90354f628",
 ]
+arbitrum = [
+    "0x56bb0402b550bc1083e227982fcc1ff90354f628",
+]
 
 [[group]]
 entity = "SimpleSwap"
 category = "swap_service"
 role = "SimpleSwap's account at Binance"
 ethereum = [
+    "0xbb3fd383d1c5540e52ef0a7bcb9433375793aeaf",
+]
+arbitrum = [
     "0xbb3fd383d1c5540e52ef0a7bcb9433375793aeaf",
 ]
 
@@ -46714,4 +46720,13 @@ confidence = "medium"
 role = "wallet that collects customers' deposits"
 tron = [
     "TBb5H1rjfovb5U82QQANi4fNo2ZnSEh12V",
+]
+
+[[group]]
+entity = "SimpleSwap"
+category = "swap_service"
+role = "SimpleSwap's account at Binance"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it."
+ethereum = [
+    "0x32e9dc9968fab4c4528165cd37b613dd5d229650",
 ]

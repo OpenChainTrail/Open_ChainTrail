@@ -1,0 +1,686 @@
+[pack]
+id = "list-164"
+title = "Labels, list-164"
+source = "Ask with this list's number and the address"
+licence = "Addresses and names of services (facts); required credits are in the third-party notices"
+as_of = "2027-01-02"
+category = "exchange"
+confidence = "medium"
+basis = "derived"
+
+[[set]]
+entity = "AscendEX"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-001.bin"
+chain = "base"
+count = 40
+sha3_256 = "3d07f8ceb8f3d15385d8e9ab3f07a61ce351e7a978eac9bfd08a20d8dfe3db8a"
+key_bytes = 8
+sample = [
+    "0x5d3ced1a52a16dc1246d0875c8eed59bf68a1b11",
+    "0xa0b2577313339fa60545bdcdb5d4ba2193781931",
+    "0xa7681aeb68813f868ef615ccbb4d51fdd07a0dba",
+]
+
+[[set]]
+entity = "Binance"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-002.bin"
+chain = "base"
+count = 626581
+sha3_256 = "31c0fdc49cc605ec0fe0e80d7e1f8d954de03e287c28ada5b86f9f1ebf268da5"
+key_bytes = 8
+sample = [
+    "0x34220314f07f3e397421fdc38f2a7db1e85199d9",
+    "0x393ec8e48126aba654b6e19da9d087d6c080110c",
+    "0x4c7a6c6cc81e53240d5f2931d1d22b72b1c0d56a",
+]
+
+[[set]]
+entity = "Binance"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-003.bin"
+chain = "base"
+count = 215
+sha3_256 = "8a24135c4cf9dda20575de1d0647343e4969b6071598701c718465e6c8bfabf1"
+key_bytes = 8
+sample = [
+    "0x25681ab599b4e2ceea31f8b498052c53fc2d74db",
+]
+
+[[set]]
+entity = "BingX"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-004.bin"
+chain = "base"
+count = 17574
+sha3_256 = "2b5b921fde79a3603b804cd3da573cca652a0108f0d7a54e8f1c13c7f1e9da91"
+key_bytes = 8
+sample = [
+    "0x56e91f9c59e06525f116b9aad6b03b953804fa73",
+    "0x85157492148b856d3a7a412e081683bf0539be0f",
+    "0xe73a960985035f2d238c1e8f46b96abfacf9fdf2",
+]
+
+[[set]]
+entity = "Bitcasino"
+category = "gambling"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-005.bin"
+chain = "base"
+count = 112
+sha3_256 = "5a72e56547e05f3a1b7db7a04e42335a1aa7f4bb37e11b0e3b96c03193b5af8b"
+key_bytes = 8
+sample = [
+    "0x0c57df44f4bd89aee582d4688e7f84cd3a4f4f76",
+    "0x1e63cc79ec88ff823138d7592c2902ae1db47aac",
+    "0xa226ca0134da470d0c35cde6908564c5aca2d2e4",
+]
+
+[[set]]
+entity = "Bitget"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-006.bin"
+chain = "base"
+count = 320136
+sha3_256 = "cd0f9076cf4ca25ece6ae827bd2e2d1814def9cf918a452a1dd59d8e7698bb85"
+key_bytes = 8
+sample = [
+    "0x1f8c8cd71333bba8cf33e1f7649388e72e170641",
+    "0x79c7fd5b7a97a3351bdebb431a0bfee15ca80dac",
+    "0xca60a5b95ae9ae394f39403749c49de16d82061c",
+]
+
+[[set]]
+entity = "Bitkub"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-007.bin"
+chain = "base"
+count = 2068
+sha3_256 = "23486777f852c511b4b9aa9e703dec5a848f3554ccf76fbdad4da50d755c8d1e"
+key_bytes = 8
+sample = [
+    "0x19f7588818e3fd19fbc660ea9e60ff390efe6d0d",
+    "0x47aefd701f6e4c550d02ac53211597c3fc6b66b4",
+    "0x67e7b1becb52a096b5491145518778ea958ba558",
+]
+
+[[set]]
+entity = "Bitrefill"
+category = "payment_processor"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-008.bin"
+chain = "base"
+count = 20007
+sha3_256 = "575e8af1ab36817928d362e8dbd6d6e10af5f536deb4e30129f7518dbfbc3c4f"
+key_bytes = 8
+sample = [
+    "0x3254e98a38cec8f0e531942b74ce93d8a19ad624",
+    "0x5d0329c15372dd10e7fcca5edf699663c18af685",
+    "0xb99a066535f88b8a013dc875051f419756722e81",
+]
+
+[[set]]
+entity = "Bitso"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-009.bin"
+chain = "base"
+count = 3046
+sha3_256 = "23c5c0cf4261ab2f5b80d5ef854db9a87c7de0521c1ce2b2db25596e035be8ca"
+key_bytes = 8
+sample = [
+    "0x56e23713e65810e653576c3085d9045177ec0952",
+    "0x5e1779ec607a2a8f4c37f7e7df5906dfb82f5715",
+    "0x9a8000fc9c0d9d4c390d5c1784603d4af23a1f5f",
+]
+
+[[set]]
+entity = "Bitunix"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-010.bin"
+chain = "base"
+count = 5217
+sha3_256 = "cd57f862892c30360ef5c8593b86598889e772c59ec51b51d2c9f4a4198e8591"
+key_bytes = 8
+sample = [
+    "0x37c2b9a89f86e9cbfb14de32cd6bb9bcb48bd36a",
+    "0x54d4c50ec0bfd6de8fe5d5f1fe90b54eff227d23",
+    "0x692fa8d1784c53662a29680c2c969ed0c3db33a5",
+]
+
+[[set]]
+entity = "BloFin"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-011.bin"
+chain = "base"
+count = 10939
+sha3_256 = "78ed952dcab424fe4d6c17c429089a47f48630ced2216df5749e8915c50ca6ce"
+key_bytes = 8
+sample = [
+    "0x26cdafc4f570fa481de067f8bb89f8365023ed07",
+    "0x5ffddfc348ab47209d16a7c07a4410a0b5af66d4",
+    "0x71900344e37b12bf435e9af0f29fcb2df3e65032",
+]
+
+[[set]]
+entity = "Brasil Bitcoin"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-012.bin"
+chain = "base"
+count = 139
+sha3_256 = "173c2a8a933090bd0944298d47c50e6b8a5a8fe2b78e0c585f207a8fb7eef61e"
+key_bytes = 8
+sample = [
+    "0x57be6e9dfc1d4e6172b40d98e97c10e24a165d25",
+    "0x6233b317b003e0931799ecea5bf70969a785274e",
+    "0xdd3b1015be86a2abf2f0aa8227524185bb1b784c",
+]
+
+[[set]]
+entity = "BTSE"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-013.bin"
+chain = "base"
+count = 245
+sha3_256 = "e1bca6988f4359e3de0376a59801ee6c3e0eb1d077e08548a066895070b4f9cb"
+key_bytes = 8
+sample = [
+    "0x2fcca3f8069a2f998a9e097f93e6956ef92c9595",
+    "0x7aeeee5b7d4d42abe7770ab68c6ccbdf864e6164",
+    "0xab7a99959ea76a57fbfeb4b6a262435dd60bdf63",
+]
+
+[[set]]
+entity = "Bybit"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-014.bin"
+chain = "base"
+count = 179846
+sha3_256 = "7a38858cead332be39d6b64758a75f96d6d8a57d1f5d41fb02f85c8b631b98f4"
+key_bytes = 8
+sample = [
+    "0x39d1e22b26c556f380451d6b7b21b739dca5a72b",
+    "0x852b2fec59e230f0b7368aa9a7063435f13feef8",
+    "0x86b634c74ac018caa40fde9dc53142ba4591eada",
+]
+
+[[set]]
+entity = "Bybit"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-015.bin"
+chain = "base"
+count = 32
+sha3_256 = "483a7dd6d03c13761fc0247ed63d470160e86d6bb379e838be23a6cc55b0c0b3"
+key_bytes = 8
+sample = [
+    "0x16389d84d97f5bd7a03874ed6613c514fb0281ce",
+    "0x3dda147e1757ff8243a2af8accdb083a651ba977",
+    "0x949689bfc435142a8888974085cac7d64ebac1a2",
+]
+
+[[set]]
+entity = "CEX.IO"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-016.bin"
+chain = "base"
+count = 191
+sha3_256 = "3fff29728d49d370cd66c07f2a7cfffbde67250870ad9e7e64f90dd0e0aa9dd4"
+key_bytes = 8
+sample = [
+    "0x253f0117b37f47bd7ced6dda1b2dbe33327b6326",
+    "0x5de0f66b864fae43e12ac00008498004f3df1872",
+    "0x92507cd38f445dc227fda872ccd2feac40b9acb0",
+]
+
+[[set]]
+entity = "Coinbase Commerce"
+category = "payment_processor"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-017.bin"
+chain = "base"
+count = 211
+sha3_256 = "023fcfe909e381220b200e5cc57b81254340ab0b87756a4fc7e99ce90a8be946"
+key_bytes = 8
+sample = [
+    "0x0777ecd2008b75fdb5d287d7c9d75ae179ce6190",
+    "0x0cd4cd74a478e88d6e3fe0c4a7d184856b97d15e",
+    "0x3608278f778056226de6f09433123dd6db9782ed",
+]
+
+[[set]]
+entity = "CoinSpot"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-018.bin"
+chain = "base"
+count = 2170
+sha3_256 = "a95905b25a5d835f1397df42fcad2c99a8ac88beca4168a21cb8ea5f320a0ad5"
+key_bytes = 8
+sample = [
+    "0x397617f919fd13e4a2790c7facf8f2aac56e5e4b",
+    "0xacb5b6983de1ff88803bd92573d5d125ef4212b1",
+    "0xd442181b804c4c63f14b78f53e3b9e529e413e44",
+]
+
+[[set]]
+entity = "Crypto.com"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-019.bin"
+chain = "base"
+count = 100
+sha3_256 = "9a2a56f0ac7e74afb50caa8c7918d50391679ccb9456da7bcedbee0d58715a85"
+key_bytes = 8
+sample = [
+    "0x3db2e07ecfec3f8c8ffa6d9406044e4f9f52945a",
+    "0x809cdd0376f6ae7e77dcb7be915d246440fed89a",
+    "0xfbcdead9da202c1030b1e4bf1798c4c4dbc5ded7",
+]
+
+[[set]]
+entity = "Flipster"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-020.bin"
+chain = "base"
+count = 280
+sha3_256 = "dd64621d587e528aa6b602dd4f229a2b4a924de991a335446a56940da016e34f"
+key_bytes = 8
+sample = [
+    "0x007c4609d4d04fedad4d8d39b864dda6b4f30191",
+    "0x34b747ed405b8792a3a76d83319f41e81b9acd6f",
+    "0x7027e108cf9a348531a34f63054858e0c6725c2d",
+]
+
+[[set]]
+entity = "Gate"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-021.bin"
+chain = "base"
+count = 40940
+sha3_256 = "562aa44411d50960764c4036c199417cf93d1029c7d48841e9229ee358efec32"
+key_bytes = 8
+sample = [
+    "0x75e9caa3a3f585437a35849c213b1a3c7ea9f447",
+    "0x9abf00d0f6f970bd3a2456e0dffb9a7c3189d0fe",
+    "0xb9c8a580fa62079ba2b630cf2d67760814476ada",
+]
+
+[[set]]
+entity = "Indodax"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-022.bin"
+chain = "base"
+count = 4476
+sha3_256 = "9816a51b5d4d159528ca8b093e2b518bedc4cbfcd3bd1342ce4ed6a2772bc5dd"
+key_bytes = 8
+sample = [
+    "0x4633f2ef28df9c364ecefa9437061003c5f70abb",
+    "0x6d2aad7099415d75c8c47640561e4a4e084d4493",
+    "0x71b730768ea9599adf199b6b641c37abae1ac6ad",
+]
+
+[[set]]
+entity = "Korbit"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-023.bin"
+chain = "base"
+count = 332
+sha3_256 = "142e1565eacc77c55bf66908cf2906efc92d0b8d1ae71ac8a0ff38ecf8660f55"
+key_bytes = 8
+sample = [
+    "0x0a74cec052d00ca1baa2cf35945bc8421f185495",
+    "0x6b4b36b4ca7a4cf60d45f71723d7c0bf662df690",
+    "0x9f1a1ee42b78882691991471a06ce31e164d181d",
+]
+
+[[set]]
+entity = "KuCoin"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-024.bin"
+chain = "base"
+count = 21101
+sha3_256 = "0798c39c1af0667f5663be546c1b05d78bb9dbe4d39ad7262dad337d53ee687d"
+key_bytes = 8
+sample = [
+    "0x453ff75d801c674045e6429d14da806f5e7f6089",
+    "0x602beb8f6367c09c11dcf24cb3611b6d28660279",
+    "0x867a755f20eb46813e2a75c47d3799375f786317",
+]
+
+[[set]]
+entity = "LCX"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-025.bin"
+chain = "base"
+count = 116
+sha3_256 = "b1d0dfe08d8ea5a927505daffaa8d3fda0e26aad410a0d0ddbe05ae4954888ab"
+key_bytes = 8
+sample = [
+    "0x4018f67678880a8b7e8b669840de998030df320b",
+    "0x6d70765cc2b81dcea90383eea7e8c7471c550c2e",
+    "0xab1f43720cfd8d8728172401f8af035887baffc3",
+]
+
+[[set]]
+entity = "Lemon Cash"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-026.bin"
+chain = "base"
+count = 3803
+sha3_256 = "4beb8e60ffd7b60ecf9b87dab3cbbac9cf39d7282e5620817031f10e8395f98d"
+key_bytes = 8
+sample = [
+    "0x4db32c6e1a69e84ee9dd0dbe789765a0bd052d94",
+    "0xafc254f0b6d3c9cea276906cc0b7eb434f7246b4",
+    "0xf6acc75b73e2566029617e7ce6f2b828f1d071a3",
+]
+
+[[set]]
+entity = "MEXC"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-027.bin"
+chain = "base"
+count = 53347
+sha3_256 = "987e471db0b8aa326083391a2d35557f3fd246bd5c19b054883b64e984cadcd7"
+key_bytes = 8
+sample = [
+    "0x8f49f2d656dfbd97c0819873a3a9109c5d0698c4",
+    "0xbcd6100e9ed65ec3a3e88ccd044840de8b7c9315",
+    "0xd1f6a06e614eb10b880584684fe132caa6d4d95b",
+]
+
+[[set]]
+entity = "Nexo"
+category = "wallet_service"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-028.bin"
+chain = "base"
+count = 6929
+sha3_256 = "88a3b8f6613518baf70bd8dedccaa1808495968a345d0fdc0438d7057d16e825"
+key_bytes = 8
+sample = [
+    "0x420fd5d4d9538bb908350d80ffd7db2ceb3a8916",
+    "0x6260eeea5dfcd1ff2a84411342bc2155d065c36b",
+    "0xdec6a0eb63efb83f92f5d0bd72799ee4e54e832c",
+]
+
+[[set]]
+entity = "Nobitex"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-029.bin"
+chain = "base"
+count = 80
+sha3_256 = "4e0dddc8812d799ae157447b209c81561265df2361b152e417fe4ef2df8266fe"
+key_bytes = 8
+sample = [
+    "0x467a2609eb55b27f5a4da58043f910c494688058",
+    "0x638f2f3c96fc10937d9cb7a78ce193e73c3ab730",
+    "0xd6b701ba9d94c5b832a99fc9150ba5c09701711b",
+]
+
+[[set]]
+entity = "NonKYC"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-030.bin"
+chain = "base"
+count = 612
+sha3_256 = "bf6f9aac2ed34c4c21d3192a74492972c75e5d265df7fa76407bc10aa7c4a183"
+key_bytes = 8
+sample = [
+    "0x39dfc50fb66feef1249b7e10487ee29c91928947",
+    "0x41ed3e8fcf1071f4ef9e6704f40feccfa99847bf",
+    "0xda699935bf450765d2426ffdfb54b266e9fa7b3e",
+]
+
+[[set]]
+entity = "OKX"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-031.bin"
+chain = "base"
+count = 232257
+sha3_256 = "8299f8cd22cf501050e38be3abf8d7b56ef5f6b52035a5530192bfad87d67176"
+key_bytes = 8
+sample = [
+    "0x48c5c87762a2451acf48b204b7365df3d75eba1d",
+    "0xb06487eec282d021a05a11c9629e622c0acdeec3",
+    "0xd0d36ad96b54945c1c5e1958a80555f847285a07",
+]
+
+[[set]]
+entity = "OKX"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-032.bin"
+chain = "base"
+count = 99
+sha3_256 = "c430c5b7f729374f7b32b7375c777d009390f71be5b5fdedfc26a9c1252d50bf"
+key_bytes = 8
+sample = [
+    "0x46b96a299e22778aaa3f32f0eb822093006a9d5e",
+    "0x59d846d7fb34573f6072b07c194a685bc701bca0",
+    "0x5b4b8e4b702e3123b1151560bd7139b58dd563c9",
+]
+
+[[set]]
+entity = "Paxos"
+category = "wallet_service"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-033.bin"
+chain = "base"
+count = 22471
+sha3_256 = "4ee6cd370abdf6b19bf2625477e2c819ccce881533231c69a6adb7b8d63a334d"
+key_bytes = 8
+sample = [
+    "0x4fd31f2d328a3bffe45cf090d5e1ff02c71154b4",
+    "0xbcab3567596ad3c25e7623a2da086e0158d6e8d4",
+    "0xda8e2108d9d0a19a2cc539c95b1e3f20c727f3ed",
+]
+
+[[set]]
+entity = "Phemex"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-034.bin"
+chain = "base"
+count = 812
+sha3_256 = "2cdc7199987e1ea620cd30fc7190bf6be630a3e68dcd813a1cf463a68e25da8b"
+key_bytes = 8
+sample = [
+    "0x6dbd4d97142b63f08f14c54da33bf58da781373b",
+    "0xcfd830ee91dbb3837333249372a4902f6c5b2428",
+    "0x5c9b520d4f978341b0fa951ec6d21648a422e7e8",
+]
+
+[[set]]
+entity = "Phemex"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-035.bin"
+chain = "base"
+count = 940
+sha3_256 = "b4451ad7e905e328463b98a02dbb0b83230a4a448dd5674565003ac9cdf4ff3e"
+key_bytes = 8
+sample = [
+    "0x346bc8f3bbcb57e855ca2254ec1a9db114c922fa",
+    "0xbb35f25566c2282fccbf8f10f1d7eae4c134369f",
+    "0xe6f59e0431c697854779e85a78f1c11b4fb6c092",
+]
+
+[[set]]
+entity = "Reku"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-036.bin"
+chain = "base"
+count = 404
+sha3_256 = "ed144a2f034a446afce25d623185d4eb21a9cb06285a928d736bfbda68528b2a"
+key_bytes = 8
+sample = [
+    "0x5ba30b43b537bda9fbc3c1e833e83df2327e0ec5",
+    "0x97336abdb983ef660075837488836abcfa2c10ce",
+    "0xdbb4187aebb7ce2af6c9123336407c72ab86cf49",
+]
+
+[[set]]
+entity = "Robinhood"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-037.bin"
+chain = "base"
+count = 5079
+sha3_256 = "21ec59868998811d5ea762d6f28c9e11541dbdcec1196571f1b5a5399e849f79"
+key_bytes = 8
+sample = [
+    "0x594eea4da272191c25d0d7e14818a1e1929b9dcf",
+    "0x85be593b26c49a9e6a4dff36cf91b9187a530365",
+    "0xfba595510d21506f11489472ba52d5aaf4aa4cc4",
+]
+
+[[set]]
+entity = "Robinhood"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-038.bin"
+chain = "base"
+count = 1
+sha3_256 = "02459b9f8ebdbdf8ff860421c21d9d39e98b870a5ea9a132727a246a281d9760"
+key_bytes = 8
+sample = [
+    "0x3cdf67e6910c7a06c850082ee7d0d7c4e8fb8836",
+]
+
+[[set]]
+entity = "Shakepay"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-039.bin"
+chain = "base"
+count = 1545
+sha3_256 = "52d5df64504f74f4843a14edbb36bd4a33888b9cdfd920e2d22e61a4ae12252e"
+key_bytes = 8
+sample = [
+    "0x67c7cbe922ecd3745e0ffb72d3f2cf28203a7cfa",
+    "0xa1405a162bc8973b6bac642e2c51ebb20533b9a8",
+    "0xc4fa2731aadbcfd5bc4d2d9475b75c351fc65c86",
+]
+
+[[set]]
+entity = "WEEX"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-040.bin"
+chain = "base"
+count = 2287
+sha3_256 = "562b0b2871b1ff369f30de3fb4a10401af502ca3df72b295094c94cdbbefcbdc"
+key_bytes = 8
+sample = [
+    "0x061cb420dd72c918dbc2835c76528a288d0afd05",
+    "0x0dea3c1ea4ab00cc6962875e199a9379b91fae5e",
+    "0xb71d4c7d9aa6a27a92e9edf6e41c39b0ed048023",
+]
+
+[[set]]
+entity = "Wirex"
+category = "wallet_service"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-041.bin"
+chain = "base"
+count = 3898
+sha3_256 = "22771ec487948b88f9632667f779660fb38bd23d2d0f2676c009768d322f68af"
+key_bytes = 8
+sample = [
+    "0x0111a7ddb58b7c7f9f99c97ab9b10d8795b89d64",
+    "0x5d4c996500e86ed0945f489dac2f13c8c8221419",
+    "0xf5c952689dd0d49e1cb0ebb1ce6a21bfe9daa26c",
+]
+
+[[set]]
+entity = "Woo X"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-042.bin"
+chain = "base"
+count = 567
+sha3_256 = "672443fccc5ae76ed62428864a85f71f2786c20d463696cadb120efb9f25213d"
+key_bytes = 8
+sample = [
+    "0x0fa8f3ff2929e1525d4b2b71b05cfd163c26a2ec",
+    "0x90f1f44d186faf64592cf0df75d417851fd75620",
+    "0xa066ea71d2604a3e9f68f26cb0575ea655df0923",
+]
+
+[[set]]
+entity = "XT.com"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers."
+file = "list-164-043.bin"
+chain = "base"
+count = 1890
+sha3_256 = "be9f7ff70a4642b349f59fbb48edc3035a30e4381ebee28f203cee1ab4663f26"
+key_bytes = 8
+sample = [
+    "0x34d5a88457ea9c8b1e1a42b3cbb90739271fecdd",
+    "0x514c02f0196cd87c80d96b2e123807782ac81758",
+    "0xfce31813ad846e078c03d5a86ce9c6ff63d7c422",
+]
+
+[[set]]
+entity = "Zoomex"
+confidence = "low"
+role = "customer deposit address"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. The address was given to one of its customers. Low: one sign only, so this name never ends a trace."
+file = "list-164-044.bin"
+chain = "base"
+count = 341
+sha3_256 = "de4bf1eb9696d4f1e0b822f8df9e8149bf62c9da829529d579babbb3b1c0d1ad"
+key_bytes = 8
+sample = [
+    "0x1994011ed7154fec40a52c90efcf8ba8b2deae45",
+    "0x5ce34031c782843213bfd8971a95b772f3db9686",
+    "0xee669577ed845367a71dea778ec7000c41ed14c9",
+]
