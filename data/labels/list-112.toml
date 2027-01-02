@@ -188,15 +188,6 @@ bitcoin = [
 
 [[group]]
 entity = "BitoPro"
-confidence = "low"
-role = "hot wallet"
-caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. A deposit address at a service belongs to whichever customer was given it. Low: one sign only, so this name never ends a trace."
-tron = [
-    "TSUUVjysXV8YqHytSNjfkNXnnB49QDvZpx",
-]
-
-[[group]]
-entity = "BitoPro"
 role = "hot wallet"
 ethereum = [
     "0xdd72a29ef5395a9c7de8e18ff8f22fd8b8f8a889",

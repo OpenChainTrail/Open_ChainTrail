@@ -1400,3 +1400,25 @@ role = "payout wallet since February 2023"
 bitcoin = [
     "bc1p0jj3rnmwzw9tpm48zdptesx5dhxzqkm7qs3yu9t4hpu84hdfjz9sudzv3s",
 ]
+
+[[group]]
+entity = "Stake.us"
+category = "gambling"
+role = "hot wallet"
+ethereum = [
+    "0x787b8840100d9baadd7463f4a73b5ba73b00c6ca",
+]
+
+[[group]]
+entity = "Stake.us"
+category = "gambling"
+role = "hot wallet; the same key as on Ethereum"
+arbitrum = [
+    "0x787b8840100d9baadd7463f4a73b5ba73b00c6ca",
+]
+optimism = [
+    "0x787b8840100d9baadd7463f4a73b5ba73b00c6ca",
+]
+base = [
+    "0x787b8840100d9baadd7463f4a73b5ba73b00c6ca",
+]
