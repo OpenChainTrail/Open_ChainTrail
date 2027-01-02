@@ -359,8 +359,8 @@ describe("page one of the short report is complete by itself (ADR-0167)", () => 
       for (const b of shortRequestBlocks(toTrace(v), 7)) {
         if (b.kind === "heading") under = b.text;
         if (b.kind !== "place") continue;
-        const nobody = /owner unknown|not identified|^Likely service|^Unknown/i.test(b.title) && !b.lines.some((l) => l.label === "Possibly");
-        expect(under.startsWith(nobody ? "Still to identify" : ""), `${file}: ${b.title} under ${under}`).toBe(true);
+        const nobody = /owner unknown|not identified|^Likely service|^Unknown|^Sent to a contract|^The address paid|payments to other people/i.test(b.title) && !b.lines.some((l) => l.label === "Possibly");
+        expect(under, `${file}: ${b.title}`).toMatch(nobody ? /^Still to identify/ : /^Who to ask/);
         if (nobody) unknown += 1;
       }
     }

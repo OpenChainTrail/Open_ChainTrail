@@ -666,6 +666,9 @@ const PLACE_STEP = 16;
 /** Room kept between that box and what is drawn. */
 const PLACE_APART = 8;
 
+/** Whether a box is over none of these. */
+export const clearOf = (b: Box, boxes: readonly Box[], lines: readonly CaptionLine[]): boolean => !boxes.some((o) => overlap(b, o)) && !lines.some((l) => lineMeets(l, b));
+
 /** The place for a box of this size over nothing that is drawn (points, captions, amounts, lines), the nearest to
  * the canvas's bottom left corner; null where there is none. */
 export function emptyPlace(size: { w: number; h: number }, canvas: { width: number; height: number }, boxes: readonly Box[], lines: readonly CaptionLine[], margin = 12): { x: number; y: number } | null {
@@ -677,7 +680,7 @@ export function emptyPlace(size: { w: number; h: number }, canvas: { width: numb
       const far = Math.hypot(x - margin, low - y);
       if (far >= least) break;
       const b = { x1: x - PLACE_APART, y1: y - PLACE_APART, x2: x + size.w + PLACE_APART, y2: y + size.h + PLACE_APART };
-      if (boxes.some((o) => overlap(b, o)) || lines.some((l) => lineMeets(l, b))) continue;
+      if (!clearOf(b, boxes, lines)) continue;
       best = { x, y };
       least = far;
       break;

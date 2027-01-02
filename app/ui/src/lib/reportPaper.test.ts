@@ -291,13 +291,13 @@ describe("the PDF and \"Report to hand over\" say the same", () => {
 
   it("names the busy wallets to ask about, and prints each address", () => {
     const v = of("tron_trace_sdny");
-    expect(next(v)).toMatchObject({ bold: "No company to ask yet.", text: "The owners of the 5 busy wallets are still to identify, usually by an official request or a court order. The trace can also go on in the app." });
+    expect(next(v)).toMatchObject({ bold: "No company to ask yet.", text: "The owners of the 5 busy wallets are still to be identified, usually by an official request or a court order. The trace can also go on in the app." });
     const page = words(paperReport(v, {}, when).blocks);
     const busy = new Set(toTrace(v).leads.filter((l) => l.title.startsWith("Busy wallet")).map((l) => l.address!));
     expect(busy.size).toBe(5);
     for (const a of busy) expect(page).toContain(a);
-    expect(next(of("btc_trace_large"))!.text).toContain("The owner of the busy wallet is still to identify");
-    expect(next(of("synthetic-btc_trace_batches"))!.text).toContain("The owner of the wallet that pays many people is still to identify");
+    expect(next(of("btc_trace_large"))!.text).toContain("The owner of the busy wallet is still to be identified");
+    expect(next(of("synthetic-btc_trace_batches"))!.text).toContain("The owner of the wallet that pays many people is still to be identified");
     expect(next(of("btc_trace_colonial"))!.bold).toBe("Nobody to ask yet.");
   });
 
@@ -367,6 +367,19 @@ describe("a company past a busy wallet that was paid", () => {
     const over = blocks.slice(0, at).filter((b) => b.kind === "heading").at(-1);
     expect(over).toMatchObject({ text: "Who to ask" });
     expect(blocks.some((b) => b.kind === "heading" && b.text === "Still to identify")).toBe(true);
+  });
+  it("says as many payments are below the box as are printed there", () => {
+    // Fourteen more ends at the exchange, more than a report prints.
+    const leads = (eth.report as unknown as { leads: { address: { value: string }; kind: { kind: string } }[] }).leads;
+    const end = leads.find((l) => l.kind.kind === "endpoint")!;
+    const many = { ...eth, report: { ...eth.report, leads: [...leads, ...Array.from({ length: 14 }, (_, i) => ({ ...end, address: { ...end.address, value: `T${"x".repeat(31)}${10 + i}` } }))] } } as unknown as AnyTrace;
+    const list = paperReport(many, {}, when).blocks;
+    const at = list.findIndex((b) => b.kind === "ask");
+    const said = Number(/(\d+) other payments are below\./.exec(JSON.stringify(list[at]))![1]);
+    const after = list.slice(at + 2);
+    const printed = after.slice(0, after.findIndex((b) => b.kind !== "pay" && !(b.kind === "text" && b.style === "small"))).filter((b) => b.kind === "pay");
+    expect(printed).toHaveLength(said);
+    expect(JSON.stringify(after)).toMatch(/\d+ smaller payments? (?:is|are) /);
   });
   it("leaves no number out of the payments", () => {
     for (const [, v] of [["busy", busy] as const, ...all]) {

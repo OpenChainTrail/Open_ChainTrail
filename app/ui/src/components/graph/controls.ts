@@ -2,7 +2,7 @@
 // keep a point.
 
 import type { Core } from "cytoscape";
-import { PAD, emptyPlace } from "../../lib/graphFit";
+import { type Box, PAD, clearOf, emptyPlace } from "../../lib/graphFit";
 import { MARK_COLOURS } from "../../lib/workspace";
 import { supersedeLayouts } from "../layoutWork";
 import { forWorker, glide, layOut, layoutOffThread } from "./arrange";
@@ -12,6 +12,9 @@ import { linesSeen } from "./names";
 import { leftOpening } from "./opening";
 import { type GraphControls, type Shared, leadOrStart, tellPins, withCaptions } from "./shared";
 import { isSmall, opensWrapped, view } from "./view";
+
+/** After the last move of the view or a point, when it is taken to be at rest. */
+const SETTLED_MS = 300;
 
 /** How far a span moves to stand in a picture `size` wide, off its edge by the margins; nothing
  * where all of it is in the picture already. Its start comes first where it is the longer one. */
@@ -67,12 +70,25 @@ export function makeControls(g: Shared, cy: Core): GraphControls {
       tellPins(g);
     },
     placeOf: (id: string) => placeOf(cy, id),
-    emptyPlace: (size) => (cy.elements().empty() || g.needOpening || cy.animated() || cy.elements().is(":animated") ? undefined : placeOver(cy, size)),
+    emptyPlace: (size) => (cy.elements().empty() || g.needOpening || cy.animated() || cy.elements().is(":animated") ? undefined : emptyPlace(size, { width: cy.width(), height: cy.height() }, drawnOn(cy), linesSeen(cy, cy.width(), cy.height()))),
+    isClear: (box) => clearOf(box, drawnOn(cy), linesSeen(cy, cy.width(), cy.height())),
+    onSettled: (f) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const on = () => {
+        clearTimeout(timer);
+        timer = setTimeout(f, SETTLED_MS);
+      };
+      cy.on("viewport position", on);
+      return () => {
+        clearTimeout(timer);
+        cy.off("viewport position", on);
+      };
+    },
   };
 }
 
-/** An empty place on the canvas: clear of the points and amounts as drawn, of the captions over them and of the overview. */
-function placeOver(cy: Core, size: { w: number; h: number }) {
+/** What is drawn on the canvas: the points and amounts, the captions over them and the overview. */
+function drawnOn(cy: Core): Box[] {
   const at = cy.container()!.getBoundingClientRect();
   const over = [...(cy.container()!.parentElement?.querySelectorAll(".graph-name, .minimap:not([hidden])") ?? [])].map((e) => {
     const r = e.getBoundingClientRect();
@@ -80,7 +96,7 @@ function placeOver(cy: Core, size: { w: number; h: number }) {
   });
   const drawn = cy.nodes(":visible").map((n) => n.renderedBoundingBox({ includeLabels: true, includeOverlays: false }));
   const amounts = cy.edges(":visible").toArray().flatMap((e) => (Number(e.style("text-opacity")) > 0 && e.data("label") ? [e.renderedBoundingBox({ includeNodes: false, includeEdges: false, includeLabels: true, includeOverlays: false })] : []));
-  return emptyPlace(size, { width: cy.width(), height: cy.height() }, [...over, ...drawn, ...amounts], linesSeen(cy, cy.width(), cy.height()));
+  return [...over, ...drawn, ...amounts];
 }
 
 /** Lays the whole graph out again, kept points let go. */

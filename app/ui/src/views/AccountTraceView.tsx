@@ -109,6 +109,8 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   );
 
   const start = page.run;
+  /** The direction of the trace running now: the form may be changed for the next one meanwhile. */
+  const [tracing, setTracing] = useState<FormState["direction"]>(form.direction);
   const run = useCallback(
     async (f: FormState, fresh = false, pressed = false, heldOnly = false) => {
       let decimals = decimalsFor(f, txRef.current);
@@ -154,6 +156,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         run: true,
       };
       const limits = customLimits(f, f.token.trim() ? "of the token" : NATIVE[chain].symbol);
+      setTracing(f.direction);
       await start(
         f,
         {
@@ -255,7 +258,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   const historyAt = useRef<HistorySeen | null>(null);
   historyAt.current = historySeen(historyAt.current, progress, now);
   const ofHistory = historyLeft(historyAt.current, progress, now);
-  const reached = walletsText(progress, form.direction === "backward");
+  const reached = walletsText(progress, tracing === "backward");
 
   // Many small branches were not followed: trace again with a tenth of the minimum.
   const lowerMinimum = () => {

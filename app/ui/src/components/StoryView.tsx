@@ -490,7 +490,7 @@ export function StoryView({
           {ledByBusy && !atStart ? "Where the money may have gone next, as estimated shares" : forward ? "Where the money is" : "Where the money came from"}
         </h2>
         {!atStart && places}
-        {(onShowList || (!routed && graph)) && (
+        {(onShowList || (!routed && (graph || (story && lead)))) && (
           <p className="story-places-more">
             {story && lead && !routed && (
               <button type="button" className="linklike story-after" onClick={() => setAfter(true)}>

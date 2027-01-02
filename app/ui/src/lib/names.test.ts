@@ -39,6 +39,7 @@ describe("names for lines", () => {
     expect(lineName(seized, 34)).toBe("Colonial Pipeline ransom, seized");
     expect(clipName(`${seized} bc1qq2…segq`)).toBe("Colonial Pi…, seized bc1qq2…segq");
     expect(shortLabel("Bitfinex hack (2016): address that received the coins seized in 2022")).toBe("Bitfinex hack 2016, seized in 2022");
+    expect(lineName("Bitfinex hack 2016, seized in 2022 bc1qq2…segq", 28)).toBe("Bitfine…, seized bc1qq2…segq");
     // Who first; a trailing remark in brackets is in the details.
     expect(shortLabel("Likely Bybit (exchange): deposit swept together with 388 other addresses")).toBe("Likely Bybit (exchange)");
     expect(shortLabel("Likely service: deposit swept together with 342 other addresses")).toBe("Likely service");

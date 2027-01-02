@@ -479,7 +479,7 @@ export function nextBlock(t: Trace, past: PastService, asked: readonly Company[]
   // No company, but wallets whose owner an official request can find: "Report to hand over" names the same ones.
   const NOBODY: Extract<Block, { kind: "next" }> =
     wallets.length > 0
-      ? { kind: "next", bold: "No company to ask yet.", text: `The owner${n === 1 ? "" : "s"} of the ${n === 1 ? "" : `${formatInt(n)} `}${word} ${n === 1 ? "is" : "are"} still to identify, usually by an official request or a court order.${open ? " The trace can also go on in the app." : ""}` }
+      ? { kind: "next", bold: "No company to ask yet.", text: `The owner${n === 1 ? "" : "s"} of the ${n === 1 ? "" : `${formatInt(n)} `}${word} ${n === 1 ? "is" : "are"} still to be identified, usually by an official request or a court order.${open ? " The trace can also go on in the app." : ""}` }
       : { kind: "next", bold: "Nobody to ask yet.", text: open ? "The trace stopped here and can go on in the app." : "New names are added every week, so trace it again later." };
   if (!l || unnamedService(l) || open) return NOBODY;
   const step = shortSteps(t, l, nextSteps(t, l, past), past)[0];

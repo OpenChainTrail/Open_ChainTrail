@@ -99,9 +99,13 @@ const SEIZED = /^(.+?)( \d{4})?(, seized(?: in \d{4})?)((?: \S{4,8}…\S{4,6})?)
 function fitSeized(name: string, max: number): string {
   const m = SEIZED.exec(name);
   if (!m || name.length <= max) return name;
-  const end = `${m[3]}${m[4]}`;
-  const bare = `${m[1]}${end}`;
-  return bare.length <= max || end.length + 6 > max ? bare : `${m[1]!.slice(0, max - end.length - 1).trimEnd()}…${end}`;
+  // Where the short address leaves no room, the year it was seized in goes before the word itself.
+  for (const end of [`${m[3]}${m[4]}`, `, seized${m[4]}`]) {
+    const bare = `${m[1]}${end}`;
+    if (bare.length <= max) return bare;
+    if (end.length + 6 <= max) return `${m[1]!.slice(0, max - end.length - 1).trimEnd()}…${end}`;
+  }
+  return `${m[1]}${m[3]}${m[4]}`;
 }
 
 /** A point name's display cap, shared by 2D and 3D so their words stay equally short. */

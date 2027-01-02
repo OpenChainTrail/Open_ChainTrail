@@ -797,6 +797,21 @@ try {
     return { primary, copied: (await p.evaluate(() => window.__copied)) ?? "" };
   };
   {
+    // At Advanced the board has tabs and no list button: the way past the busy wallet still opens by its own.
+    for (const level of ["standard", "advanced"]) {
+      const far = await fresh();
+      await far.addInitScript((l) => localStorage.setItem("chaintrail-level", l), level);
+      await far.goto(`${BASE}/?mock=1#/trace?chain=tron&hash=0d73217df04c30ac97803ad62b04ee78f468111f720ff7f4835c98f876f193ca&to=THQKidZhdjyaemxCM4XEGmuAyiTEAmpaUE&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=forward&run=1`);
+      const tab = far.getByRole("tab", { name: "Story", exact: true });
+      await far.locator(".canvas, .story-headline").first().waitFor();
+      if (await tab.count()) await tab.click();
+      await far.locator(".story-headline").waitFor();
+      const open = far.getByRole("button", { name: "Show how it got there" });
+      const offered = await open.count();
+      if (offered) await open.click();
+      check(offered === 1 && (await far.locator(".story-route, .way").count()) > 0, `${level}: the way past a busy wallet opens by its button (${offered})`);
+      await far.close();
+    }
     const over = (await busy.locator(".story-places h2").innerText()).trim();
     check(over === "Where the money may have gone next, as estimated shares", `the shares past a busy wallet are said to be estimates in their heading (${over})`);
     const b = await buttonsOf(busy);

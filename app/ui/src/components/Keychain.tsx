@@ -20,7 +20,9 @@ export function keyKept(settings: SettingsView | null | undefined): string {
 export function savedRow(end: string | null | undefined, plain: boolean): string {
   return `Saved${plain ? " as plain text" : ""}, ending in …${end}`;
 }
-export const plainKeys = (s: SettingsView | null | undefined): boolean => Boolean(s && !s.keys_in_keychain && !s.keychain_problem);
+/** Whether a key that can be read now lies in the settings file: also one saved while the keychain does not open (the keys
+ * in it have their own line, "Could not be read"). */
+export const plainKeys = (s: SettingsView | null | undefined): boolean => Boolean(s && !s.keys_in_keychain);
 
 /** Saved keys that cannot be read now, and the way to them. */
 export function KeychainLocked({ settings, onSaved }: { settings: SettingsView; onSaved: (v: SettingsView) => void }) {

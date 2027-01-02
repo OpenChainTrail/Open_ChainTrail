@@ -132,9 +132,31 @@ function besideGraph(el: HTMLElement): { x: number; y: number; w: number; fixed:
   return w < WIDTHS[2]! || y < side.top ? null : { x: side.left + BESIDE, y, w, fixed: true };
 }
 
+type Place = { x: number; y: number; w: number; fixed?: true };
+
+/** A place for the open legend on the graph or beside it; null: nowhere; undefined: the graph is not drawn yet. */
+function placeFor(el: HTMLElement, controls: GraphControls | null): Place | null | undefined {
+  const was = el.getAttribute("style");
+  const strip = el.classList.contains("strip");
+  // Measured as it would stand there: a strip sets its words another way.
+  el.classList.remove("strip");
+  let found: Place | null | undefined = null;
+  for (const w of WIDTHS) {
+    el.style.cssText = `position:absolute;visibility:hidden;max-width:none;max-height:none;border-width:1px;width:${w}px`;
+    const at = controls ? controls.emptyPlace({ w, h: el.offsetHeight }) : undefined;
+    found = at && { ...at, w };
+    if (found !== null) break;
+  }
+  found = found === null ? besideGraph(el) : found;
+  if (strip) el.classList.add("strip");
+  if (was === null) el.removeAttribute("style");
+  else el.setAttribute("style", was);
+  return found;
+}
+
 /** Where the open legend stands: a place on the graph or beside it, or "strip" under it; null while that is worked out. */
 function usePlace(box: RefObject<HTMLDetailsElement | null>, controls: RefObject<GraphControls | null>, open: boolean, said: string) {
-  const [place, setPlace] = useState<{ x: number; y: number; w: number; fixed?: true } | "strip" | null>(null);
+  const [place, setPlace] = useState<Place | "strip" | null>(null);
   const [size, setSize] = useState(0);
   useEffect(() => {
     const on = () => setSize((n) => n + 1);
@@ -158,24 +180,24 @@ function usePlace(box: RefObject<HTMLDetailsElement | null>, controls: RefObject
     const look = () => {
       const el = box.current;
       if (!el) return;
-      const was = el.getAttribute("style");
-      let found: { x: number; y: number; w: number; fixed?: true } | null | undefined = null;
-      for (const w of WIDTHS) {
-        // As it would stand there: as high as its words at that width.
-        el.style.cssText = `position:absolute;visibility:hidden;max-width:none;max-height:none;border-width:1px;width:${w}px`;
-        const at = controls.current ? controls.current.emptyPlace({ w, h: el.offsetHeight }) : undefined;
-        found = at && { ...at, w };
-        if (found !== null) break;
-      }
-      found = found === null ? besideGraph(el) : found;
-      if (was === null) el.removeAttribute("style");
-      else el.setAttribute("style", was);
+      const found = placeFor(el, controls.current);
       if (found === undefined && ++tries < TRIES) timer = window.setTimeout(look, AGAIN_MS);
       else setPlace(found ?? "strip");
     };
     timer = window.setTimeout(look, 0);
     return () => window.clearTimeout(timer);
   }, [box, controls, open, said, size]);
+  // The graph was moved under it: to another empty place where there is one. Where there is none it stays: a strip
+  // would change the size of the graph, and so the view the person has just set.
+  useEffect(() => {
+    if (!open || place === null || place === "strip" || place.fixed) return;
+    return controls.current?.onSettled(() => {
+      const el = box.current;
+      if (!el || !controls.current || controls.current.isClear({ x1: place.x, y1: place.y, x2: place.x + el.offsetWidth, y2: place.y + el.offsetHeight })) return;
+      const found = placeFor(el, controls.current);
+      if (found) setPlace(found);
+    });
+  }, [box, controls, open, place]);
   return place;
 }
 

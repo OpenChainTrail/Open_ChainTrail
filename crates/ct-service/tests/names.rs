@@ -603,6 +603,10 @@ fn the_readme_and_the_page_give_the_new_cases() {
         "README.md: {}",
         readme_line()
     );
+    // While the page is being written again, the one on disk is still the old one.
+    if std::env::var(WRITE).is_ok_and(|v| v == "1") {
+        return;
+    }
     let page = std::fs::read_to_string(page_path())
         .unwrap()
         .replace("\r\n", "\n");

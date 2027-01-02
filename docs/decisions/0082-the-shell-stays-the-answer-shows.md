@@ -92,7 +92,8 @@ Display only: no trace, rule or report changes.
   graph, the overview, the bars, River, Route map, 3D and the reports. `lib/colours.test.ts` holds their contrast (3:1,
   4.5:1 as text), their distance from each other for a colour-blind eye, and the list of what may use amber. A person's
   own amber mark and the logo's dot stay. Earlier records that say "amber" for a route or a choice describe the old look.
-- **The open legend is a strip under the graph** (since ADR-0203 only where no empty place on it is large enough), never over it, with only the marks on the graph now; the graph fits the
+- **The open legend is a strip under the graph** (since ADR-0203 it stands on an empty part of the graph, else over the results panel,
+  and is a strip only where neither has room), never over anything drawn, with only the marks on the graph now; the graph fits the
   room that is left, as it does after "Fit" when the canvas changes size.
 - **Names and amounts off the chosen route** are nearly as dark as the others (`DIM_TEXT_OPACITY`); only shapes and lines fade.
 - **On the Route tab the results panel starts folded under 1440 px** (`FOLDED_ROUTE_WINDOW`), as it does everywhere under

@@ -8,8 +8,8 @@ describe("a saved key's closed row", () => {
   it("says plain text where there is no keychain, and only there", () => {
     expect(savedRow("90", plainKeys(settings({ keys_in_keychain: false })))).toBe("Saved as plain text, ending in …90");
     expect(savedRow("90", plainKeys(settings({})))).toBe("Saved, ending in …90");
-    // A keychain that does not open still has them.
-    expect(plainKeys(settings({ keys_in_keychain: false, keychain_problem: "it is locked" }))).toBe(false);
+    // A key saved while the keychain does not open waits in the file.
+    expect(plainKeys(settings({ keys_in_keychain: false, keychain_problem: "it is locked" }))).toBe(true);
     expect(plainKeys(null)).toBe(false);
   });
 });

@@ -122,13 +122,13 @@ function asksOf(t: Trace, c: Company): string[] {
 
 /** The payment a company is asked about, in the box that asks: who reads only the box can look it up. Of several the
  * largest, the others follow under it. */
-function askRows(p: Payment, more: number): { label: string; value: string; mono?: boolean }[] {
+function askRows(p: Payment, below: number, several: boolean): { label: string; value: string; mono?: boolean }[] {
   const { rows, note } = payBlock(p, "");
   return [
-    { label: more > 0 ? "Largest" : "Payment", value: `${p.amount}${p.time === null ? "" : `, ${timeWords(p.time)} UTC`}` },
+    { label: several ? "Largest" : "Payment", value: `${p.amount}${p.time === null ? "" : `, ${timeWords(p.time)} UTC`}` },
     ...rows.map((r) => ({ ...r, mono: !r.value.includes(" ") })),
     ...(note ? [{ label: "", value: note }] : []),
-    ...(more > 0 ? [{ label: "", value: `${more === 1 ? "The other payment is" : `The other ${formatInt(more)} payments are`} below.` }] : []),
+    ...(below > 0 ? [{ label: "", value: `${below === 1 ? "Another payment is" : `${formatInt(below)} other payments are`} below.` }] : []),
   ];
 }
 
@@ -146,7 +146,7 @@ function companyBlocks(t: Trace, c: Company, count: Count, first: boolean, lead:
   const total = totalText(t, c);
   const intro = [asked ? "" : sureText(c), asked && total ? `With the one above: ${total.replace(/, largest first\.$/, ".")}` : total].filter(Boolean).join(" ");
   return [
-    ...(asked ? [{ kind: "ask", question, text: `${sureText(c)} ${about}`, rows: askRows(asked, n - 1), asks: asksOf(t, c) } as Block] : []),
+    ...(asked ? [{ kind: "ask", question, text: `${sureText(c)} ${about}`, rows: askRows(asked, rest.length, n > 1), asks: asksOf(t, c) } as Block] : []),
     ...(rest.length > 0 ? [heading(`${asked ? "Other payments" : "Payments"}${likely} ${back ? "from" : "to"} ${c.name}`), ...(intro ? [small(intro)] : [])] : []),
     ...rest.map((p) => payBlock(p, count.next())),
     ...(left > 0 ? [small(`${plural(left, "smaller payment")} ${left === 1 ? "is" : "are"} ${IN_EXCEL}.`)] : []),

@@ -35,5 +35,13 @@ describe("the picture of the route", () => {
     const ends = p.parts.map((x) => x.stops.at(-1)!);
     expect(ends.some((s) => s.name === "Possibly a service's payments to other people" && s.glyph === undefined)).toBe(true);
     expect(ends.every((s) => !beyond.includes(s.name ?? ""))).toBe(true);
+    // Nor where that part is the one chosen: the way as far as the address the chain may begin at, then the same words.
+    const row = placeRows(t, answer).find((r) => t.leads[r.leads[0]!]!.pastChain)!;
+    for (const i of row.leads) {
+      const way = routePicture(t, storyRoute(t, i)!, placeRows(t, answer))!;
+      expect(way.stops.at(-1)!.name).toBe("Possibly a service's payments to other people");
+      expect(way.stops.some((s) => beyond.includes(s.name ?? ""))).toBe(false);
+      expect(way.legs).toHaveLength(way.stops.length - 1);
+    }
   });
 });

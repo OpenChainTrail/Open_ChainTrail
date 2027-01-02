@@ -419,6 +419,41 @@ try {
       await page.close();
     }
 
+  // ---- The open legend makes way when the graph is moved under it, and the view stays as the person set it ------
+  {
+    const page = await open(TRACES[0][1], "standard", 1440, "Graph");
+    await page.locator(".legend summary").click();
+    await page.waitForTimeout(900);
+    const at = () => page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const c = cy.container().getBoundingClientRect();
+      const l = document.querySelector(".legend").getBoundingClientRect();
+      const on = cy.nodes(":visible").filter((n) => {
+        const b = n.renderedBoundingBox();
+        return c.left + b.x2 > l.left + 1 && c.left + b.x1 < l.right - 1 && c.top + b.y2 > l.top + 1 && c.top + b.y1 < l.bottom - 1;
+      }).length;
+      return { on, x: l.left, y: l.top, zoom: cy.zoom(), pan: { ...cy.pan() }, strip: document.querySelector(".legend").classList.contains("strip") };
+    });
+    const first = await at();
+    // The nearest point to the legend's middle is brought under it.
+    await page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const c = cy.container().getBoundingClientRect();
+      const l = document.querySelector(".legend").getBoundingClientRect();
+      const [x, y] = [l.left + l.width / 2 - c.left, l.top + l.height / 2 - c.top];
+      const p = cy.nodes(":visible").toArray().map((n) => n.renderedPosition()).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+      cy.panBy({ x: x - p.x, y: y - p.y });
+      window.__panned = { ...cy.pan() };
+    });
+    const under = await at();
+    await page.waitForTimeout(1000);
+    const then = await at();
+    const panned = await page.evaluate(() => window.__panned);
+    check(first.on === 0 && under.on > 0 && then.on === 0 && !then.strip, `the legend makes way for the graph moved under it (${first.on}, ${under.on}, ${then.on} points under it)`);
+    check(then.zoom === under.zoom && then.pan.x === panned.x && then.pan.y === panned.y, "and the view stays as it was moved");
+    await page.close();
+  }
+
   // ---- A name drawn over a small view stands on none of the graph's lines and is never cut ------------------
   // As people have it, without the parked views' row of tabs: the graph is that much higher.
   const real = await launchBrowser();
