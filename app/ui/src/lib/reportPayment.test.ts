@@ -152,7 +152,7 @@ describe("a trace that did not get past the address paid", () => {
     expect(text).not.toMatch(/\b0 transfers|up to 0 steps/);
     expect(text).not.toContain("No company was identified");
     expect(text).toMatch(/Not identified/);
-    const at = doc.blocks.findIndex((b) => b.kind === "heading" && /records|^Who to ask/i.test(b.text));
+    const at = doc.blocks.findIndex((b) => b.kind === "heading" && /records|^Still to identify/i.test(b.text));
     const first = doc.blocks.slice(at).find((b) => b.kind === "table" || b.kind === "place");
     expect(first?.kind === "table" ? first.rows[0]!.join(" ") : first?.kind === "place" && first.address).toContain(toTrace(stoppedAtStart).starts[0]!.address!);
   });
@@ -232,7 +232,7 @@ describe("a busy address that was paid is what to report", () => {
     expect(lines.slice(0, paymentLines(t).length)).toEqual(paymentLines(t));
     expect(lines).toContain(`Report first: the address paid, ${n.found.address}`);
     expect(lines.join("\n")).toContain("(inferred)");
-    expect(lines.at(-1)).toMatch(/^No label names it: .* Whoever runs it can say whose account this payment went to\.$/);
+    expect(lines.at(-1)).toMatch(/^No label names it: .* An official request can find out who runs it and whose account this payment went to\.$/);
     // Where the label data names it, it is not said to have no name.
     const claim = { kind: "attribution", source: "a-pack", confidence: "medium" } as never;
     const named = { ...t, startLabels: [{ address: n.found.address, entity: "Example Exchange", category: "exchange", claim }] } as typeof t;

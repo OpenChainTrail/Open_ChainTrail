@@ -65,8 +65,10 @@ describe("a report opens with the answer (ADR-0047)", () => {
   it("says who to ask right after the answer, before the route", () => {
     const k = kinds(traceReport(eth).blocks);
     expect(k.indexOf("h:The main route")).toBeGreaterThan(k.indexOf("h:The answer"));
-    expect(k.indexOf("h:Who to ask")).toBeGreaterThan(k.indexOf("h:The answer"));
-    expect(k.indexOf("h:Who to ask")).toBeLessThan(k.indexOf("h:The main route"));
+    // Every end of this trace is a wallet nobody names: still to identify, and nobody to write to.
+    expect(k).not.toContain("h:Who to ask");
+    expect(k.indexOf("h:Still to identify")).toBeGreaterThan(k.indexOf("h:The answer"));
+    expect(k.indexOf("h:Still to identify")).toBeLessThan(k.indexOf("h:The main route"));
   });
 });
 

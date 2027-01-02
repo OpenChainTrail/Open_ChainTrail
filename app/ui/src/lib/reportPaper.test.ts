@@ -291,13 +291,13 @@ describe("the PDF and \"Report to hand over\" say the same", () => {
 
   it("names the busy wallets to ask about, and prints each address", () => {
     const v = of("tron_trace_sdny");
-    expect(next(v)).toMatchObject({ bold: "Ask about the 5 busy wallets.", text: "Owner unknown. It usually takes an official request or a court order. The trace can also go on in the app." });
+    expect(next(v)).toMatchObject({ bold: "No company to ask yet.", text: "The owners of the 5 busy wallets are still to identify, usually by an official request or a court order. The trace can also go on in the app." });
     const page = words(paperReport(v, {}, when).blocks);
     const busy = new Set(toTrace(v).leads.filter((l) => l.title.startsWith("Busy wallet")).map((l) => l.address!));
     expect(busy.size).toBe(5);
     for (const a of busy) expect(page).toContain(a);
-    expect(next(of("btc_trace_large"))!.bold).toBe("Ask about the busy wallet.");
-    expect(next(of("synthetic-btc_trace_batches"))!.bold).toBe("Ask about the wallet that pays many people.");
+    expect(next(of("btc_trace_large"))!.text).toContain("The owner of the busy wallet is still to identify");
+    expect(next(of("synthetic-btc_trace_batches"))!.text).toContain("The owner of the wallet that pays many people is still to identify");
     expect(next(of("btc_trace_colonial"))!.bold).toBe("Nobody to ask yet.");
   });
 

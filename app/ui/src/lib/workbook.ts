@@ -54,7 +54,7 @@ const OPENING_PARTS = /^The address paid is a busy wallet$/;
 /** The headings an answer stands under: one trace's, a case's first page and each payment's own. */
 const ANSWERS = /^(?:The answers?\b|The payments at a glance$|Payment \d+ \(trace )/;
 /** What stands under it, on the same page. */
-const ANSWER_PARTS = /^(?:Who to ask|What to know before)/;
+const ANSWER_PARTS = /^(?:Who to ask|Still to identify|What to know before)/;
 
 /** The blocks of the report sheet: the cover, what was left out, the details the
  * person making the report gave for its first page (ADR-0068 point 9), and for each trace its

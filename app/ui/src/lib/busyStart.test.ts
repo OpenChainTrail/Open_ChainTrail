@@ -98,18 +98,24 @@ describe("a busy wallet at the start of a trace (ADR-0066)", () => {
   });
 });
 
-describe("the answer led by what to report (the freeze route above it)", () => {
-  it("says the address and the payment first, the reading marked inferred", async () => {
-    const { busyAfter, busyHeadline } = await import("./busyStart");
+describe("the answer where the address paid is a busy wallet", () => {
+  it("says where the money went, the reading marked inferred, and leaves what to do to the steps", async () => {
+    const { busyAfter, busyHeadline, busySteps } = await import("./busyStart");
     expect(busyHeadline({ large: true }, true)).toBe(
-      "Report the address you paid first. It is likely the wallet of an exchange or another service (inferred). Its name is not known. Only that service knows whose account got your money.",
+      "Your money went to a busy wallet, likely an exchange's or another service's (inferred). Its name is not known.",
     );
-    expect(busyHeadline({ large: true }, false)).toContain("Report the address paid first.");
+    expect(busyHeadline({ large: true }, false)).toMatch(/^The money went to a busy wallet, likely /);
     // Below that scale: never that it "looks like an exchange's" alone.
     expect(busyHeadline({ large: false }, true)).toBe(
-      "Report the address you paid first. It is a busy wallet. The owner is not known.",
+      "Your money went to a busy wallet. Its owner is not known.",
     );
-    expect(busyHeadline({ large: false }, false)).toContain("It is a busy wallet. The owner is not known.");
+    expect(busyHeadline({ large: false }, false)).toBe("The money went to a busy wallet. Its owner is not known.");
+    // Never to ask the owner, whom nobody knows: first what the person can do.
+    expect(busySteps(true, true)).toEqual([
+      "If the money was stolen, report it in your country now, with this report. Give the address you paid: an official request can find out who runs it.",
+      "If you sent it from an exchange or an app, tell them too.",
+    ]);
+    expect(busySteps(false, false)).toHaveLength(1);
     expect(busyAfter({ stopped: false })).toBe("Past that address, as estimated shares:");
     expect(busyAfter({ stopped: true })).toBe("Past that address the trace could not go:");
   });

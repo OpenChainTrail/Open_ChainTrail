@@ -7,7 +7,7 @@
 
 import { type ReactNode, useContext, useId, useMemo, useRef, useState } from "react";
 import { isMock } from "../api/client";
-import { busyAfter, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "../lib/busyStart";
+import { busyAfter, busyHeadline, busyStartNote, busySteps, busyStoppedText, stoppedAtStart } from "../lib/busyStart";
 import { isDocumentedCase, sentFromFlagged } from "../lib/documented";
 import { feePayerAt, feePayerNotes } from "../lib/feePayer";
 import { formatShare } from "../lib/format";
@@ -144,9 +144,9 @@ export function StoryView({
       ]
     : [];
   // Where the address paid is a busy wallet and nobody past it is named, what to report is the answer: the shares
-  // of wallets nobody knows open in place, and by themselves when an end is chosen on another view.
+  // of wallets nobody knows stand under a line that says they are estimates, and can be folded away.
   const quiet = ledByBusy && !atStart && namesNobody(t, answer) && under.length === 0;
-  const [after, setAfter] = useState(picked);
+  const [after, setAfter] = useState(true);
   const [told, setTold] = useState(chosen);
   if (told !== chosen) {
     setTold(chosen);
@@ -308,7 +308,7 @@ export function StoryView({
   const tell = useMemo(() => whoToTell(t, past), [t, past]);
   const said = useMemo((): string[] => {
     if (!lead || !steps) return [];
-    if (reportFirst) return [`Report the address ${own ? "you paid" : "paid"} first: whoever runs it can say whose account the money went to.`, tell ? REPORT_AND_TELL : REPORT];
+    if (reportFirst) return busySteps(own, tell !== null);
     const short = shortSteps(t, lead, steps, past).map((x) => (further && !picked && x.startsWith("The trace stopped at its limit") ? further.line : x));
     const first = payout?.follow ? ["Follow the payout: the money may have gone on there."] : swap?.outs.some((o) => o.next) && !short.some((x) => x.includes("Continue ")) ? [forward ? "Follow the payment out: the trail goes on there." : "Follow it back: the trail goes on there."] : [];
     return [...first, ...(possibly ? [`Ask ${possibly} first: this is possibly an address there (inferred).`, ...short.slice(-1)] : short)];

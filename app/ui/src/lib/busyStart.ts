@@ -67,16 +67,20 @@ export function busyStartNote(t: Trace): BusyStartNote | null {
   return { found, short, means, printed, stopped, large };
 }
 
-/** The answer's first sentence where the address paid is a busy wallet: what to report first,
- * as page one of the report says it. The reading is still marked inferred. `own`: the Story
+/** The answer's first sentence where the address paid is a busy wallet: where the money went, as far as anybody
+ * knows. What to do about it is a step, not the answer. The reading is still marked inferred. `own`: the Story
  * speaks to the person whose payment it is. */
 export function busyHeadline(n: Pick<BusyStartNote, "large">, own: boolean): string {
-  const report = own ? "Report the address you paid first." : "Report the address paid first.";
-  if (n.large)
-    return own
-      ? `${report} It is likely the wallet of an exchange or another service (inferred). Its name is not known. Only that service knows whose account got your money.`
-      : `${report} It is likely the wallet of an exchange or another service (inferred). Its name is not known. Only that service knows whose account got the money.`;
-  return `${report} It is a busy wallet. The owner is not known.`;
+  const went = `${own ? "Your money" : "The money"} went to a busy wallet`;
+  return n.large ? `${went}, likely an exchange's or another service's (inferred). Its name is not known.` : `${went}. Its owner is not known.`;
+}
+
+/** What to do there, a step a line: never to ask the owner, whom nobody knows. */
+export function busySteps(own: boolean, tell: boolean): string[] {
+  return [
+    `If the money was stolen, report it${tell ? " in your country" : ""} now, with this report. Give the address ${own ? "you paid" : "paid"}: an official request can find out who runs it.`,
+    ...(tell ? ["If you sent it from an exchange or an app, tell them too."] : []),
+  ];
 }
 
 /** The whole answer where nothing was followed past the address paid: one sentence, in place of the
