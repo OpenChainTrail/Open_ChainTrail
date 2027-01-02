@@ -397,6 +397,17 @@ pub struct Progress {
     pub waiting: Option<Waiting>,
     /// Bitcoin traces only: how many more transactions may be read ([`StillToRead`]).
     pub to_read: Option<StillToRead>,
+    /// Account traces only: how many of the wallets reached so far are done.
+    pub wallets: Option<WalletsDone>,
+}
+
+/// The wallets a running account trace has reached, and how many of them it is done with. Most
+/// are settled by a look at how busy they are and never have a history read, so the count of
+/// histories alone stood at 1 for a minute while ten wallets were checked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WalletsDone {
+    pub checked: usize,
+    pub known: usize,
 }
 
 /// What a running Bitcoin trace may still read, at most. A long chain of payments is read

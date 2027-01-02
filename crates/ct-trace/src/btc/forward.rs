@@ -146,6 +146,7 @@ impl Tracer<'_> {
                     seconds_left: None,
                     percent: None,
                     waiting: None,
+                    wallets: None,
                     to_read: Some(self.still_to_read(
                         coin.on_chain || work.pending.waiting().any(|c| c.on_chain),
                     )),

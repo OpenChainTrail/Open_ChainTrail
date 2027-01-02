@@ -24,6 +24,7 @@ import {
   maxFitZoom,
   placeBar,
   lineMeets,
+  emptyPlace,
   placeCaptions,
   pointBox,
   tiltedMeet,
@@ -374,5 +375,46 @@ describe("the fit at its very limit", () => {
     const fits = (w: number) => fitsReadable([node("a"), node("b")], at(w), NARROW_CANVAS);
     expect(fits(usable + 1e-9)).toBe(true);
     expect(fits(usable + 0.5)).toBe(false);
+  });
+});
+
+describe("a caption and the graph's lines", () => {
+  const canvas = { width: 500, height: 300 };
+  const p = { id: "a", x: 250, y: 150, r: 10 };
+  const points = [{ id: "a", box: { x1: 240, y1: 140, x2: 260, y2: 160 } }];
+  const covered = (l: { x1: number; y1: number; x2: number; y2: number }[], set: { x: number; y: number }, w: number, h: number) =>
+    l.filter((k) => lineMeets(k, { x1: set.x, y1: set.y, x2: set.x + w, y2: set.y + h })).length;
+  // A line down through the place under the point, one up through the place over it, one out to each side.
+  const cross = [
+    { x1: 250, y1: 160, x2: 250, y2: 300 },
+    { x1: 250, y1: 140, x2: 250, y2: 0 },
+    { x1: 260, y1: 150, x2: 500, y2: 150 },
+    { x1: 240, y1: 150, x2: 0, y2: 150 },
+  ];
+  it("stands off the lines, tied to its point, where every place beside the point is over one", () => {
+    const [set] = placeCaptions([{ ...p, w: 120, h: 34, key: true }], points, canvas, [], cross);
+    expect(covered(cross, set!, 120, 34)).toBe(0);
+  });
+  it("takes its words the other way where only that is clear of them", () => {
+    // Under the point there is room for one line between it and a line across.
+    const across = [...cross.slice(1), { x1: 0, y1: 185, x2: 500, y2: 185 }];
+    const [set] = placeCaptions([{ ...p, w: 90, h: 50, other: { w: 150, h: 18 } }], points, canvas, [], across);
+    expect(set).toMatchObject({ other: true });
+    expect(covered(across, set!, 150, 18)).toBe(0);
+  });
+});
+
+describe("an empty place for the open legend", () => {
+  const canvas = { width: 400, height: 300 };
+  const size = { w: 100, h: 80 };
+  it("is the bottom left corner where nothing is there, else the nearest clear one", () => {
+    expect(emptyPlace(size, canvas, [], [])).toEqual({ x: 12, y: 208 });
+    const at = emptyPlace(size, canvas, [{ x1: 0, y1: 200, x2: 90, y2: 260 }], [])!;
+    expect(at.x).toBeGreaterThanOrEqual(98);
+    expect(at.y).toBe(208);
+  });
+  it("is none where a line or a point is in every one", () => {
+    expect(emptyPlace(size, canvas, [], [60, 130, 200, 270].map((y) => ({ x1: 0, y1: y, x2: 400, y2: y })))).toBeNull();
+    expect(emptyPlace({ w: 500, h: 80 }, canvas, [], [])).toBeNull();
   });
 });

@@ -319,9 +319,9 @@ form.trace-form > details[open] > summary {
   font-size: var(--text-xs);
 }
 
-/* Open, a strip under the graph and never over its points, as high as its rows: whole on every trace of
-   the demo at the usual windows (at 104 px its last rows were cut in half). A very low window scrolls it. */
-.legend[open] {
+/* Open, in an empty place on the graph (Legend.tsx). Where there is none, a strip under it and never over its
+   points, as high as its rows: a very low window scrolls it. */
+.legend.strip {
   position: static;
   flex: none;
   max-width: none;
@@ -333,11 +333,13 @@ form.trace-form > details[open] > summary {
 }
 .legend[open] ul {
   margin-top: 4px;
+  line-height: 1.4;
+}
+.legend.strip ul {
   /* Each as wide as its words: a column's width broke the longer ones over four lines. */
   display: flex;
   flex-wrap: wrap;
   gap: 2px 18px;
-  line-height: 1.4;
 }
 
 .legend summary {

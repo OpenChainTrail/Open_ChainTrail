@@ -2,12 +2,13 @@
 // keep a point.
 
 import type { Core } from "cytoscape";
-import { PAD } from "../../lib/graphFit";
+import { PAD, emptyPlace } from "../../lib/graphFit";
 import { MARK_COLOURS } from "../../lib/workspace";
 import { supersedeLayouts } from "../layoutWork";
 import { forWorker, glide, layOut, layoutOffThread } from "./arrange";
 import { MARK_CLASSES, MOVE_MS, moveTo, placeOf, readPalette, reducedMotion } from "./draw";
 import { routeAroundNodes } from "./lines";
+import { linesSeen } from "./names";
 import { leftOpening } from "./opening";
 import { type GraphControls, type Shared, leadOrStart, tellPins, withCaptions } from "./shared";
 import { isSmall, opensWrapped, view } from "./view";
@@ -66,7 +67,20 @@ export function makeControls(g: Shared, cy: Core): GraphControls {
       tellPins(g);
     },
     placeOf: (id: string) => placeOf(cy, id),
+    emptyPlace: (size) => (cy.elements().empty() || g.needOpening || cy.animated() || cy.elements().is(":animated") ? undefined : placeOver(cy, size)),
   };
+}
+
+/** An empty place on the canvas: clear of the points and amounts as drawn, of the captions over them and of the overview. */
+function placeOver(cy: Core, size: { w: number; h: number }) {
+  const at = cy.container()!.getBoundingClientRect();
+  const over = [...(cy.container()!.parentElement?.querySelectorAll(".graph-name, .minimap:not([hidden])") ?? [])].map((e) => {
+    const r = e.getBoundingClientRect();
+    return { x1: r.left - at.left, x2: r.right - at.left, y1: r.top - at.top, y2: r.bottom - at.top };
+  });
+  const drawn = cy.nodes(":visible").map((n) => n.renderedBoundingBox({ includeLabels: true, includeOverlays: false }));
+  const amounts = cy.edges(":visible").toArray().flatMap((e) => (Number(e.style("text-opacity")) > 0 && e.data("label") ? [e.renderedBoundingBox({ includeNodes: false, includeEdges: false, includeLabels: true, includeOverlays: false })] : []));
+  return emptyPlace(size, { width: cy.width(), height: cy.height() }, [...over, ...drawn, ...amounts], linesSeen(cy, cy.width(), cy.height()));
 }
 
 /** Lays the whole graph out again, kept points let go. */

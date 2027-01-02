@@ -375,7 +375,7 @@ try {
     await page.close();
   }
 
-  // ---- The open legend: beside the graph, and only what is on it -----------------------------------------
+  // ---- The open legend: over nothing drawn, and only what is on it ----------------------------------------
   for (const [name, query] of [["Colonial Pipeline", TRACES[0][1]], ["al-Qassam", QASSAM]])
     for (const w of [1440, 1280, 1024]) {
       const page = await open(query, "standard", w, "Graph");
@@ -387,7 +387,7 @@ try {
         const c = cy.container().getBoundingClientRect();
         const boxes = cy.nodes().map((n) => n.renderedBoundingBox());
         return {
-          under: boxes.filter((b) => c.top + b.y2 > l.top + 1 || b.y1 < -1 || b.x1 < -1 || b.x2 > c.width + 1).length,
+          under: boxes.filter((b) => (c.top + b.y2 > l.top + 1 && c.top + b.y1 < l.bottom - 1 && c.left + b.x2 > l.left + 1 && c.left + b.x1 < l.right - 1) || b.y2 > c.height + 1 || b.y1 < -1 || b.x1 < -1 || b.x2 > c.width + 1).length,
           said: document.querySelector(".legend").innerText,
           path: cy.edges(".path").length,
           cut: document.querySelector(".legend").scrollHeight - document.querySelector(".legend").clientHeight,
@@ -406,6 +406,42 @@ try {
       }
       await page.close();
     }
+
+  // ---- The legend leaves the graph it explains as it is, where the window has room for both ---------------
+  for (const [name, query] of [["SDNY", SDNY], ["USDT payment onward", `${MADE_UP}&dir=forward`]])
+    for (const w of [1440, 1280]) {
+      const page = await open(query, "standard", w, "Graph");
+      const now = () => page.evaluate(() => ({ zoom: window.__chaintrailCy.zoom(), pan: window.__chaintrailCy.pan() }));
+      const [before, said] = [await now(), await page.evaluate(printed)];
+      await page.locator(".legend summary").click();
+      await page.waitForTimeout(900);
+      const [after, still] = [await now(), await page.evaluate(printed)];
+      check(JSON.stringify(after) === JSON.stringify(before) && still.amounts === said.amounts && still.names === said.names, `${name}, ${w} px: the open legend moves nothing (${still.amounts} of ${said.amounts} amounts, ${still.names} of ${said.names} names)`);
+      await page.close();
+    }
+
+  // ---- A name drawn over a small view stands on none of the graph's lines ---------------------------------
+  for (const w of [1280, 1024]) {
+    const page = await open(SDNY, "standard", w, "Graph");
+    const over = await page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const c = cy.container().getBoundingClientRect();
+      const at = (p) => [p.x * cy.zoom() + cy.pan().x + c.left, p.y * cy.zoom() + cy.pan().y + c.top];
+      const names = [...document.querySelectorAll(".graph-name")].map((e) => ({ text: e.innerText.split("\n")[0], box: e.getBoundingClientRect() }));
+      const on = new Set();
+      cy.edges(":visible").forEach((e) => {
+        const way = [e.sourceEndpoint(), ...(e.segmentPoints?.() ?? []), e.targetEndpoint()].map(at);
+        for (let i = 1; i < way.length; i++)
+          for (let k = 0; k <= 200; k++) {
+            const [x, y] = [0, 1].map((d) => way[i - 1][d] + ((way[i][d] - way[i - 1][d]) * k) / 200);
+            for (const n of names) if (x > n.box.left + 1 && x < n.box.right - 1 && y > n.box.top + 1 && y < n.box.bottom - 1) on.add(n.text);
+          }
+      });
+      return { names: names.length, on: [...on] };
+    });
+    check(over.names > 0 && over.on.length === 0, `SDNY, ${w} px: ${over.names} names over the graph, none on a line${over.on.length ? `: ${over.on.join(", ")}` : ""}`);
+    await page.close();
+  }
 
   // ---- River and 3D of a trace of one step at Advanced: drawn at once, the line above -------------------
   for (const [tab, picture] of [["River", ".river-svg"], ["3D", ".scene-canvas"]]) {

@@ -113,6 +113,7 @@ impl Tracer<'_> {
                     seconds_left: None,
                     percent: None,
                     waiting: None,
+                    wallets: None,
                     to_read: Some(
                         self.still_to_read(
                             src.on_chain || work.pending.waiting().any(|s| s.on_chain),

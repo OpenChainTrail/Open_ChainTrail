@@ -3,6 +3,7 @@
 //! [`KeyState`] that only [`Keys`] makes, so a key the trace reached always has its state.
 
 use super::*;
+use crate::WalletsDone;
 
 /// One traced inflow of a key: where it arrived and what it carries.
 #[derive(Debug, Clone)]
@@ -363,6 +364,20 @@ impl Keys {
                 key: self.states[index].key.clone(),
             })
             .collect()
+    }
+
+    /// The wallets reached, and how many of them have nothing waiting. `now`: the one being worked
+    /// on, which is not done.
+    pub(super) fn wallets(&self, now: Option<&Address>) -> WalletsDone {
+        let all: HashSet<&Address> = self.states.iter().map(|st| &st.key.0).collect();
+        let waiting: HashSet<&Address> = (self.states.iter().filter(|st| st.pending > 0))
+            .map(|st| &st.key.0)
+            .chain(now)
+            .collect();
+        WalletsDone {
+            checked: all.len() - waiting.len().min(all.len()),
+            known: all.len(),
+        }
     }
 
     /// How many keys have traced value waiting.

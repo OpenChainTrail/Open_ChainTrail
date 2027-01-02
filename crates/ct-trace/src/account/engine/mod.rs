@@ -143,6 +143,8 @@ pub struct AccountTracer<'a> {
     progress: &'a mut (dyn FnMut(Progress) + Send),
     /// The last [`Reading`] told, repeated with new counts until the next request.
     reading: Option<Reading>,
+    /// The address being worked on, for the count of wallets done.
+    working: Option<Address>,
     config: AccountTraceConfig,
     min_amount: u128,
     /// Forward: the seed addresses (one, unless the trace has several starts).
@@ -227,6 +229,7 @@ pub async fn trace_account(
         reading: Some(Reading::Transaction {
             hash: parts[parts.len() - 1].tx.hash.clone(),
         }),
+        working: None,
         min_amount,
         starts: if config.direction == Direction::Forward {
             parts.iter().map(|p| p.to.clone()).collect()
@@ -576,6 +579,7 @@ pub async fn deposit_probe(
         labels,
         progress: &mut quiet,
         reading: None,
+        working: None,
         min_amount: 1,
         starts: HashSet::new(),
         several: false,
@@ -793,10 +797,12 @@ impl<'a> AccountTracer<'a> {
         loop {
             // Largest pending traced value first, so a limited budget goes to the biggest flows.
             let next = self.keys.next_pending();
+            self.working = None;
             let Some(key) = next else { break };
             self.tell(None);
             self.expect_keys();
             self.keys[&key].pending = 0;
+            self.working = Some(key.0.clone());
             if self.replays >= replay_budget {
                 self.stats.budget_exhausted = true;
                 self.terminate(&key, Terminate::Unexplored(StopReason::Budget));
@@ -826,6 +832,7 @@ impl<'a> AccountTracer<'a> {
             percent: None,
             waiting: None,
             to_read: None,
+            wallets: Some(self.keys.wallets(self.working.as_ref())),
         };
         (self.progress)(p);
     }

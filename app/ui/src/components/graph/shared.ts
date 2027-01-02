@@ -35,6 +35,9 @@ export interface GraphControls {
   pin: (id: string, on: boolean) => void;
   /** Where a drawn point is in the window, to open its menu there. */
   placeOf: (id: string) => { x: number; y: number } | null;
+  /** Where on the canvas a box of this size stands over nothing drawn; null: nowhere; undefined: the
+   * graph is not drawn yet, or still moves. */
+  emptyPlace: (size: { w: number; h: number }) => { x: number; y: number } | null | undefined;
 }
 
 /** Points to bring into view; `ifOut`: only where they are not in view as the drawing stands. */

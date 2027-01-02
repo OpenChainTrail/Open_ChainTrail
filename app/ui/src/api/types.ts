@@ -1097,6 +1097,14 @@ export interface TraceProgress {
   waiting?: Waiting | null;
   /** Bitcoin traces only: the most transactions still to read. */
   to_read?: StillToRead | null;
+  /** Account traces only: how many of the wallets reached so far are done. */
+  wallets?: WalletsDone | null;
+}
+
+/** The wallets a running account trace has reached, and how many it is done with (`ct_trace::WalletsDone`). */
+export interface WalletsDone {
+  checked: number;
+  known: number;
 }
 
 /** What a running Bitcoin trace may still read, at most (`ct_trace::StillToRead`). */

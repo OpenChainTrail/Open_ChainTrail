@@ -581,6 +581,9 @@ pub struct TraceProgress {
     /// Bitcoin traces only: the most transactions still to read.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub to_read: Option<ct_trace::StillToRead>,
+    /// Account traces only: the wallets reached so far, and how many of them are done.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wallets: Option<ct_trace::WalletsDone>,
 }
 
 impl TraceProgress {
@@ -596,6 +599,7 @@ impl TraceProgress {
             percent: p.percent,
             waiting: p.waiting.clone(),
             to_read: p.to_read,
+            wallets: p.wallets,
         }
     }
 }

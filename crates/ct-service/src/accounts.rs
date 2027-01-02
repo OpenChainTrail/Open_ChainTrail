@@ -471,6 +471,7 @@ impl AppService {
             percent: None,
             waiting: None,
             to_read: None,
+            wallets: None,
         });
         // USDC a contract passed on into Circle's CCTP in the transaction that paid it (ADR-0117).
         ct_trace::account::read_passed_on(&mut report, &recorder, &recorded_labels).await;

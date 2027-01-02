@@ -24,5 +24,5 @@ pub use report::{
     CheckStep, Direction, Flow, FlowRole, LabelSeen, Lead, LeadKind, MAX_HOPS_BACKWARD,
     MAX_HOPS_FORWARD, MAX_TXS_BACKWARD, MAX_TXS_FORWARD, Progress, Reading, SMALL_BRANCHES_LISTED,
     SeedOutput, SmallBranch, StillToRead, StopReason, TXS_PER_FURTHER_START, TraceConfig,
-    TraceReport, TraceStats, Waiting,
+    TraceReport, TraceStats, Waiting, WalletsDone,
 };
