@@ -9,7 +9,7 @@ import { formatInt, formatUnits, plural, shortId, whose } from "./format";
 import { LABELLED_GLYPH, categoryGlyph, drawnGlyph, glyphPath } from "./glyphs";
 import { lateCell } from "./late";
 import { CRIME_CATEGORIES, categoryName, insideSentence } from "./meaning";
-import { type MAsset, type MLabelSeen, type MLead, type Trace, isAllocated, severalStarts, traceLabels } from "./model";
+import { type MAsset, type MLabelSeen, type MLead, type Trace, severalStarts, traceLabels } from "./model";
 import { nameInTitle, shortLabel } from "./names";
 import { type PastService, SERVICE_ENDS, endingKind, nextSteps } from "./nextSteps";
 import { payoutChainNotes } from "./payoutChain";
@@ -18,7 +18,7 @@ import { askedService, outcomeTone, payerNotKnown, routeSteps } from "./reportPa
 import { mainRouteLead } from "./reportSections";
 import type { BarTone } from "./reportStyle";
 import { type PaidFrom, type RouteRow, paidFrom, serviceTransfers } from "./routeTable";
-import { type PlaceRow, placeName, placeRows, shortSteps } from "./shortAnswer";
+import { type PlaceRow, placeName, placeRows, sharesCaution, shortSteps } from "./shortAnswer";
 import { type StoryAnswer, leadCanBeAsked, limitSaid, outcomeGroup, placesOf, sharesNote, storyAnswer, unnamedService } from "./story";
 import { moneyAnswer, paidUnits } from "./storyMoney";
 import { aboutDollars } from "./worth";
@@ -74,7 +74,7 @@ export function roughUnits(value: bigint, decimals: number, up = false): string 
 
 const about = (t: Trace, amount: bigint, asset: MAsset = t.seedAsset) => `${roughUnits(amount, asset.decimals)} ${asset.symbol}`;
 const article = (words: string) => (/^[aeiou]/i.test(words) ? "an" : "a");
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** A share as a whole percent: never 0% of something, nor 100% of a part. */
 export function wholePercent(part: bigint, total: bigint): string {
@@ -126,11 +126,13 @@ export function paymentsAt(t: Trace, leads: readonly number[]): Payment[] {
       ? ends.reduce((n, k) => ({ amount: n.amount + t.leads[k]!.amount, equiv: n.equiv + t.leads[k]!.equiv }), { amount: 0n, equiv: 0n })
       : r;
     const own = got.amount < r.amount && got.amount * 1000n >= r.amount * 999n ? got : r;
+    const whole = r.whole ?? (r.basis === "allocation" ? own.amount : r.amount);
     return {
       time: r.time,
       amount: exactAmount(t, own.amount, r.asset),
       equiv: own.equiv,
-      whole: r.whole !== null && (r.whole - own.amount) * 1000n > r.whole ? exactAmount(t, r.whole, r.asset) : null,
+      // Whoever looks the payment up finds the whole amount: said however little it differs.
+      whole: whole > own.amount && exactAmount(t, whole, r.asset) !== exactAmount(t, own.amount, r.asset) ? exactAmount(t, whole, r.asset) : null,
       from: r.from.address,
       to: r.to.address,
       tx: r.txid,
@@ -441,8 +443,18 @@ export function splitBlock(t: Trace, past: PastService): Extract<Block, { kind: 
   return { kind: "split", back, amount: `${paidUnits(once ? t.shareBase : t.seedAmount, t.seedAsset.decimals)} ${t.seedAsset.symbol}`, word: once ? "counted once" : back ? "received" : "paid", rows };
 }
 
-/** What to do now, in a line or two. */
-export function nextBlock(t: Trace, past: PastService, asked: readonly Company[] = companies(t)): Extract<Block, { kind: "next" }> | null {
+/** "busy wallet", "wallets that pay many people": what these ends nobody names are, and how many places. */
+export function walletsName(t: Trace, ends: readonly number[]): { n: number; word: string } {
+  const n = new Set(ends.map((i) => t.leads[i]!.address ?? i)).size;
+  const kinds = new Set(ends.map((i) => (unnamedService(t.leads[i]!) ? "service" : outcomeGroup(t.leads[i]!))));
+  const many = n === 1 ? "" : "s";
+  const one = kinds.size === 1 ? [...kinds][0] : null;
+  if (one === "batches") return { n, word: n === 1 ? "wallet that pays many people" : "wallets that pay many people" };
+  return { n, word: one === "service" ? `unknown service${many}` : one === "busy" ? `busy wallet${many}` : `unknown wallet${many}` };
+}
+
+/** What to do now, in a line or two. `wallets`: the ends nobody names, to ask about where no company is known. */
+export function nextBlock(t: Trace, past: PastService, asked: readonly Company[] = companies(t), wallets: readonly number[] = []): Extract<Block, { kind: "next" }> | null {
   if (past === "service") return null;
   const busy = busyStartNote(t);
   if (busy) return { kind: "next", bold: "Ask about the address paid first.", text: `It is a busy wallet, owner unknown. Whoever runs it can say whose account got the ${severalStarts(t) ? "payments" : "payment"}.` };
@@ -461,9 +473,14 @@ export function nextBlock(t: Trace, past: PastService, asked: readonly Company[]
   }
   const top = mainRouteLead(t);
   const l = top === null ? undefined : t.leads[top];
-  const NOBODY = { kind: "next", bold: "Nobody to ask yet.", text: "New names are added every week, so trace it again later." } as const;
-  if (!l || unnamedService(l)) return NOBODY;
-  if (l.kind.kind === "unexplored") return { kind: "next", bold: "Nobody to ask yet.", text: "The trace stopped here and can go on in the app." };
+  const open = l?.kind.kind === "unexplored";
+  const { n, word } = walletsName(t, wallets);
+  // No company, but wallets whose owner an official request can find: "Report to hand over" names the same ones.
+  const NOBODY: Extract<Block, { kind: "next" }> =
+    wallets.length > 0
+      ? { kind: "next", bold: `Ask about the ${n === 1 ? "" : `${formatInt(n)} `}${word}.`, text: `Owner unknown. It usually takes an official request or a court order.${open ? " The trace can also go on in the app." : ""}` }
+      : { kind: "next", bold: "Nobody to ask yet.", text: open ? "The trace stopped here and can go on in the app." : "New names are added every week, so trace it again later." };
+  if (!l || unnamedService(l) || open) return NOBODY;
   const step = shortSteps(t, l, nextSteps(t, l, past), past)[0];
   if (!step) return NOBODY;
   // A step that names no company asks nobody, and a button is no word for paper.
@@ -490,7 +507,8 @@ export interface Move {
 export interface Way {
   /** The points' names for the picture, and whether the point has one. */
   points: { name: string; note: string; kind: "start" | "address" | "end" }[];
-  moves: (Move | { gap: string })[];
+  /** `n`: its number on the whole route, the same as in "Report to hand over". */
+  moves: ((Move & { n: number }) | { gap: string })[];
   tone: BarTone;
   glyph: string | null;
   /** Traced back: the payment is more than came this way, so other money joined. */
@@ -521,13 +539,14 @@ export function biggestWay(t: Trace, max = STEPS_SHOWN): Way | null {
     if (last(i)) return { name: named ?? label ?? (id ? shortId(id, 6, 4) : s.point.name), note: "", kind: "end" };
     return { name: label ?? (id ? shortId(id, 6, 4) : s.point.name), note: label && id ? shortId(id, 6, 4) : "", kind: "address" };
   });
-  const moves = r.steps.slice(0, -1).map((s, i): Move | { gap: string } => {
+  const moves = r.steps.slice(0, -1).map((s, i): Way["moves"][number] => {
     const link = s.link;
     if (!link) return { gap: s.gap ?? "" };
     const ends = (k: number) => r.steps[k]!.point.address ?? (seed(k) ? "This payment" : points[k]!.name);
     const ofEnd = (back ? i === 0 : i === r.steps.length - 2) && together.length > 1;
     const sum = together.reduce((n, p) => n + p.equiv, 0n);
     return {
+      n: link.n,
       amount: ofEnd ? exactAmount(t, sum) : link.amount,
       brief: ofEnd ? about(t, sum) : `${roughUnits(BigInt(link.sum), link.asset.decimals)} ${link.asset.symbol}`,
       when: ofEnd ? daysWords(together.map((p) => p.time)) : link.time === null ? "Time not known" : `${timeWords(link.time)} UTC`,
@@ -565,9 +584,10 @@ export function stripBlock(way: Way): Extract<Block, { kind: "strip" }> {
   const base = { kind: "strip", tone: way.tone, glyph: way.glyph } as const;
   if (points.length <= STRIP_POINTS) return { ...base, points, links: moves.map(link) };
   const tail = points.length - 2;
-  const left = moves.length - 3;
-  const skipped = { over: plural(left + 1, "more step"), under: "", gap: true };
-  return { ...base, points: [points[0]!, points[1]!, points[tail]!, points[tail + 1]!], links: [link(moves[0]!), skipped, link(moves[moves.length - 1]!)] };
+  const [first, last] = [moves[0]!, moves[moves.length - 1]!];
+  // Counted on the whole route: the steps left out of the list are left out here too.
+  const skipped = { over: plural("gap" in first || "gap" in last ? moves.length - 2 : last.n - first.n - 1, "more step"), under: "", gap: true };
+  return { ...base, points: [points[0]!, points[1]!, points[tail]!, points[tail + 1]!], links: [link(first), skipped, link(last)] };
 }
 
 /** Account chains: every transfer followed was traced whole, so no amount of it is an estimate. */
@@ -575,7 +595,8 @@ const wholeTransfers = (t: Trace) => t.chain !== "bitcoin" && t.flows.length > 0
 
 /** The line under the first page's picture. */
 export function wordsNote(t: Trace): string {
-  return sharesNote(t) && t.leads.some((l) => isAllocated(t, l)) && !wholeTransfers(t) ? "Amounts are estimates." : "";
+  const said = sharesCaution(sharesNote(t))?.line;
+  return said && !wholeTransfers(t) ? cap(said.replace(/^The money was mixed: /, "")) : "";
 }
 
 /** A payment as an entry of a list. */

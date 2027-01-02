@@ -132,7 +132,10 @@ export function routePicture(t: Trace, story: StoryRoute, rows: readonly PlaceRo
     const word = basisWord(s);
     if (i < steps.length - 1) stops.push(stopOf(t, e, word));
     else if (forward) stops.push(endStop(t, story, e, word));
-    else stops.push({ ...stopOf(t, e, word), name: "The payment", amount: paid });
+    else {
+      const s = stopOf(t, e, word);
+      stops.push({ ...s, name: "The payment", at: [s.name && e.address ? s.name : null, s.at].filter(Boolean).join(" · ") || null, amount: paid });
+    }
   });
   let legs = steps.map((s) => legOf(t, s));
   let shown = stops;

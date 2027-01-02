@@ -11,7 +11,18 @@ import btcBackward from "../../fixtures/btc_trace_backward.json";
 import type { TraceView } from "../api/types";
 import { BEHIND_SERVICE_TEXT, pastServiceNote } from "../lib/nextSteps";
 import { pastServiceBlocks } from "../lib/report";
-import { busyForm, nextTrace, tooBusyToFollow } from "./DetailsPanel";
+import colonial from "../../fixtures/btc_trace_colonial.json";
+import { busyForm, hereWords, nextTrace, tooBusyToFollow } from "./DetailsPanel";
+
+describe("what the money did at a point", () => {
+  it("only reached an address the trace did not follow further", () => {
+    const t = toTrace(colonial as unknown as TraceView);
+    const words = t.leads.map((l) => [l.kind.kind, hereWords("forward", [l])]);
+    expect(words).toContainEqual(["unexplored", "reached this address"]);
+    for (const [kind, said] of words) expect(said).toBe(kind === "unexplored" ? "reached this address" : "ended here");
+    expect(hereWords("backward", t.leads)).toBe("came from here");
+  });
+});
 
 describe("continuing a trace from a node", () => {
   it("always carries the share this trace followed there, and offers nothing for none", () => {
