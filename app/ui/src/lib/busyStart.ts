@@ -5,7 +5,7 @@
 // it looks like, so past such a wallet the leads are shares, or the trace stops at its limit.
 
 import type { BusyStartView } from "../api/types";
-import { formatInt, formatUnitsShort } from "./format";
+import { formatCount, formatInt, formatUnitsShort } from "./format";
 import { historyLimit } from "./meaning";
 import type { Trace } from "./model";
 import { readInPart } from "./readInPart";
@@ -36,11 +36,11 @@ export function busyStart(t: Trace): BusyStartView | null {
   return t.source.kind === "account" ? (t.source.view.busy_start ?? null) : null;
 }
 
-/** "about 2,002 transactions and 1,800 token transfers", as counted by the source. */
+/** "2,002 transactions and at least 1,000 token transfers", as counted by the source. */
 export function busyCounts(b: BusyStartView): string {
   const parts: string[] = [];
-  if (b.tx_count > 0) parts.push(`${formatInt(b.tx_count)} transaction${b.tx_count === 1 ? "" : "s"}`);
-  if (b.token_transfer_count > 0) parts.push(`${formatInt(b.token_transfer_count)} token transfer${b.token_transfer_count === 1 ? "" : "s"}`);
+  if (b.tx_count > 0) parts.push(`${formatCount(b.tx_count, b.tx_count_at_least)} transaction${b.tx_count === 1 ? "" : "s"}`);
+  if (b.token_transfer_count > 0) parts.push(`${formatCount(b.token_transfer_count, b.token_transfer_count_at_least)} token transfer${b.token_transfer_count === 1 ? "" : "s"}`);
   return parts.join(" and ");
 }
 

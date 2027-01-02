@@ -16,9 +16,9 @@ wallet), and hand over a report that says how sure each step is.
 
 Facts read from the chain are checked against a second source. Names and guesses can be wrong, so we count how often:
 
-- **Names.** We test the app like an exam. We took 41 Bitcoin deposit addresses whose exchange is known from court papers, hid those
-  answers from the app, and let it work out the names by itself. It got 25 right and 3 wrong, gave no name for 12, and 1 couldn't be
-  judged. In normal use the app has those answers too. All groups, and every wrong name, are in [NAMES.md](docs/tracing/NAMES.md).
+- **Names.** We test the app like an exam, on cases it was not built on. We gave it 84 Bitcoin deposit addresses it had not been tried on,
+  whose company is known from court papers and records, with those answers hidden: 63 right, 11 wrong, 3 with a name two companies share,
+  5 without a name, 2 not read. Every set, and what was wrong, is in [NAMES.md](docs/tracing/NAMES.md).
 - **Guesses**, such as which part of a payment is change: [ERROR_RATES.md](docs/tracing/ERROR_RATES.md).
 
 These are counts of the cases tested, not a forecast for your trace. Verify every lead before you act on it.

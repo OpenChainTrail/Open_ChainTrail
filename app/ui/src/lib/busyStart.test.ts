@@ -5,6 +5,7 @@ import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
 import { busyClause, busyCounts, busyStartNote, busyStartReportLines } from "./busyStart";
 import { fromAccount } from "./model";
 import { busyStartBlocks, traceBlocks } from "./report";
+import { paperReport } from "./reportPaper";
 import { shortReport } from "./reportShort";
 
 const view = ethExchange as unknown as AccountTraceView;
@@ -22,6 +23,17 @@ const found: BusyStartView = {
 const busyView = { ...view, busy_start: found } as AccountTraceView;
 
 describe("a busy wallet at the start of a trace (ADR-0066)", () => {
+  it("a count the source cut off is never printed as the whole one", () => {
+    const cut = { ...found, tx_count: 1000, token_transfer_count: 1000, tx_count_at_least: true, token_transfer_count_at_least: true };
+    expect(busyCounts(cut)).toBe("at least 1,000 transactions and at least 1,000 token transfers");
+    const t = { ...view, busy_start: cut } as AccountTraceView;
+    for (const doc of [traceBlocks(t), paperReport(t).blocks, shortReport(t).blocks]) {
+      const printed = JSON.stringify(doc);
+      expect(printed).toContain("at least 1,000 token transfers");
+      expect(printed).not.toMatch(/(?<!at least )1,000 (?:transactions|token transfers)/);
+    }
+  });
+
   it("nothing is said without the note, or on a backward trace", () => {
     expect(busyStartNote(fromAccount(view))).toBeNull();
     expect(busyStartNote(fromAccount({ ...(ethBackward as unknown as AccountTraceView), busy_start: found }))).toBeNull();

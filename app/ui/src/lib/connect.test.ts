@@ -120,6 +120,10 @@ describe("wallets compared (ADR-0115)", () => {
     expect(setAsideText(view.set_aside[0]!, m)).toBe("Wallets 1, 2 and 5 used Example Exchange.");
     const of = { txids: ["a", "b"], tx_count: 90, used_by: asked.slice(0, 2) };
     expect(setAsideText({ why: "trade", ...of }, m)).toBe("Wallets 1 and 2 signed what looks like a purchase together 90 times.");
+    // A count the source cut off is a lower bound, on this page too.
+    const busy = { why: "busy", address: "0x1", tx_count: 1000, used_by: asked.slice(0, 2) } as const;
+    expect(setAsideText({ ...busy, at_least: true }, m)).toBe("Wallets 1 and 2 used one busy address (at least 1,000 transactions).");
+    expect(setAsideText(busy, m)).toBe("Wallets 1 and 2 used one busy address (1,000 transactions).");
     expect(setAsideText({ why: "coin_join", ...of, tx_count: 1 }, m)).toBe("Wallets 1 and 2 mixed coins together (CoinJoin).");
     expect(limits(view)).toEqual([]);
     const cut = { ...view, addresses: view.addresses.map((a, i) => (i === 0 ? { ...a, whole: false, read: 200, tx_count: 950 } : a)), not_looked_at: 2 };

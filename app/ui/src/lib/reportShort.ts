@@ -49,7 +49,7 @@ import { askedService, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, 
 import { paymentBlocks, wholeAmount, wholeWords } from "./reportPayment";
 import { mainRouteLead } from "./reportSections";
 import { paidFrom, serviceTransfers } from "./routeTable";
-import { type StoryAnswer, answerDocumentNote, leadCanBeAsked, limitSaid, sharesNote, storyAnswer } from "./story";
+import { type StoryAnswer, answerDocumentNote, documentClaimText, leadCanBeAsked, limitSaid, sharesNote, storyAnswer } from "./story";
 import { headRow, nameCaution, placeName, placeRows, sharesCaution } from "./shortAnswer";
 import { swapPayeeNotes, swapPayeesLine } from "./swapPayees";
 
@@ -420,6 +420,8 @@ export function shortReport(
   // Whether the facts were checked stands with the answer it is about, on page one: never last in a list.
   const facts = shortFacts(t, ctx);
   if (!facts.bad) blocks.push({ kind: "text", style: "small", text: facts.line.endsWith("not asked.") ? facts.line : `${facts.line} ${facts.text}`.trim() });
+  const claimed = known ? documentClaimText(t) : null;
+  if (claimed) blocks.push({ kind: "text", style: "small", text: claimed });
   // Who got the other coin of a swap, all in one small line: the full report names each address.
   const swapped = past === null ? swapPayeeNotes(t) : [];
   const swapLine = swapPayeesLine(t, swapped, true);

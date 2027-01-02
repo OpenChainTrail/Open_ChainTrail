@@ -9,7 +9,7 @@ import type { Block } from "./report";
 import { biggestWay, companies, daysWords, paymentsAt, roughUnits, splitRows, wholePercent } from "./reportAnswer";
 import { SERVICE_ENDS, endingKind } from "./nextSteps";
 import { paperReport } from "./reportPaper";
-import { shortRequestBlocks } from "./reportShort";
+import { shortReport, shortRequestBlocks } from "./reportShort";
 import { mainRouteLead } from "./reportSections";
 import { routeSteps } from "./reportParts";
 import { sharesNote } from "./story";
@@ -160,6 +160,41 @@ describe("the report on one trace (ADR-0192)", () => {
     expect(new Set(ps.map((p) => [p.tx, p.from, p.to].join())).size).toBe(ps.length);
   });
 
+  it("puts the address, the transaction, when and how much in the box that asks", () => {
+    let boxes = 0;
+    for (const [f, view] of all) {
+      const { blocks } = paperReport(view, {}, when);
+      const box = one(blocks, "ask");
+      if (!box) continue;
+      boxes += 1;
+      const t = toTrace(view);
+      const c = companies(t)[0]!;
+      const big = [...c.payments].sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0))[0]!;
+      const said = box.rows.map((r) => r.value).join("\n");
+      for (const x of [t.direction === "backward" ? big.from : big.to, big.tx, big.amount]) if (x) expect(said, f).toContain(x);
+      if (big.time !== null) expect(said, f).toContain(" UTC");
+      // The same payment is not printed again under it.
+      const again = blocks.filter((b) => b.kind === "pay" && b.figure === big.amount && b.rows.some((r) => r.value === big.tx) && b.rows.some((r) => r.value === (t.direction === "backward" ? big.from : big.to)));
+      expect(again.length, f).toBe(0);
+    }
+    expect(boxes).toBeGreaterThan(5);
+  });
+
+  it("says that the money was seized, and what the court document says, in both reports", () => {
+    // The names as the built-in labels have them now: the recording has older ones.
+    const view = JSON.parse(JSON.stringify(of("btc_trace_colonial")).replaceAll(/Colonial Pipeline ransom \(2021\): the FBI's \\"Subject Address\\"/g, "Colonial Pipeline ransom (2021): address it was seized at").replaceAll("addresses on the affidavit's trail", "addresses on its way")) as AnyTrace;
+    const full = paperReport(view, {}, when).blocks;
+    const lead = one(full, "lead")!;
+    expect(lead.text).toContain("an address labelled “Colonial Pipeline ransom 2021, seized”");
+    expect(lead.facts.map((f) => f.value)).toContain("Colonial Pipeline ransom 2021, seized");
+    for (const blocks of [full, shortReport(view, {}, when).blocks]) {
+      expect(words(blocks)).toContain("the FBI holds its private key. That is the document's claim, not a finding of this trace.");
+      expect(words(blocks)).toContain("Colonial Pipeline ransom 2021, seized");
+    }
+    // A trace of nobody's documented case says nothing of a document.
+    expect(words(paperReport(of("btc_trace_backward"), {}, when).blocks)).not.toContain("the document's claim");
+  });
+
   it("keeps the largest examples to a few pages", async () => {
     for (const [name, most] of [["btc_trace_payout_chain", 2], ["tron_trace_hamas", 2], ["btc_trace_fanin", 3], ["btc_trace_large", 3], ["btc_trace_colonial_backward", 3]] as const) {
       const doc = await PDFDocument.load(await renderPdf(paperReport(of(name), {}, when), fontFiles()));
@@ -201,7 +236,7 @@ describe("the report on one trace (ADR-0192)", () => {
     const view = of("btc_trace_payout_chain");
     const { blocks } = paperReport(view, { about: { name: "", reference: "R-17", own_address: "", what_happened: "" } } as never, when);
     expect(one(blocks, "ask")!.asks).toEqual(["Are these addresses yours?", "Please keep the records of the accounts behind these payments.", "Where did you send the money after the swap?"]);
-    expect(words(blocks)).toContain("3 payments, 6.88934272 BTC in all, largest first.");
+    expect(words(blocks)).toContain("With the one above: 3 payments, 6.88934272 BTC in all.");
     const lead = one(blocks, "lead")!;
     expect([lead.report, lead.made]).toEqual(["Bitcoin trace report", "25 November 2025 · Ref. R-17"]);
     expect(lead.facts).toEqual([

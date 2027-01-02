@@ -8,7 +8,7 @@
 import { type ReactNode, useContext, useId, useMemo, useRef, useState } from "react";
 import { isMock } from "../api/client";
 import { busyAfter, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "../lib/busyStart";
-import { documentSays, isDocumentedCase, mostStoppedAt, sentFromFlagged } from "../lib/documented";
+import { isDocumentedCase, sentFromFlagged } from "../lib/documented";
 import { feePayerAt, feePayerNotes } from "../lib/feePayer";
 import { formatShare } from "../lib/format";
 import { freezeAtHand } from "../lib/freezeRead";
@@ -29,7 +29,7 @@ import { busyReportLines, paymentLines } from "../lib/reportPayment";
 import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { REPORT, REPORT_AND_TELL, confidenceOf, headRow, holds, nameCaution, placeRows, senderCaution, sharesCaution, shortSteps } from "../lib/shortAnswer";
 import { STARTS_SHOWN, startText } from "../lib/starts";
-import { answerDocumentNote, backwardAddresses, listWords, namesNobody, sharesNote, storyAnswer, storyRoute, wayLeads } from "../lib/story";
+import { answerDocumentNote, backwardAddresses, listWords, namesNobody, sharesNote, storyAnswer, storyRoute, traceDocument, wayLeads } from "../lib/story";
 import { aboutUnits, moneyAnswer } from "../lib/storyMoney";
 import { swapPayeeNotes, swapPayeesLine } from "../lib/swapPayees";
 import { swapAt, swapNotes } from "../lib/swaps";
@@ -167,10 +167,7 @@ export function StoryView({
   const swapLine = swapPayeesLine(t, swapPayees);
   const chains = useMemo(() => payoutChainNotes(t), [t]);
   const shares = useMemo(() => sharesNote(t), [t]);
-  const says = useMemo(
-    () => documentSays(t.seed, [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))], mostStoppedAt(t)),
-    [t],
-  );
+  const says = useMemo(() => traceDocument(t), [t]);
   const know = useMemo((): KnowItem[] => {
     const items: KnowItem[] = [];
     const document = answerDocumentNote(t, answer);

@@ -267,6 +267,7 @@ async fn between(
             aside.push(ConnectSetAsideView::Busy {
                 address,
                 tx_count: activity(&s),
+                at_least: s.tx_count_at_least || s.token_transfer_count_at_least,
                 used_by,
             });
             continue;

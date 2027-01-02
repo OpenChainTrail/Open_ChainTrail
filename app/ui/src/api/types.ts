@@ -1345,7 +1345,7 @@ export interface ConnectWaveView {
 
 export type ConnectSetAsideView =
   | { why: "named"; address: string; entity: string; used_by: string[] }
-  | { why: "busy"; address: string; tx_count: number; used_by: string[] }
+  | { why: "busy"; address: string; tx_count: number; at_least?: boolean; used_by: string[] }
   | { why: "contract"; address: string; used_by: string[] }
   | { why: "payer"; address: string; used_by: string[] }
   /** Transactions they signed together that several parties built: the first of them, and how many. */
@@ -2676,6 +2676,9 @@ export interface BusyStartView {
   address: string;
   tx_count: number;
   token_transfer_count: number;
+  /** The source counted only this far: there are at least so many. */
+  tx_count_at_least?: boolean;
+  token_transfer_count_at_least?: boolean;
   claim: Claim;
 }
 

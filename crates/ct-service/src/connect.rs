@@ -227,6 +227,9 @@ pub enum ConnectSetAsideView {
     Busy {
         address: String,
         tx_count: u64,
+        /// The source counted only this far.
+        #[serde(default)]
+        at_least: bool,
         used_by: Vec<String>,
     },
     /// The shared address is a contract, which many people use.
@@ -515,6 +518,7 @@ async fn between(
             out.set_aside.push(ConnectSetAsideView::Busy {
                 address,
                 tx_count,
+                at_least: false,
                 used_by,
             });
         } else {

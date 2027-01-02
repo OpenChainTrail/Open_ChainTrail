@@ -216,7 +216,7 @@ function block(b: Block, next: () => number, h: Heading): string {
     case "lines":
       return `<table class="lines">\n<colgroup>${b.columns.map((k) => `<col style="width:${(k.width * 100).toFixed(1)}%">`).join("")}</colgroup>\n<thead><tr>${b.columns.map((k) => `<th scope="col"${cls(k.right && "right")}>${escapeHtml(k.title)}</th>`).join("")}</tr></thead>\n<tbody>\n${b.rows.map((r) => `<tr>${r.map((x, i) => `<td${cls(b.columns[i]?.mono && "mono", b.columns[i]?.right && "right")}>${escapeHtml(x)}</td>`).join("")}</tr>`).join("\n")}\n</tbody>\n</table>`;
     case "ask":
-      return `<section class="ask">\n<p class="question">${escapeHtml(b.question)}</p>\n<p class="small">${escapeHtml(b.text)}</p>\n<ol>${b.asks.map((a) => `<li>${escapeHtml(a)}</li>`).join("")}</ol>${b.tx ? `\n<p class="small">Payment <span class="mono">${escapeHtml(b.tx)}</span></p>` : ""}\n</section>`;
+      return `<section class="ask">\n<p class="question">${escapeHtml(b.question)}</p>\n<p class="small">${escapeHtml(b.text)}</p>\n<dl>\n${b.rows.map((r) => `<dt>${escapeHtml(r.label)}</dt><dd${cls(r.mono && "mono")}>${escapeHtml(r.value)}</dd>`).join("\n")}\n</dl>\n<ol>${b.asks.map((a) => `<li>${escapeHtml(a)}</li>`).join("")}</ol>\n</section>`;
     case "cover":
       return `<header class="cover">\n<div class="band">\n<p class="kicker">OpenChainTrail</p>\n<h1>${escapeHtml(b.title)}</h1>\n<p class="subtitle">${escapeHtml(b.subtitle)}</p>\n</div>\n<dl class="meta">\n${b.meta.map((m) => `<div><dt>${escapeHtml(m.label)}</dt><dd>${escapeHtml(m.value)}</dd></div>`).join("\n")}\n</dl>\n</header>`;
     case "heading": {

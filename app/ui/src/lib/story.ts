@@ -18,7 +18,7 @@ import { type StartsAnswer, startsAnswer } from "./starts";
 import { REST_LABELLED, behaviourWords, isBatchPayer, isBusyOnly, isPlainContract } from "./leadNames";
 import { listedFirst } from "./labelNotes";
 import { labelName, nameInTitle, quoted, shortLabel } from "./names";
-import { calledInDocument, documentSays, sameDocumentNote } from "./documented";
+import { type CaseDocument, calledInDocument, documentSays, mostStoppedAt, sameDocumentNote } from "./documented";
 import { heldAfterSwap, heldMeaning, sharedSwap, swappedTitle } from "./swaps";
 import { type OnTheWay, onTheWay } from "./onTheWay";
 import { backwardSummary } from "./nextSteps";
@@ -774,6 +774,16 @@ export function stopLabelWords(forward: boolean, entities: string[], addresses =
 /** The words of the bar for the address the answer opens with (ADR-0141). */
 export function wayLabel(way: OnTheWay): string {
   return `Reached an address labelled ${labelName(way.entity)}, then went on`;
+}
+
+/** What a documented case's own document says of where this trace went, or null. */
+export const traceDocument = (t: Trace): CaseDocument | null =>
+  documentSays(t.seed, [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))], mostStoppedAt(t));
+
+/** The document's claim in a report, in one piece, marked as one. */
+export function documentClaimText(t: Trace): string | null {
+  const says = traceDocument(t);
+  return says && `${says.short} That is the document's claim, not a finding of this trace.`;
 }
 
 /** Where the label the answer opens with is read from the case's own document (`sameDocumentNote`): the

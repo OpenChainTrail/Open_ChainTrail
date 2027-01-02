@@ -999,8 +999,12 @@ class Layout {
     const asks = b.asks.map((a) => this.type.wrap(a, item.face, item.size, inner - 16));
     const listed = asks.reduce((n, l) => n + l.length * lineHeight(item), 0) + (asks.length > 0 ? 10 : 0);
     const mono = this.look.cellMono;
-    const tx = b.tx ? this.type.wrap(b.tx, mono.face, mono.size, inner - PAY.labelW) : [];
-    const h = pad * 1.6 + qs.length * lineHeight(q) + ts.length * lineHeight(st) + listed + (tx.length > 0 ? 4 + tx.length * lineHeight(mono) : 0);
+    const rows = b.rows.map((r) => {
+      const style = r.mono ? mono : this.look.value;
+      return { label: r.label, style, lines: this.type.wrap(r.value, style.face, style.size, inner - PAY.labelW) };
+    });
+    const told = rows.reduce((n, r) => n + r.lines.length * lineHeight(r.style) + 1.2, rows.length > 0 ? 5 : 0);
+    const h = pad * 1.6 + qs.length * lineHeight(q) + ts.length * lineHeight(st) + told + listed;
     this.ensure(h);
     this.round(MARGIN.left, this.y, this.width, h, 9, SURFACE);
     let y = this.y - pad * 0.8;
@@ -1012,6 +1016,14 @@ class Layout {
     };
     this.tags.leaf("P", () => put(qs, q));
     this.tags.leaf("P", () => put(ts, st));
+    if (rows.length > 0) y -= 5;
+    for (const r of rows) {
+      this.tags.leaf("P", () => {
+        this.drawLine(this.type.wrap(r.label, "regular", PAY.note.size, PAY.labelW)[0]!, MARGIN.left + pad, y - lineHeight(r.style) * 0.73, PAY.note);
+        put(r.lines, r.style, MARGIN.left + pad + PAY.labelW);
+      });
+      y -= 1.2;
+    }
     if (asks.length > 0) y -= 5;
     asks.forEach((l, k) =>
       this.tags.leaf("P", () => {
@@ -1019,13 +1031,6 @@ class Layout {
         put(l, item, MARGIN.left + pad + 16);
       }),
     );
-    if (asks.length > 0) y -= 5;
-    if (tx.length > 0)
-      this.tags.leaf("P", () => {
-        y -= 4;
-        this.drawLine(this.type.wrap("Payment", "regular", PAY.note.size, 100)[0]!, MARGIN.left + pad, y - lineHeight(mono) * 0.73, PAY.note);
-        put(tx, mono, MARGIN.left + pad + PAY.labelW);
-      });
     this.y -= h + 6;
   }
 

@@ -1573,6 +1573,11 @@ pub struct BusyStartView {
     pub address: String,
     pub tx_count: u64,
     pub token_transfer_count: u64,
+    /// The source counted only this far: there are at least so many.
+    #[serde(default)]
+    pub tx_count_at_least: bool,
+    #[serde(default)]
+    pub token_transfer_count_at_least: bool,
     pub claim: ct_core::Claim,
 }
 

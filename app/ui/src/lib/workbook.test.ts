@@ -34,7 +34,7 @@ function texts(blocks: Block[]): string[] {
       case "lines":
         return [...b.columns.map((c) => c.title), ...b.rows.flat()];
       case "ask":
-        return [b.question, b.text, ...(b.tx ? [b.tx] : [])];
+        return [b.question, b.text, ...b.rows.flatMap((r) => [r.label, r.value]), ...b.asks];
       case "title":
       case "heading":
       case "text":

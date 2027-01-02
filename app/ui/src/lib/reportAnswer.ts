@@ -291,7 +291,8 @@ function plainEnd(t: Trace, r: PlaceRow): { words: string; bold: string | null }
   if (named?.count === 1) {
     const name = shortLabel(named.entity);
     if (r.leads.every((i) => lowClaim(t.leads[i]!.stopLabel?.claim))) return { words: `possibly ${back ? "came from" : "went to"} ${name}`, bold: name };
-    return { words: `${back ? "came from" : "went to"} ${many ? `${formatInt(placesOf(t, r.leads))} addresses` : "an address"} labelled ${name}`, bold: name };
+    // A name with a comma of its own ("Colonial Pipeline ransom 2021, seized") is marked off from the sentence.
+    return { words: `${back ? "came from" : "went to"} ${many ? `${formatInt(placesOf(t, r.leads))} addresses` : "an address"} labelled ${name.includes(",") ? `“${name}”` : name}`, bold: name };
   }
   switch (r.outcome.group) {
     case "flagged":
