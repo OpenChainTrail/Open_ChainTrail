@@ -180,6 +180,7 @@ impl<'p> Clock<'p> {
             percent: Some(self.percent),
             waiting,
             to_read: None,
+            wallets: None,
         });
     }
 }

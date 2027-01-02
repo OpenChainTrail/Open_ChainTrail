@@ -1,7 +1,10 @@
 // Graph legend: shape + colour per meaning, and how edges are drawn. Only the marks on the graph
-// now (`legendMarks` in lib/legend.ts), so it is short and always true of the picture; open, it is a
-// strip under the graph, never over a point.
+// now (`legendMarks` in lib/legend.ts), so it is short and always true of the picture. Open, it stands in
+// an empty place on the graph, which stays as it is; where there is none it lies over the results
+// panel, and with that folded it is a strip under the graph: never over a point.
 
+import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
+import type { GraphControls } from "./graph/shared";
 import { traceMark } from "../lib/join";
 import { CROSS_ORDER, type CrossStatus } from "../lib/cross";
 import { GLYPHS, LABELLED_GLYPH, SIGNS, type Sign, signName } from "../lib/glyphs";
@@ -108,7 +111,97 @@ function rememberLegend(open: boolean) {
   }
 }
 
-export function Legend({ display, chain, lit, chosen }: {
+/** The widths tried for the open legend, in px: the usual one, a flatter one, a narrower and higher one. */
+const WIDTHS = [300, 440, 230];
+/** How often, and after how long, the graph is asked again while it is not drawn or moves. */
+const TRIES = 25;
+const AGAIN_MS = 200;
+
+/** Room around it over the results panel, and the least of that panel's height it may ask for. */
+const BESIDE = 12;
+const SIDE_LEAST = 320;
+
+/** Over the results panel at its foot, as wide as it allows; null where the panel is folded or stands under the graph. */
+function besideGraph(el: HTMLElement): { x: number; y: number; w: number; fixed: true } | null {
+  const side = el.closest(".board")?.querySelector(":scope > .side")?.getBoundingClientRect();
+  const graph = el.closest(".canvas-stage")?.getBoundingClientRect();
+  if (!side || !graph || side.left < graph.right || side.height < SIDE_LEAST) return null;
+  const w = Math.min(WIDTHS[0]!, side.width - 2 * BESIDE);
+  el.style.width = `${w}px`;
+  const y = Math.min(graph.bottom, side.bottom) - BESIDE - el.offsetHeight;
+  return w < WIDTHS[2]! || y < side.top ? null : { x: side.left + BESIDE, y, w, fixed: true };
+}
+
+type Place = { x: number; y: number; w: number; fixed?: true };
+
+/** A place for the open legend on the graph or beside it; null: nowhere; undefined: the graph is not drawn yet. */
+function placeFor(el: HTMLElement, controls: GraphControls | null): Place | null | undefined {
+  const was = el.getAttribute("style");
+  const strip = el.classList.contains("strip");
+  // Measured as it would stand there: a strip sets its words another way.
+  el.classList.remove("strip");
+  let found: Place | null | undefined = null;
+  for (const w of WIDTHS) {
+    el.style.cssText = `position:absolute;visibility:hidden;max-width:none;max-height:none;border-width:1px;width:${w}px`;
+    const at = controls ? controls.emptyPlace({ w, h: el.offsetHeight }) : undefined;
+    found = at && { ...at, w };
+    if (found !== null) break;
+  }
+  found = found === null ? besideGraph(el) : found;
+  if (strip) el.classList.add("strip");
+  if (was === null) el.removeAttribute("style");
+  else el.setAttribute("style", was);
+  return found;
+}
+
+/** Where the open legend stands: a place on the graph or beside it, or "strip" under it; null while that is worked out. */
+function usePlace(box: RefObject<HTMLDetailsElement | null>, controls: RefObject<GraphControls | null>, open: boolean, said: string) {
+  const [place, setPlace] = useState<Place | "strip" | null>(null);
+  const [size, setSize] = useState(0);
+  useEffect(() => {
+    const on = () => setSize((n) => n + 1);
+    window.addEventListener("resize", on);
+    // The results panel folded, opened or made wider.
+    const side = box.current?.closest(".board")?.querySelector(":scope > .side");
+    const seen = side && typeof ResizeObserver !== "undefined" ? new ResizeObserver(on) : null;
+    if (side) seen?.observe(side);
+    return () => {
+      window.removeEventListener("resize", on);
+      seen?.disconnect();
+    };
+  }, [box]);
+  useEffect(() => {
+    if (!open) {
+      setPlace(null);
+      return;
+    }
+    let tries = 0;
+    let timer = 0;
+    const look = () => {
+      const el = box.current;
+      if (!el) return;
+      const found = placeFor(el, controls.current);
+      if (found === undefined && ++tries < TRIES) timer = window.setTimeout(look, AGAIN_MS);
+      else setPlace(found ?? "strip");
+    };
+    timer = window.setTimeout(look, 0);
+    return () => window.clearTimeout(timer);
+  }, [box, controls, open, said, size]);
+  // The graph was moved under it: to another empty place where there is one. Where there is none it stays: a strip
+  // would change the size of the graph, and so the view the person has just set.
+  useEffect(() => {
+    if (!open || place === null || place === "strip" || place.fixed) return;
+    return controls.current?.onSettled(() => {
+      const el = box.current;
+      if (!el || !controls.current || controls.current.isClear({ x1: place.x, y1: place.y, x2: place.x + el.offsetWidth, y2: place.y + el.offsetHeight })) return;
+      const found = placeFor(el, controls.current);
+      if (found) setPlace(found);
+    });
+  }, [box, controls, open, place]);
+  return place;
+}
+
+export function Legend({ display, chain, lit, chosen, controls }: {
   /** The graph as drawn. */
   display: Display;
   chain: string;
@@ -116,14 +209,25 @@ export function Legend({ display, chain, lit, chosen }: {
   lit: boolean;
   /** Something on it is chosen. */
   chosen: boolean;
+  controls: RefObject<GraphControls | null>;
 }) {
   const on = legendMarks(display);
+  const box = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(legendOpen);
+  const place = usePlace(box, controls, open, `${display.elements.length} ${lit} ${chosen}`);
+  const style: CSSProperties | undefined = !open || place === "strip" ? undefined : place ? { position: place.fixed ? "fixed" : undefined, zIndex: place.fixed ? 30 : undefined, left: place.x, top: place.y, bottom: "auto", width: place.w, maxWidth: "none" } : { visibility: "hidden" };
   const account = chain !== "bitcoin";
   return (
     <details
-      className="legend"
-      open={legendOpen()}
-      onToggle={(e) => rememberLegend((e.currentTarget as HTMLDetailsElement).open)}
+      ref={box}
+      className={open && place === "strip" ? "legend strip" : "legend"}
+      style={style}
+      open={open}
+      onToggle={(e) => {
+        const now = (e.currentTarget as HTMLDetailsElement).open;
+        rememberLegend(now);
+        setOpen(now);
+      }}
     >
       <summary>Legend</summary>
       <ul>

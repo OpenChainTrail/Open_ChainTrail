@@ -85,7 +85,7 @@ export function busyReportLines(t: Trace, n: BusyStartNote, freeze: readonly str
     "",
     `Report first: the address paid, ${n.found.address}`,
     n.short,
-    `${who} Whoever runs it can say whose account ${several ? "these payments" : "this payment"} went to.`,
+    `${who} An official request can find out who runs it and whose account ${several ? "these payments" : "this payment"} went to.`,
     ...freeze,
   ];
 }

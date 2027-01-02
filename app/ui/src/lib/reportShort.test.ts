@@ -332,13 +332,39 @@ describe("page one of the short report is complete by itself (ADR-0167)", () => 
         at((b) => b.kind === "cover"),
         at((b) => b.kind === "fields" || b.kind === "table"),
         at((b) => b.kind === "answer"),
-        at((b) => b.kind === "heading" && b.text.startsWith("Who to ask")),
+        at((b) => b.kind === "heading" && /^(?:Who to ask|Still to identify)/.test(b.text)),
         // Left out where the trace has nothing to warn of (the next describe has that rule).
         ...(shortCautions(toTrace(v), {}, null).some((c) => c.line !== shortFacts(toTrace(v), {}).line) ? [at((b) => b.kind === "points")] : []),
         at((b) => b.kind === "pagebreak"),
       ];
       expect(order.every((x, i) => x >= 0 && (i === 0 || x > order[i - 1]!)), `${file} ${order.join()}`).toBe(true);
     }
+  });
+  it("keeps the two apart in the line on the ones without an entry too", () => {
+    const seen = new Set<string>();
+    for (const [file, { default: v }] of all) {
+      for (const most of [1, 2, 7]) {
+        for (const [, title, list] of JSON.stringify(shortRequestBlocks(toTrace(v), most)).matchAll(/(Also to ask|Also to identify): (.*?of the traced amount)\./g)) {
+          seen.add(title!);
+          for (const one of list!.split("of the traced amount; ")) expect(/owner unknown|name not known|not identified|^Likely service|^Unknown/i.test(one), `${file}: ${title}: ${one}`).toBe(title === "Also to identify");
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(["Also to ask", "Also to identify"]);
+  });
+  it("lists under who to ask only ends with a name, and the others as still to identify, for every trace", () => {
+    let unknown = 0;
+    for (const [file, { default: v }] of all) {
+      let under = "";
+      for (const b of shortRequestBlocks(toTrace(v), 7)) {
+        if (b.kind === "heading") under = b.text;
+        if (b.kind !== "place") continue;
+        const nobody = /owner unknown|not identified|^Likely service|^Unknown|^Sent to a contract|^The address paid|payments to other people/i.test(b.title) && !b.lines.some((l) => l.label === "Possibly");
+        expect(under, `${file}: ${b.title}`).toMatch(nobody ? /^Still to identify/ : /^Who to ask/);
+        if (nobody) unknown += 1;
+      }
+    }
+    expect(unknown).toBeGreaterThan(5);
   });
   it("names every address of the company that got the most, whatever its share", () => {
     const t = toTrace(all.find(([f]) => f.endsWith("btc_trace_payout_chain.json"))![1].default);

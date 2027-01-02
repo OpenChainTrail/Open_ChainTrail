@@ -36,7 +36,7 @@ asks the freeze list's second source (listed below under an address page's freez
   (so a result you did not save is still there when you start the app again), in the app's data folder. On Linux and macOS the
   app makes that folder, and each folder and file it creates in it, readable by your user account
   only; on Windows it sits in your own profile.
-- Your API keys (Alchemy, Infura, TronGrid, FastNEAR), in your operating system's keychain: Windows Credential
+- Your API keys (Alchemy, Infura, TronGrid, FastNEAR, Blockscout), in your operating system's keychain: Windows Credential
   Manager, the macOS Keychain, or your desktop's keyring on Linux. It keeps them encrypted for your user account; another
   program you run under that account may still be able to ask for them. Where no keychain can be used (a Linux without a
   desktop, or one that does not open), they are in plain text in `settings.json` in the same folder, and Settings says so

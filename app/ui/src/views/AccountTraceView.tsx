@@ -34,7 +34,7 @@ import {
   tokenSymbol,
 } from "../lib/format";
 import { useAdvanced } from "../lib/level";
-import { type HistorySeen, historyLeft, historySeen, readingNow } from "../lib/progress";
+import { type HistorySeen, historyLeft, historySeen, readingNow, walletsText } from "../lib/progress";
 import { type AccountField, type FormState, customLimits, filledRows, fromParams, otherSeed, toAccountRequest, withDefaults, withPayments } from "../lib/accountForm";
 import { MoreAccountPayments } from "../components/MorePayments";
 import { useTraceRun } from "../components/traceRun";
@@ -109,6 +109,8 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   );
 
   const start = page.run;
+  /** The direction of the trace running now: the form may be changed for the next one meanwhile. */
+  const [tracing, setTracing] = useState<FormState["direction"]>(form.direction);
   const run = useCallback(
     async (f: FormState, fresh = false, pressed = false, heldOnly = false) => {
       let decimals = decimalsFor(f, txRef.current);
@@ -154,6 +156,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         run: true,
       };
       const limits = customLimits(f, f.token.trim() ? "of the token" : NATIVE[chain].symbol);
+      setTracing(f.direction);
       await start(
         f,
         {
@@ -255,6 +258,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   const historyAt = useRef<HistorySeen | null>(null);
   historyAt.current = historySeen(historyAt.current, progress, now);
   const ofHistory = historyLeft(historyAt.current, progress, now);
+  const reached = walletsText(progress, tracing === "backward");
 
   // Many small branches were not followed: trace again with a tenth of the minimum.
   const lowerMinimum = () => {
@@ -547,19 +551,22 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
             <div className="progress">
               <div className="track" />
               <strong>Following the funds… {formatElapsed(now - started)}</strong>
+              {reached && <span data-wallets>{reached}</span>}
               {readingNow(progress) && (
                 <span className="small" data-reading={progress?.reading?.kind}>
                   {readingNow(progress)}
                 </span>
               )}
               {ofHistory !== null && <span className="small">At most about {formatWait(ofHistory)} more for this address at this pace.</span>}
-              <span className="muted small">
-                {runningText(
-                  "account",
-                  progress && { read: progress.txs_examined, waiting: progress.pending, leads: progress.leads },
-                  page.budget,
-                )}
-              </span>
+              {!reached && (
+                <span className="muted small">
+                  {runningText(
+                    "account",
+                    progress && { read: progress.txs_examined, waiting: progress.pending, leads: progress.leads },
+                    page.budget,
+                  )}
+                </span>
+              )}
               {/* Not while only the last lookups are left: "often takes a few minutes" beside them read as a contradiction. */}
               {progress?.reading?.kind !== "finishing" && <span className="small">{waitNote(chain === "tron" ? "tron" : chain === "ethereum" ? "ethereum" : "rollup", now - started)}</span>}
               {pace !== null && left !== null && left > 0 && (

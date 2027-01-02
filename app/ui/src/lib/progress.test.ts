@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TraceProgress } from "../api/types";
-import { historyLeft, historySeen, readingNow, readingShort, readingText, traceTaskText } from "./progress";
+import { historyLeft, historySeen, readingNow, readingShort, readingText, traceTaskText, walletsText } from "./progress";
 
 const TRON = "THQKidZhq1FTFPHTXEBKCt1gFYdKbaCb7u";
 const HASH = "80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6";
@@ -25,7 +25,7 @@ describe("what a running account trace is reading", () => {
   });
   it("names a transaction, an address check, balances and the last lookups", () => {
     expect(readingText({ kind: "transaction", hash: HASH })).toBe("Reading transaction 80505904…2d0ec6");
-    expect(readingText({ kind: "address", address: TRON })).toBe("Checking how busy THQKidZh…baCb7u is");
+    expect(readingText({ kind: "address", address: TRON })).toBe("Checking wallet THQKidZh…baCb7u");
     expect(readingText({ kind: "balances", address: TRON })).toContain("balance of THQKidZh…baCb7u");
     expect(readingText({ kind: "finishing" })).toMatch(/^Nothing is left to follow: the last lookups/);
   });
@@ -84,5 +84,19 @@ describe("a running trace in the strip", () => {
     // Bitcoin says no reading line, but the wait.
     expect(readingNow(progress({ waiting }))).toBe(last);
     expect(traceTaskText(progress({ txs_examined: 3, leads: 1, waiting }))).toBe("waiting for TronGrid, 14 s · 3 read, 1 lead so far");
+  });
+});
+
+describe("how many of the wallets reached are done", () => {
+  const at = (checked: number, known: number, more: object = {}) => progress({ txs_examined: 1, leads: 0, wallets: { checked, known }, ...more });
+  it("says so once more than the first is known, and not while only the last lookups are left", () => {
+    expect(walletsText(at(0, 1))).toBeNull();
+    expect(walletsText(at(4, 11))).toBe("4 of 11 wallets checked. More can turn up on the way.");
+    expect(walletsText(at(4, 11), true)).toBe("4 of 11 wallets checked. More can turn up on the way back.");
+    expect(walletsText(at(11, 11, { reading: { kind: "finishing" } }))).toBeNull();
+    expect(walletsText(progress({}))).toBeNull();
+  });
+  it("is in the strip of running work too, in place of the histories read", () => {
+    expect(traceTaskText(at(4, 11))).toBe("4 of 11 wallets checked, 0 leads so far");
   });
 });

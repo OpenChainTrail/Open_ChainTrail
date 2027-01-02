@@ -133,8 +133,8 @@ describe("notes are found however the id was typed", () => {
 
 describe("a saved trace's ends in its case", () => {
   it("reads as one sentence whatever the count", () => {
-    expect(caseEnds({ leads: 1, endpoints: 1 })).toBe("1 end, at a service or a contract.");
+    expect(caseEnds({ leads: 1, endpoints: 1 })).toBe("1 end, at a service, a contract or a busy wallet.");
     expect(caseEnds({ leads: 1, endpoints: 0 })).toBe("1 end.");
-    expect(caseEnds({ leads: 19, endpoints: 11 })).toBe("19 ends, the smallest amounts counted too; 11 of them at a service or a contract.");
+    expect(caseEnds({ leads: 19, endpoints: 11 })).toBe("19 ends, the smallest amounts counted too; 11 of them at a service, a contract or a busy wallet.");
   });
 });

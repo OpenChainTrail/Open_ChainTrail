@@ -4498,6 +4498,33 @@ async fn progress_names_an_address_check() {
     );
 }
 
+/// A payment shared out to busy wallets: none of them has a history read, so that count stays at 1,
+/// and the wallets done say how far the trace is.
+#[tokio::test]
+async fn progress_counts_the_wallets_done_of_those_reached() {
+    let paid: Vec<_> = (3..7)
+        .map(|n| (eth(2), eth(n), tok(), 25_000_000))
+        .collect();
+    let mut p = MemoryAccount::new([victim_pays(), atx(2, 101, 0, &eth(2), 0, &paid)]);
+    for n in 3..7 {
+        p = p.with_activity(&eth(n), 50_000, 80_000);
+    }
+    let mut seen = Vec::new();
+    trace_account(&p, &NoLabels, seed_to(2, 1), fwd(), &mut |p| {
+        let w = p.wallets.expect("an account trace counts its wallets");
+        seen.push((p.txs_examined, w.checked, w.known));
+    })
+    .await
+    .expect("trace runs");
+    seen.dedup();
+    let counts: Vec<_> = seen.iter().map(|(_, c, k)| (*c, *k)).collect();
+    assert!(counts.contains(&(0, 1)), "{seen:?}");
+    for done in 1..5 {
+        assert!(counts.contains(&(done, 5)), "{done} of 5: {seen:?}");
+    }
+    assert!(seen.iter().all(|(read, _, _)| *read <= 1), "{seen:?}");
+}
+
 // ---- USDC another contract passed on into Circle's CCTP (ADR-0117) -----------------------
 
 /// Ethereum's native USDC.

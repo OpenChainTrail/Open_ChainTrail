@@ -93,25 +93,34 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
     .sort((a, b) => rank(a) - rank(b) || Number(b.data("size") ?? 0) - Number(a.data("size") ?? 0))
     .slice(0, NAMED_MOST);
   const ways = linesSeen(cy, w, h);
+  /** One line too wide for a caption: cut there, so never chosen where two lines hold it whole. */
+  const cut = (ls: string[]) => ls.some((l) => ctx.measureText(l).width > NAMED_WIDEST * big);
+  /** A point's caption, its name on one line or on two, and how many lines the name takes. */
+  const words = (n: cytoscape.NodeSingular, wrap: boolean): { text: string[]; whole: number } => {
+    // A swap's two amounts too wide for one line stand one over the other, never cut.
+    const text = String(n.data("short") ?? n.data("label") ?? "").split("\n").flatMap((l, i) => (i > 0 && cut([l]) && l.includes(" → ") ? l.split(/(?<= →) /) : [l]));
+    if (!wrap || n.hasClass("seed")) return { text, whole: 1 };
+    // "Likely service" over its address: narrower, a line more. A long name of several words the
+    // same way: whole where one line cut it, and half as wide.
+    const id = / (\S+…\S+)$/.exec(text[0]!);
+    const two = id ? [text[0]!.slice(0, id.index), id[1]!] : ctx.measureText(text[0]!).width > NAMED_LONG * big ? halves(text[0]!) : null;
+    return two ? { text: [...two, ...text.slice(1)], whole: 2 } : { text, whole: 1 };
+  };
+  const size = (ls: string[]) => ({ w: Math.min(NAMED_WIDEST * big, Math.ceil(Math.max(...ls.map((l) => ctx.measureText(l).width)))) + 8, h: ls.length * NAMED_LINE * big + 2 });
   const place = (wrap: boolean): Named[] => {
-    const lines = new Map<string, string[]>();
+    const said = new Map<string, { text: string[]; other: string[]; whole: number }>();
     const items = ranked.map((n) => {
-      const text = String(n.data("short") ?? n.data("label") ?? "").split("\n");
-      // "Likely service" over its address: narrower, a line more.
-      const id = wrap && !n.hasClass("seed") ? / (\S+…\S+)$/.exec(text[0]!) : null;
-      if (id) text.splice(0, 1, text[0]!.slice(0, id.index), id[1]!);
-      // A long name of several words on two lines: whole where one line cut it, and half as wide.
-      const two = wrap && !id && !n.hasClass("seed") && ctx.measureText(text[0]!).width > NAMED_LONG * big ? halves(text[0]!) : null;
-      if (two) text.splice(0, 1, ...two);
-      const whole = id || two ? 2 : 1;
-      lines.set(n.id(), text);
+      // One line that would be cut is never the usual shape where two lines hold it whole.
+      const flip = cut(words(n, wrap).text) && !cut(words(n, !wrap).text);
+      const { text, whole } = words(n, flip ? !wrap : wrap);
+      const { text: other } = words(n, flip ? wrap : !wrap);
+      said.set(n.id(), { text, other, whole });
       const p = n.renderedPosition();
-      const size = (ls: string[]) => ({ w: Math.min(NAMED_WIDEST * big, Math.ceil(Math.max(...ls.map((l) => ctx.measureText(l).width)))) + 8, h: ls.length * NAMED_LINE * big + 2 });
-      return { id: n.id(), x: p.x, y: p.y, r: halfOf(n).y, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...(rank(n) < 5 ? { key: true } : {}), ...(Number(n.data("size") ?? 0) >= LARGE ? { large: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
+      return { id: n.id(), x: p.x, y: p.y, r: halfOf(n).y, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...(rank(n) < 5 ? { key: true } : {}), ...(Number(n.data("size") ?? 0) >= LARGE ? { large: true } : {}), ...size(text), ...(other.length !== text.length && !cut(other) ? { other: size(other) } : {}), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
     });
     return placeCaptions(items, points, { width: w, height: h }, [legendBox(h), ...marks], ways).map((p) => {
-      const text = lines.get(p.id)!;
-      return { ...p, lines: p.less ? text.slice(0, -1) : text };
+      const { text, other, whole } = said.get(p.id)!;
+      return { ...p, lines: p.less ? text.slice(0, whole) : p.other ? other : text };
     });
   };
   const usual = place(false);
@@ -125,7 +134,7 @@ export function namedPoints(cy: Core, marks: readonly Box[]): Named[] {
   return more > 0 || (more === 0 && narrow.length > usual.length) ? narrow : usual;
 }
 /** The lines in view as they are drawn, corner to corner: a name stands clear of them where it can. */
-function linesSeen(cy: Core, w: number, h: number): CaptionLine[] {
+export function linesSeen(cy: Core, w: number, h: number): CaptionLine[] {
   const out: CaptionLine[] = [];
   const at = (p: { x: number; y: number }) => ({ x: p.x * cy.zoom() + cy.pan().x, y: p.y * cy.zoom() + cy.pan().y });
   cy.edges().forEach((e) => {

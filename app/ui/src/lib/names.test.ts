@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AccountTraceView } from "../api/types";
 import ethExchange from "../../fixtures/earlier/eth_trace_exchange10.json";
 import { fromAccount } from "./model";
-import { LINE_MAX, distinctNames, isShortened, shortAddressPieces, shortLabel, traceNames, drawnName } from "./names";
+import { LINE_MAX, clipName, distinctNames, isShortened, shortAddressPieces, shortLabel, traceNames, drawnName, lineName } from "./names";
 
 describe("names for lines", () => {
   it("marks shortened addresses as pieces that must stay together", () => {
@@ -30,6 +30,16 @@ describe("names for lines", () => {
     expect(shortLabel("Colonial Pipeline ransom (2021): addresses on the affidavit's trail")).toBe("Colonial Pipeline ransom 2021");
     // The case is what a reader knows, and that a paper says it stays: never the first words of a sentence.
     expect(shortLabel("Silk Road (2012): addresses a forfeiture complaint says received bitcoin taken from the market")).toBe("Silk Road 2012 (per a complaint)");
+    // That the money was seized there is never cut: the year goes first, in every width and with the short address.
+    const seized = shortLabel("Colonial Pipeline ransom (2021): address it was seized at");
+    expect(seized).toBe("Colonial Pipeline ransom 2021, seized");
+    expect(clipName(seized)).toBe("Colonial Pipeline ransom, seized");
+    expect(drawnName(seized, false)).toBe("Colonial Pipeline ransom, seized");
+    expect(drawnName(seized, true)).toBe("Colonial Pipeline…, seized (Low)");
+    expect(lineName(seized, 34)).toBe("Colonial Pipeline ransom, seized");
+    expect(clipName(`${seized} bc1qq2…segq`)).toBe("Colonial Pi…, seized bc1qq2…segq");
+    expect(shortLabel("Bitfinex hack (2016): address that received the coins seized in 2022")).toBe("Bitfinex hack 2016, seized in 2022");
+    expect(lineName("Bitfinex hack 2016, seized in 2022 bc1qq2…segq", 28)).toBe("Bitfine…, seized bc1qq2…segq");
     // Who first; a trailing remark in brackets is in the details.
     expect(shortLabel("Likely Bybit (exchange): deposit swept together with 388 other addresses")).toBe("Likely Bybit (exchange)");
     expect(shortLabel("Likely service: deposit swept together with 342 other addresses")).toBe("Likely service");

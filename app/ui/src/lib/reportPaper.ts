@@ -3,7 +3,7 @@
 // Warnings are never left out: what limits the trace stands under its answer, before the picture.
 
 import { busyStartNote, stoppedAtStart } from "./busyStart";
-import { plural } from "./format";
+import { formatInt, plural } from "./format";
 import { freezeRouteBlocks } from "./freezeRoute";
 import type { AnyTrace } from "./graph";
 import { listedCustomerText } from "./labelNotes";
@@ -21,7 +21,7 @@ import { askedPlaces, factsWarning } from "./reportShort";
 import { listingBlocks, reportName, requestBlocks } from "./reportParts";
 import { paymentBlocks } from "./reportPayment";
 import { placesOf } from "./reportPlaces";
-import { answerDocumentNote, outcomeGroup, storyAnswer, unnamedService } from "./story";
+import { answerDocumentNote, documentClaimText, outcomeGroup, storyAnswer, unnamedService } from "./story";
 import {
   type Block,
   type ReportDoc,
@@ -120,6 +120,18 @@ function asksOf(t: Trace, c: Company): string[] {
   ];
 }
 
+/** The payment a company is asked about, in the box that asks: who reads only the box can look it up. Of several the
+ * largest, the others follow under it. */
+function askRows(p: Payment, below: number, several: boolean): { label: string; value: string; mono?: boolean }[] {
+  const { rows, note } = payBlock(p, "");
+  return [
+    { label: several ? "Largest" : "Payment", value: `${p.amount}${p.time === null ? "" : `, ${timeWords(p.time)} UTC`}` },
+    ...rows.map((r) => ({ ...r, mono: !r.value.includes(" ") })),
+    ...(note ? [{ label: "", value: note }] : []),
+    ...(below > 0 ? [{ label: "", value: `${below === 1 ? "Another payment is" : `${formatInt(below)} other payments are`} below.` }] : []),
+  ];
+}
+
 /** The payments of one company, and what it is asked. */
 function companyBlocks(t: Trace, c: Company, count: Count, first: boolean, lead: Extract<Block, { kind: "lead" }>): Block[] {
   const back = t.direction === "backward";
@@ -129,11 +141,14 @@ function companyBlocks(t: Trace, c: Company, count: Count, first: boolean, lead:
   const question = back ? `Which account${n > 1 ? "s" : ""} sent ${n > 1 ? `these ${n} payments` : "this payment"}?` : `Which account${n > 1 ? "s" : ""} received ${n > 1 ? `these ${n} payments` : "this payment"}?`;
   const chip = lead.chip?.text ?? "";
   const about = `${back ? "The money went to" : "The money comes from"} ${severalStarts(t) ? "" : "a payment of "}${lead.sub.replace(/ (?:paid|received)/, "")}${chip.startsWith(FLAGGED) ? `. ${chip}` : chip ? `, ${chip.charAt(0).toLowerCase()}${chip.slice(1)}` : ""}.`;
+  const asked = first && c.category !== "bridge" ? shown[0] : undefined;
+  const rest = asked ? shown.slice(1) : shown;
+  const total = totalText(t, c);
+  const intro = [asked ? "" : sureText(c), asked && total ? `With the one above: ${total.replace(/, largest first\.$/, ".")}` : total].filter(Boolean).join(" ");
   return [
-    ...(first && c.category !== "bridge" ? [{ kind: "ask", question, text: `${sureText(c)} ${about}`, asks: asksOf(t, c), tx: t.starts.length === 1 ? t.starts[0]!.txid : null } as Block] : []),
-    heading(`Payments${likely} ${back ? "from" : "to"} ${c.name}`),
-    ...([first && c.category !== "bridge" ? "" : sureText(c), totalText(t, c)].some(Boolean) ? [small([first && c.category !== "bridge" ? "" : sureText(c), totalText(t, c)].filter(Boolean).join(" "))] : []),
-    ...shown.map((p) => payBlock(p, count.next())),
+    ...(asked ? [{ kind: "ask", question, text: `${sureText(c)} ${about}`, rows: askRows(asked, rest.length, n > 1), asks: asksOf(t, c) } as Block] : []),
+    ...(rest.length > 0 ? [heading(`${asked ? "Other payments" : "Payments"}${likely} ${back ? "from" : "to"} ${c.name}`), ...(intro ? [small(intro)] : [])] : []),
+    ...rest.map((p) => payBlock(p, count.next())),
     ...(left > 0 ? [small(`${plural(left, "smaller payment")} ${left === 1 ? "is" : "are"} ${IN_EXCEL}.`)] : []),
   ];
 }
@@ -348,7 +363,7 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...warnings(t, ctx, past),
     ...(split ? [split] : []),
     ...(next ? [next] : []),
-    ...(split ? [[wordsNote(t), answerDocumentNote(t, storyAnswer(t))].filter(Boolean).join(" ")].filter(Boolean).map(small) : []),
+    ...(split ? [[wordsNote(t), documentClaimText(t), answerDocumentNote(t, storyAnswer(t))].filter(Boolean).join(" ")].filter(Boolean).map(small) : []),
     ...boxed(swapBlocks(t), "info"),
     ...(known ? boxed(payoutMatchBlocks(t), "caution") : []),
     ...(known ? boxed([...feePayerBlocks(t), ...paysIntoBlocks(t)], "caution") : []),
@@ -360,6 +375,8 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...(warnsOfRecovery(t, past) ? [{ kind: "text", text: RECOVERY_SCAM } as Block] : []),
     { kind: "pagebreak" },
     ...(busyStartNote(t) && past !== "service" ? requestBlocks(t, past).slice(0, 1).concat(busyEntry(t, count)) : []),
+    // A company past the busy wallet has a name: it does not stand under the wallets still to identify.
+    ...(busyStartNote(t) && past !== "service" && shown[0] && shown[0].category !== "bridge" ? [heading("Who to ask")] : []),
     ...shown.flatMap((c, k) => [...companyBlocks(t, c, count, k === 0, lead), ...(k === 0 ? named : [])]),
     ...(unasked.length > 0 ? [small(`${plural(unasked.length, "smaller service")} ${unasked.length === 1 ? "is" : "are"} ${IN_EXCEL}.`)] : []),
     ...(shown.some((c) => c.category !== "bridge") ? replyBlocks(ctx) : []),

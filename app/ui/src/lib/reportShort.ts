@@ -45,11 +45,11 @@ import {
   paysIntoBlocks,
   swapBlocks,
 } from "./report";
-import { askedService, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, nothingFollowed, payerNotKnown, outcomeTone, payoutChainRows, routeChanges, routeInferred, routeSteps, routeTitle, statBlocks } from "./reportParts";
+import { IDENTIFY, IDENTIFY_HOW, askedByName, askedService, busyStartAsk, busyStartRows, graphBlocks, listingBlocks, nothingFollowed, payerNotKnown, outcomeTone, payoutChainRows, routeChanges, routeInferred, routeSteps, routeTitle, statBlocks } from "./reportParts";
 import { paymentBlocks, wholeAmount, wholeWords } from "./reportPayment";
 import { mainRouteLead } from "./reportSections";
 import { paidFrom, serviceTransfers } from "./routeTable";
-import { type StoryAnswer, answerDocumentNote, leadCanBeAsked, limitSaid, sharesNote, storyAnswer } from "./story";
+import { type StoryAnswer, answerDocumentNote, documentClaimText, leadCanBeAsked, limitSaid, sharesNote, storyAnswer } from "./story";
 import { headRow, nameCaution, placeName, placeRows, sharesCaution } from "./shortAnswer";
 import { swapPayeeNotes, swapPayeesLine } from "./swapPayees";
 
@@ -182,13 +182,18 @@ export const knownAs = (t: Trace, { l, i }: { l: MLead; i: number }) => {
 /** The addresses that have no entry of their own: the large ones in words, one by one, the others counted. */
 function otherAsked(t: Trace, rest: Asked[]): string {
   const large = rest.filter((x) => isLargeShare(t, x.equiv));
-  const said = large.map((x) => {
+  const words = (x: Asked): string => {
     const { l, i } = x.leads[0]!;
     return `${shortTitle(t, x.leads[0]!)} (${knownAs(t, x.leads[0]!).split(";")[0]!.toLowerCase()}), ${l.address ?? serviceTransfers(t, i)[0]?.to.address ?? "not known"}, ${formatShare(x.equiv, t.shareBase)} of the traced amount`;
+  };
+  // Companies are asked, a wallet nobody names is still to identify: never one list of both.
+  const said = ([["Also to ask", true], ["Also to identify", false]] as const).flatMap(([title, named]) => {
+    const of = large.filter((x) => askedByName(t, x.leads[0]!.i) === named);
+    return of.length > 0 ? [`${title}: ${of.map(words).join("; ")}.`] : [];
   });
   const small = rest.length - large.length;
   return [
-    ...(said.length > 0 ? [`Also to ask: ${said.join("; ")}. Their transactions are in this trace's Excel report.`] : []),
+    ...(said.length > 0 ? [...said, "Their transactions are in this trace's Excel report."] : []),
     ...(small > 0 ? [`${formatInt(small)} smaller ${small === 1 ? "one is" : "ones are"} in the Excel report${large.length > 0 ? `, each under ${ASK_SHARE_PCT}%` : ""}.`] : []),
   ].join(" ");
 }
@@ -243,20 +248,23 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
   const main = askedPlaces(t, (l) => !l.pastChain);
   const beyond = askedPlaces(t, (l) => l.pastChain === true);
   // Past a possible payout chain it may be another person's payment: here only where there is nothing else.
-  const asked = main.length > 0 ? main : beyond;
+  const places = main.length > 0 ? main : beyond;
+  // The companies first: a wallet nobody names is still to identify, and nobody to write to.
+  const named = (x: Asked) => askedByName(t, x.leads[0]!.i);
+  const asked = [...places.filter(named), ...places.filter((x) => !named(x))];
   const paid = busyStartRows(t);
   // The address before a possible payout chain comes first where most of the money went through it, or where no
   // other service was reached; else it stands among the cautions, in full.
   const chains = payoutChainRows(t).filter((c) => main.length === 0 || c.share > main[0]!.equiv);
   const shown = asked.slice(0, Math.max(1, services - paid.length - chains.length));
   // The name of the answer's own end is explained in "What to know": not at each of its addresses again.
-  const top = asked === main && asked[0] && storyAnswer(t).outcomes[0]?.leads.includes(asked[0].leads[0]!.i) ? asked[0].leads[0]!.l : null;
+  const top = places === main && asked[0] && storyAnswer(t).outcomes[0]?.leads.includes(asked[0].leads[0]!.i) ? asked[0].leads[0]!.l : null;
   const same = new Set(top ? endsAtSame(t, top).flat() : []);
-  const names = new Set(shown.map((x) => { const s = askedService(t, x.leads[0]!.i).title; return shortLabel(nameInTitle(s) ?? s); }));
-  const one = names.size === 1 && paid.length === 0 && chains.length === 0 ? [...names][0]! : null;
-  const out: Block[] = [{ kind: "heading", level: 2, text: `Who to ask${one && one.length < 40 && nameInTitle(askedService(t, shown[0]!.leads[0]!.i).title) ? `: ${one}` : ""}` }];
-  if (paid.length > 0) out.push({ kind: "text", text: busyStartAsk(t, asked.length > 0) });
+  const names = new Set(shown.filter(named).map((x) => { const s = askedService(t, x.leads[0]!.i).title; return shortLabel(nameInTitle(s) ?? s); }));
+  const one = names.size === 1 ? [...names][0]! : null;
+  const heading: Block = { kind: "heading", level: 2, text: `Who to ask${one && one.length < 40 ? `: ${one}` : ""}` };
   if (asked.length + paid.length + chains.length === 0) {
+    const out: Block[] = [heading];
     const possibly = [...new Set([...feePayerNotes(t), ...paysIntoNotes(t)].map((x) => x.found.entity))];
     out.push({ kind: "text", text: possibly.length > 0 ? `Ask ${possibly.join(" and ")} about the address above: it is possibly an address there (inferred). No label or behaviour names another service.` : "No company was identified, so there is nobody to ask yet." });
     // As on the answer page: money that has not moved on is the urgent thing to say.
@@ -265,20 +273,32 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
       out.push({ kind: "text", style: "bold", text: `The money at ${end.address} is still there, so a freeze may still be possible. Act quickly: it can move at any time.` });
     return out;
   }
-  if (asked.length > 0)
-    out.push({
-      kind: "text",
-      style: "small",
-      text: "Ask whose account each address is. It usually takes an official request or a court order.",
-    });
   let n = 0;
   const row = ([who, address, txid, time, amount]: string[]): Block => {
     const [title = "", meta = ""] = who!.split("\n");
     return { kind: "place", n: String((n += 1)), title: title || "The address paid", figure: amount!, address: address || null, meta: [meta, time].filter(Boolean).join(" · "), lines: [{ label: "Paid in by", text: txid! }] };
   };
-  out.push(...paid.map(row), ...chains.map((c) => row(c.row)));
-  if (asked === beyond && chains.length > 0 && asked.length > 0) out.push({ kind: "text", text: "Ask these only once it is ruled out that the chain is a service's: they may be other people's payments." });
-  out.push(...shown.map((x) => askedBlock(t, x, String((n += 1)), main.length > 0 && same.has(x.leads[0]!.l))));
+  const entries = (xs: Asked[]) => xs.map((x) => askedBlock(t, x, String((n += 1)), main.length > 0 && same.has(x.leads[0]!.l)));
+  // Past a possible payout chain: said before the first of them, company or not.
+  const last: Block[] = places === beyond && chains.length > 0 && asked.length > 0 ? [{ kind: "text", text: "Ask these only once it is ruled out that the chain is a service's: they may be other people's payments." }] : [];
+  const companies = (): Block[] => {
+    const xs = shown.filter(named);
+    return xs.length === 0 ? [] : [heading, { kind: "text", style: "small", text: "Ask whose account each address is. It usually takes an official request or a court order." }, ...last.splice(0), ...entries(xs)];
+  };
+  const unknown = (): Block[] => {
+    const xs = shown.filter((x) => !named(x));
+    if (xs.length + paid.length + chains.length === 0) return [];
+    return [
+      { kind: "heading", level: 2, text: IDENTIFY },
+      paid.length > 0 ? { kind: "text", text: busyStartAsk(t, asked.length > 0) } : { kind: "text", style: "small", text: IDENTIFY_HOW },
+      ...paid.map(row),
+      ...chains.map((c) => row(c.row)),
+      ...(xs.length > 0 ? last.splice(0) : []),
+      ...entries(xs),
+    ];
+  };
+  // The address paid, or the one before a payout chain, comes before what lies past it.
+  const out = paid.length + chains.length > 0 ? [...unknown(), ...companies()] : [...companies(), ...unknown()];
   if (asked.length > shown.length) out.push({ kind: "text", style: "small", text: otherAsked(t, asked.slice(shown.length)) });
   return out;
 }
@@ -420,6 +440,8 @@ export function shortReport(
   // Whether the facts were checked stands with the answer it is about, on page one: never last in a list.
   const facts = shortFacts(t, ctx);
   if (!facts.bad) blocks.push({ kind: "text", style: "small", text: facts.line.endsWith("not asked.") ? facts.line : `${facts.line} ${facts.text}`.trim() });
+  const claimed = known ? documentClaimText(t) : null;
+  if (claimed) blocks.push({ kind: "text", style: "small", text: claimed });
   // Who got the other coin of a swap, all in one small line: the full report names each address.
   const swapped = past === null ? swapPayeeNotes(t) : [];
   const swapLine = swapPayeesLine(t, swapped, true);

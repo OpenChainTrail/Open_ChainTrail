@@ -217,6 +217,11 @@ fn percent(k: usize, n: usize) -> String {
     format!("{}.{}%", t / 10, t % 10)
 }
 
+/// The cases whose missing names were studied to make the rules (ADR-0154, "No longer independent").
+fn tuned_on(g: Group, c: Chain) -> bool {
+    g == Group::Stated && c == Chain::Bitcoin
+}
+
 fn chain_name(c: Chain) -> &'static str {
     match c {
         Chain::Bitcoin => "Bitcoin",
@@ -225,8 +230,96 @@ fn chain_name(c: Chain) -> &'static str {
     }
 }
 
+/// A set of cases nobody had looked at, listed and sealed before the first was traced, with what the app gave
+/// on the first run. A set is scored once: a later, better score of it says nothing (ADR-0195, ADR-0201).
+struct NewCases {
+    set: &'static str,
+    cases: usize,
+    right: usize,
+    wrong: usize,
+    /// The name fits two companies, so it is neither.
+    shared: usize,
+    no_name: usize,
+    not_read: usize,
+}
+
+const NEW_CASES: [NewCases; 4] = [
+    NewCases {
+        set: "The company's own records, or said outright (ADR-0195)",
+        cases: 21,
+        right: 15,
+        wrong: 6,
+        shared: 0,
+        no_name: 0,
+        not_read: 0,
+    },
+    NewCases {
+        set: "A party's own tracing, in long lists (ADR-0195)",
+        cases: 34,
+        right: 25,
+        wrong: 0,
+        shared: 3,
+        no_name: 5,
+        not_read: 1,
+    },
+    NewCases {
+        set: "Papers not seen before (ADR-0201)",
+        cases: 9,
+        right: 3,
+        wrong: 5,
+        shared: 0,
+        no_name: 0,
+        not_read: 1,
+    },
+    NewCases {
+        set: "The same long lists again, other addresses (ADR-0201)",
+        cases: 20,
+        right: 20,
+        wrong: 0,
+        shared: 0,
+        no_name: 0,
+        not_read: 0,
+    },
+];
+
+/// All new cases together: cases, right, wrong, a shared name, no name, not read.
+fn new_cases() -> [usize; 6] {
+    NEW_CASES.iter().fold([0; 6], |n, x| {
+        let row = [x.cases, x.right, x.wrong, x.shared, x.no_name, x.not_read];
+        std::array::from_fn(|i| n[i] + row[i])
+    })
+}
+
+fn new_cases_part() -> String {
+    let mut t = String::from(NEW_HEAD);
+    for x in &NEW_CASES {
+        let _ = writeln!(
+            t,
+            "| {} | {} | {} | {} | {} | {} | {} |",
+            x.set, x.cases, x.right, x.wrong, x.shared, x.no_name, x.not_read
+        );
+    }
+    let [cases, right, wrong, shared, no_name, not_read] = new_cases();
+    let _ = writeln!(
+        t,
+        "| **All** | {cases} | {right} | {wrong} | {shared} | {no_name} | {not_read} |"
+    );
+    t.push_str(NEW_FOOT);
+    t
+}
+
+/// The sentence of the README, in one line.
+fn readme_line() -> String {
+    let [cases, right, wrong, shared, no_name, not_read] = new_cases();
+    format!(
+        "{cases} Bitcoin deposit addresses it had not been tried on, whose company is known from court papers and \
+         records, with those answers hidden: {right} right, {wrong} wrong, {shared} with a name two companies share, \
+         {no_name} without a name, {not_read} not read."
+    )
+}
+
 fn page(cases: &[Case], out: &BTreeMap<String, Outcome>, results: &Results) -> String {
-    let mut t = String::from(PAGE_HEAD);
+    let mut t = String::from(PAGE_HEAD) + &new_cases_part();
     let judged = |f: &dyn Fn(&Case) -> bool| {
         let mut tally = Tally::default();
         for c in cases.iter().filter(|c| f(c)) {
@@ -255,9 +348,14 @@ fn page(cases: &[Case], out: &BTreeMap<String, Outcome>, results: &Results) -> S
             }
             let _ = writeln!(
                 t,
-                "| {} | {} | {} | {} | {} | {} | {} | {} |",
+                "| {} | {}{} | {} | {} | {} | {} | {} | {} |",
                 g.title(),
                 chain_name(chain),
+                if tuned_on(g, chain) {
+                    ", used to improve the rules"
+                } else {
+                    ""
+                },
                 y.right,
                 y.wrong,
                 y.no_name,
@@ -373,6 +471,29 @@ their payments go to the exchange's published wallets, which is close to what a 
 
 ";
 
+const NEW_HEAD: &str = "\
+## New cases: how the app does on what it was not built on
+
+The Bitcoin cases a court paper states from an exchange's records, further down, were used to find out why names were missing, and
+the rules were then made better on them. Their result shows that nothing got lost since. It does not say how often the app is right.
+
+These cases do. Each set was listed and sealed before the first was traced, and scored once, on that first run.
+
+| New cases, Bitcoin | Cases | Right name | Wrong name | A name two companies share | No name | Not read |
+|---|---|---|---|---|---|---|
+";
+
+const NEW_FOOT: &str = "
+- The long lists are likely the easy part: most of their addresses are at large exchanges.
+- Six of the wrong names have one cause: the company spends a customer's deposit alone on one other customer, which looks like a person
+  paying. The other five are one event: a swap service held a victim's coins for eight months and handed them to an account at Coinbase,
+  which is what the app names.
+- The first 55 were later used to make two more rules, so the app's better result on them today is not given here.
+
+## The fixed list: has anything got worse?
+
+";
+
 #[test]
 fn the_case_list_holds_together() {
     let cases = names::cases();
@@ -464,6 +585,34 @@ fn no_name_gets_worse() {
         "{}\n\nFix it, or say why it stands in results.json (`explained`) with an ADR's reason, then \
          write the results again with {WRITE}=1.",
         failures.join("\n")
+    );
+}
+
+/// The README and the page give the result on new cases, never the one on the cases the rules were made on.
+#[test]
+fn the_readme_and_the_page_give_the_new_cases() {
+    for x in &NEW_CASES {
+        let sum = x.right + x.wrong + x.shared + x.no_name + x.not_read;
+        assert_eq!(x.cases, sum, "{}", x.set);
+    }
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let one_line = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
+    let readme = one_line(&std::fs::read_to_string(root.join("README.md")).unwrap());
+    assert!(
+        readme.contains(&readme_line()),
+        "README.md: {}",
+        readme_line()
+    );
+    // While the page is being written again, the one on disk is still the old one.
+    if std::env::var(WRITE).is_ok_and(|v| v == "1") {
+        return;
+    }
+    let page = std::fs::read_to_string(page_path())
+        .unwrap()
+        .replace("\r\n", "\n");
+    assert!(
+        page.starts_with(&(String::from(PAGE_HEAD) + &new_cases_part())),
+        "write docs/tracing/NAMES.md again with {WRITE}=1"
     );
 }
 

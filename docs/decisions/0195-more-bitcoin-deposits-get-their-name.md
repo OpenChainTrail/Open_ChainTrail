@@ -1,6 +1,6 @@
 # 0195: More Bitcoin deposits get their name
 
-**Status:** Proposed (waits for the owner's yes). Rules: TRACING.md §3.3a and §3.4c; builds on ADR-0159 and ADR-0181.
+**Status:** Accepted (the owner said yes on 2027-01-01). Rules: TRACING.md §3.3a and §3.4c; builds on ADR-0159 and ADR-0181.
 
 ## Context
 Of the 41 Bitcoin *stated* cases of the names test (ADR-0154), 13 had no name or another one. Each was followed back from its known answer to the step where the

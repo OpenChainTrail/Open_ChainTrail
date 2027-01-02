@@ -251,10 +251,12 @@ fn print(v: &ConnectView, json: bool) -> Result<String> {
             ConnectSetAsideView::Busy {
                 address,
                 tx_count,
+                at_least,
                 used_by,
             } => writeln!(
                 out,
-                "  {address}: busy ({tx_count} transactions), used by {}",
+                "  {address}: busy ({}{tx_count} transactions), used by {}",
+                if *at_least { "at least " } else { "" },
                 used_by.len()
             )?,
             ConnectSetAsideView::Contract { address, used_by } => {

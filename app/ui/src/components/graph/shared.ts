@@ -5,7 +5,7 @@ import type { RefObject } from "react";
 import type { Core, Position } from "cytoscape";
 import type { Camera } from "../../lib/camera";
 import { type Display, captionsShown } from "../../lib/graph";
-import { type Positions, overviewStep } from "../../lib/graphFit";
+import { type Box, type Positions, overviewStep } from "../../lib/graphFit";
 import type { MenuItem, PointAction } from "../../lib/pointMenu";
 import type { MarkColour, Pins } from "../../lib/workspace";
 import { type PointActions, markBoxes } from "../PointBar";
@@ -35,6 +35,13 @@ export interface GraphControls {
   pin: (id: string, on: boolean) => void;
   /** Where a drawn point is in the window, to open its menu there. */
   placeOf: (id: string) => { x: number; y: number } | null;
+  /** Where on the canvas a box of this size stands over nothing drawn; null: nowhere; undefined: the
+   * graph is not drawn yet, or still moves. */
+  emptyPlace: (size: { w: number; h: number }) => { x: number; y: number } | null | undefined;
+  /** Whether a box on the canvas is over nothing drawn. */
+  isClear: (box: Box) => boolean;
+  /** Calls back once the view or a point has moved and come to rest; returns how to stop that. */
+  onSettled: (f: () => void) => () => void;
 }
 
 /** Points to bring into view; `ifOut`: only where they are not in view as the drawing stands. */

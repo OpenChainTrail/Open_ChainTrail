@@ -358,6 +358,8 @@ export interface CaptionItem {
   /** The caption's size on screen. */
   w: number;
   h: number;
+  /** Its size with the same words set another way (a name on one line or on two). */
+  other?: { w: number; h: number };
   /** The same caption with less in it (the name without its amount): drawn where all of it has no room. */
   less?: { w: number; h: number };
   /** The start's: it says "Start", so beside another point it is still not that one's name. */
@@ -386,6 +388,8 @@ export interface PlacedCaption {
   y: number;
   /** Drawn with less in it (`CaptionItem.less`). */
   less?: boolean;
+  /** Drawn in its other shape (`CaptionItem.other`). */
+  other?: boolean;
   /** Where the caption stands apart from its point: the line that ties the two. */
   line?: CaptionLine;
 }
@@ -421,6 +425,7 @@ interface SetCaption {
   box: Box;
   away: boolean;
   less: boolean;
+  other?: boolean;
   line?: CaptionLine;
 }
 
@@ -445,21 +450,24 @@ const LINE_REACH_SMALL = 150;
 const LINE_OFF = 1.5;
 
 /** Whether a line passes through a box. */
-export function lineMeets(l: CaptionLine, b: Box): boolean {
+export const lineMeets = (l: CaptionLine, b: Box): boolean => lineInside(l, b) > 0;
+
+/** How much of a line a box covers, in px. */
+function lineInside(l: CaptionLine, b: Box): number {
   let [from, to] = [0, 1];
   for (const [p, d, lo, hi] of [
     [l.x1, l.x2 - l.x1, b.x1, b.x2],
     [l.y1, l.y2 - l.y1, b.y1, b.y2],
   ] as const) {
     if (d === 0) {
-      if (p <= lo || p >= hi) return false;
+      if (p <= lo || p >= hi) return 0;
       continue;
     }
     const [a, z] = [(lo - p) / d, (hi - p) / d];
     from = Math.max(from, Math.min(a, z));
     to = Math.min(to, Math.max(a, z));
   }
-  return from < to;
+  return from < to ? (to - from) * Math.hypot(l.x2 - l.x1, l.y2 - l.y1) : 0;
 }
 
 /** Whether two lines cross. */
@@ -479,16 +487,21 @@ export function placeCaptions(
   points: readonly { id: string; box: Box }[],
   canvas: { width: number; height: number },
   avoid: readonly Box[] = [],
-  /** The graph's lines: a caption takes the first place that covers the fewest of them. */
+  /** The graph's lines: a caption takes the first place that covers the least of them. */
   under: readonly CaptionLine[] = [],
 ): PlacedCaption[] {
-  const covers = (b: Box) => under.reduce((n, l) => n + (lineMeets(l, b) ? 1 : 0), 0);
+  const covers = (b: Box) => Math.round(under.reduce((n, l) => n + lineInside(l, b), 0));
   // So many points that a name is no longer missed: a bare address's goes unless it has a clear place.
   const many = items.length >= MANY_NAMES;
   const set = new Map<string, SetCaption>();
   /** The places of a caption clear of all but the other captions, the best first. */
   const places = (c: CaptionItem, less: boolean): SetCaption[] => {
-    const { w, h } = less ? c.less! : c;
+    const all = [...placesOf(c, less, less ? c.less! : c), ...(!less && c.other ? placesOf(c, less, c.other).map((p) => ({ ...p, other: true })) : [])];
+    if (under.length === 0) return all;
+    const ranked = all.map((p) => ({ p, n: covers(p.box) })).sort((a, b) => a.n - b.n);
+    return (c.plain && many ? ranked.filter((r) => r.n === 0) : ranked).map((r) => r.p);
+  };
+  const placesOf = (c: CaptionItem, less: boolean, { w, h }: { w: number; h: number }): SetCaption[] => {
     // Half its point's width: a run of addresses is wider than high.
     const own = points.find((q) => q.id === c.id)?.box;
     const rx = own ? Math.max(c.r, (own.x2 - own.x1) / 2) : c.r;
@@ -504,7 +517,7 @@ export function placeCaptions(
       // Over a larger neighbour's top as well: the start beside a point on the straight main route.
       { x: mid, y: c.y - c.r - GAP - h - OVER_NEXT, away: true },
     ];
-    const free = all.flatMap((p) => {
+    return all.flatMap((p) => {
       if (p.x < EDGE || p.y < EDGE || p.x + w > canvas.width - EDGE || p.y + h > canvas.height - EDGE) return [];
       const box = { x1: p.x, y1: p.y, x2: p.x + w, y2: p.y + h };
       const b = roomOf(box);
@@ -517,9 +530,6 @@ export function placeCaptions(
       if (!c.start && p.x !== mid && points.some((q) => q.id !== c.id && between(box, q.box) < OFF_OTHERS)) return [];
       return [{ c, box, away: p.away, less }];
     });
-    if (under.length === 0) return free;
-    const ranked = free.map((p) => ({ p, n: covers(p.box) })).sort((a, b) => a.n - b.n);
-    return (c.plain && many ? ranked.filter((r) => r.n === 0) : ranked).map((r) => r.p);
   };
   /** The captions set that one would be too close to. */
   const inWay = (p: SetCaption) =>
@@ -530,8 +540,8 @@ export function placeCaptions(
       return overlap(roomOf(p.box), t.box) || ((p.away || t.away) && overlap({ ...p.box, y1: p.box.y1 - STACK, y2: p.box.y2 + STACK }, t.box));
     });
   const clear = (c: CaptionItem, less: boolean) => places(c, less).find((p) => inWay(p).length === 0);
-  /** The nearest clear place further off, with a line to the point. */
-  const tied = (c: CaptionItem, less: boolean): SetCaption | undefined => {
+  /** The nearest clear place further off, with a line to the point; `off`: one over none of the graph's lines. */
+  const tied = (c: CaptionItem, less: boolean, off = false): SetCaption | undefined => {
     const { w, h } = less ? c.less! : c;
     const own = points.find((q) => q.id === c.id)?.box;
     const rx = own ? (own.x2 - own.x1) / 2 : c.r;
@@ -548,8 +558,9 @@ export function placeCaptions(
       const line = { x1: side > 0 ? box.x1 : box.x2, y1: c.y + dy, x2: c.x + side * rx, y2: c.y };
       if (avoid.some((t) => overlap(roomOf(box), t) || lineMeets(line, t))) continue;
       // A point drawn over this one is met by any line to it.
-      const off = c.r >= LINE_OFF ? LINE_OFF : 0;
-      if (points.some((q) => q.id !== c.id && (between(box, q.box) < OFF_OTHERS || (off > 0 && !(own && overlap(own, q.box)) && lineMeets(line, { x1: q.box.x1 - off, y1: q.box.y1 - off, x2: q.box.x2 + off, y2: q.box.y2 + off }))))) continue;
+      const by = c.r >= LINE_OFF ? LINE_OFF : 0;
+      if (points.some((q) => q.id !== c.id && (between(box, q.box) < OFF_OTHERS || (by > 0 && !(own && overlap(own, q.box)) && lineMeets(line, { x1: q.box.x1 - by, y1: q.box.y1 - by, x2: q.box.x2 + by, y2: q.box.y2 + by }))))) continue;
+      if (off && covers(box) > 0) continue;
       const p = { c, box, away: true, less, line };
       if (inWay(p).length === 0) return p;
     }
@@ -607,9 +618,38 @@ export function placeCaptions(
     if (p) set.set(c.id, p);
     if (p?.line) lines++;
   }
+  // What still stands over a line of the graph goes where it covers less of them, if there is such a
+  // place: by its point, another caption making room for it, else further off, tied to its point and
+  // over none. Twice, as what moved may have left room.
+  const clearOfLines = (p: SetCaption) => covers(p.box) === 0;
+  for (const c of many ? [] : [...inView, ...inView]) {
+    const now = set.get(c.id);
+    if (!now || now.line || clearOfLines(now)) continue;
+    // The places come with the least covered first.
+    for (const p of places(c, now.less)) {
+      if (covers(p.box) >= covers(now.box)) break;
+      const [other, more] = inWay(p);
+      if (more) continue;
+      set.set(c.id, p);
+      if (!other) break;
+      const to = places(other.c, other.less).find((q) => inWay(q).length === 0 && covers(p.box) + covers(q.box) < covers(now.box) + covers(other.box)) ?? (lines < LINES_MOST ? tied(other.c, other.less, true) : undefined);
+      if (to) {
+        set.set(other.c.id, to);
+        if (to.line && !other.line) lines++;
+        break;
+      }
+      set.set(c.id, now);
+    }
+    if (clearOfLines(set.get(c.id)!) || lines >= LINES_MOST) continue;
+    const far = tied(c, now.less, true);
+    if (far) {
+      set.set(c.id, far);
+      lines++;
+    }
+  }
   return inView.flatMap((c) => {
     const p = set.get(c.id);
-    return p ? [{ id: c.id, x: p.box.x1, y: p.box.y1, ...(p.less ? { less: true } : {}), ...(p.line ? { line: p.line } : {}) }] : [];
+    return p ? [{ id: c.id, x: p.box.x1, y: p.box.y1, ...(p.less ? { less: true } : {}), ...(p.other ? { other: true } : {}), ...(p.line ? { line: p.line } : {}) }] : [];
   });
 }
 
@@ -618,6 +658,35 @@ const between = (a: Box, b: Box) => Math.hypot(Math.max(b.x1 - a.x2, 0, a.x1 - b
 
 /** A caption's box with the room kept around it. */
 const roomOf = (b: Box): Box => ({ x1: b.x1 - APART_BESIDE, y1: b.y1 - APART, x2: b.x2 + APART_BESIDE, y2: b.y2 + APART });
+
+// ---- an empty place ---------------------------------------------------------------------------
+
+/** How far apart the places tried for a box are. */
+const PLACE_STEP = 16;
+/** Room kept between that box and what is drawn. */
+const PLACE_APART = 8;
+
+/** Whether a box is over none of these. */
+export const clearOf = (b: Box, boxes: readonly Box[], lines: readonly CaptionLine[]): boolean => !boxes.some((o) => overlap(b, o)) && !lines.some((l) => lineMeets(l, b));
+
+/** The place for a box of this size over nothing that is drawn (points, captions, amounts, lines), the nearest to
+ * the canvas's bottom left corner; null where there is none. */
+export function emptyPlace(size: { w: number; h: number }, canvas: { width: number; height: number }, boxes: readonly Box[], lines: readonly CaptionLine[], margin = 12): { x: number; y: number } | null {
+  const [right, low] = [canvas.width - margin - size.w, canvas.height - margin - size.h];
+  let best: { x: number; y: number } | null = null;
+  let least = Infinity;
+  for (let y = low; y >= margin; y -= PLACE_STEP)
+    for (let x = margin; x <= right; x += PLACE_STEP) {
+      const far = Math.hypot(x - margin, low - y);
+      if (far >= least) break;
+      const b = { x1: x - PLACE_APART, y1: y - PLACE_APART, x2: x + size.w + PLACE_APART, y2: y + size.h + PLACE_APART };
+      if (!clearOf(b, boxes, lines)) continue;
+      best = { x, y };
+      least = far;
+      break;
+    }
+  return best;
+}
 
 // ---- the bar on a point ---------------------------------------------------------------------
 

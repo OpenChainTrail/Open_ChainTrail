@@ -9,7 +9,7 @@ import type { Block } from "./report";
 import { biggestWay, companies, daysWords, paymentsAt, roughUnits, splitRows, wholePercent } from "./reportAnswer";
 import { SERVICE_ENDS, endingKind } from "./nextSteps";
 import { paperReport } from "./reportPaper";
-import { shortRequestBlocks } from "./reportShort";
+import { shortReport, shortRequestBlocks } from "./reportShort";
 import { mainRouteLead } from "./reportSections";
 import { routeSteps } from "./reportParts";
 import { sharesNote } from "./story";
@@ -160,6 +160,41 @@ describe("the report on one trace (ADR-0192)", () => {
     expect(new Set(ps.map((p) => [p.tx, p.from, p.to].join())).size).toBe(ps.length);
   });
 
+  it("puts the address, the transaction, when and how much in the box that asks", () => {
+    let boxes = 0;
+    for (const [f, view] of all) {
+      const { blocks } = paperReport(view, {}, when);
+      const box = one(blocks, "ask");
+      if (!box) continue;
+      boxes += 1;
+      const t = toTrace(view);
+      const c = companies(t)[0]!;
+      const big = [...c.payments].sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0))[0]!;
+      const said = box.rows.map((r) => r.value).join("\n");
+      for (const x of [t.direction === "backward" ? big.from : big.to, big.tx, big.amount]) if (x) expect(said, f).toContain(x);
+      if (big.time !== null) expect(said, f).toContain(" UTC");
+      // The same payment is not printed again under it.
+      const again = blocks.filter((b) => b.kind === "pay" && b.figure === big.amount && b.rows.some((r) => r.value === big.tx) && b.rows.some((r) => r.value === (t.direction === "backward" ? big.from : big.to)));
+      expect(again.length, f).toBe(0);
+    }
+    expect(boxes).toBeGreaterThan(5);
+  });
+
+  it("says that the money was seized, and what the court document says, in both reports", () => {
+    // The names as the built-in labels have them now: the recording has older ones.
+    const view = JSON.parse(JSON.stringify(of("btc_trace_colonial")).replaceAll(/Colonial Pipeline ransom \(2021\): the FBI's \\"Subject Address\\"/g, "Colonial Pipeline ransom (2021): address it was seized at").replaceAll("addresses on the affidavit's trail", "addresses on its way")) as AnyTrace;
+    const full = paperReport(view, {}, when).blocks;
+    const lead = one(full, "lead")!;
+    expect(lead.text).toContain("an address labelled “Colonial Pipeline ransom 2021, seized”");
+    expect(lead.facts.map((f) => f.value)).toContain("Colonial Pipeline ransom 2021, seized");
+    for (const blocks of [full, shortReport(view, {}, when).blocks]) {
+      expect(words(blocks)).toContain("the FBI holds its private key. That is the document's claim, not a finding of this trace.");
+      expect(words(blocks)).toContain("Colonial Pipeline ransom 2021, seized");
+    }
+    // A trace of nobody's documented case says nothing of a document.
+    expect(words(paperReport(of("btc_trace_backward"), {}, when).blocks)).not.toContain("the document's claim");
+  });
+
   it("keeps the largest examples to a few pages", async () => {
     for (const [name, most] of [["btc_trace_payout_chain", 2], ["tron_trace_hamas", 2], ["btc_trace_fanin", 3], ["btc_trace_large", 3], ["btc_trace_colonial_backward", 3]] as const) {
       const doc = await PDFDocument.load(await renderPdf(paperReport(of(name), {}, when), fontFiles()));
@@ -201,7 +236,7 @@ describe("the report on one trace (ADR-0192)", () => {
     const view = of("btc_trace_payout_chain");
     const { blocks } = paperReport(view, { about: { name: "", reference: "R-17", own_address: "", what_happened: "" } } as never, when);
     expect(one(blocks, "ask")!.asks).toEqual(["Are these addresses yours?", "Please keep the records of the accounts behind these payments.", "Where did you send the money after the swap?"]);
-    expect(words(blocks)).toContain("3 payments, 6.88934272 BTC in all, largest first.");
+    expect(words(blocks)).toContain("With the one above: 3 payments, 6.88934272 BTC in all.");
     const lead = one(blocks, "lead")!;
     expect([lead.report, lead.made]).toEqual(["Bitcoin trace report", "25 November 2025 · Ref. R-17"]);
     expect(lead.facts).toEqual([
@@ -256,13 +291,13 @@ describe("the PDF and \"Report to hand over\" say the same", () => {
 
   it("names the busy wallets to ask about, and prints each address", () => {
     const v = of("tron_trace_sdny");
-    expect(next(v)).toMatchObject({ bold: "Ask about the 5 busy wallets.", text: "Owner unknown. It usually takes an official request or a court order. The trace can also go on in the app." });
+    expect(next(v)).toMatchObject({ bold: "No company to ask yet.", text: "The owners of the 5 busy wallets are still to be identified, usually by an official request or a court order. The trace can also go on in the app." });
     const page = words(paperReport(v, {}, when).blocks);
     const busy = new Set(toTrace(v).leads.filter((l) => l.title.startsWith("Busy wallet")).map((l) => l.address!));
     expect(busy.size).toBe(5);
     for (const a of busy) expect(page).toContain(a);
-    expect(next(of("btc_trace_large"))!.bold).toBe("Ask about the busy wallet.");
-    expect(next(of("synthetic-btc_trace_batches"))!.bold).toBe("Ask about the wallet that pays many people.");
+    expect(next(of("btc_trace_large"))!.text).toContain("The owner of the busy wallet is still to be identified");
+    expect(next(of("synthetic-btc_trace_batches"))!.text).toContain("The owner of the wallet that pays many people is still to be identified");
     expect(next(of("btc_trace_colonial"))!.bold).toBe("Nobody to ask yet.");
   });
 
@@ -317,5 +352,39 @@ describe("amounts and days in a picture's words", () => {
     expect(daysWords([day("2026-11-25"), day("2026-11-26")])).toBe("25 to 26 November 2026");
     expect(daysWords([day("2021-03-24"), day("2021-05-08")])).toBe("24 March to 8 May 2021");
     expect(daysWords([day("2021-03-24"), null])).toBe("24 March 2021");
+  });
+});
+
+describe("a company past a busy wallet that was paid", () => {
+  const eth = of("synthetic-tron_trace_forward") as AnyTrace & { report: { seed_to: { value: string } } };
+  const claim = { kind: "inference", heuristic: "service.busy_wallet", confidence: "medium", evidence: ["address has 2002 transactions (busy wallet)"] };
+  const busy = { ...eth, busy_start: { address: eth.report.seed_to.value, tx_count: 2002, token_transfer_count: 1874, claim } } as unknown as AnyTrace;
+  const { blocks } = paperReport(busy, {}, when);
+
+  it("is asked under a heading of its own, not under the wallets still to identify", () => {
+    const at = blocks.findIndex((b) => b.kind === "ask");
+    expect(at).toBeGreaterThan(0);
+    const over = blocks.slice(0, at).filter((b) => b.kind === "heading").at(-1);
+    expect(over).toMatchObject({ text: "Who to ask" });
+    expect(blocks.some((b) => b.kind === "heading" && b.text === "Still to identify")).toBe(true);
+  });
+  it("says as many payments are below the box as are printed there", () => {
+    // Fourteen more ends at the exchange, more than a report prints.
+    const leads = (eth.report as unknown as { leads: { address: { value: string }; kind: { kind: string } }[] }).leads;
+    const end = leads.find((l) => l.kind.kind === "endpoint")!;
+    const many = { ...eth, report: { ...eth.report, leads: [...leads, ...Array.from({ length: 14 }, (_, i) => ({ ...end, address: { ...end.address, value: `T${"x".repeat(31)}${10 + i}` } }))] } } as unknown as AnyTrace;
+    const list = paperReport(many, {}, when).blocks;
+    const at = list.findIndex((b) => b.kind === "ask");
+    const said = Number(/(\d+) other payments are below\./.exec(JSON.stringify(list[at]))![1]);
+    const after = list.slice(at + 2);
+    const printed = after.slice(0, after.findIndex((b) => b.kind !== "pay" && !(b.kind === "text" && b.style === "small"))).filter((b) => b.kind === "pay");
+    expect(printed).toHaveLength(said);
+    expect(JSON.stringify(after)).toMatch(/\d+ smaller payments? (?:is|are) /);
+  });
+  it("leaves no number out of the payments", () => {
+    for (const [, v] of [["busy", busy] as const, ...all]) {
+      const numbers = paperReport(v, {}, when).blocks.flatMap((b) => (b.kind === "pay" && b.n ? [Number(b.n)] : []));
+      expect(numbers).toEqual(numbers.map((_, i) => i + 1));
+    }
   });
 });

@@ -237,7 +237,7 @@ export function shortWords(brief: string): string {
 /** How much of it, in words: the figure under the headline says the rest. */
 function howMuch(equiv: bigint, total: bigint, about: string, paid: string, largest: boolean, money: string): string {
   if (equiv >= total) return `All of ${money}`;
-  if (about === paid || equiv * 1000n >= total * 999n) return `Almost all of ${money}`;
+  if (about === paid || equiv * 100n > total * 99n) return `Almost all of ${money}`;
   if (equiv * 2n > total) return `Most of ${money}`;
   return largest ? `The largest part of ${money}` : `${formatShare(equiv, total)} of ${money}`;
 }

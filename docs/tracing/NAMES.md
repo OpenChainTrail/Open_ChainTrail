@@ -15,13 +15,36 @@ court papers speak of thefts and frauds in the United States, most of them throu
 "the ledger agreeing" flatters the app and stands apart: its addresses are in the label pack because
 their payments go to the exchange's published wallets, which is close to what a trace looks for.
 
+## New cases: how the app does on what it was not built on
+
+The Bitcoin cases a court paper states from an exchange's records, further down, were used to find out why names were missing, and
+the rules were then made better on them. Their result shows that nothing got lost since. It does not say how often the app is right.
+
+These cases do. Each set was listed and sealed before the first was traced, and scored once, on that first run.
+
+| New cases, Bitcoin | Cases | Right name | Wrong name | A name two companies share | No name | Not read |
+|---|---|---|---|---|---|---|
+| The company's own records, or said outright (ADR-0195) | 21 | 15 | 6 | 0 | 0 | 0 |
+| A party's own tracing, in long lists (ADR-0195) | 34 | 25 | 0 | 3 | 5 | 1 |
+| Papers not seen before (ADR-0201) | 9 | 3 | 5 | 0 | 0 | 1 |
+| The same long lists again, other addresses (ADR-0201) | 20 | 20 | 0 | 0 | 0 | 0 |
+| **All** | 84 | 63 | 11 | 3 | 5 | 2 |
+
+- The long lists are likely the easy part: most of their addresses are at large exchanges.
+- Six of the wrong names have one cause: the company spends a customer's deposit alone on one other customer, which looks like a person
+  paying. The other five are one event: a swap service held a victim's coins for eight months and handed them to an account at Coinbase,
+  which is what the app names.
+- The first 55 were later used to make two more rules, so the app's better result on them today is not given here.
+
+## The fixed list: has anything got worse?
+
 Read from the chains 2026-12-27 to 2027-01-01: 299 of 324 cases.
 
 ## Payments into a named service
 
 | Cases | Chain | Right name | Wrong name | No name | Not decided | "Possibly" the right one | "Possibly" another |
 |---|---|---|---|---|---|---|---|
-| Deposit addresses a court paper states from the exchange's records | Bitcoin | 41 | 0 | 0 | 0 | 0 | 0 |
+| Deposit addresses a court paper states from the exchange's records | Bitcoin, used to improve the rules | 41 | 0 | 0 | 0 | 0 | 0 |
 | Deposit addresses a court paper states from the exchange's records | Ethereum | 3 | 0 | 1 | 1 | 0 | 0 |
 | Deposit addresses a court paper states from the exchange's records | Tron | 4 | 0 | 3 | 2 | 2 | 0 |
 | Deposit addresses in court orders, not confirmed | Bitcoin | 12 | 3 | 10 | 3 | 0 | 0 |

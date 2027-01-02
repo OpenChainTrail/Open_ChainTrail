@@ -49,6 +49,9 @@ export function shortLabel(name: string): string {
   if (year) {
     const own = innerQuotes(year[3]!.replace(/^the /i, ""));
     if (/‘/.test(own) && own.length <= LINE_MAX) return capital(own);
+    // That the money was seized there is the answer, not a description: "Colonial Pipeline ransom 2021, seized".
+    const seized = /\bseized\b(?: in \d{4})?/.exec(own)?.[0];
+    if (seized) return fitSeized(`${year[1]} ${year[2]}, ${seized}`, LINE_MAX);
     const paper = /\b(complaint|affidavit|indictment|warrant)\b/.exec(own)?.[1];
     const known = `${year[1]} ${year[2]}`;
     const said = paper ? `${known} (per ${/^[aeiou]/.test(paper) ? "an" : "a"} ${paper})` : known;
@@ -90,9 +93,26 @@ export function shortAddressPieces(text: string): { text: string; address: boole
   return pieces.length > 0 ? pieces : [{ text, address: false }];
 }
 
+const SEIZED = /^(.+?)( \d{4})?(, seized(?: in \d{4})?)((?: \S{4,8}…\S{4,6})?)$/;
+
+/** A name that says the money was seized, in `max` characters: its year goes first, then its last words, never "seized". */
+function fitSeized(name: string, max: number): string {
+  const m = SEIZED.exec(name);
+  if (!m || name.length <= max) return name;
+  // Where the short address leaves no room, the year it was seized in goes before the word itself.
+  for (const end of [`${m[3]}${m[4]}`, `, seized${m[4]}`]) {
+    const bare = `${m[1]}${end}`;
+    if (bare.length <= max) return bare;
+    if (end.length + 6 <= max) return `${m[1]!.slice(0, max - end.length - 1).trimEnd()}…${end}`;
+  }
+  return `${m[1]}${m[3]}${m[4]}`;
+}
+
 /** A point name's display cap, shared by 2D and 3D so their words stay equally short. */
 export function clipName(name: string, max = 32): string {
   if (name.length <= max) return name;
+  const seized = fitSeized(name, max);
+  if (seized.length <= max) return seized;
   // A name that ends in the short address telling it from another point of the same name
   // (`distinctNames`) is cut before that address, never through it: three points all reading
   // "Addresses on the affidavit's tr…" could not be told apart.
@@ -128,6 +148,8 @@ export function lineName(name: string, max: number): string {
   // That the name is a weak one is never what is cut.
   if (name.endsWith(LOW)) return `${lineName(name.slice(0, -LOW.length), Math.max(1, max - LOW.length))}${LOW}`;
   if (name.length <= max) return name;
+  const seized = fitSeized(name, max);
+  if (seized.length <= max) return seized;
   const m = NAMED_ID.exec(name);
   if (m) {
     let words = m[1]!.replace(/ \([^()]*\)$|, owner unknown$/, "");

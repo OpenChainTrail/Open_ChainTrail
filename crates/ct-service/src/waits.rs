@@ -104,6 +104,7 @@ mod tests {
             percent: None,
             waiting: None,
             to_read: None,
+            wallets: None,
         });
         // A slow answer is no wait yet, and says nothing.
         waits.tell(asked(9));

@@ -39,6 +39,8 @@ pub(crate) fn at_start(
         address: s.address.to_string(),
         tx_count: s.tx_count,
         token_transfer_count: s.token_transfer_count,
+        tx_count_at_least: s.tx_count_at_least,
+        token_transfer_count_at_least: s.token_transfer_count_at_least,
         claim: Claim::Inference {
             heuristic: BUSY_START_HEURISTIC.into(),
             confidence: hint.confidence,
@@ -98,6 +100,19 @@ mod tests {
         }
         let high = at_start(&r, Some(&summary(10, 10_000, false))).unwrap();
         assert_eq!(high.claim.confidence(), Confidence::High);
+    }
+
+    #[test]
+    fn a_count_the_source_cut_off_stays_a_lower_bound() {
+        let r = report(ct_trace::Direction::Forward);
+        let mut s = summary(1_000, 1_000, false);
+        let v = at_start(&r, Some(&s)).unwrap();
+        assert!(!v.tx_count_at_least && !v.token_transfer_count_at_least);
+        s.token_transfer_count_at_least = true;
+        let v = at_start(&r, Some(&s)).unwrap();
+        assert!(!v.tx_count_at_least && v.token_transfer_count_at_least);
+        s.tx_count_at_least = true;
+        assert!(at_start(&r, Some(&s)).unwrap().tx_count_at_least);
     }
 
     #[test]

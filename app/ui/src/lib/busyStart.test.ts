@@ -5,6 +5,7 @@ import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
 import { busyClause, busyCounts, busyStartNote, busyStartReportLines } from "./busyStart";
 import { fromAccount } from "./model";
 import { busyStartBlocks, traceBlocks } from "./report";
+import { paperReport } from "./reportPaper";
 import { shortReport } from "./reportShort";
 
 const view = ethExchange as unknown as AccountTraceView;
@@ -22,6 +23,17 @@ const found: BusyStartView = {
 const busyView = { ...view, busy_start: found } as AccountTraceView;
 
 describe("a busy wallet at the start of a trace (ADR-0066)", () => {
+  it("a count the source cut off is never printed as the whole one", () => {
+    const cut = { ...found, tx_count: 1000, token_transfer_count: 1000, tx_count_at_least: true, token_transfer_count_at_least: true };
+    expect(busyCounts(cut)).toBe("at least 1,000 transactions and at least 1,000 token transfers");
+    const t = { ...view, busy_start: cut } as AccountTraceView;
+    for (const doc of [traceBlocks(t), paperReport(t).blocks, shortReport(t).blocks]) {
+      const printed = JSON.stringify(doc);
+      expect(printed).toContain("at least 1,000 token transfers");
+      expect(printed).not.toMatch(/(?<!at least )1,000 (?:transactions|token transfers)/);
+    }
+  });
+
   it("nothing is said without the note, or on a backward trace", () => {
     expect(busyStartNote(fromAccount(view))).toBeNull();
     expect(busyStartNote(fromAccount({ ...(ethBackward as unknown as AccountTraceView), busy_start: found }))).toBeNull();
@@ -86,18 +98,24 @@ describe("a busy wallet at the start of a trace (ADR-0066)", () => {
   });
 });
 
-describe("the answer led by what to report (the freeze route above it)", () => {
-  it("says the address and the payment first, the reading marked inferred", async () => {
-    const { busyAfter, busyHeadline } = await import("./busyStart");
+describe("the answer where the address paid is a busy wallet", () => {
+  it("says where the money went, the reading marked inferred, and leaves what to do to the steps", async () => {
+    const { busyAfter, busyHeadline, busySteps } = await import("./busyStart");
     expect(busyHeadline({ large: true }, true)).toBe(
-      "Report the address you paid first. It is likely the wallet of an exchange or another service (inferred). Its name is not known. Only that service knows whose account got your money.",
+      "Your money went to a busy wallet, likely an exchange's or another service's (inferred). Its name is not known.",
     );
-    expect(busyHeadline({ large: true }, false)).toContain("Report the address paid first.");
+    expect(busyHeadline({ large: true }, false)).toMatch(/^The money went to a busy wallet, likely /);
     // Below that scale: never that it "looks like an exchange's" alone.
     expect(busyHeadline({ large: false }, true)).toBe(
-      "Report the address you paid first. It is a busy wallet. The owner is not known.",
+      "Your money went to a busy wallet. Its owner is not known.",
     );
-    expect(busyHeadline({ large: false }, false)).toContain("It is a busy wallet. The owner is not known.");
+    expect(busyHeadline({ large: false }, false)).toBe("The money went to a busy wallet. Its owner is not known.");
+    // Never to ask the owner, whom nobody knows: first what the person can do.
+    expect(busySteps(true, true)).toEqual([
+      "If the money was stolen, report it in your country now, with this report. Give the address you paid: an official request can find out who runs it.",
+      "If you sent it from an exchange or an app, tell them too.",
+    ]);
+    expect(busySteps(false, false)).toHaveLength(1);
     expect(busyAfter({ stopped: false })).toBe("Past that address, as estimated shares:");
     expect(busyAfter({ stopped: true })).toBe("Past that address the trace could not go:");
   });

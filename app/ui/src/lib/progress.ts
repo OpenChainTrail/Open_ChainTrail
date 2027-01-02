@@ -20,7 +20,7 @@ export function readingText(r: Reading): string {
     case "transaction":
       return `Reading transaction ${shortId(r.hash)}`;
     case "address":
-      return `Checking how busy ${shortId(r.address)} is`;
+      return `Checking wallet ${shortId(r.address)}`;
     case "balances":
       return `Reading the balance of ${shortId(r.address)} at some blocks`;
     case "finishing":
@@ -91,9 +91,18 @@ export function readingShort(r: Reading): string {
   }
 }
 
+/** How far an account trace is: the wallets done of those it has reached. Null while only the first is known,
+ * and once nothing is left to follow. */
+export function walletsText(p: TraceProgress | null, backward = false): string | null {
+  const w = p?.wallets;
+  if (!w || w.known < 2 || p.reading?.kind === "finishing") return null;
+  return `${formatInt(w.checked)} of ${formatInt(w.known)} wallets checked. More can turn up on the way${backward ? " back" : ""}.`;
+}
+
 /** A running trace in the strip of running work: what it reads, then its counts. */
 export function traceTaskText(p: TraceProgress): string {
-  const counts = `${formatInt(p.txs_examined)} read, ${plural(p.leads, "lead")} so far`;
+  const w = p.wallets && p.wallets.known > 1 ? p.wallets : null;
+  const counts = `${w ? `${formatInt(w.checked)} of ${plural(w.known, "wallet")} checked` : `${formatInt(p.txs_examined)} read`}, ${plural(p.leads, "lead")} so far`;
   if (p.waiting) return `waiting for ${p.waiting.source}, ${formatInt(p.waiting.seconds)} s · ${counts}`;
   return p.reading ? `${readingShort(p.reading)} · ${counts}` : counts;
 }

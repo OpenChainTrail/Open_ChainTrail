@@ -291,7 +291,8 @@ function plainEnd(t: Trace, r: PlaceRow): { words: string; bold: string | null }
   if (named?.count === 1) {
     const name = shortLabel(named.entity);
     if (r.leads.every((i) => lowClaim(t.leads[i]!.stopLabel?.claim))) return { words: `possibly ${back ? "came from" : "went to"} ${name}`, bold: name };
-    return { words: `${back ? "came from" : "went to"} ${many ? `${formatInt(placesOf(t, r.leads))} addresses` : "an address"} labelled ${name}`, bold: name };
+    // A name with a comma of its own ("Colonial Pipeline ransom 2021, seized") is marked off from the sentence.
+    return { words: `${back ? "came from" : "went to"} ${many ? `${formatInt(placesOf(t, r.leads))} addresses` : "an address"} labelled ${name.includes(",") ? `“${name}”` : name}`, bold: name };
   }
   switch (r.outcome.group) {
     case "flagged":
@@ -457,7 +458,7 @@ export function walletsName(t: Trace, ends: readonly number[]): { n: number; wor
 export function nextBlock(t: Trace, past: PastService, asked: readonly Company[] = companies(t), wallets: readonly number[] = []): Extract<Block, { kind: "next" }> | null {
   if (past === "service") return null;
   const busy = busyStartNote(t);
-  if (busy) return { kind: "next", bold: "Ask about the address paid first.", text: `It is a busy wallet, owner unknown. Whoever runs it can say whose account got the ${severalStarts(t) ? "payments" : "payment"}.` };
+  if (busy) return { kind: "next", bold: "Report the address paid.", text: `It is a busy wallet, owner unknown. An official request can find out who runs it and whose account got the ${severalStarts(t) ? "payments" : "payment"}.` };
   const back = t.direction === "backward";
   const list = asked.filter((c) => c.category !== "bridge");
   const c = list[0];
@@ -478,7 +479,7 @@ export function nextBlock(t: Trace, past: PastService, asked: readonly Company[]
   // No company, but wallets whose owner an official request can find: "Report to hand over" names the same ones.
   const NOBODY: Extract<Block, { kind: "next" }> =
     wallets.length > 0
-      ? { kind: "next", bold: `Ask about the ${n === 1 ? "" : `${formatInt(n)} `}${word}.`, text: `Owner unknown. It usually takes an official request or a court order.${open ? " The trace can also go on in the app." : ""}` }
+      ? { kind: "next", bold: "No company to ask yet.", text: `The owner${n === 1 ? "" : "s"} of the ${n === 1 ? "" : `${formatInt(n)} `}${word} ${n === 1 ? "is" : "are"} still to be identified, usually by an official request or a court order.${open ? " The trace can also go on in the app." : ""}` }
       : { kind: "next", bold: "Nobody to ask yet.", text: open ? "The trace stopped here and can go on in the app." : "New names are added every week, so trace it again later." };
   if (!l || unnamedService(l) || open) return NOBODY;
   const step = shortSteps(t, l, nextSteps(t, l, past), past)[0];

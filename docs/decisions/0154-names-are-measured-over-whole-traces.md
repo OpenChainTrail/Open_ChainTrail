@@ -63,3 +63,5 @@ papers that describe a wallet as a person's own.
   groups of customers one payment after another, each out of the change of the one before, so their receivers are counted together. They say nothing
   for or against that rule; it was tested on other payments.
 - *stated-001 to 009* (2026-12-31): how these Coinbase deposits were spent shaped the rule of ADR-0181; 001 and 006 are new to this list.
+- **All 41 *stated* Bitcoin cases** (2027-01-01): the 13 without a right name were followed to the step where the trace lost them, and ADR-0195's rules came from
+  that. All 41 come right now, which shows only that nothing was lost. How the app does is said by new cases, scored once (ADR-0195, ADR-0201; first in NAMES.md and the README).

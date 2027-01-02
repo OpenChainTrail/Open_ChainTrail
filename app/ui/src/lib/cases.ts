@@ -161,7 +161,7 @@ export function shortDigest(d: string | null | undefined): string {
 /** A saved trace's ends in one line of its case. A case keeps how many there are, not how large each is,
  * so the count says that the smallest amounts are in it: the trace's own page counts those apart. */
 export function caseEnds(t: { leads: number; endpoints: number }): string {
-  if (t.leads === 1) return t.endpoints === 1 ? "1 end, at a service or a contract." : "1 end.";
+  if (t.leads === 1) return t.endpoints === 1 ? "1 end, at a service, a contract or a busy wallet." : "1 end.";
   const at = t.endpoints === 0 ? "none" : t.endpoints === t.leads ? "all" : formatInt(t.endpoints);
-  return `${formatInt(t.leads)} ends, the smallest amounts counted too; ${at} of them at a service or a contract.`;
+  return `${formatInt(t.leads)} ends, the smallest amounts counted too; ${at} of them at a service, a contract or a busy wallet.`;
 }

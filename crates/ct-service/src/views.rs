@@ -581,6 +581,9 @@ pub struct TraceProgress {
     /// Bitcoin traces only: the most transactions still to read.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub to_read: Option<ct_trace::StillToRead>,
+    /// Account traces only: the wallets reached so far, and how many of them are done.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wallets: Option<ct_trace::WalletsDone>,
 }
 
 impl TraceProgress {
@@ -596,6 +599,7 @@ impl TraceProgress {
             percent: p.percent,
             waiting: p.waiting.clone(),
             to_read: p.to_read,
+            wallets: p.wallets,
         }
     }
 }
@@ -1573,6 +1577,11 @@ pub struct BusyStartView {
     pub address: String,
     pub tx_count: u64,
     pub token_transfer_count: u64,
+    /// The source counted only this far: there are at least so many.
+    #[serde(default)]
+    pub tx_count_at_least: bool,
+    #[serde(default)]
+    pub token_transfer_count_at_least: bool,
     pub claim: ct_core::Claim,
 }
 

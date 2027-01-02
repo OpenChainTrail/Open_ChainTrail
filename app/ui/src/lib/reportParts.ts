@@ -18,7 +18,7 @@ import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { byEquivDesc, routeLeads } from "./reportSections";
 import { wholeLine } from "./reportPayment";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
-import { type Outcome, answerDocumentNote, beyondBar, leadCanBeAsked, limitSaid, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
+import { type Outcome, answerDocumentNote, beyondBar, outcomeGroup, unnamedService, leadCanBeAsked, limitSaid, routeWays, storyAnswer, wayLabel, wayTransfers } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import { heldAfterSwap, swapAt, swapNotes } from "./swaps";
 import { PAID_FROM_NOTE } from "./reportEntries";
@@ -216,7 +216,7 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
         {
           label: "Followed",
           value: t.flows.length === 0 ? nothingFollowed(t).short : `${formatInt(t.flows.length)} transfer${t.flows.length === 1 ? "" : "s"}`,
-          detail: t.flows.length === 0 ? nothingFollowed(t).long : `Up to ${formatInt(hops)} step${hops === 1 ? "" : "s"}${span}`,
+          detail: t.flows.length === 0 ? nothingFollowed(t).long : `Up to ${formatInt(hops)} step${hops === 1 ? "" : "s"}, the payment included${span}`,
           accent: TRAIL,
         },
         ...(facts ? [{ label: "Facts", ...facts }] : []),
@@ -497,7 +497,7 @@ export function busyStartRows(t: Trace): string[][] {
 /** Said over that row: why the address paid is the one to ask about. */
 export function busyStartAsk(t: Trace, others: boolean): string {
   const paid = t.starts.length > 1 ? "these payments" : "this payment";
-  return `${others ? "Ask about the address paid first" : "The address paid is the one to ask about; the trace reached no exchange or other service past it"}. No name is known for it. Whoever runs it can say whose account ${paid} went to.`;
+  return `${others ? "Report the address paid first" : "Report the address paid; the trace reached no exchange or other service past it"}. No name is known for it. An official request can find out who runs it and whose account ${paid} went to.`;
 }
 
 /** The address paid just before a possible payout chain, to ask about in its place by share: if the chain is a service's, only its records say what became of the money. */
@@ -526,6 +526,18 @@ export function askedService(t: Trace, leadIndex: number): { title: string; know
   const unknown = l.category === "unknown_service" || l.category === null;
   return { title: reportName(l.title), known: unknown ? `${describeClaim(l.claim).kind}, name not known` : describeClaim(l.claim).kind };
 }
+
+/** Whether a name says whom to ask about this end: a wallet nobody names is still to identify, and nobody to write to. */
+export function askedByName(t: Trace, leadIndex: number): boolean {
+  const l = t.leads[leadIndex]!;
+  // A wallet nobody names that is possibly an address at a company (ADR-0100, ADR-0150): that company is asked.
+  const possibly = feePayerAt(feePayerNotes(t), leadIndex) ?? paysIntoAt(paysIntoNotes(t), leadIndex);
+  return Boolean(l.restLabel) || Boolean(possibly) || Boolean(heldAfterSwap(t, [leadIndex])) || !(unnamedService(l) || ["contract", "busy", "batches"].includes(outcomeGroup(l)));
+}
+
+/** Over the wallets nobody names, and the line under it. */
+export const IDENTIFY = "Still to identify";
+export const IDENTIFY_HOW = "No name is known for these. An official request or a court order can find out who runs them.";
 
 /** How long after the traced payment a service was reached, as a line of its cell. */
 export function lateLine(t: Trace, leadIndex: number): string {
@@ -560,22 +572,36 @@ export function requestBlocks(t: Trace, past: PastService = null, part: RequestP
   if (part === "past_chain" && later.length === 0) return [];
   const leads = part === "past_chain" ? later : all.filter((x) => !later.includes(x));
   const out: Block[] = [{ kind: "heading", level: 2, text: part === "past_chain" ? PAST_CHAIN_HEADING : "Who to ask" }];
+  const identify: Block = { kind: "heading", level: 2, text: IDENTIFY };
   if (part === "past_chain") {
     out.push({ kind: "text", style: "small", text: "These may be other people's payments: ask them last." });
     return [...out, ...requestTable(t, leads, past, [])];
   }
   const paid = busyStartRows(t);
   const chains = payoutChainRows(t);
-  if (paid.length > 0) out.push({ kind: "text", text: busyStartAsk(t, leads.length > 0) });
-  if (leads.length === 0 && paid.length + chains.length > 0) {
-    out.push({ kind: "table", entries: true, columns: REQUEST_COLUMNS, rows: [...paid, ...chains.map((c) => c.row)] });
-    return out;
-  }
+  if (leads.length === 0 && paid.length + chains.length > 0)
+    return [
+      identify,
+      ...(paid.length > 0 ? [{ kind: "text", text: busyStartAsk(t, false) } as Block] : []),
+      { kind: "table", entries: true, columns: REQUEST_COLUMNS, rows: [...paid, ...chains.map((c) => c.row)] },
+    ];
   if (leads.length === 0) {
     out.push({ kind: "text", text: "No company was identified, so there is nobody to ask yet." });
     return out;
   }
-  out.push(...requestTable(t, leads, past, paid, chains));
+  // The companies, then the wallets nobody names: a reader writes to the first and hands the second to an official.
+  const named = leads.filter((x) => askedByName(t, x.i));
+  const unknown = leads.filter((x) => !askedByName(t, x.i));
+  const ask = named.length > 0 ? [...out, ...requestTable(t, named, past, [])] : [];
+  const rest =
+    paid.length + chains.length + unknown.length > 0
+      ? [
+          identify,
+          { kind: "text", ...(paid.length > 0 ? { text: busyStartAsk(t, true) } : { style: "small", text: IDENTIFY_HOW }) } as Block,
+          ...(unknown.length > 0 ? requestTable(t, unknown, past, paid, chains) : [{ kind: "table", entries: true, columns: REQUEST_COLUMNS, rows: [...paid, ...chains.map((c) => c.row)] } as Block]),
+        ]
+      : [];
+  out.splice(0, out.length, ...(paid.length > 0 ? [...rest, ...ask] : [...ask, ...rest]));
   if (later.length > 0)
     out.push({ kind: "text", style: "small", text: `Ask last: ${formatInt(later.length)} more ${later.length === 1 ? "service" : "services"}, ${places.length > 0 ? `${places.length === 1 ? "number" : "numbers"} ${ranges(places)} under “${placesHeading(t)}”` : `under “${PAST_CHAIN_HEADING}” at the end of this trace's part`}. These may be other people's payments.` });
   return out;

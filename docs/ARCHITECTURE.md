@@ -55,7 +55,7 @@ outspends. Account chains: `Transfer` with its `ChainPosition`, `FeePayment`, `A
 
 **`ct-providers`** has one adapter per data source behind per-chain traits (`BitcoinProvider`,
 `AccountProvider`). It turns API JSON into `ct-core` types and tests every parser against saved real
-responses in `tests/fixtures`. Bitcoin reads two Esplora hosts. Ethereum and the rollups read Alchemy
+responses in `tests/fixtures`. Bitcoin reads four Esplora hosts, one after another where one fails. Ethereum and the rollups read Alchemy
 with the user's free key (`alchemy.rs`, `alchemy/`), including bridge deposits decoded from receipts
 (`bridges.rs`, `bridges/`) and rollup withdrawals (`withdrawals.rs`). Tron reads TronGrid, with
 block numbers from a built-in calendar (`trongrid.rs`, `trongrid/blocks.rs`; ADR-0179). Two services that swap coins across chains keep a public record of

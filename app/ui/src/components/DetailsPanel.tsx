@@ -63,6 +63,7 @@ import { nameFromText } from "../lib/namedBy";
 import { linksAt } from "../lib/links";
 import { MARK_WORDS, type MarkColour } from "../lib/workspace";
 import { ownPageLabel } from "../lib/pointMenu";
+import { confidenceOf } from "../lib/shortAnswer";
 
 /** The glossary entry for a kind of lead. */
 function leadKindTerm(kind: LeadKind, bitcoin: boolean): string {
@@ -1254,6 +1255,7 @@ function NodeDetails({
   const btcView = t.source.kind === "bitcoin" ? t.source.view : null;
   const btcNode = btcView?.graph.nodes.find((n) => n.id === node.id);
   const nodeAsset = node.asset ?? t.seedAsset;
+  const nameClaim = (lead?.stopLabel ?? lead?.possibly)?.claim;
   // Whether the records request is on this card, and whether it is what to do first: at a
   // service's own address the request is the main button and going on through it a quiet one.
   const hasRequest = lead?.kind.kind === "endpoint" && lead.category !== "mixer" && past !== "service" && (account || Boolean(btcView && btcNode));
@@ -1295,7 +1297,18 @@ function NodeDetails({
       {lead ? (
         <div className="lead-meta">
           {(lead.category ?? lead.stopLabel?.category ?? node.category) && <CategoryTag category={(lead.category ?? lead.stopLabel?.category ?? node.category)!} words={isBusyOnly(lead) ? leadCategory(lead) : undefined} busy={isBusyOnly(lead)} />}
-          {saysConfidence(lead) && <Meter confidence={lead.confidence} term />}
+          {/* A label names it and the trace led here: two things, each with how sure it is. */}
+          {saysConfidence(lead) && nameClaim && (
+            <span className="small">
+              Name: <Meter confidence={confidenceOf(nameClaim)} term />
+            </span>
+          )}
+          {saysConfidence(lead) && (
+            <span className={nameClaim ? "small" : undefined}>
+              {nameClaim && (lead.stopLabel ? "Route: " : "Kind: ")}
+              <Meter confidence={lead.confidence} term />
+            </span>
+          )}
           {saysConfidence(lead) && <Basis claim={lead.claim} term />}
           <RecordTags record={record} />
           {isAllocated(t, lead) && (
@@ -1305,10 +1318,11 @@ function NodeDetails({
           )}
         </div>
       ) : (
-        (node.category || node.confidence) && (
+        // An address without a name has nothing identified: that money rests there is certain, whose it is is not.
+        (node.category || node.entity) && (
           <div className="lead-meta">
             {node.category && <CategoryTag category={node.category} />}
-            {node.confidence && (
+            {node.entity && node.confidence && (
               <>
                 <Meter confidence={node.confidence} term />
                 <span className="small muted">identification</span>

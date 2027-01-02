@@ -130,7 +130,7 @@ export function ViewPanels({
             </Suspense>
           </ErrorBoundary>
         </div>
-        <Legend display={graph.display} chain={bt.chain} lit={graph.path !== null} chosen={graph.selected !== null} />
+        <Legend display={graph.display} chain={bt.chain} lit={graph.path !== null} chosen={graph.selected !== null} controls={graph.controls} />
       </div>
       {view === "story" && (
         <div className="route-layer story-layer" {...panel("story")} id={`${tabs}-story-panel`} tabIndex={-1}>

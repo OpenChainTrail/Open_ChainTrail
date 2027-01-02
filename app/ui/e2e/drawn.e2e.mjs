@@ -11,7 +11,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4197);
@@ -81,12 +81,11 @@ try {
     await new Promise((r) => setTimeout(r, 250));
   }
   const browser = await launchBrowser({ parked: true });
-  const open = async (query, level, width, tab, reducedMotion = "reduce") => {
-    const page = await browser.newPage({ viewport: { width, height: SIZES[width] }, reducedMotion });
+  const open = async (query, level, width, tab, reducedMotion = "reduce", from = browser) => {
+    const page = await from.newPage({ viewport: { width, height: SIZES[width] }, reducedMotion });
     await page.addInitScript((l) => localStorage.setItem("chaintrail-level", l), level);
     await page.goto(`${BASE}/?mock=1&debug=1#/trace?${query}&run=1`);
-    await page.waitForSelector(".view-tabs", { timeout: 30000 });
-    await page.getByRole("tab", { name: tab, exact: true }).click();
+    await showView(page, tab);
     await page.waitForTimeout(900);
     return page;
   };
@@ -375,7 +374,7 @@ try {
     await page.close();
   }
 
-  // ---- The open legend: beside the graph, and only what is on it -----------------------------------------
+  // ---- The open legend: over nothing drawn, and only what is on it ----------------------------------------
   for (const [name, query] of [["Colonial Pipeline", TRACES[0][1]], ["al-Qassam", QASSAM]])
     for (const w of [1440, 1280, 1024]) {
       const page = await open(query, "standard", w, "Graph");
@@ -387,7 +386,7 @@ try {
         const c = cy.container().getBoundingClientRect();
         const boxes = cy.nodes().map((n) => n.renderedBoundingBox());
         return {
-          under: boxes.filter((b) => c.top + b.y2 > l.top + 1 || b.y1 < -1 || b.x1 < -1 || b.x2 > c.width + 1).length,
+          under: boxes.filter((b) => (c.top + b.y2 > l.top + 1 && c.top + b.y1 < l.bottom - 1 && c.left + b.x2 > l.left + 1 && c.left + b.x1 < l.right - 1) || b.y2 > c.height + 1 || b.y1 < -1 || b.x1 < -1 || b.x2 > c.width + 1).length,
           said: document.querySelector(".legend").innerText,
           path: cy.edges(".path").length,
           cut: document.querySelector(".legend").scrollHeight - document.querySelector(".legend").clientHeight,
@@ -406,6 +405,82 @@ try {
       }
       await page.close();
     }
+
+  // ---- The legend leaves the graph it explains as it is, where the window has room for both ---------------
+  for (const [name, query] of [["SDNY", SDNY], ["USDT payment onward", `${MADE_UP}&dir=forward`]])
+    for (const w of [1440, 1280]) {
+      const page = await open(query, "standard", w, "Graph");
+      const now = () => page.evaluate(() => ({ zoom: window.__chaintrailCy.zoom(), pan: window.__chaintrailCy.pan() }));
+      const [before, said] = [await now(), await page.evaluate(printed)];
+      await page.locator(".legend summary").click();
+      await page.waitForTimeout(900);
+      const [after, still] = [await now(), await page.evaluate(printed)];
+      check(JSON.stringify(after) === JSON.stringify(before) && still.amounts === said.amounts && still.names === said.names, `${name}, ${w} px: the open legend moves nothing (${still.amounts} of ${said.amounts} amounts, ${still.names} of ${said.names} names)`);
+      await page.close();
+    }
+
+  // ---- The open legend makes way when the graph is moved under it, and the view stays as the person set it ------
+  {
+    const page = await open(TRACES[0][1], "standard", 1440, "Graph");
+    await page.locator(".legend summary").click();
+    await page.waitForTimeout(900);
+    const at = () => page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const c = cy.container().getBoundingClientRect();
+      const l = document.querySelector(".legend").getBoundingClientRect();
+      const on = cy.nodes(":visible").filter((n) => {
+        const b = n.renderedBoundingBox();
+        return c.left + b.x2 > l.left + 1 && c.left + b.x1 < l.right - 1 && c.top + b.y2 > l.top + 1 && c.top + b.y1 < l.bottom - 1;
+      }).length;
+      return { on, x: l.left, y: l.top, zoom: cy.zoom(), pan: { ...cy.pan() }, strip: document.querySelector(".legend").classList.contains("strip") };
+    });
+    const first = await at();
+    // The nearest point to the legend's middle is brought under it.
+    await page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const c = cy.container().getBoundingClientRect();
+      const l = document.querySelector(".legend").getBoundingClientRect();
+      const [x, y] = [l.left + l.width / 2 - c.left, l.top + l.height / 2 - c.top];
+      const p = cy.nodes(":visible").toArray().map((n) => n.renderedPosition()).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+      cy.panBy({ x: x - p.x, y: y - p.y });
+      window.__panned = { ...cy.pan() };
+    });
+    const under = await at();
+    await page.waitForTimeout(1000);
+    const then = await at();
+    const panned = await page.evaluate(() => window.__panned);
+    check(first.on === 0 && under.on > 0 && then.on === 0 && !then.strip, `the legend makes way for the graph moved under it (${first.on}, ${under.on}, ${then.on} points under it)`);
+    check(then.zoom === under.zoom && then.pan.x === panned.x && then.pan.y === panned.y, "and the view stays as it was moved");
+    await page.close();
+  }
+
+  // ---- A name drawn over a small view stands on none of the graph's lines and is never cut ------------------
+  // As people have it, without the parked views' row of tabs: the graph is that much higher.
+  const real = await launchBrowser();
+  for (const [name, query] of [["SDNY", SDNY], ["USDT payment onward", `${MADE_UP}&dir=forward`]]) for (const w of [1280, 1024]) {
+    const page = await open(query, "standard", w, "Graph", "reduce", real);
+    const over = await page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const c = cy.container().getBoundingClientRect();
+      const at = (p) => [p.x * cy.zoom() + cy.pan().x + c.left, p.y * cy.zoom() + cy.pan().y + c.top];
+      const names = [...document.querySelectorAll(".graph-name")].map((e) => ({ text: e.innerText.split("\n")[0], box: e.getBoundingClientRect() }));
+      const on = new Set();
+      cy.edges(":visible").forEach((e) => {
+        const way = [e.sourceEndpoint(), ...(e.segmentPoints?.() ?? []), e.targetEndpoint()].map(at);
+        for (let i = 1; i < way.length; i++)
+          for (let k = 0; k <= 200; k++) {
+            const [x, y] = [0, 1].map((d) => way[i - 1][d] + ((way[i][d] - way[i - 1][d]) * k) / 200);
+            for (const n of names) if (x > n.box.left + 1 && x < n.box.right - 1 && y > n.box.top + 1 && y < n.box.bottom - 1) on.add(n.text);
+          }
+      });
+      const cut = [...document.querySelectorAll(".graph-name span")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent);
+      return { names: names.length, on: [...on], cut };
+    });
+    check(over.cut.length === 0, `${name}, ${w} px: no name is cut${over.cut.length ? `: ${over.cut.join(", ")}` : ""}`);
+    check(over.names > 0 && over.on.length === 0, `${name}, ${w} px: ${over.names} names over the graph, none on a line${over.on.length ? `: ${over.on.join(", ")}` : ""}`);
+    await page.close();
+  }
+  await real.close();
 
   // ---- River and 3D of a trace of one step at Advanced: drawn at once, the line above -------------------
   for (const [tab, picture] of [["River", ".river-svg"], ["3D", ".scene-canvas"]]) {

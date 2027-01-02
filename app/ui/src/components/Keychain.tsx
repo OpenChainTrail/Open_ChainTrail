@@ -16,6 +16,14 @@ export function keyKept(settings: SettingsView | null | undefined): string {
   return `The key is saved as plain text in the settings file on this computer, because ${name} could not be used; it moves there when OpenChainTrail starts and can use it`;
 }
 
+/** A saved key on its closed row. Plain text is said there too: under "Where this key goes" alone it was missed. */
+export function savedRow(end: string | null | undefined, plain: boolean): string {
+  return `Saved${plain ? " as plain text" : ""}, ending in …${end}`;
+}
+/** Whether a key that can be read now lies in the settings file: also one saved while the keychain does not open (the keys
+ * in it have their own line, "Could not be read"). */
+export const plainKeys = (s: SettingsView | null | undefined): boolean => Boolean(s && !s.keys_in_keychain);
+
 /** Saved keys that cannot be read now, and the way to them. */
 export function KeychainLocked({ settings, onSaved }: { settings: SettingsView; onSaved: (v: SettingsView) => void }) {
   const [busy, setBusy] = useState(false);

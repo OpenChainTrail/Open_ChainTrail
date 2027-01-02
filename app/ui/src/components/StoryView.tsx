@@ -7,8 +7,8 @@
 
 import { type ReactNode, useContext, useId, useMemo, useRef, useState } from "react";
 import { isMock } from "../api/client";
-import { busyAfter, busyHeadline, busyStartNote, busyStoppedText, stoppedAtStart } from "../lib/busyStart";
-import { documentSays, isDocumentedCase, mostStoppedAt, sentFromFlagged } from "../lib/documented";
+import { busyAfter, busyHeadline, busyStartNote, busySteps, busyStoppedText, stoppedAtStart } from "../lib/busyStart";
+import { isDocumentedCase, sentFromFlagged } from "../lib/documented";
 import { feePayerAt, feePayerNotes } from "../lib/feePayer";
 import { formatShare } from "../lib/format";
 import { freezeAtHand } from "../lib/freezeRead";
@@ -29,7 +29,7 @@ import { busyReportLines, paymentLines } from "../lib/reportPayment";
 import { href, ownHref, parseRoute, safeHref } from "../lib/route";
 import { REPORT, REPORT_AND_TELL, confidenceOf, headRow, holds, nameCaution, placeRows, senderCaution, sharesCaution, shortSteps } from "../lib/shortAnswer";
 import { STARTS_SHOWN, startText } from "../lib/starts";
-import { answerDocumentNote, backwardAddresses, listWords, namesNobody, sharesNote, storyAnswer, storyRoute, wayLeads } from "../lib/story";
+import { answerDocumentNote, backwardAddresses, listWords, namesNobody, sharesNote, storyAnswer, storyRoute, traceDocument, wayLeads } from "../lib/story";
 import { aboutUnits, moneyAnswer } from "../lib/storyMoney";
 import { swapPayeeNotes, swapPayeesLine } from "../lib/swapPayees";
 import { swapAt, swapNotes } from "../lib/swaps";
@@ -143,8 +143,8 @@ export function StoryView({
         ...paysInto.map((n) => ({ leads: n.leads, row: <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} /> })),
       ]
     : [];
-  // Where the address paid is a busy wallet and nobody past it is named, what to report is the answer: the shares
-  // of wallets nobody knows open in place, and by themselves when an end is chosen on another view.
+  // Where the address paid is a busy wallet and nobody past it is named, what to do is beside the
+  // shares at once, and the route to wallets nobody knows opens on a press, or where an end is chosen on another view.
   const quiet = ledByBusy && !atStart && namesNobody(t, answer) && under.length === 0;
   const [after, setAfter] = useState(picked);
   const [told, setTold] = useState(chosen);
@@ -167,10 +167,7 @@ export function StoryView({
   const swapLine = swapPayeesLine(t, swapPayees);
   const chains = useMemo(() => payoutChainNotes(t), [t]);
   const shares = useMemo(() => sharesNote(t), [t]);
-  const says = useMemo(
-    () => documentSays(t.seed, [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))], mostStoppedAt(t)),
-    [t],
-  );
+  const says = useMemo(() => traceDocument(t), [t]);
   const know = useMemo((): KnowItem[] => {
     const items: KnowItem[] = [];
     const document = answerDocumentNote(t, answer);
@@ -311,7 +308,7 @@ export function StoryView({
   const tell = useMemo(() => whoToTell(t, past), [t, past]);
   const said = useMemo((): string[] => {
     if (!lead || !steps) return [];
-    if (reportFirst) return [`Report the address ${own ? "you paid" : "paid"} first: whoever runs it can say whose account the money went to.`, tell ? REPORT_AND_TELL : REPORT];
+    if (reportFirst) return busySteps(own, tell !== null);
     const short = shortSteps(t, lead, steps, past).map((x) => (further && !picked && x.startsWith("The trace stopped at its limit") ? further.line : x));
     const first = payout?.follow ? ["Follow the payout: the money may have gone on there."] : swap?.outs.some((o) => o.next) && !short.some((x) => x.includes("Continue ")) ? [forward ? "Follow the payment out: the trail goes on there." : "Follow it back: the trail goes on there."] : [];
     return [...first, ...(possibly ? [`Ask ${possibly} first: this is possibly an address there (inferred).`, ...short.slice(-1)] : short)];
@@ -489,18 +486,17 @@ export function StoryView({
 
       <section className="story-places" aria-labelledby={placesHead}>
         <h2 id={placesHead} className={atStart ? "sr-only" : "story-part"}>
-          {forward ? "Where the money is" : "Where the money came from"}
+          {/* Past a wallet that mixes many people's money the shares are estimates, and the heading over them says so. */}
+          {ledByBusy && !atStart ? "Where the money may have gone next, as estimated shares" : forward ? "Where the money is" : "Where the money came from"}
         </h2>
-        {quiet ? (
-          <details className="fold story-after" open={after} onToggle={(e) => setAfter(e.currentTarget.open)}>
-            <summary>Where the money may have gone next, as estimated shares</summary>
-            {places}
-          </details>
-        ) : (
-          !atStart && places
-        )}
-        {(onShowList || (!routed && graph)) && (
+        {!atStart && places}
+        {(onShowList || (!routed && (graph || (story && lead)))) && (
           <p className="story-places-more">
+            {story && lead && !routed && (
+              <button type="button" className="linklike story-after" onClick={() => setAfter(true)}>
+                Show how it got there
+              </button>
+            )}
             {!routed && graph}
             {onShowList && (
               <button type="button" className="linklike" aria-expanded={listOpen} data-show-list onClick={onShowList}>

@@ -196,7 +196,7 @@ export function setAsideText(s: ConnectSetAsideView, m: Map<string, string>): st
     case "named":
       return `${who} used ${s.entity}.`;
     case "busy":
-      return `${who} used one busy address (${plural(s.tx_count, "transaction")}).`;
+      return `${who} used one busy address (${s.at_least ? "at least " : ""}${plural(s.tx_count, "transaction")}).`;
     case "contract":
       return `${who} used one contract.`;
     case "payer":

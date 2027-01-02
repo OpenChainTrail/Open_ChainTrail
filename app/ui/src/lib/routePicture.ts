@@ -7,6 +7,7 @@ import { signAt } from "./graph";
 import { SIGNS, drawnGlyph } from "./glyphs";
 import { drawnStyle } from "./meaning";
 import { type MLead, type Trace, saysConfidence } from "./model";
+import { behindPayoutChain, payoutChainNotes } from "./payoutChain";
 import type { RouteEnd, RouteRow } from "./routeTable";
 import { endShort, type PlaceRow } from "./shortAnswer";
 import { type StoryRoute, type StoryStep, stepDates, storyRoute } from "./story";
@@ -107,6 +108,9 @@ function endStop(t: Trace, story: StoryRoute, e: RouteEnd, word: string | null):
   return { ...stopOf(t, e, words(endWord(lead), word)), name: pictureName(endShort(lead, story.end.plain)), amount: `${formatUnitsShort(amount, asset.decimals)} ${asset.symbol}` };
 }
 
+/** The last stop past what may be a service's payout chain: the row's own words, no name of an end. */
+const pastChainStop = (r: PlaceRow, node: string): PictureStop => ({ node, name: r.name, at: r.sub, word: null, amount: r.amount, fill: "--n-unexplored", glyph: undefined });
+
 /** "2025-04-29 to 05-07": under a line there is no room for the same year twice. */
 const shortRange = (dates: string): string => dates.replace(/^(\d{4}-)(\S+) to \1/, "$1$2 to ");
 
@@ -139,11 +143,24 @@ export function routePicture(t: Trace, story: StoryRoute, rows: readonly PlaceRo
   });
   let legs = steps.map((s) => legOf(t, s));
   let shown = stops;
-  if (stops.length > STOPS_SHOWN) {
+  // The same where the route shown goes past such a chain: as far as the address it may begin at, then the row's words.
+  const chain = forward ? behindPayoutChain(payoutChainNotes(t), story.end.lead) : null;
+  const row = chain && rows.find((r) => r.leads.includes(story.end.lead));
+  if (row) {
+    const at = steps.findIndex((s) => last(s).to.address === chain.found.address);
+    const left = steps.length - 1 - at;
+    const end = pastChainStop(row, stops[stops.length - 1]!.node);
+    if (at < 0 || left > 0) {
+      shown = [...stops.slice(0, at + 2), end];
+      legs = [...legs.slice(0, at + 1), { ...legs[at + 1]!, note: plural(left, "step"), gap: true }];
+    }
+  }
+  if (shown.length > STOPS_SHOWN) {
     const head = 2;
     const tail = STOPS_SHOWN - head;
-    shown = [...stops.slice(0, head), ...stops.slice(-tail)];
-    legs = [...legs.slice(0, head - 1), gapLeg(stops.length - STOPS_SHOWN + 1), ...legs.slice(-(tail - 1))];
+    const all = shown.length;
+    shown = [...shown.slice(0, head), ...shown.slice(-tail)];
+    legs = [...legs.slice(0, head - 1), gapLeg(all - STOPS_SHOWN + 1), ...legs.slice(-(tail - 1))];
   }
 
   const parts: PicturePart[] = [];
@@ -166,7 +183,11 @@ export function routePicture(t: Trace, story: StoryRoute, rows: readonly PlaceRo
       const places = own.map((s, i) => (i === own.length - 1 ? endStop(t, other, last(s).to, basisWord(s)) : stopOf(t, last(s).to, basisWord(s))));
       const lines = own.map((s) => legOf(t, s));
       const room = Math.max(shown.length, Math.min(STOPS_SHOWN, 4)) - from - 1;
-      const cut = own.length > room;
+      // Past what may be a service's payout chain its ends are perhaps other people's: no name of theirs is drawn
+      // as a place this money went, the row's own words stand there.
+      const beyond = t.leads[r.leads[0]!]!.pastChain;
+      if (beyond) places[places.length - 1] = pastChainStop(r, places[places.length - 1]!.node);
+      const cut = own.length > room || (beyond && own.length > 1);
       if (!cut) columns = Math.max(columns, from + 1 + own.length);
       parts.push({
         share: formatShare(r.equiv, t.shareBase),
