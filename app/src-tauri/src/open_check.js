@@ -56,7 +56,7 @@
     await until("the stored trace", () => seen(document.querySelector(".export-menu > summary")));
     await until("the trace's Story", () => seen(document.querySelector(".story-answer")));
     await step("a stored trace");
-    (await until("the Graph tab", () => named("[role=tab]", "Graph"))).click();
+    (await until('the button "Open the full graph"', () => seen(named("button", "Open the full graph")))).click();
     await until("the graph to be drawn", () => [...document.querySelectorAll("canvas")].some((c) => seen(c) && drawn(c)));
     await step("its graph");
     await saved("Save report (HTML)", "html");
