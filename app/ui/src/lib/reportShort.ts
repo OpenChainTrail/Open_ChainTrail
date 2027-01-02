@@ -182,13 +182,18 @@ export const knownAs = (t: Trace, { l, i }: { l: MLead; i: number }) => {
 /** The addresses that have no entry of their own: the large ones in words, one by one, the others counted. */
 function otherAsked(t: Trace, rest: Asked[]): string {
   const large = rest.filter((x) => isLargeShare(t, x.equiv));
-  const said = large.map((x) => {
+  const words = (x: Asked): string => {
     const { l, i } = x.leads[0]!;
     return `${shortTitle(t, x.leads[0]!)} (${knownAs(t, x.leads[0]!).split(";")[0]!.toLowerCase()}), ${l.address ?? serviceTransfers(t, i)[0]?.to.address ?? "not known"}, ${formatShare(x.equiv, t.shareBase)} of the traced amount`;
+  };
+  // Companies are asked, a wallet nobody names is still to identify: never one list of both.
+  const said = ([["Also to ask", true], ["Also to identify", false]] as const).flatMap(([title, named]) => {
+    const of = large.filter((x) => askedByName(t, x.leads[0]!.i) === named);
+    return of.length > 0 ? [`${title}: ${of.map(words).join("; ")}.`] : [];
   });
   const small = rest.length - large.length;
   return [
-    ...(said.length > 0 ? [`${rest.every((x) => !askedByName(t, x.leads[0]!.i)) ? "Also to identify" : "Also to ask"}: ${said.join("; ")}. Their transactions are in this trace's Excel report.`] : []),
+    ...(said.length > 0 ? [...said, "Their transactions are in this trace's Excel report."] : []),
     ...(small > 0 ? [`${formatInt(small)} smaller ${small === 1 ? "one is" : "ones are"} in the Excel report${large.length > 0 ? `, each under ${ASK_SHARE_PCT}%` : ""}.`] : []),
   ].join(" ");
 }

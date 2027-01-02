@@ -486,7 +486,8 @@ export function StoryView({
 
       <section className="story-places" aria-labelledby={placesHead}>
         <h2 id={placesHead} className={atStart ? "sr-only" : "story-part"}>
-          {forward ? "Where the money is" : "Where the money came from"}
+          {/* Past a wallet that mixes many people's money the shares are estimates, and the heading over them says so. */}
+          {ledByBusy && !atStart ? "Where the money may have gone next, as estimated shares" : forward ? "Where the money is" : "Where the money came from"}
         </h2>
         {!atStart && places}
         {(onShowList || (!routed && graph)) && (

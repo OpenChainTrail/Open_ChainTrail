@@ -797,6 +797,8 @@ try {
     return { primary, copied: (await p.evaluate(() => window.__copied)) ?? "" };
   };
   {
+    const over = (await busy.locator(".story-places h2").innerText()).trim();
+    check(over === "Where the money may have gone next, as estimated shares", `the shares past a busy wallet are said to be estimates in their heading (${over})`);
     const b = await buttonsOf(busy);
     check(b.primary.length === 1 && /^Copy what to report/.test(b.primary[0]), `one main button at a busy address paid (${b.primary.join(" | ")})`);
     check(/^DEMO, not a real trace[^\n]*\n\nThe payment traced/.test(b.copied) && /Report first: the address paid, T\w{33}/.test(b.copied) && !/Example Exchange/.test(b.copied), "it copies the payment and the address paid, no other end");

@@ -340,6 +340,18 @@ describe("page one of the short report is complete by itself (ADR-0167)", () => 
       expect(order.every((x, i) => x >= 0 && (i === 0 || x > order[i - 1]!)), `${file} ${order.join()}`).toBe(true);
     }
   });
+  it("keeps the two apart in the line on the ones without an entry too", () => {
+    const seen = new Set<string>();
+    for (const [file, { default: v }] of all) {
+      for (const most of [1, 2, 7]) {
+        for (const [, title, list] of JSON.stringify(shortRequestBlocks(toTrace(v), most)).matchAll(/(Also to ask|Also to identify): (.*?of the traced amount)\./g)) {
+          seen.add(title!);
+          for (const one of list!.split("of the traced amount; ")) expect(/owner unknown|name not known|not identified|^Likely service|^Unknown/i.test(one), `${file}: ${title}: ${one}`).toBe(title === "Also to identify");
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(["Also to ask", "Also to identify"]);
+  });
   it("lists under who to ask only ends with a name, and the others as still to identify, for every trace", () => {
     let unknown = 0;
     for (const [file, { default: v }] of all) {
