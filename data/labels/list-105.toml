@@ -46676,6 +46676,7 @@ tron = [
     "TURb6pgNG46BqSRFLenrev6kRJ4ijucn9u",
     "TUVnVXQiUgMrCVj3yRhgRS5dSLuWekRLXM",
     "TUgTcN1W19sohy7oPUuVrUN1g7AKEtCiqJ",
+    "TVRjqVvhLhar8AhTcjfhpoqrgn58WV4N4b",
     "TVZjLKeJHNhc8wWuKfgmLKKkKjdEnHfR9g",
     "TVnuHvCL6gKUysQJX98cXPQaDVrLXcia3m",
     "TWA5SCZpwcEdmC6wx8fTpxZdhQWH4WhpBd",
@@ -46797,7 +46798,6 @@ tron = [
     "TUe5F18rXtace113KJyuce9j3qqu2yFx7V",
     "TV9YPWS1kbVFr9ctve49M74ykuXTDQTRcB",
     "TVBeu4akTHio4nu4wyWdkDhE8YszfLRa5V",
-    "TVRjqVvhLhar8AhTcjfhpoqrgn58WV4N4b",
     "TVy3SWFddg9WLPomDXT2LaQ9ySaoBNWA1f",
     "TWb67doCNAZi6CuR5mSXWYMRH1e12jWovV",
     "TWiFPkciGkpKiq7tBSaN3WeM6zp915Wp4G",
@@ -46902,34 +46902,13 @@ tron = [
 ]
 
 [[group]]
-entity = "TronLucky"
-category = "gambling"
-confidence = "low"
-role = "wallet that collects customers' deposits"
-tron = [
-    "TEvhBksYj5gYDJoPV56z7bk8A3Urkd52t6",
-    "TJZSdsaJh81k6TP76XdmsEKvFSeL5BFCsy",
-]
-
-[[group]]
 entity = "VIR8"
 category = "unknown_service"
 confidence = "low"
 role = "wallet that collects customers' deposits"
 tron = [
-    "TDTZRGkd32oEphfREMhrW4iJDjoFo8EvGY",
     "TGHTwsXSPfp78iwinZ9zwjs3BMnQeRyGWJ",
     "TKzJ283g66u6gGtQSb2zsJDwCrcGZiPU3J",
-]
-
-[[group]]
-entity = "Wallet in Telegram"
-category = "wallet_service"
-confidence = "medium"
-role = "wallet that collects customers' deposits"
-tron = [
-    "TPrz58esFSfDozhW2aEdfYAcni568bycLD",
-    "TX5AGp9n84MDQCmogacMMYebkm4TafwwJi",
 ]
 
 [[group]]
@@ -46957,15 +46936,6 @@ confidence = "low"
 role = "wallet that collects customers' deposits"
 tron = [
     "TXz2NzrDyjBSKttKafdiRz1u2NZ2bMtdWV",
-]
-
-[[group]]
-entity = "ChangeHero"
-category = "swap_service"
-confidence = "medium"
-role = "wallet that collects customers' deposits"
-tron = [
-    "TLxb5DYNDnrs24PNVMJwWmEW3ACbtXv35h",
 ]
 
 [[group]]
@@ -47005,30 +46975,12 @@ tron = [
 ]
 
 [[group]]
-entity = "Huobi (HTX)"
-category = "exchange"
-confidence = "low"
-role = "wallet that collects customers' deposits"
-tron = [
-    "TPtmtP2Nhr8NJUd3xR4Rcoz41S22eiLQW2",
-]
-
-[[group]]
 entity = "Kyrrex"
 category = "exchange"
 confidence = "low"
 role = "wallet that collects customers' deposits"
 tron = [
     "TH9ZHJdMpEeNLnFNRWvtg4zNM7LtP2zjdQ",
-]
-
-[[group]]
-entity = "NEAR Intents"
-category = "swap_service"
-confidence = "low"
-role = "wallet that collects customers' deposits"
-tron = [
-    "TNut1hPQyjN6X4E2vYjY5eJUBBj3C9o51p",
 ]
 
 [[group]]
@@ -47065,4 +47017,14 @@ confidence = "low"
 role = "wallet that collects customers' deposits"
 tron = [
     "TJFVbjVUu7VhMNoDz2inpRsH3g5gKsYxaR",
+]
+
+[[group]]
+entity = "Wallet in Telegram"
+category = "wallet_service"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+tron = [
+    "TPrz58esFSfDozhW2aEdfYAcni568bycLD",
+    "TX5AGp9n84MDQCmogacMMYebkm4TafwwJi",
 ]
