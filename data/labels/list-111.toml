@@ -234,8 +234,11 @@ ethereum = [
 ]
 
 [[group]]
-entity = "HitBTC"
-role = "hot wallet"
+entity = "HitBTC or Changelly"
+role = "wallet that collects customers' deposits"
+bitcoin = [
+    "3JEk9g87E9CEnxNWk1foxyVW27YEAmqaWQ",
+]
 tron = [
     "TJbZXZR9Hru126DiYevDiwVeP1sGoigvU9",
 ]
@@ -1300,13 +1303,6 @@ entity = "HitBTC or Changelly"
 role = "hot wallet"
 bitcoin = [
     "1EEqRvnS7XqMoXDcaGL7bLS3hzZi1qUZm1",
-]
-
-[[group]]
-entity = "HitBTC or Changelly"
-role = "wallet that collects customers' deposits"
-bitcoin = [
-    "3JEk9g87E9CEnxNWk1foxyVW27YEAmqaWQ",
 ]
 
 [[group]]

@@ -1079,3 +1079,12 @@ role = "vault of the USDT exchange module (PSM)"
 tron = [
     "TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ",
 ]
+
+[[group]]
+entity = "FixedFloat"
+category = "swap_service"
+confidence = "high"
+role = "hot wallet"
+tron = [
+    "TDoXUNZ6PajKuiUkcYg3EDSV9bnqGqsbcf",
+]
