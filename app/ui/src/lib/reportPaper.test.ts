@@ -9,6 +9,11 @@ import type { Block } from "./report";
 import { biggestWay, companies, daysWords, paymentsAt, roughUnits, splitRows, wholePercent } from "./reportAnswer";
 import { SERVICE_ENDS, endingKind } from "./nextSteps";
 import { paperReport } from "./reportPaper";
+import { shortRequestBlocks } from "./reportShort";
+import { mainRouteLead } from "./reportSections";
+import { routeSteps } from "./reportParts";
+import { sharesNote } from "./story";
+import { sharesCaution } from "./shortAnswer";
 import { ALL_SECTIONS } from "./reportSections";
 
 const all = Object.entries(import.meta.glob<{ default: AnyTrace }>(["../../fixtures/*trace*.json", "../../fixtures/earlier/*trace*.json"], { eager: true })).map(
@@ -238,6 +243,64 @@ describe("the report on one trace (ADR-0192)", () => {
 
   it("is a page or two of words, not the app's reasons", () => {
     for (const [name, v] of all) expect(words(paperReport(v, { sections: ALL_SECTIONS }, when).blocks), name).not.toMatch(/Pro-rata|peel steps|allocated/);
+  });
+});
+
+describe("the PDF and \"Report to hand over\" say the same", () => {
+  const next = (v: AnyTrace) => one(paperReport(v, {}, when).blocks, "next");
+
+  it.each(all)("about whether there is anybody to ask: %s", (_, v) => {
+    const nobody = words(shortRequestBlocks(toTrace(v), 3)).includes("nobody to ask yet");
+    if (next(v)?.bold === "Nobody to ask yet.") expect(nobody).toBe(true);
+  });
+
+  it("names the busy wallets to ask about, and prints each address", () => {
+    const v = of("tron_trace_sdny");
+    expect(next(v)).toMatchObject({ bold: "Ask about the 5 busy wallets.", text: "Owner unknown. It usually takes an official request or a court order. The trace can also go on in the app." });
+    const page = words(paperReport(v, {}, when).blocks);
+    const busy = new Set(toTrace(v).leads.filter((l) => l.title.startsWith("Busy wallet")).map((l) => l.address!));
+    expect(busy.size).toBe(5);
+    for (const a of busy) expect(page).toContain(a);
+    expect(next(of("btc_trace_large"))!.bold).toBe("Ask about the busy wallet.");
+    expect(next(of("synthetic-btc_trace_batches"))!.bold).toBe("Ask about the wallet that pays many people.");
+    expect(next(of("btc_trace_colonial"))!.bold).toBe("Nobody to ask yet.");
+  });
+
+  it.each(all)("about the number of each step of the route: %s", (_, v) => {
+    const t = toTrace(v);
+    const way = biggestWay(t);
+    const lead = mainRouteLead(t);
+    if (!way || lead === null) return;
+    const link = new Map(routeSteps(t, lead, Number.MAX_SAFE_INTEGER, true)!.steps.flatMap((s) => (s.link ? [[s.link.n, s.link] as const] : [])));
+    for (const m of way.moves) if (!("gap" in m) && m.tx) expect(link.get(m.n)?.tx, `step ${m.n}`).toContain(m.tx);
+  });
+
+  it("numbers a long route's last step 15, and counts the steps its picture leaves out", () => {
+    const { blocks } = paperReport(of("btc_trace_large"), {}, when);
+    const steps = blocks.flatMap((b) => (b.kind === "pay" && b.title.startsWith("Step ") ? [b] : []));
+    const last = steps[steps.length - 1]!;
+    expect(last.title).toMatch(/^Step 15: /);
+    expect(JSON.stringify(last)).toContain("f52fc0e5");
+    expect(steps.map((s) => Number(/\d+/.exec(s.title)![0]))).toEqual([1, 2, 3, 4, 5, 6, 10, 11, 12, 13, 14, 15]);
+    expect(one(blocks, "strip")!.links.map((l) => l.over)).toContain("13 more steps");
+  });
+});
+
+describe("what the PDF says of its amounts", () => {
+  it("the whole of a payment that is off by two cents", () => {
+    const page = words(paperReport(of("tron_trace_hamas"), {}, when).blocks);
+    expect(page).toContain("23,605.965105 USDT");
+    expect(page).toContain("Part of a payment of 23,605.985034 USDT.");
+  });
+
+  it.each(all)("estimates only where the screen says so: %s", (_, v) => {
+    const said = sharesCaution(sharesNote(toTrace(v)));
+    if (said === null) expect(words(paperReport(v, {}, when).blocks)).not.toMatch(/Amounts are estimates|the most it can be/);
+  });
+
+  it("no estimates where nearly everything is certain", () => {
+    expect(words(paperReport(of("btc_trace_colonial"), {}, when).blocks)).not.toContain("estimates");
+    expect(words(paperReport(of("btc_trace_forward"), {}, when).blocks)).toContain("Amounts are estimates.");
   });
 });
 
