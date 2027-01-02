@@ -3,7 +3,7 @@ id = "list-127"
 title = "Labels, list-127"
 source = "Ask with this list's number and the address"
 licence = "Addresses and names of services (facts); required credits are in the third-party notices"
-as_of = "2026-12-31"
+as_of = "2027-01-02"
 category = "exchange"
 confidence = "medium"
 basis = "entity_published"
@@ -1051,4 +1051,31 @@ confidence = "medium"
 role = "cold wallet"
 bitcoin = [
     "bc1q9aux8kcl84cmqeyeqp4yav262gak479n5hw7eu",
+]
+
+[[group]]
+entity = "LI.FI"
+category = "bridge"
+confidence = "high"
+role = "Diamond, the contract every swap goes through"
+tron = [
+    "TU3ymitEKCWQFtASkEeHaPb8NfZcJtCHLt",
+]
+
+[[group]]
+entity = "SunSwap"
+category = "dex"
+confidence = "high"
+role = "pool manager (V4)"
+tron = [
+    "TVjuTE3V5bMVdpfNhid8kD2v35T2k1u1Br",
+]
+
+[[group]]
+entity = "USDD"
+category = "defi"
+confidence = "high"
+role = "vault of the USDT exchange module (PSM)"
+tron = [
+    "TSUYvQ5tdd3DijCD1uGunGLpftHuSZ12sQ",
 ]
