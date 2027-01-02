@@ -776,6 +776,8 @@ mod tests {
     fn split_remainders_go_to_largest_parts_in_order_without_exceeding_weights() {
         let parts = split(5, &[3, 2, 1]);
         assert_eq!(parts, vec![3, 2, 0]);
+        // The largest first, wherever it stands.
+        assert_eq!(split(5, &[1, 2, 3]), vec![0, 2, 3]);
         assert!(
             parts
                 .iter()
