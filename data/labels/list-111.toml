@@ -311,7 +311,7 @@ bitcoin = [
 
 [[group]]
 entity = "OKX"
-role = "wallet that collects customers' deposits"
+role = "deposit address of a business with an account at OKX; it collects for that business"
 ethereum = [
     "0xc2f4c9e3c94cbd3693f48454bbe5ca99ffd564aa",
 ]
