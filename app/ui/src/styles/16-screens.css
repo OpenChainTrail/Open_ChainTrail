@@ -261,7 +261,11 @@
 .way:not(.stacked) .way-leg.crossed .way-date {
   position: absolute;
   bottom: calc((var(--dot) + var(--line)) / 2 + 26px);
+  /* As wide as its line; longer words go on over the point, never back over the line down. */
+  left: 3px;
+  min-width: calc(100% - 3px);
   margin: 0;
+  padding: 0;
 }
 /* A part's first line starts where it left the route, not at the point. */
 .way-part > .way-stop:first-child > .way-leg {
