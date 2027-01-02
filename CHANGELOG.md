@@ -33,7 +33,7 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
   answering.
 
 **Labels**
-- About 86.3 million labelled addresses are built in. Each says what the wallet is thought to be and how sure that is.
+- About 87.8 million labelled addresses are built in. Each says what the wallet is thought to be and how sure that is.
 - Where a company keeps its customers' deposits in an account at another company, the name says so: "Nexo's account at Kraken".
 - New labels arrive once a week, signed and checked; Settings switches it off. You can add your own, also from your own withdrawal at
   an exchange.
@@ -54,6 +54,9 @@ This will be 0.1.0, the first release. [Every change, one line each](docs/change
 - Following a trace on keeps the main route level, with the whole graph in view and every arrow at the point it leads to.
 - Every kind of wallet has its own picture on the graph and in the lists, and "Full screen" shows the graph alone, for a large screen.
 - A saved picture is the graph with a small logo. Pages say what was found and what to do, in a few plain words.
+- Where the money went to a busy wallet whose owner nobody knows, the answer says that first, then what you can do.
+- Names on a small graph leave its lines free, and the open legend leaves the graph as it is.
+- A running trace says how many of the wallets it has reached are checked.
 - "Watch this wallet" on an address page: while the app is open, it tells you when money leaves that wallet, and where to.
 - Hide, light and mark points, follow a trace on from any end on the same graph, keep pictures, with undo.
 

@@ -204,7 +204,7 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
       </form>
       <ErrorBox error={error} />
       <p className="muted small" style={{ maxWidth: "75ch" }}>
-        Kept in the settings file with the keys; a password in it is never shown again.
+        Kept as plain text in the settings file on this computer, a password in it too. It is never shown again.
       </p>
         </div>
       </details>

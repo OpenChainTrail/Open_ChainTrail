@@ -205,3 +205,4 @@ Accepted unless the line says otherwise.
 | [0200](0200-advanced-adds-data-and-tools-not-words.md) | Advanced adds data and tools, not other words |
 | [0201](0201-a-busy-deposit-address-gets-its-name.md) | A very busy deposit address gets its company's name from what is spent together with it |
 | [0202](0202-nine-new-screens.md) | Nine screens drawn anew: one frame, the answer with a picture of its route, no tabs at Standard |
+| [0203](0203-no-owner-is-said-first-and-the-graph-keeps-its-room.md) | An unknown owner is said first, a cut-off count is "at least", and names and the legend leave the graph's lines free |

@@ -126,7 +126,7 @@ describe("story: the short answer", () => {
     // rest of what was not followed as "another" share, never a total holding the stop too.
     expect(a.short).toBe("84.92% stopped at an address labelled FBI's ‘Subject Address’ and was not followed further. Another 15.00% was not followed further.");
     expect(a.headline).toBe(
-      "84.92% stopped at an address labelled “Colonial Pipeline ransom (2021): the FBI's ‘Subject Address’” (named in a forfeiture case; a label, not a finding), where the trace reached its limit of 3 steps. Another 15.00% was not followed further, at address bc1qvya3…nvu7rm. A higher limit, or a new trace from there, can follow it further.",
+      "84.92% stopped at an address labelled “Colonial Pipeline ransom (2021): the FBI's ‘Subject Address’” (named in a forfeiture case; a label, not a finding), where the trace reached its limit of 3 steps after the payment. Another 15.00% was not followed further, at address bc1qvya3…nvu7rm. A higher limit, or a new trace from there, can follow it further.",
     );
     // The bars say the same, in the same order: the labelled stop is its own bar, in its
     // label's colour, before the rest of what was not followed.
@@ -153,7 +153,7 @@ describe("story: the short answer", () => {
       "72.00% of the traced amount went through the address the complaint calls “Entity A”. 71.71% was traced back to TW6g1duf…1Lurfu. That is as far as this trace went.",
     );
     expect(a.headline).toMatch(
-/^On the way back, 72\.00% of the traced amount went through the address the complaint calls “Entity A” \(TWzSiPtN…KBqchq; the document's claim, not a finding\)\. The funds also went through: TGkNWvrC…pLaUui, >99\.99%; Defendant property \(TGuqbYqJ…Qkgdyf\), 72\.00%\. 71\.71% was not traced further back: the trace reached its limit of 3 steps at address TW6g1duf…1Lurfu\. /,
+/^On the way back, 72\.00% of the traced amount went through the address the complaint calls “Entity A” \(TWzSiPtN…KBqchq; the document's claim, not a finding\)\. The funds also went through: TGkNWvrC…pLaUui, >99\.99%; Defendant property \(TGuqbYqJ…Qkgdyf\), 72\.00%\. 71\.71% was not traced further back: the trace reached its limit of 3 steps before the payment at address TW6g1duf…1Lurfu\. /,
     );
     // Without the label, what it went through most.
     // Of a trace that is no documented case, how far back comes first.
@@ -162,7 +162,7 @@ describe("story: the short answer", () => {
     // Several leads at one address: "the largest part" is the address's whole part.
     const silk = storyAnswer(btc(btcSilkroad));
     // The report's answer opens the same way, then says why the trace stopped.
-    expect(silk.headline).toMatch(/^68\.31% was traced back to 1BBqjKsY…gHqtPN and 31\.69% to 1BADznNF…TaGuYZ\. That is as far as this trace went: the trace reached its limit of 3 steps at 2 places\. /);
+    expect(silk.headline).toMatch(/^68\.31% was traced back to 1BBqjKsY…gHqtPN and 31\.69% to 1BADznNF…TaGuYZ\. That is as far as this trace went: the trace reached its limit of 3 steps before the payment at 2 places\. /);
     expect(silk.headline.split("68.31%")).toHaveLength(2);
     // One set of shares: a total beside them read as a second, conflicting answer.
     expect(silk.headline).not.toContain("99.99%");
@@ -205,7 +205,7 @@ describe("story: the short answer", () => {
     const a = storyAnswer(btc(btcForward));
     expect(a.outcomes.map((o) => o.group)).toEqual(["open"]);
     // Where the trail stopped and why, not only that it did.
-    expect(a.headline).toMatch(/^[\d.,<>]+% was not followed further: the trace reached its limit of 4 steps at 4 places \(the largest part, [\d.]+%, at address bc1qpx7v…h77gls\)\. A higher limit, or a new trace from there, can follow it further\.$/);
+    expect(a.headline).toMatch(/^[\d.,<>]+% was not followed further: the trace reached its limit of 4 steps after the payment at 4 places \(the largest part, [\d.]+%, at address bc1qpx7v…h77gls\)\. A higher limit, or a new trace from there, can follow it further\.$/);
   });
 
   it("puts a short answer on screen, still calling a label a label (ADR-0055)", () => {
@@ -230,7 +230,7 @@ describe("story: the short answer", () => {
     const labelled = { ...t, labelsSeen: [...t.labelsSeen, { address: at.address!, entity: "FBI Subject Address", category: "forfeiture" as const, claim: at.claim }] };
     const a = storyAnswer(labelled);
     expect(a.named).toMatch(
-      /^[\d.,<>]+% stopped at an address labelled “FBI Subject Address” \(named in a forfeiture case; a label, not a finding\), where the trace reached its limit of 4 steps\.$/,
+      /^[\d.,<>]+% stopped at an address labelled “FBI Subject Address” \(named in a forfeiture case; a label, not a finding\), where the trace reached its limit of 4 steps after the payment\.$/,
     );
     // Said first, and the rest of what was not followed after it (ADR-0068, ADR-0080).
     expect(a.headline.startsWith(a.named!)).toBe(true);

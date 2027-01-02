@@ -243,6 +243,26 @@
   color: var(--muted);
   white-space: nowrap;
 }
+/* Another part's line goes down through the room under this one: the dates stand over the amount, and the row
+   has the height for them. */
+.way:not(.stacked) .way-row.room {
+  margin-top: 26px;
+}
+.way:not(.stacked) .way-row.room.two {
+  margin-top: 46px;
+}
+/* The line down to such a row passes that height too. */
+.way:not(.stacked) .way-row:has(+ .room) > .way-drop.last {
+  bottom: -47px;
+}
+.way:not(.stacked) .way-row:has(+ .room.two) > .way-drop.last {
+  bottom: -67px;
+}
+.way:not(.stacked) .way-leg.crossed .way-date {
+  position: absolute;
+  bottom: calc((var(--dot) + var(--line)) / 2 + 26px);
+  margin: 0;
+}
 /* A part's first line starts where it left the route, not at the point. */
 .way-part > .way-stop:first-child > .way-leg {
   left: calc(-50% + var(--split));

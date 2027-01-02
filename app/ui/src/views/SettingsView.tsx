@@ -8,7 +8,7 @@ import { ForgetSection, ProxySection, WhoSees } from "../components/Privacy";
 import { ThemeSection } from "../components/ThemeChoice";
 import { href } from "../lib/route";
 import { DamagedSettings } from "../components/DamagedSettings";
-import { KeychainLocked, keyKept } from "../components/Keychain";
+import { KeychainLocked, keyKept, plainKeys, savedRow } from "../components/Keychain";
 import { LabelSection, useLabelUpdates } from "../components/LabelUpdate";
 import { UpdateSection } from "../components/UpdateCheck";
 import { ADDRESS_LABELS, looksByItself } from "../lib/labelUpdate";
@@ -93,6 +93,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           set={current?.alchemy_key_set}
           end={current?.alchemy_key_end}
           unread={Boolean(current?.keychain_problem)}
+          plain={plainKeys(current)}
           check={current?.alchemy_check}
           onSaved={setSettings}
           inputLabel="Alchemy API key"
@@ -132,6 +133,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           set={current?.infura_key_set}
           end={current?.infura_key_end}
           unread={Boolean(current?.keychain_problem)}
+          plain={plainKeys(current)}
           check={current?.infura_check}
           onSaved={setSettings}
           inputLabel="Infura API key"
@@ -170,6 +172,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           set={current?.trongrid_key_set}
           end={current?.trongrid_key_end}
           unread={Boolean(current?.keychain_problem)}
+          plain={plainKeys(current)}
           check={current?.trongrid_check}
           onSaved={setSettings}
           inputLabel="TronGrid API key"
@@ -221,6 +224,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           set={current?.fastnear_key_set}
           end={current?.fastnear_key_end}
           unread={Boolean(current?.keychain_problem)}
+          plain={plainKeys(current)}
           check={current?.fastnear_check}
           onSaved={setSettings}
           inputLabel="FastNEAR API key"
@@ -266,6 +270,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           set={current?.blockscout_key_set}
           end={current?.blockscout_key_end}
           unread={Boolean(current?.keychain_problem)}
+          plain={plainKeys(current)}
           check={current?.blockscout_check}
           onSaved={setSettings}
           inputLabel="Blockscout API key"
@@ -324,6 +329,8 @@ function KeySection(props: {
   end: string | null | undefined;
   /** The saved keys are in a keychain that does not open: whether this one is among them is not known. */
   unread: boolean;
+  /** It is in the settings file as it was typed, no keychain being there: said on the closed row too. */
+  plain: boolean;
   check: string | undefined;
   onSaved: (s: Settings) => void;
   inputLabel: string;
@@ -368,7 +375,7 @@ function KeySection(props: {
         <span className={missing && props.needed ? "caution-text" : "muted"}>{props.what}</span>
         {known && (
           <span className="set-act">
-            {(props.set || props.unread) && <span className="small muted">{props.set ? `Saved, ending in …${props.end}` : "Could not be read"}</span>}{" "}
+            {(props.set || props.unread) && <span className="small muted">{props.set ? savedRow(props.end, props.plain) : "Could not be read"}</span>}{" "}
             <span className={missing && props.needed ? "btn primary" : "set-link"}>{missing ? "Add key" : "Change"}</span>
           </span>
         )}

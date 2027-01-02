@@ -5,11 +5,12 @@ import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import type { PictureLeg, PictureStop, RoutePicture } from "../../lib/routePicture";
 import { StoryText } from "./Steps";
 
-function Stop({ stop: s, leg, column, end = false }: { stop: PictureStop; leg: PictureLeg | null; column: number; end?: boolean }) {
+/** `crossed`: another part's line goes down through the room under this one, so the dates stand over it. */
+function Stop({ stop: s, leg, column, end = false, crossed = false }: { stop: PictureStop; leg: PictureLeg | null; column: number; end?: boolean; crossed?: boolean }) {
   return (
     <li className={`way-stop${end ? " end" : ""}`} style={{ "--col": column } as CSSProperties}>
       {leg && (
-        <span className={`way-leg${leg.inferred ? " inferred" : ""}${leg.gap ? " gap" : ""}`}>
+        <span className={`way-leg${leg.inferred ? " inferred" : ""}${leg.gap ? " gap" : ""}${crossed ? " crossed" : ""}`}>
           <b>{leg.amount || leg.note}</b>
           <i aria-hidden="true" />
           <span className="way-date">
@@ -55,11 +56,14 @@ export function StoryPicture({ picture: p }: { picture: RoutePicture }) {
     return () => seen.disconnect();
   }, [p.columns]);
   const columns = { "--columns": p.columns } as CSSProperties;
+  /** Whether the line into a column is crossed by a part that leaves from the point before it. */
+  const crossed = (column: number, parts: RoutePicture["parts"]) => parts.some((x) => x.from + 2 === column);
+  const room = (columns: readonly number[], parts: RoutePicture["parts"]) => (columns.some((c) => crossed(c, parts)) ? " room" : "");
   return (
     <div className={stacked ? "way stacked" : "way"} ref={way} style={columns}>
-      <ol className={`way-row${two(p.legs)}`} aria-label="The way it went">
+      <ol className={`way-row${two(p.legs)}${room(p.stops.map((_, i) => i + 1), p.parts)}`} aria-label="The way it went">
         {p.stops.map((s, i) => (
-          <Stop key={`${s.node}:${i}`} stop={s} leg={i > 0 ? p.legs[i - 1]! : null} column={i + 1} end={i === p.stops.length - 1} />
+          <Stop key={`${s.node}:${i}`} stop={s} leg={i > 0 ? p.legs[i - 1]! : null} column={i + 1} crossed={crossed(i + 1, p.parts)} end={i === p.stops.length - 1} />
         ))}
         {/* Down from the route's line to each part under it. */}
         {p.parts.map((x, k) => (
@@ -67,9 +71,9 @@ export function StoryPicture({ picture: p }: { picture: RoutePicture }) {
         ))}
       </ol>
       {p.parts.map((x, k) => (
-        <ol key={k} className={`way-row way-part${two(x.legs)}`} data-share={`Another part, ${x.share}`} aria-label={`Another part of the money, ${x.share}`}>
+        <ol key={k} className={`way-row way-part${two(x.legs)}${room(x.stops.map((_, i) => x.from + 2 + i), p.parts.slice(k + 1))}`} data-share={`Another part, ${x.share}`} aria-label={`Another part of the money, ${x.share}`}>
           {x.stops.map((s, i) => (
-            <Stop key={`${s.node}:${i}`} stop={s} leg={x.legs[i]!} column={x.from + 2 + i} end={i === x.stops.length - 1} />
+            <Stop key={`${s.node}:${i}`} stop={s} leg={x.legs[i]!} column={x.from + 2 + i} crossed={crossed(x.from + 2 + i, p.parts.slice(k + 1))} end={i === x.stops.length - 1} />
           ))}
           {/* The second part's line passes the first. */}
           {p.parts.slice(k + 1).map((y, j) => (

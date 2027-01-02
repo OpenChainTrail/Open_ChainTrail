@@ -19,8 +19,8 @@ export const HELP_STEPS: HelpStep[] = [
     text: "OpenChainTrail follows the money step by step until it reaches a service a label names, such as an exchange, or a point where it cannot honestly say more. A long trace goes on while you look at other pages. Paid in several payments? Add them under the Trace button, or tick them on an address page, to trace them together.",
   },
   {
-    title: "Read the Story first",
-    text: "The Story tab says in plain words where the money went. Words such as “labelled”, “possibly”, “likely” and “share” tell you how sure OpenChainTrail is: a label is a name an address is known by, not proof of who owns it.",
+    title: "Read the answer first",
+    text: "The answer says in plain words where the money went. Words such as “labelled”, “possibly”, “likely” and “share” tell you how sure OpenChainTrail is: a label is a name an address is known by, not proof of who owns it.",
   },
   {
     title: "Shape the picture",

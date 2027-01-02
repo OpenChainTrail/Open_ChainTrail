@@ -285,7 +285,8 @@ async fn security_headers(mut res: Response) -> Response {
         "content-security-policy",
         axum::http::HeaderValue::from_static(
             "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; \
-             object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+             object-src 'none'; base-uri 'none'; form-action 'none'; \
+             frame-ancestors 'none'",
         ),
     );
     h.insert(

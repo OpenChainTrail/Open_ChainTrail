@@ -166,7 +166,11 @@ export function routePicture(t: Trace, story: StoryRoute, rows: readonly PlaceRo
       const places = own.map((s, i) => (i === own.length - 1 ? endStop(t, other, last(s).to, basisWord(s)) : stopOf(t, last(s).to, basisWord(s))));
       const lines = own.map((s) => legOf(t, s));
       const room = Math.max(shown.length, Math.min(STOPS_SHOWN, 4)) - from - 1;
-      const cut = own.length > room;
+      // Past what may be a service's payout chain its ends are perhaps other people's: no name of theirs is drawn
+      // as a place this money went, the row's own words stand there.
+      const beyond = t.leads[r.leads[0]!]!.pastChain;
+      if (beyond) places[places.length - 1] = { node: places[places.length - 1]!.node, name: r.name, at: r.sub, word: null, amount: r.amount, fill: "--n-unexplored", glyph: undefined };
+      const cut = own.length > room || (beyond && own.length > 1);
       if (!cut) columns = Math.max(columns, from + 1 + own.length);
       parts.push({
         share: formatShare(r.equiv, t.shareBase),

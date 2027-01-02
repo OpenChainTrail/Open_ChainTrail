@@ -216,7 +216,7 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
         {
           label: "Followed",
           value: t.flows.length === 0 ? nothingFollowed(t).short : `${formatInt(t.flows.length)} transfer${t.flows.length === 1 ? "" : "s"}`,
-          detail: t.flows.length === 0 ? nothingFollowed(t).long : `Up to ${formatInt(hops)} step${hops === 1 ? "" : "s"}${span}`,
+          detail: t.flows.length === 0 ? nothingFollowed(t).long : `Up to ${formatInt(hops)} step${hops === 1 ? "" : "s"}, the payment included${span}`,
           accent: TRAIL,
         },
         ...(facts ? [{ label: "Facts", ...facts }] : []),

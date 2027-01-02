@@ -1198,6 +1198,26 @@ try {
     await p.close();
   }
 
+  // ---- The line down to another part of the money is whole: no date stands on it ------------------------
+  for (const [what, query] of [
+    ["a part after the payment", "chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward"],
+    ["Colonial Pipeline", "txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&dir=forward&vout=1&hops=2"],
+  ])
+    for (const width of [1440, 1280]) {
+      const p = await browser.newPage({ viewport: { width, height: 900 } });
+      await p.goto(`${BASE}/?mock=1#/trace?${query}&run=1`);
+      await p.waitForSelector(".way-drop", { state: "attached", timeout: 20000 });
+      await p.waitForTimeout(600);
+      const seen = await p.evaluate(() => {
+        const drops = [...document.querySelectorAll(".way-drop")].map((e) => e.getBoundingClientRect());
+        const on = (d, e) => { const r = e.getBoundingClientRect(); return r.left < d.right && r.right > d.left && r.top < d.bottom && r.bottom > d.top; };
+        const words = [...document.querySelectorAll(".way-date, .way-leg b, .way-words > *")];
+        return { drops: drops.length, over: drops.flatMap((d) => words.filter((e) => on(d, e)).map((e) => e.textContent)) };
+      });
+      check(seen.drops > 0 && seen.over.length === 0, `${what}, ${width} px: the line to another part is whole (${seen.drops})${seen.over.length ? `; over it: ${seen.over.join(" | ")}` : ""}`);
+      await p.close();
+    }
+
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();
 } finally {
