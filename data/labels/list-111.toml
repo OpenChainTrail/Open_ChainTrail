@@ -173,6 +173,14 @@ tron = [
 ]
 
 [[group]]
+entity = "Cryptomus"
+category = "payment_processor"
+role = "hot wallet"
+tron = [
+    "TWHPcnXAQdJbZyKWVF4evzBvhndhJ5go3r",
+]
+
+[[group]]
 entity = "Cwallet"
 category = "wallet_service"
 role = "wallet that collects customers' deposits"
