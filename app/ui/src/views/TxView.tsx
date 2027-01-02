@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { basisTag, labelTooltip } from "../lib/labelBasis";
 import { call } from "../api/client";
-import type { LabelView, TxView as TxDetail } from "../api/types";
+import type { Confidence, LabelView, TxView as TxDetail } from "../api/types";
 import { SourceLine } from "../components/Advanced";
 import { Btc, CategoryTag, CautionTag, CopyButton, ErrorBox, Loading, Meter, labelKind, useLoad } from "../components/bits";
 import { FLOW_SHOWN, PaymentFlow } from "../components/PaymentFlow";
@@ -97,6 +97,18 @@ function WorkedOut({ tx }: { tx: TxDetail }) {
 /** An amount as it is said: "1.20 BTC", without the zeros a ledger lines up. */
 const plainBtc = (sats: number) => `${formatBtc(sats)} BTC`;
 
+const changeWord = (c: Confidence) => (c === "low" ? "possibly" : "likely");
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The output that is the sender's own change: a guess, with how sure it is. */
+export function SendersChange({ confidence }: { confidence: Confidence }) {
+  return (
+    <>
+      <span className="basis inference">{capital(changeWord(confidence))} the sender’s change</span> <Meter confidence={confidence} whole />
+    </>
+  );
+}
+
 /** An amount on this page: to the last satoshi with its zeros at Advanced, else as it is said. */
 function Sum({ sats }: { sats: number }) {
   return useAdvanced() ? <Btc sats={sats} /> : <span className="btc">{plainBtc(sats)}</span>;
@@ -114,6 +126,9 @@ function Where({ o }: { o: TxDetail["outputs"][number] }) {
   );
 }
 
+/** The outputs a payment can be: every output with an address, but the likely change. */
+export const payable = (tx: Pick<TxDetail, "change" | "outputs">) => (tx.change ? tx.outputs.filter((o) => o.spendable && o.address !== null && o.index !== tx.change!.output) : []);
+
 export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
   const { data: tx, error, loading, again } = useLoad(() => call("btc_tx", { txid }), [txid]);
   const advanced = useAdvanced();
@@ -123,9 +138,9 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
   const focusLater = useFocusLater();
   const inTable = useRef<HTMLTableElement>(null);
   const outTable = useRef<HTMLTableElement>(null);
-  // The outputs a payment can be: every output with an address, but the likely change.
-  const payments = tx?.change ? tx.outputs.filter((o) => o.spendable && o.address !== null && o.index !== tx.change!.output) : [];
+  const payments = tx ? payable(tx) : [];
   const asks = payments.length > 0 && tx?.change;
+  const sure = tx?.change ? changeWord(tx.change.confidence) : "";
   // Few enough to draw; the likely change stands last.
   const drawn = tx && tx.outputs.length <= FLOW_SHOWN ? [...tx.outputs].sort((a, b) => Number(a.index === tx.change?.output) - Number(b.index === tx.change?.output)) : null;
   const follow = (vout: number) => href({ page: "trace", params: { txid, vout, direction: "forward", run: true, own } });
@@ -181,8 +196,8 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
           {asks && (
             <p className="tx-lede">
               {payments.length === 1
-                ? "The money went to two addresses. One is likely the sender’s own change. The other is likely the payment."
-                : `The money went to ${formatInt(payments.length + 1)} addresses. One is likely the sender’s own change, the others are payments.`}
+                ? `The money went to two addresses. One is ${sure} the sender’s own change. The other is ${sure} the payment.`
+                : `The money went to ${formatInt(payments.length + 1)} addresses. One is ${sure} the sender’s own change, the others are payments.`}
             </p>
           )}
           <div className="page-id">
@@ -222,7 +237,7 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
                         <div className="flow-top">
                           <span>
                             {advanced && <span className="muted small">#{o.index} </span>}
-                            {change ? <span className="basis inference">Likely the sender’s change</span> : paid && payments.length === 1 ? <strong className="flow-main-word">Likely the payment</strong> : null}
+                            {change ? <SendersChange confidence={tx.change!.confidence} /> : paid && payments.length === 1 ? <strong className="flow-main-word">{capital(sure)} the payment</strong> : null}
                           </span>
                           <strong className="flow-sum">
                             <Sum sats={o.value} />
@@ -264,7 +279,7 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
                           {(advanced || tx.change?.output === o.index) && (
                             <p className="io-note">
                               {advanced && <span className="muted small">#{o.index} </span>}
-                              {tx.change?.output === o.index && <span className="basis inference">Likely the sender’s change</span>}
+                              {tx.change?.output === o.index && <SendersChange confidence={tx.change!.confidence} />}
                             </p>
                           )}
                           <Who address={o.address} label={o.label} script={o.script_type} />
@@ -302,7 +317,7 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
             )}
             <div className="actions tx-ways">
               <a className={asks ? "btn subtle" : "btn primary"} href={href({ page: "trace", params: { txid: tx.txid, direction: "forward", run: true, own } })}>
-                {!asks ? "Follow it" : payments.length === 1 ? "Follow both, the likely change too" : "Follow all of them, the likely change too"}
+                {!asks ? "Follow it" : payments.length === 1 ? `Follow both, the ${sure === "possibly" ? "possible" : "likely"} change too` : `Follow all of them, the ${sure === "possibly" ? "possible" : "likely"} change too`}
               </a>
               <a className={asks ? "btn subtle" : "btn"} href={href({ page: "trace", params: { txid: tx.txid, direction: "backward", run: true, own } })}>
                 Where it came from

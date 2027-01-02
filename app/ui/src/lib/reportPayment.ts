@@ -130,7 +130,7 @@ export function paymentBlocks(t: Trace, { heading = true, short = false }: { hea
       { kind: "text", text: startsNote(t)! },
       ...(sender ? [{ kind: "text", style: "small", text: sender } as Block] : []),
       ...startsTableBlocks(t, short ? STARTS_SHOWN : undefined),
-      ...(short && left > 0 ? [{ kind: "text", style: "small", text: `The first ${formatInt(STARTS_SHOWN)} of ${formatInt(t.starts.length)} payments: the full report lists every one.` } as Block] : []),
+      ...(short && left > 0 ? [{ kind: "text", style: "small", text: `The first ${formatInt(STARTS_SHOWN)} of ${formatInt(t.starts.length)} payments: the Excel report lists every one.` } as Block] : []),
     ];
   }
   const { rows, note } = oneRows(t, t.starts[0]!);

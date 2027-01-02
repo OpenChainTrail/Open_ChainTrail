@@ -307,10 +307,10 @@ function stepAmount(t: Trace, rows: RouteRow[]): string {
 }
 
 /** What a route picture leaves out, and where it is: the short report carries no transfer
- * table and names the full report; the full report names its table, or the files that hold
+ * table and names the Excel report; that one names its table, or the files that hold
  * every transfer when the table prints only the first ones. */
 function elsewhere(t: Trace, short: boolean, printed = true): string {
-  if (short) return "in the full report";
+  if (short) return "in the Excel report";
   return printed && t.flows.length <= TRANSFER_ROWS ? "in the transfer table" : "in the Excel workbook's Transfers sheet and the CSV export";
 }
 

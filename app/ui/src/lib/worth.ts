@@ -10,6 +10,7 @@ import { formatInt, formatUtc, formatUtcDate } from "./format";
 import { importedMark } from "./imported";
 import { type MAsset, type Trace, severalStarts } from "./model";
 import { quiet } from "./quiet";
+import { paidUnits } from "./storyMoney";
 
 export type Worth = { state: "asked" } | { state: "none" } | { state: "known"; worth: WorthView };
 
@@ -132,12 +133,12 @@ const daily = (h: { from: number; to: number }) => h.to - h.from <= 86_400;
 /** Beside every worth worked out between two prices. */
 const roughly = (w: WorthView) => (w.how.kind !== "between" ? null : daily(w.how) ? "can be a few percent off" : "can be about 10% off");
 
-/** The line under the headline. Null for a dollar coin, whose amount says it already. How near it is stands in `worthSource`. */
+/** The line under the headline: the headline can speak of a part, so it names the amount it is the worth of. Null for a dollar coin, whose amount says it already. How near it is stands in `worthSource`. */
 export function worthLine(t: Trace): string | null {
   const w = worthOf(t);
   if (!w || isDollar(w)) return null;
   const said = aboutDollars(t, t.seedAmount);
-  return said && `Worth ${said} at the time.`;
+  return said && `${paidUnits(t.seedAmount, t.seedAsset.decimals)} ${t.seedAsset.symbol} was worth ${said} at the time.`;
 }
 
 /** Beside an end's amount: which day's price it is, never the worth on the day the money arrived there. */

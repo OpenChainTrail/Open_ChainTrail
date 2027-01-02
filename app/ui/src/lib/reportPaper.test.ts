@@ -1,12 +1,13 @@
 import { PDFDocument } from "pdf-lib";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type MLead, toTrace } from "./model";
+import { type MLead, toTrace, traceLabels } from "./model";
 import { fontFiles } from "./fonts";
 import { renderHtml } from "./html";
 import { renderPdf } from "./pdf";
 import type { AnyTrace } from "./graph";
 import type { Block } from "./report";
-import { biggestWay, companies, daysWords, roughUnits, splitRows, wholePercent } from "./reportAnswer";
+import { biggestWay, companies, daysWords, paymentsAt, roughUnits, splitRows, wholePercent } from "./reportAnswer";
+import { SERVICE_ENDS, endingKind } from "./nextSteps";
 import { paperReport } from "./reportPaper";
 import { ALL_SECTIONS } from "./reportSections";
 
@@ -97,6 +98,61 @@ describe("the report on one trace (ADR-0192)", () => {
     expect(one(blocks, "lead")!.facts.at(-1)).toEqual({ label: "Flagged wallet on the route", value: "Colonial Pipeline ransom 2021", more: "Ransomware, labelled", bad: true });
     expect(one(blocks, "ask")!.text).toContain("Flagged wallet on the route: “Colonial Pipeline ransom 2021” (ransomware).");
     expect(words(blocks)).not.toMatch(/[Pp]assed (?:through|an address)/);
+  });
+
+  it.each(all)("ends each detail with one full stop: %s", (_, view) => {
+    expect(words(paperReport(view, {}, when).blocks).replace(/\.\.\./g, "")).not.toMatch(/\.\. |\.\."/);
+  });
+
+  it.each(all)("calls a payer the customer's own address only at a service's end, and never one with a label: %s", (_, view) => {
+    const t = toTrace(view);
+    const labelled = new Set(traceLabels(t).map((l) => l.address));
+    t.leads.forEach((_l, i) => {
+      for (const p of paymentsAt(t, [i])) {
+        if (!p.deposit) continue;
+        expect(SERVICE_ENDS.has(endingKind(t.leads[i]!)), t.leads[i]!.title).toBe(true);
+        expect(labelled.has(p.from!), p.from!).toBe(false);
+      }
+    });
+  });
+
+  it("says the label of the address paid, once, as sure as it is", () => {
+    for (const [name, value, more] of [["btc_trace_colonial", "DarkSide", "Ransomware, unsure"], ["eth_trace_exchange10", "Defendant property", "Hack / theft, unsure"]] as const)
+      expect(one(paperReport(of(name), {}, when).blocks, "lead")!.facts[1], name).toEqual({ label: "Paid to", value, more, bad: true });
+    // The wallets with a crime's label past it are still said.
+    expect(one(paperReport(of("btc_trace_colonial"), {}, when).blocks, "lead")!.notes).toContain("Also on the route: Colonial Pipeline ransom 2021 (ransomware, labelled).");
+    for (const [f, view] of all) {
+      const t = toTrace(view);
+      const label = t.starts.length === 1 && traceLabels(t).find((l) => l.address === t.starts[0]!.address);
+      const said = words(paperReport(view, {}, when).blocks.slice(0, paperReport(view, {}, when).blocks.findIndex((b) => b.kind === "pagebreak"))).match(/Paid to an address labelled/g) ?? [];
+      expect(said.length, f).toBe(label ? 1 : 0);
+    }
+  });
+
+  it.each(all)("says where no second source was asked, in a line: %s", (_, view) => {
+    expect(words(paperReport(view, {}, when).blocks).match(/Second source: not asked\./g)).toHaveLength(1);
+  });
+
+  it.each(all)("says “most” only of more than half: %s", (_, view) => {
+    const { text } = one(paperReport(view, {}, when).blocks, "lead")!;
+    const largest = Math.max(0, ...splitRows(toTrace(view)).map((r) => r.permille));
+    if (/^Most of /.test(text)) expect(largest).toBeGreaterThanOrEqual(500);
+    if (/^The largest part of /.test(text)) expect(largest).toBeLessThanOrEqual(500);
+  });
+
+  it("says what a payment was a part of, however small the rest", () => {
+    const t = toTrace(of("btc_trace_colonial"));
+    const ps = paymentsAt(t, t.leads.map((_l, i) => i));
+    expect(ps.map((p) => [p.amount, p.whole])).toContainEqual(["63.69093287 BTC", "69.60422177 BTC"]);
+    expect(words(paperReport(of("btc_trace_colonial"), {}, when).blocks)).toContain("Part of a payment of 69.60422177 BTC.");
+  });
+
+  it("lists one payment once where several ends share it", () => {
+    const t = toTrace(of("btc_trace_silkroad"));
+    const ends = t.leads.map((_l, i) => i);
+    const ps = paymentsAt(t, ends);
+    expect(ends.flatMap((i) => paymentsAt(t, [i])).length).toBeGreaterThan(ps.length);
+    expect(new Set(ps.map((p) => [p.tx, p.from, p.to].join())).size).toBe(ps.length);
   });
 
   it("keeps the largest examples to a few pages", async () => {
