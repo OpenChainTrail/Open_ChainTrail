@@ -1155,6 +1155,12 @@ function RouteTimeline({ trace, lead, onShowRoute }: { trace: Trace; lead: MLead
   );
 }
 
+/** What the money did at a point, beside its share: where the trace only stopped following, it reached the address and may be gone. */
+export function hereWords(direction: Trace["direction"], ends: readonly Pick<MLead, "kind">[]): string {
+  if (direction === "backward") return "came from here";
+  return ends.some((l) => l.kind.kind === "unexplored") ? "reached this address" : "ended here";
+}
+
 function NodeDetails({
   trace,
   selection,
@@ -1260,7 +1266,7 @@ function NodeDetails({
         <p className="details-figure">
           {leadShare(t, plainLead) !== null && (
             <span className="muted">
-              {formatShare(sumHere.equiv, t.shareBase)} {t.direction === "forward" ? "ended here" : "came from here"}
+              {formatShare(sumHere.equiv, t.shareBase)} {hereWords(t.direction, alike)}
               {sumHere.count > 1 && `, in ${plural(sumHere.count, t.chain === "bitcoin" ? "coin" : "payment")}`}
             </span>
           )}

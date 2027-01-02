@@ -14,7 +14,7 @@ const here = (maxHops?: number): Route => ({ page: "trace", params: { txid: "fc7
 describe("follow it further", () => {
   it("is offered where a real part stopped at the trace's own limit, with the limit it had and the one it gets", () => {
     const g = goOn(fromBtc(colonial as unknown as TraceView), here(3))!;
-    expect(g.line).toBe("15.00% of the money goes on: the trace stopped after 3 steps.");
+    expect(g.line).toBe("15.00% of the money was not followed further: the trace stopped after 3 steps.");
     expect(g.label).toBe("Follow it further (up to 12 steps)");
     // The same trace, asked again deeper, in a link that keeps it.
     const r = parseRoute(href(g.route));
@@ -38,7 +38,9 @@ describe("follow it further", () => {
   it("goes back at the limits of that direction, which are lower (ADR-0178)", () => {
     const c = fromBtc(colonial as unknown as TraceView);
     const params = { ...(here(3) as { params: TraceParams }).params, direction: "backward" as const };
-    expect(goOn({ ...c, direction: "backward" }, { page: "trace", params })?.label).toBe("Trace it further back (up to 8 steps)");
+    const back = goOn({ ...c, direction: "backward" }, { page: "trace", params })!;
+    expect(back.label).toBe("Trace it further back (up to 8 steps)");
+    expect(back.line).toMatch(/^15\.00% of the money was not traced further back: the trace stopped after /);
   });
 
   it("starts from what a trace of that many payments may read, not from one payment's (ADR-0178)", () => {
@@ -64,7 +66,7 @@ describe("follow it further", () => {
   it("is offered at exactly a tenth of the traced amount, and not one unit under it", () => {
     const c = fromBtc(colonial as unknown as TraceView);
     const stopped = limitLeads(c).reduce((sum, i) => sum + c.leads[i]!.equiv, 0n);
-    expect(goOn({ ...c, shareBase: stopped * 10n }, here(3))?.line).toContain("10.00% of the money goes on");
+    expect(goOn({ ...c, shareBase: stopped * 10n }, here(3))?.line).toContain("10.00% of the money was not followed further");
     expect(goOn({ ...c, shareBase: stopped * 10n + 1n }, here(3))).toBeNull();
   });
 });

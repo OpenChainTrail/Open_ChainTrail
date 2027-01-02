@@ -1,13 +1,19 @@
 import { PDFDocument } from "pdf-lib";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type MLead, toTrace } from "./model";
+import { type MLead, toTrace, traceLabels } from "./model";
 import { fontFiles } from "./fonts";
 import { renderHtml } from "./html";
 import { renderPdf } from "./pdf";
 import type { AnyTrace } from "./graph";
 import type { Block } from "./report";
-import { biggestWay, companies, daysWords, roughUnits, splitRows, wholePercent } from "./reportAnswer";
+import { biggestWay, companies, daysWords, paymentsAt, roughUnits, splitRows, wholePercent } from "./reportAnswer";
+import { SERVICE_ENDS, endingKind } from "./nextSteps";
 import { paperReport } from "./reportPaper";
+import { shortRequestBlocks } from "./reportShort";
+import { mainRouteLead } from "./reportSections";
+import { routeSteps } from "./reportParts";
+import { sharesNote } from "./story";
+import { sharesCaution } from "./shortAnswer";
 import { ALL_SECTIONS } from "./reportSections";
 
 const all = Object.entries(import.meta.glob<{ default: AnyTrace }>(["../../fixtures/*trace*.json", "../../fixtures/earlier/*trace*.json"], { eager: true })).map(
@@ -99,6 +105,61 @@ describe("the report on one trace (ADR-0192)", () => {
     expect(words(blocks)).not.toMatch(/[Pp]assed (?:through|an address)/);
   });
 
+  it.each(all)("ends each detail with one full stop: %s", (_, view) => {
+    expect(words(paperReport(view, {}, when).blocks).replace(/\.\.\./g, "")).not.toMatch(/\.\. |\.\."/);
+  });
+
+  it.each(all)("calls a payer the customer's own address only at a service's end, and never one with a label: %s", (_, view) => {
+    const t = toTrace(view);
+    const labelled = new Set(traceLabels(t).map((l) => l.address));
+    t.leads.forEach((_l, i) => {
+      for (const p of paymentsAt(t, [i])) {
+        if (!p.deposit) continue;
+        expect(SERVICE_ENDS.has(endingKind(t.leads[i]!)), t.leads[i]!.title).toBe(true);
+        expect(labelled.has(p.from!), p.from!).toBe(false);
+      }
+    });
+  });
+
+  it("says the label of the address paid, once, as sure as it is", () => {
+    for (const [name, value, more] of [["btc_trace_colonial", "DarkSide", "Ransomware, unsure"], ["eth_trace_exchange10", "Defendant property", "Hack / theft, unsure"]] as const)
+      expect(one(paperReport(of(name), {}, when).blocks, "lead")!.facts[1], name).toEqual({ label: "Paid to", value, more, bad: true });
+    // The wallets with a crime's label past it are still said.
+    expect(one(paperReport(of("btc_trace_colonial"), {}, when).blocks, "lead")!.notes).toContain("Also on the route: Colonial Pipeline ransom 2021 (ransomware, labelled).");
+    for (const [f, view] of all) {
+      const t = toTrace(view);
+      const label = t.starts.length === 1 && traceLabels(t).find((l) => l.address === t.starts[0]!.address);
+      const said = words(paperReport(view, {}, when).blocks.slice(0, paperReport(view, {}, when).blocks.findIndex((b) => b.kind === "pagebreak"))).match(/Paid to an address labelled/g) ?? [];
+      expect(said.length, f).toBe(label ? 1 : 0);
+    }
+  });
+
+  it.each(all)("says where no second source was asked, in a line: %s", (_, view) => {
+    expect(words(paperReport(view, {}, when).blocks).match(/Second source: not asked\./g)).toHaveLength(1);
+  });
+
+  it.each(all)("says “most” only of more than half: %s", (_, view) => {
+    const { text } = one(paperReport(view, {}, when).blocks, "lead")!;
+    const largest = Math.max(0, ...splitRows(toTrace(view)).map((r) => r.permille));
+    if (/^Most of /.test(text)) expect(largest).toBeGreaterThanOrEqual(500);
+    if (/^The largest part of /.test(text)) expect(largest).toBeLessThanOrEqual(500);
+  });
+
+  it("says what a payment was a part of, however small the rest", () => {
+    const t = toTrace(of("btc_trace_colonial"));
+    const ps = paymentsAt(t, t.leads.map((_l, i) => i));
+    expect(ps.map((p) => [p.amount, p.whole])).toContainEqual(["63.69093287 BTC", "69.60422177 BTC"]);
+    expect(words(paperReport(of("btc_trace_colonial"), {}, when).blocks)).toContain("Part of a payment of 69.60422177 BTC.");
+  });
+
+  it("lists one payment once where several ends share it", () => {
+    const t = toTrace(of("btc_trace_silkroad"));
+    const ends = t.leads.map((_l, i) => i);
+    const ps = paymentsAt(t, ends);
+    expect(ends.flatMap((i) => paymentsAt(t, [i])).length).toBeGreaterThan(ps.length);
+    expect(new Set(ps.map((p) => [p.tx, p.from, p.to].join())).size).toBe(ps.length);
+  });
+
   it("keeps the largest examples to a few pages", async () => {
     for (const [name, most] of [["btc_trace_payout_chain", 2], ["tron_trace_hamas", 2], ["btc_trace_fanin", 3], ["btc_trace_large", 3], ["btc_trace_colonial_backward", 3]] as const) {
       const doc = await PDFDocument.load(await renderPdf(paperReport(of(name), {}, when), fontFiles()));
@@ -182,6 +243,64 @@ describe("the report on one trace (ADR-0192)", () => {
 
   it("is a page or two of words, not the app's reasons", () => {
     for (const [name, v] of all) expect(words(paperReport(v, { sections: ALL_SECTIONS }, when).blocks), name).not.toMatch(/Pro-rata|peel steps|allocated/);
+  });
+});
+
+describe("the PDF and \"Report to hand over\" say the same", () => {
+  const next = (v: AnyTrace) => one(paperReport(v, {}, when).blocks, "next");
+
+  it.each(all)("about whether there is anybody to ask: %s", (_, v) => {
+    const nobody = words(shortRequestBlocks(toTrace(v), 3)).includes("nobody to ask yet");
+    if (next(v)?.bold === "Nobody to ask yet.") expect(nobody).toBe(true);
+  });
+
+  it("names the busy wallets to ask about, and prints each address", () => {
+    const v = of("tron_trace_sdny");
+    expect(next(v)).toMatchObject({ bold: "Ask about the 5 busy wallets.", text: "Owner unknown. It usually takes an official request or a court order. The trace can also go on in the app." });
+    const page = words(paperReport(v, {}, when).blocks);
+    const busy = new Set(toTrace(v).leads.filter((l) => l.title.startsWith("Busy wallet")).map((l) => l.address!));
+    expect(busy.size).toBe(5);
+    for (const a of busy) expect(page).toContain(a);
+    expect(next(of("btc_trace_large"))!.bold).toBe("Ask about the busy wallet.");
+    expect(next(of("synthetic-btc_trace_batches"))!.bold).toBe("Ask about the wallet that pays many people.");
+    expect(next(of("btc_trace_colonial"))!.bold).toBe("Nobody to ask yet.");
+  });
+
+  it.each(all)("about the number of each step of the route: %s", (_, v) => {
+    const t = toTrace(v);
+    const way = biggestWay(t);
+    const lead = mainRouteLead(t);
+    if (!way || lead === null) return;
+    const link = new Map(routeSteps(t, lead, Number.MAX_SAFE_INTEGER, true)!.steps.flatMap((s) => (s.link ? [[s.link.n, s.link] as const] : [])));
+    for (const m of way.moves) if (!("gap" in m) && m.tx) expect(link.get(m.n)?.tx, `step ${m.n}`).toContain(m.tx);
+  });
+
+  it("numbers a long route's last step 15, and counts the steps its picture leaves out", () => {
+    const { blocks } = paperReport(of("btc_trace_large"), {}, when);
+    const steps = blocks.flatMap((b) => (b.kind === "pay" && b.title.startsWith("Step ") ? [b] : []));
+    const last = steps[steps.length - 1]!;
+    expect(last.title).toMatch(/^Step 15: /);
+    expect(JSON.stringify(last)).toContain("f52fc0e5");
+    expect(steps.map((s) => Number(/\d+/.exec(s.title)![0]))).toEqual([1, 2, 3, 4, 5, 6, 10, 11, 12, 13, 14, 15]);
+    expect(one(blocks, "strip")!.links.map((l) => l.over)).toContain("13 more steps");
+  });
+});
+
+describe("what the PDF says of its amounts", () => {
+  it("the whole of a payment that is off by two cents", () => {
+    const page = words(paperReport(of("tron_trace_hamas"), {}, when).blocks);
+    expect(page).toContain("23,605.965105 USDT");
+    expect(page).toContain("Part of a payment of 23,605.985034 USDT.");
+  });
+
+  it.each(all)("estimates only where the screen says so: %s", (_, v) => {
+    const said = sharesCaution(sharesNote(toTrace(v)));
+    if (said === null) expect(words(paperReport(v, {}, when).blocks)).not.toMatch(/Amounts are estimates|the most it can be/);
+  });
+
+  it("no estimates where nearly everything is certain", () => {
+    expect(words(paperReport(of("btc_trace_colonial"), {}, when).blocks)).not.toContain("estimates");
+    expect(words(paperReport(of("btc_trace_forward"), {}, when).blocks)).toContain("Amounts are estimates.");
   });
 });
 

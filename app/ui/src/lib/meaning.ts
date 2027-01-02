@@ -488,3 +488,6 @@ export function nodeStyleKey(n: StyledNode): NodeStyleKey {
 export function equalSwapWords(equal: number): string {
   return `counted as one of ${equal} equal shares: what the ${equal} assets of this swap are worth beside each other is not known`;
 }
+
+/** A kind inside a sentence: "ransomware", "decentralised exchange (DEX)", and "DeFi protocol" as it is. */
+export const insideSentence = (kind: string) => kind.replace(/^[A-Z][a-z]+(?![A-Za-z])/, (w) => w.toLowerCase());

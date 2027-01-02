@@ -426,7 +426,7 @@ describe("a trace from several starts (ADR-0095): the reports", () => {
     const short = paymentBlocks(many, { short: true });
     const cut = short.find((b) => b.kind === "table");
     expect(cut?.kind === "table" && cut.rows.length).toBe(5);
-    expect(texts(short).at(-1)).toBe("The first 5 of 9 payments: the full report lists every one.");
+    expect(texts(short).at(-1)).toBe("The first 5 of 9 payments: the Excel report lists every one.");
     const table = startsTableBlocks(many)[0]!;
     expect(table.kind === "table" && table.rows.length).toBe(9);
   });

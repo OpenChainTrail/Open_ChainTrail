@@ -16,12 +16,12 @@ import { RECOVERY_SCAM, pastByTrail, warnsOfRecovery } from "./nextSteps";
 import { exactAmount, otherLimitNotes, partialNotes } from "./export";
 import { payoutChainNotes } from "./payoutChain";
 import { aboutBlocks, aboutEmpty, aboutTrimmed } from "./reportAbout";
-import { type Company, FLAGGED, LINES_SHOWN, PAYMENTS_SHOWN, type Payment, type Way, biggestWay, companies, dayWords, labelWords, largestPayments, leadBlock, leadFacts, nextBlock, payBlock, paymentsAt, splitBlock, stripBlock, sureText, timeWords, unnamedEnds, wordsNote } from "./reportAnswer";
-import { factsWarning } from "./reportShort";
+import { type Company, FLAGGED, LINES_SHOWN, PAYMENTS_SHOWN, type Payment, type Way, biggestWay, cap, companies, dayWords, labelWords, labelledAs, largestPayments, leadBlock, leadFacts, nextBlock, paidLabel, payBlock, paymentsAt, splitBlock, stripBlock, sureText, timeWords, unnamedEnds, walletsName, wordsNote } from "./reportAnswer";
+import { askedPlaces, factsWarning } from "./reportShort";
 import { listingBlocks, reportName, requestBlocks } from "./reportParts";
 import { paymentBlocks } from "./reportPayment";
 import { placesOf } from "./reportPlaces";
-import { answerDocumentNote, storyAnswer } from "./story";
+import { answerDocumentNote, outcomeGroup, storyAnswer, unnamedService } from "./story";
 import {
   type Block,
   type ReportDoc,
@@ -86,19 +86,21 @@ function warnings(t: Trace, ctx: TraceContext, past: ReturnType<typeof pastByTra
   ];
 }
 
-/** The payment in full. Who a label says paid it stands over the page already. */
-function paymentPart(t: Trace, chip: boolean, way: Way | null): Block[] {
+/** The payment in full. `top`: the label over the page, of who paid it or of the address paid, which is not said again. */
+function paymentPart(t: Trace, top: string | null, way: Way | null): Block[] {
   // A whole transaction was traced: the address its biggest route went to, before the others it paid.
   const first = t.direction === "forward" && t.starts.length === 1 && !t.starts[0]!.address ? way?.moves[0] : undefined;
   const to = first && !("gap" in first) && first.tx === t.starts[0]!.txid && /^[0-9A-Za-z]{26,}$/.test(first.to) ? first.to : null;
-  return paymentBlocks(t, { short: true }).flatMap((b): Block[] => {
+  const paid = top?.startsWith("Paid to") ? null : paidLabel(t);
+  const label = paid ? [small(`Paid to ${labelledAs(paid)}.`)] : [];
+  return [...paymentBlocks(t, { short: true }).flatMap((b): Block[] => {
     if (to && b.kind === "fields") return [{ ...b, rows: b.rows.map((r) => (r.label === "To" ? { ...r, value: `${to}\nand the other addresses the transaction paid`, mono: true } : r)) }];
     if (b.kind !== "text" || b.style !== "small") return [b];
     // How many addresses paid stands beside them.
-    const own = chip ? b.text.replace(/Sent from an address .*?A lead, not proof of who holds it\. ?/, "") : b.text;
+    const own = top && !top.startsWith(FLAGGED) ? b.text.replace(/Sent from an address .*?A lead, not proof of who holds it\. ?/, "") : b.text;
     const text = own.replace(/This transaction spent from .*? Bitcoin does not record which of them paid which output\. ?/, "").replace(/, and every share is a share of that/, "").trim();
     return text ? [{ ...b, text }] : [];
-  });
+  }), ...label];
 }
 
 /** What its payments come to, over the list: a reader adds them up otherwise. */
@@ -150,22 +152,23 @@ function wayBlocks(t: Trace, way: Way, printed: readonly string[]): Block[] {
   const told = new Set([...t.starts.map((s) => s.txid), ...printed]);
   const left = way.moves.map((m, k) => ({ m, k })).filter(({ m }) => "gap" in m || !(m.several || told.has(m.tx)));
   if (!left.some(({ m }) => !("gap" in m))) return [];
-  const steps = way.moves.flatMap((m, k) => (!("gap" in m) && !left.some((x) => x.k === k) ? [k + 1] : []));
+  const numbers = way.moves.flatMap((m) => ("gap" in m ? [] : [m.n]));
+  const steps = way.moves.flatMap((m, k) => (!("gap" in m) && !left.some((x) => x.k === k) ? [m.n] : []));
   return [
     heading(t.direction === "backward" ? "How the money got here" : "How the money got there"),
-    ...(steps.length > 0 ? [small(`${steps.length > 1 ? "Steps" : "Step"} ${steps.length > 1 ? `${steps.slice(0, -1).join(", ")} and ${steps.at(-1)}` : steps[0]} of ${way.moves.length} ${steps.length > 1 ? "are" : "is"} printed above.`)] : []),
-    ...left.map(({ m, k }): Block =>
+    ...(steps.length > 0 ? [small(`${steps.length > 1 ? "Steps" : "Step"} ${steps.length > 1 ? `${steps.slice(0, -1).join(", ")} and ${steps.at(-1)}` : steps[0]} of ${Math.max(...numbers)} ${steps.length > 1 ? "are" : "is"} printed above.`)] : []),
+    ...left.map(({ m }): Block =>
       "gap" in m
-        ? small(m.gap.replace(/^\(|\)$/g, "").replace(/in the full report/, IN_EXCEL))
+        ? small(m.gap.replace(/^\(|\)$/g, ""))
         : {
             kind: "pay",
             n: "",
-            title: `Step ${k + 1}: ${m.when}`,
+            title: `Step ${m.n}: ${m.when}`,
             figure: m.amount,
             rows: [
               { label: "From", value: m.from },
               { label: "To", value: m.to },
-              { label: "Transaction", value: m.tx.replace(/in the full report/, IN_EXCEL) },
+              { label: "Transaction", value: m.tx },
             ],
             note: m.note ?? "",
           },
@@ -173,16 +176,21 @@ function wayBlocks(t: Trace, way: Way, printed: readonly string[]): Block[] {
   ];
 }
 
-/** Services nobody names: as entries where each has an address, else a line for each payment. */
-function unnamedBlocks(t: Trace, count: Count): Block[] {
-  const ends = unnamedEnds(t);
+/** The wallets nobody names that can be asked about, where no company can: as "Report to hand over" has them. */
+function walletsToAsk(t: Trace, asked: readonly Company[], past: ReturnType<typeof pastByTrail>): number[] {
+  if (past === "service" || busyStartNote(t) || asked.some((c) => c.category !== "bridge")) return [];
+  return askedPlaces(t, (l) => !l.pastChain && (unnamedService(l) || ["busy", "batches"].includes(outcomeGroup(l)))).flatMap((x) => x.leads.map((y) => y.i));
+}
+
+/** Services nobody names, or the busy wallets to ask about: as entries where each has an address, else a line for each payment. */
+function unnamedBlocks(t: Trace, count: Count, ends = unnamedEnds(t), named: string | null = null): Block[] {
   if (ends.length === 0) return [];
   const all = paymentsAt(t, ends);
   const back = t.direction === "backward";
-  const title = heading(ends.length === 1 ? (back ? "From an unknown service" : "To an unknown service") : back ? "From unknown services" : "To unknown services");
+  const title = heading(named ?? (ends.length === 1 ? (back ? "From an unknown service" : "To an unknown service") : back ? "From unknown services" : "To unknown services"));
   const addressed = !all.some((p) => (back ? p.from : p.to) === null);
   const few = all.length <= PAYMENTS_SHOWN / 2;
-  const { shown, left } = largestPayments(all, few ? PAYMENTS_SHOWN : LINES_SHOWN);
+  const { shown, left } = largestPayments(all, few || named ? PAYMENTS_SHOWN : LINES_SHOWN);
   const more = left > 0 ? [small(`${plural(left, "smaller payment")} ${left === 1 ? "is" : "are"} ${IN_EXCEL}.`)] : [];
   if (few) return [title, ...shown.map((p) => payBlock(p, count.next())), ...more];
   const same = new Set(shown.map((p) => p.amount.replace(/^[\d.,]+ /, ""))).size === 1;
@@ -281,11 +289,12 @@ function onTheWay(t: Trace): Block[] {
 /** What the report leads with where the biggest route passed an address with a crime's or a sanctions list's label,
  * and who paid has none: the reason somebody asks. */
 function withMet(t: Trace, lead: Extract<Block, { kind: "lead" }>, way: Way | null): Extract<Block, { kind: "lead" }> {
-  if (lead.chip || !way) return lead;
+  if (!way || (lead.chip && !lead.chip.text.startsWith("Paid to"))) return lead;
   const on = new Set(way.moves.flatMap((m) => ("gap" in m ? [] : [m.from, m.to])));
   const met = metLabels(t).find((s) => on.has(s.address) && s.category !== "mixer");
   if (!met) return lead;
   const name = shortLabel(met.entity);
+  if (lead.chip) return lead.chip.name === name || lead.notes.some((n) => n.startsWith("Also on the route:")) ? lead : { ...lead, notes: [...lead.notes, `Also on the route: ${name} (${categoryName(met.category).toLowerCase()}${unsure(met) || ", labelled"}).`] };
   return { ...lead, chip: { name, what: labelWords(met.category, met.claim.kind !== "fact" && met.claim.confidence === "low"), text: `${FLAGGED}: “${name}” (${categoryName(met.category).toLowerCase()}${unsure(met)})`, bad: true }, notes: lead.notes.filter((n) => !n.startsWith("Also on the route:") || !n.includes(name)) };
 }
 
@@ -306,8 +315,8 @@ function detailLines(t: Trace, ctx: TraceContext): Block[] {
   return detailBlocks(t, ctx, sourceAsked(ctx), false).flatMap((b): Block[] => {
     if (b.kind === "heading") return [];
     if (b.kind !== "fields") return [b];
-    const rows = b.rows.filter((r) => r.value !== "Not asked" && !left.has(r.label));
-    return [small(rows.map((r) => `${r.label}: ${r.value.replace(", peel steps not counted", "").replace(", by the rule “Pro-rata”", "")}.`).join(" "))];
+    const rows = b.rows.filter((r) => !left.has(r.label));
+    return [small(rows.map((r) => `${r.label}: ${r.value.replace(", peel steps not counted", "").replace(", by the rule “Pro-rata”", "").replace(/\.$/, "").replace(/^Not asked$/, "not asked")}.`).join(" "))];
   });
 }
 
@@ -323,11 +332,13 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   // The day it was made, and the person's own reference where a short one was given: what a reader files it under.
   const lead = { ...first, made: [dayWords(generatedAt.getTime() / 1000), ref && ref.length <= 24 ? `Ref. ${ref}` : ""].filter(Boolean).join(" · "), facts: leadFacts(t, first, (first.chip?.text ?? "").startsWith(FLAGGED)) };
   const split = splitBlock(t, past);
-  const next = nextBlock(t, past, asked);
+  const wallets = walletsToAsk(t, asked, past);
+  const next = nextBlock(t, past, asked, wallets);
+  const busy = wallets.filter((i) => !unnamedService(t.leads[i]!));
   const count = new Count();
   const named = nameNotes(t, ctx, past);
   const shown = asked.slice(0, COMPANIES_SHOWN);
-  const told = new Set([...shown.flatMap((c) => c.leads), ...(past === "service" ? [] : unnamedEnds(t))]);
+  const told = new Set([...shown.flatMap((c) => c.leads), ...busy, ...(past === "service" ? [] : unnamedEnds(t))]);
   const notes = (ctx.annotations ?? []).length > 0 || ctx.traceNote || ctx.caseNotes;
   const unasked = asked.slice(shown.length);
   const followed = ctx.followed ?? [];
@@ -343,7 +354,7 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...(known ? boxed([...feePayerBlocks(t), ...paysIntoBlocks(t)], "caution") : []),
     ...(past === null ? boxed(swapPayeeBlocks(t), "caution") : []),
     ...(way && way.points.length > 2 ? [heading("The biggest route"), stripBlock(way)] : []),
-    ...paymentPart(t, lead.chip !== null, way),
+    ...paymentPart(t, lead.chip?.text ?? null, way),
     ...aboutBlocks(ctx.about),
     ...lookBlocks(ctx.look),
     ...(warnsOfRecovery(t, past) ? [{ kind: "text", text: RECOVERY_SCAM } as Block] : []),
@@ -354,6 +365,7 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...(shown.some((c) => c.category !== "bridge") ? replyBlocks(ctx) : []),
     ...pastChainBlocks(t, count),
     ...(past === "service" ? [] : unnamedBlocks(t, count)),
+    ...unnamedBlocks(t, count, busy, `${cap(walletsName(t, busy).word)}, owner unknown`),
     ...otherBlocks(t, told, count),
     ...(way && way.moves.length > 1 ? wayBlocks(t, way, [...shown.flatMap((c) => c.leads), ...(past === "service" ? [] : unnamedEnds(t)), ...fewOthers(t, told).flatMap((p) => p.members.map((m) => m.index))].flatMap((i) => paymentsAt(t, [i]).flatMap((p) => p.tx ?? []))) : []),
     ...onTheWay(t),

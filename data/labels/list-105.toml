@@ -2482,7 +2482,6 @@ ethereum = [
 entity = "OKX"
 role = "wallet that collects customers' deposits"
 ethereum = [
-    "0x6d481b0a48f59c8d72ea2e1bd383f7a52bc10a34",
     "0xd4c7a1b18af484a2fbd2e164365c81e861467e9d",
 ]
 
@@ -26341,12 +26340,15 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Kraken"
+role = "deposit address of a business with an account at Kraken; it collects for that business"
+ethereum = [
+    "0x6d481b0a48f59c8d72ea2e1bd383f7a52bc10a34",
+]
+
+[[group]]
 entity = "OKX"
 role = "wallet that pays the fees of customers' deposit addresses"
-ethereum = [
-    "0x4da97a6043d20f98619f4de86195816459ab1a7f",
-    "0x5cd4ec3eaef750987610f8e3f85a7c8ebbcc4d2f",
-]
 arbitrum = [
     "0x7c0b5c9db7641725f7ad060985c26a5e9c349944",
 ]
@@ -45788,6 +45790,7 @@ role = "wallet that collects customers' deposits"
 caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
 ethereum = [
     "0xecad8919df2e8f09f24840320a6ba9bfdd31195b",
+    "0xf12e3c58042344619f9470af8c7c221e21687e8d",
 ]
 
 [[group]]
@@ -45799,4 +45802,75 @@ caution = "OpenChainTrail's own match, from how the address is used. The service
 ethereum = [
     "0x0e747eb2ff0f26fb77c3a1ea67ee07fac2dbb783",
     "0x62167b1befcf8834066479118f90d3c0e861ef71",
+]
+
+[[group]]
+entity = "Garantex"
+role = "Garantex's account at Huobi (HTX); it collected customers' deposits"
+caution = "OpenChainTrail's own match. Garantex is on the sanctions lists of the United States, the United Kingdom and the European Union; this address itself is not named there."
+ethereum = [
+    "0x2efe7bfb36a5b209de5b5f38bab0a5cd81b63403",
+]
+
+[[group]]
+entity = "Newton"
+role = "hot wallet"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it."
+ethereum = [
+    "0x8836003fac12badf4ba05315b59224ed91bdc1a3",
+    "0xaebb889ca7992cfbc5b5236b9c1fd7059d0e1d23",
+]
+
+[[group]]
+entity = "Bidesk"
+role = "hot wallet"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it."
+ethereum = [
+    "0x727c56fa4a40f1f831f3b86811aaee028a29a08e",
+    "0xf14a82e6f3f1c770ae0cd34aa913687c76b2d7d0",
+    "0xfb5b52c408e556440e30670fb1e52e1a3959a987",
+]
+
+[[group]]
+entity = "Bidesk"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it."
+ethereum = [
+    "0xf40f51c0eb0dbc41d05c2e9ded1de26b1e98a197",
+]
+
+[[group]]
+entity = "Bidesk"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0x74e04f8ee542e857e04754c5af8dbfa022e3b489",
+    "0x7d435b7096b134ddc47431b515b9f75ba00a9df7",
+]
+
+[[group]]
+entity = "Tidex"
+confidence = "low"
+role = "wallet that collects customers' deposits"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it. Low: one sign only, so this name never ends a trace."
+ethereum = [
+    "0xaa433f5d9d0911bfb7a3d6d9ba2880a23bdf4c31",
+]
+
+[[group]]
+entity = "XT.com"
+role = "XT.com's account at Huobi (HTX)"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it."
+ethereum = [
+    "0x8c395e3fb26939438acd5ca4be7684752829e269",
+]
+
+[[group]]
+entity = "ShapeShift"
+category = "swap_service"
+role = "ShapeShift's account at Bitfinex"
+caution = "OpenChainTrail's own match, from how the address is used. The service has not confirmed it."
+ethereum = [
+    "0xda1e5d4cc9873963f788562354b55a772253b92f",
 ]

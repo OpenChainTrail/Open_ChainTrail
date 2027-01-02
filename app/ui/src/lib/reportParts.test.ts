@@ -117,7 +117,7 @@ describe("the route picture", () => {
         const gaps = r.steps.slice(0, -1).filter((s) => s.link === null);
         expect(gaps.length).toBe(legs.size > max ? 1 : 0);
         const left = main.length - r.steps.reduce((n, s) => n + (s.link ? Number(/ in ([\d,]+) transfers$/.exec(s.link.amount)?.[1]?.replace(/,/g, "") ?? 1) : 0), 0);
-        for (const g of gaps) expect(g.gap).toBe(`(${left} more transfer${left === 1 ? "" : "s"} of this path between these two points: ${short ? "in the full report" : t.flows.length <= TRANSFER_ROWS ? "in the transfer table" : "in the Excel workbook's Transfers sheet and the CSV export"})`);
+        for (const g of gaps) expect(g.gap).toBe(`(${left} more transfer${left === 1 ? "" : "s"} of this path between these two points: ${short ? "in the Excel report" : t.flows.length <= TRANSFER_ROWS ? "in the transfer table" : "in the Excel workbook's Transfers sheet and the CSV export"})`);
         expect(r.steps.filter((s) => s.link).length).toBe(Math.min(legs.size, max));
         // What else reached the lead is one line, and a short report never names a table.
         expect(r.notes.length).toBe(rows.length > main.length ? 1 : 0);
@@ -140,7 +140,7 @@ describe("the route picture", () => {
     const r = routeSteps(t, mainRouteLead(t)!, 6, true)!;
     expect(r.steps.map((s) => s.point.name.replace(/^Start: /, ""))).toEqual(["0x646214…fb30f9", "Swap via 0x_EtherToken-v4 (DEX)", "0x646214…fb30f9", "Sent to a contract that calls itself Seaport"]);
     expect(r.steps.map((s) => s.link?.amount ?? null)).toEqual(["0.05697 WETH", "0.05697 ETH", "0.040213081218156673 ETH", null]);
-    expect(r.notes).toEqual(["This is the largest single path to this lead. The traced funds also took 3 other paths (7 more transfers): in the full report."]);
+    expect(r.notes).toEqual(["This is the largest single path to this lead. The traced funds also took 3 other paths (7 more transfers): in the Excel report."]);
   });
 
   it(`draws at most ${ROUTE_STEPS} arrows and says how many steps are left`, () => {

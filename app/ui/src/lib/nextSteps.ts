@@ -58,7 +58,7 @@ export type EndingKind =
   | "origin";
 
 /** The ends that are a service's own address: a records request goes to whoever runs it. */
-const SERVICE_ENDS: ReadonlySet<EndingKind> = new Set<EndingKind>(["exchange_named", "exchange_likely", "service_named", "service_likely"]);
+export const SERVICE_ENDS: ReadonlySet<EndingKind> = new Set<EndingKind>(["exchange_named", "exchange_likely", "service_named", "service_likely"]);
 
 /** Whom to ask for records at this end, where the end is a service's own address: the request is
  * then the main button, and tracing on through the service a quiet one (ADR-0089, addendum of

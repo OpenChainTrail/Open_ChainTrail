@@ -657,3 +657,44 @@ async fn one_of_the_two_and_no_large_gathering() {
         assert_eq!(names_it(txs, &company()).await, named, "{more} more");
     }
 }
+
+/// `wallet(0)` whose gathering also spends a coin at `address`, an output of `from` (its txid and number).
+fn gathers_also(address: u8, from: (String, u32)) -> Vec<UtxoTx> {
+    let mut txs = wallet(0);
+    let more = typed(tx(
+        &txid(50),
+        140,
+        &[(&from.0, from.1, &addr(address), 110_000)],
+        &[(&addr(1), 1)],
+    ));
+    txs[HOME].inputs.extend(more.inputs);
+    txs
+}
+
+#[tokio::test]
+async fn a_gathering_with_a_coin_of_the_start_is_not_the_companys() {
+    // The address the trace starts at is the person's: who spends from it is not the company.
+    for (address, named) in [(108, true), (2, false)] {
+        let txs = gathers_also(address, (txid(95), 0));
+        assert_eq!(names(txs, &company()).await, named, "{address}");
+    }
+}
+
+#[tokio::test]
+async fn two_outputs_gathered_together_are_no_change() {
+    // One of two new addresses can be the change only where the other is not gathered with it.
+    let mut txs = wallet(0);
+    txs[FIRST].outputs[2].address = Some(addr(61));
+    txs[FIRST].outputs[2].script_type = ScriptType::P2wpkh;
+    assert!(names(txs.clone(), &company()).await);
+    txs[HOME] = gathers_also(61, (txid(10), 2)).remove(HOME);
+    assert!(!names(txs, &company()).await);
+}
+
+#[tokio::test]
+async fn a_label_where_the_payment_spends_from_is_left_to_its_own_rules() {
+    // Even one that names the same company: it is too unsure to end the trace, and stays so.
+    let low = [(D, "Example Exchange", Exchange, Confidence::Low)];
+    assert!(names(wallet(0), &company()).await);
+    assert!(!names(wallet(0), &with(&low)).await);
+}

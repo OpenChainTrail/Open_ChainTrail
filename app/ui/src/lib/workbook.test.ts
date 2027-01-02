@@ -194,7 +194,9 @@ describe("a trace's workbook", () => {
     const { sheets } = traceWorkbook(t, ctx, provenance(t, null, when), when);
     const shown = cellTexts(readBack(sheets).get("Report")!);
     expect(shown).not.toContain("My note on the case");
-    expect(shown.some((s) => s.includes("the method and the notes) is in the PDF and the HTML report"))).toBe(true);
+    expect(shown.some((s) => s.includes("the verification of the facts and the notes) is in the PDF and the HTML report"))).toBe(true);
+    // Since ADR-0192 those two have neither the accounting nor every lead's path.
+    expect(shown.some((s) => /accounting|every lead's details/.test(s) && /is in the PDF/.test(s))).toBe(false);
     expect(texts(traceReport(t, ctx, when).blocks)).toContain("My note on the case");
   });
 

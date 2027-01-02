@@ -29,13 +29,13 @@ import type { Cell, CellStyle, Sheet } from "./xlsx";
 
 /** Said under the title of every workbook. */
 export const WORKBOOK_GUIDE = [
-  "This workbook holds the report's answer and key figures (this sheet) and the trace data as tables on the next sheets: Leads, Transfers, Small branches and Labels, and last every column kept for each lead. The rest of the report (what was traced, the record of what it was made with, the verification of the facts, the accounting, every lead's details and path, the method and the notes) is in the PDF and the HTML report, made from the same trace.",
+  "This workbook holds the report's answer and key figures (this sheet) and the trace data as tables on the next sheets: Leads, Transfers, Small branches and Labels, and last every column kept for each lead. The rest of the report (what was traced, the record of what it was made with, the verification of the facts and the notes) is in the PDF and the HTML report, made from the same trace.",
   "Every amount is exact decimal text in its asset (spreadsheet numbers keep only 15 significant digits, so an amount is never stored as one). The column after it, \"rounded\", holds it as a number, to sort and add up: a sum of it is rounded too. Shares and counts of steps are numbers.",
 ];
 
 /** Said where the PDF and the HTML report have a picture. */
 export const PICTURE_ELSEWHERE =
-  "This picture is in the PDF and the HTML report. Everything it draws is in this workbook as rows: the leads, and every transfer on the Transfers sheet.";
+  "A picture stands here in a printed report. Everything it draws is in this workbook as rows: the leads, and every transfer on the Transfers sheet.";
 
 /** Columns of the report sheet: labels, then values over the rest. */
 const REPORT_WIDTHS = [30, 46, 34, 18, 18, 38];
