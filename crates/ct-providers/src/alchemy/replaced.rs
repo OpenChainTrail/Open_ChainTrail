@@ -217,3 +217,192 @@ fn in_receipt(chain: ct_core::Chain, r: &Row, receipt: &Value) -> bool {
                 if &t == token && f == r.from && r.to.as_ref() == Some(&to) && v == raw)
         })
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use ct_core::{Address, Chain};
+    use serde_json::{Value, json};
+
+    use super::{Cat, Row, in_receipt, suspect_blocks};
+    use crate::evm::TRANSFER_TOPIC;
+
+    fn address(n: u8) -> Address {
+        Address::parse(Chain::Ethereum, &format!("0x{n:040x}")).unwrap()
+    }
+
+    fn row(hash: &str, block: u64, time: u64) -> Row {
+        Row {
+            uid: format!("{hash}:token:1"),
+            hash: hash.to_owned(),
+            block,
+            time,
+            cat: Cat::Erc20,
+            from: address(1),
+            to: Some(address(2)),
+            token: Some(address(3)),
+            raw: Some(7),
+            log_index: Some(1),
+            path: Vec::new(),
+        }
+    }
+
+    fn transfer_log(
+        index: u64,
+        token: &Address,
+        from: &Address,
+        to: &Address,
+        amount: u128,
+    ) -> Value {
+        let topic_address = |a: &Address| format!("0x{:0>64}", &a.as_str()[2..]);
+        json!({
+            "address": token.as_str(),
+            "topics": [
+                TRANSFER_TOPIC,
+                topic_address(from),
+                topic_address(to),
+            ],
+            "data": format!("0x{amount:064x}"),
+            "logIndex": format!("0x{index:x}"),
+        })
+    }
+
+    #[test]
+    fn suspect_blocks_only_marks_disagreements() {
+        let none = HashMap::new();
+        assert!(suspect_blocks(&[], &none).is_empty());
+
+        let max = u64::MAX;
+        let agreeing = vec![
+            row("0xone", max, max),
+            row("0xtwo", max, max),
+            row("0xtwo", max, max),
+        ];
+        assert!(suspect_blocks(&agreeing, &none).is_empty());
+
+        let two_times_in_block = vec![row("0xone", 10, 20), row("0xtwo", 10, 21)];
+        assert_eq!(
+            suspect_blocks(&two_times_in_block, &none),
+            [10].into_iter().collect()
+        );
+
+        let same_payment_in_two_blocks = vec![row("0xone", 10, 20), row("0xone", 11, 20)];
+        assert_eq!(
+            suspect_blocks(&same_payment_in_two_blocks, &none),
+            [10, 11].into_iter().collect()
+        );
+
+        let same_payment_at_two_times = vec![row("0xone", 10, 20), row("0xone", 10, 21)];
+        assert_eq!(
+            suspect_blocks(&same_payment_at_two_times, &none),
+            [10].into_iter().collect()
+        );
+    }
+
+    #[test]
+    fn suspect_blocks_checks_receipt_block_and_log_times() {
+        let payment = row("0xreceipt", 10, 20);
+        let receipt_in_another_block =
+            HashMap::from([("0xreceipt".to_owned(), json!({"blockNumber": "0xb"}))]);
+        assert_eq!(
+            suspect_blocks(&[payment], &receipt_in_another_block),
+            [10].into_iter().collect()
+        );
+
+        let payment = row("0xreceipt", 10, 20);
+        let receipt_without_block = HashMap::from([("0xreceipt".to_owned(), json!({"logs": []}))]);
+        assert_eq!(
+            suspect_blocks(&[payment], &receipt_without_block),
+            [10].into_iter().collect()
+        );
+
+        let payment = row("0xreceipt", 10, 20);
+        let receipt_with_another_log_time = HashMap::from([(
+            "0xreceipt".to_owned(),
+            json!({
+                "blockNumber": "0xa",
+                "logs": [
+                    {},
+                    {"blockTimestamp": "0x15"},
+                ],
+            }),
+        )]);
+        assert_eq!(
+            suspect_blocks(&[payment], &receipt_with_another_log_time),
+            [10].into_iter().collect()
+        );
+
+        let payment = row("0xreceipt", 10, 20);
+        let receipt_without_log_times = HashMap::from([(
+            "0xreceipt".to_owned(),
+            json!({"blockNumber": "0xa", "logs": [{}, {}]}),
+        )]);
+        assert!(suspect_blocks(&[payment], &receipt_without_log_times).is_empty());
+
+        let payment = row("0xreceipt", 10, 20);
+        let receipt_without_logs =
+            HashMap::from([("0xreceipt".to_owned(), json!({"blockNumber": "0xa"}))]);
+        assert!(suspect_blocks(&[payment], &receipt_without_logs).is_empty());
+    }
+
+    #[test]
+    fn in_receipt_requires_the_same_transfer_at_the_row_index() {
+        let token = address(3);
+        let from = address(1);
+        let to = address(2);
+        let amount = u128::MAX;
+        let payment = row("0xtransfer", 10, 20);
+        let receipt = json!({
+            "logs": [transfer_log(1, &token, &from, &to, amount)],
+        });
+        let mut matching_row = payment;
+        matching_row.raw = Some(amount);
+        assert!(in_receipt(Chain::Ethereum, &matching_row, &receipt));
+
+        let mut different_index = row("0xtransfer", 10, 20);
+        different_index.raw = Some(amount);
+        different_index.log_index = Some(2);
+        assert!(!in_receipt(Chain::Ethereum, &different_index, &receipt));
+
+        let mut different_token = row("0xtransfer", 10, 20);
+        different_token.raw = Some(amount);
+        different_token.token = Some(address(4));
+        assert!(!in_receipt(Chain::Ethereum, &different_token, &receipt));
+
+        let mut different_sender = row("0xtransfer", 10, 20);
+        different_sender.raw = Some(amount);
+        different_sender.from = address(4);
+        assert!(!in_receipt(Chain::Ethereum, &different_sender, &receipt));
+
+        let mut different_recipient = row("0xtransfer", 10, 20);
+        different_recipient.raw = Some(amount);
+        different_recipient.to = Some(address(4));
+        assert!(!in_receipt(Chain::Ethereum, &different_recipient, &receipt));
+
+        let mut different_amount = row("0xtransfer", 10, 20);
+        different_amount.raw = Some(amount - 1);
+        assert!(!in_receipt(Chain::Ethereum, &different_amount, &receipt));
+
+        let mut no_index = row("0xtransfer", 10, 20);
+        no_index.raw = Some(amount);
+        no_index.log_index = None;
+        assert!(!in_receipt(Chain::Ethereum, &no_index, &receipt));
+
+        let mut no_amount = row("0xtransfer", 10, 20);
+        no_amount.raw = None;
+        assert!(!in_receipt(Chain::Ethereum, &no_amount, &receipt));
+
+        let mut no_token = row("0xtransfer", 10, 20);
+        no_token.raw = Some(amount);
+        no_token.token = None;
+        assert!(!in_receipt(Chain::Ethereum, &no_token, &receipt));
+
+        assert!(!in_receipt(
+            Chain::Ethereum,
+            &matching_row,
+            &json!({"logs": []})
+        ));
+        assert!(!in_receipt(Chain::Ethereum, &matching_row, &json!({})));
+    }
+}

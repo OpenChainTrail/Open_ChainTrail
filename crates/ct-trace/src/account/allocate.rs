@@ -699,4 +699,118 @@ mod tests {
         assert_eq!(split(10, &[u128::MAX, u128::MAX]).iter().sum::<u128>(), 10);
         assert_eq!(apportion(10, &[u128::MAX, 1]).iter().sum::<u128>(), 10);
     }
+
+    #[test]
+    fn every_rule_handles_exact_balance_and_one_unit_shortfall() {
+        for rule in [ProRata, Fifo, Lifo, Libr, Poison] {
+            let exact = allocate(&[tin(100, 0), out(100)], 1, rule);
+            assert_eq!(exact.shortfall, 0, "{rule:?}");
+            assert_eq!(exact.parts[1], vec![(0, 100)], "{rule:?}");
+            assert!(!exact.mixed[1], "{rule:?}");
+            assert!(exact.end.is_empty(), "{rule:?}");
+            assert!(!exact.end_mixed, "{rule:?}");
+
+            let short = allocate(&[tin(100, 0), out(101)], 1, rule);
+            assert_eq!(short.shortfall, 1, "{rule:?}");
+            assert_eq!(short.parts[1], vec![(0, 100)], "{rule:?}");
+            assert!(short.mixed[1], "{rule:?}");
+            assert!(short.end.is_empty(), "{rule:?}");
+            assert!(!short.end_mixed, "{rule:?}");
+        }
+    }
+
+    #[test]
+    fn mixed_flags_distinguish_traced_other_and_combined_funds() {
+        for rule in [ProRata, Fifo, Lifo, Libr, Poison] {
+            let traced = allocate(&[tin(10, 0), out(4)], 1, rule);
+            assert!(!traced.mixed[1], "{rule:?}");
+            assert!(!traced.end_mixed, "{rule:?}");
+
+            let other = allocate(&[uin(10), out(4)], 1, rule);
+            assert_eq!(other.traced(1), 0, "{rule:?}");
+            assert!(!other.mixed[1], "{rule:?}");
+            assert!(!other.end_mixed, "{rule:?}");
+
+            let both = allocate(&[uin(5), tin(10, 0), out(4)], 1, rule);
+            assert!(both.mixed[2], "{rule:?}");
+            assert!(both.end_mixed, "{rule:?}");
+        }
+    }
+
+    #[test]
+    fn zero_inflows_do_not_change_allocations_or_poison_mixing() {
+        for rule in [ProRata, Fifo, Lifo, Libr, Poison] {
+            let baseline = allocate(&[tin(10, 0), out(4)], 1, rule);
+            let with_zero_traced = allocate(&[tin(0, 0), tin(10, 0), out(4)], 1, rule);
+            assert_eq!(with_zero_traced.parts[2], baseline.parts[1], "{rule:?}");
+            assert_eq!(with_zero_traced.mixed[2], baseline.mixed[1], "{rule:?}");
+            assert_eq!(with_zero_traced.end, baseline.end, "{rule:?}");
+            assert_eq!(with_zero_traced.end_mixed, baseline.end_mixed, "{rule:?}");
+            assert_eq!(with_zero_traced.shortfall, baseline.shortfall, "{rule:?}");
+
+            let with_zero_other = allocate(&[tin(10, 0), uin(0), out(4)], 1, rule);
+            assert_eq!(with_zero_other.parts[2], baseline.parts[1], "{rule:?}");
+            assert_eq!(with_zero_other.mixed[2], baseline.mixed[1], "{rule:?}");
+            assert_eq!(with_zero_other.end, baseline.end, "{rule:?}");
+            assert_eq!(with_zero_other.end_mixed, baseline.end_mixed, "{rule:?}");
+            assert_eq!(with_zero_other.shortfall, baseline.shortfall, "{rule:?}");
+        }
+    }
+
+    #[test]
+    fn libr_takes_exactly_the_amount_that_drops_below_its_traced_holdings() {
+        let exact = allocate(&[uin(50), tin(100, 0), out(50)], 1, Libr);
+        assert_eq!(exact.parts[2], Vec::<(usize, u128)>::new());
+        assert!(exact.mixed[2]);
+        assert_eq!(exact.end, vec![(0, 100)]);
+        assert!(!exact.end_mixed);
+
+        let below = allocate(&[uin(50), tin(100, 0), out(51)], 1, Libr);
+        assert_eq!(below.parts[2], vec![(0, 1)]);
+        assert!(below.mixed[2]);
+        assert_eq!(below.end, vec![(0, 99)]);
+        assert!(!below.end_mixed);
+    }
+
+    #[test]
+    fn split_remainders_go_to_largest_parts_in_order_without_exceeding_weights() {
+        let parts = split(5, &[3, 2, 1]);
+        assert_eq!(parts, vec![3, 2, 0]);
+        // The largest first, wherever it stands.
+        assert_eq!(split(5, &[1, 2, 3]), vec![0, 2, 3]);
+        assert!(
+            parts
+                .iter()
+                .zip([3, 2, 1])
+                .all(|(part, weight)| *part <= weight)
+        );
+
+        let tied = split(4, &[2, 2, 1]);
+        assert_eq!(tied, vec![2, 2, 0]);
+        assert!(
+            tied.iter()
+                .zip([2, 2, 1])
+                .all(|(part, weight)| *part <= weight)
+        );
+    }
+
+    #[test]
+    fn lower_bounds_cover_overpayment_with_both_kinds_of_funds() {
+        use Bound::{In as BIn, Out as BOut};
+        let bounds = lower_bounds(&[
+            BIn {
+                sure: 100,
+                other: 100,
+            },
+            BOut { amount: 250 },
+        ]);
+        assert_eq!(bounds, vec![0, 100, 0]);
+    }
+
+    #[test]
+    fn mul_div_handles_wide_products_with_exact_and_remainder_results() {
+        let high_bit = 1u128 << 127;
+        assert_eq!(mul_div(high_bit, 3, 3), high_bit);
+        assert_eq!(mul_div(u128::MAX, 2, u128::MAX - 1), 2);
+    }
 }

@@ -328,6 +328,261 @@ pub fn facts(tx: &UtxoTx, n: usize, new: bool, spender: Option<&TxHabits>) -> Fa
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ct_core::{Address, BlockRef, Chain, TxInput, TxOutput};
+
+    fn address(n: u8) -> Address {
+        Address::bitcoin_p2pkh([n; 20])
+    }
+
+    fn output(index: u32, address_n: u8, value: u64) -> TxOutput {
+        TxOutput {
+            index,
+            address: Some(address(address_n)),
+            value,
+            script_type: ScriptType::P2pkh,
+            script_pubkey: String::new(),
+        }
+    }
+
+    fn input(address_n: Option<u8>, signature: Option<SignatureKind>) -> TxInput {
+        TxInput {
+            prev_txid: Some("funding".into()),
+            prev_vout: 0,
+            address: address_n.map(address),
+            value: 100,
+            script_type: Some(ScriptType::P2pkh),
+            is_coinbase: false,
+            sequence: u32::MAX,
+            witness_script: None,
+            signed_alone: None,
+            signature,
+            keys: None,
+        }
+    }
+
+    fn payment() -> UtxoTx {
+        UtxoTx {
+            chain: Chain::Bitcoin,
+            txid: "payment".into(),
+            block: Some(BlockRef {
+                height: 100,
+                hash: "block".into(),
+                time: 1_700_000_000,
+            }),
+            version: 2,
+            locktime: 0,
+            inputs: vec![input(Some(1), None)],
+            outputs: vec![output(0, 2, 40), output(1, 3, 50)],
+            fee: 10,
+            vsize: 100,
+        }
+    }
+
+    #[test]
+    fn readable_requires_a_confirmed_two_output_payment_to_distinct_non_input_addresses() {
+        let good = payment();
+        assert!(readable(&good));
+
+        let mut tx = good.clone();
+        tx.outputs.clear();
+        assert!(!readable(&tx));
+
+        let mut tx = good.clone();
+        tx.outputs.pop();
+        assert!(!readable(&tx));
+
+        let mut tx = good.clone();
+        tx.outputs.push(output(2, 4, 1));
+        assert!(!readable(&tx));
+
+        let mut tx = good.clone();
+        tx.outputs[1].address = None;
+        assert!(!readable(&tx));
+
+        let mut tx = good.clone();
+        tx.outputs[1].address = tx.outputs[0].address.clone();
+        assert!(!readable(&tx));
+
+        for address_n in [2, 3] {
+            let mut tx = good.clone();
+            tx.inputs[0].address = Some(address(address_n));
+            assert!(!readable(&tx));
+        }
+
+        let mut tx = good.clone();
+        tx.inputs[0].address = None;
+        assert!(!readable(&tx));
+
+        let mut tx = good.clone();
+        tx.block = None;
+        assert!(!readable(&tx));
+
+        let mut tx = good;
+        tx.inputs[0].is_coinbase = true;
+        assert!(!readable(&tx));
+    }
+
+    #[test]
+    fn ways_contains_every_combination_of_the_four_differences_once() {
+        use std::collections::HashSet;
+
+        let all: Vec<_> = ways().collect();
+        assert_eq!(all.len(), 16);
+        let mut combinations = HashSet::new();
+        let mut counts = [0; 4];
+        for d in all {
+            let flags = [d.version, d.lock_time, d.sequence, d.signatures];
+            let mask = flags.iter().enumerate().fold(0_u8, |mask, (n, set)| {
+                counts[n] += usize::from(*set);
+                mask | (u8::from(*set) << n)
+            });
+            assert!(combinations.insert(mask), "duplicate combination {mask}");
+        }
+        assert_eq!(combinations.len(), 16);
+        assert_eq!(counts, [8; 4]);
+    }
+
+    #[test]
+    fn start_waits_for_enough_signatures_to_establish_a_habit() {
+        let cases = [
+            (vec![None], false),
+            (
+                vec![Some(SignatureKind::Der); SIGNATURES_FOR_HABIT - 1],
+                false,
+            ),
+            (vec![Some(SignatureKind::Der); SIGNATURES_FOR_HABIT], true),
+            (vec![Some(SignatureKind::DerLong)], true),
+        ];
+        for (signatures, signed) in cases {
+            let mut tx = payment();
+            tx.inputs = signatures
+                .into_iter()
+                .map(|signature| input(Some(1), signature))
+                .collect();
+            let read = Read::start(&tx, 0);
+            assert_eq!(read.signed, signed);
+            assert!(!read.new);
+            assert!(!read.spent);
+            assert!(!read.facts.new);
+            assert_eq!(read.facts.spent, None);
+        }
+
+        for (value, zeros) in [(0, 0), (1, 0), (ct_core::MAX_SATS, 14)] {
+            let mut tx = payment();
+            tx.outputs[0].value = value;
+            assert_eq!(Read::start(&tx, 0).facts.zeros, zeros);
+        }
+    }
+
+    #[test]
+    fn decide_requires_the_full_lead_and_a_new_address_for_either_output() {
+        let output_one_under = [
+            Facts {
+                same_type: true,
+                zeros: 4,
+                ..Facts::default()
+            },
+            Facts {
+                last: true,
+                new: true,
+                spent: Some(Differs {
+                    sequence: true,
+                    ..Differs::default()
+                }),
+                ..Facts::default()
+            },
+        ];
+        assert_eq!(
+            output_one_under[1].points() - output_one_under[0].points(),
+            CARD_MIN_LEAD - 1
+        );
+        assert_eq!(decide(output_one_under), None);
+
+        let output_one_at = [
+            Facts {
+                same_type: true,
+                spent: Some(Differs {
+                    version: true,
+                    sequence: true,
+                    ..Differs::default()
+                }),
+                ..Facts::default()
+            },
+            Facts {
+                last: true,
+                new: true,
+                spent: Some(Differs {
+                    signatures: true,
+                    ..Differs::default()
+                }),
+                ..Facts::default()
+            },
+        ];
+        assert_eq!(
+            output_one_at[1].points() - output_one_at[0].points(),
+            CARD_MIN_LEAD
+        );
+        assert_eq!(decide(output_one_at), Some(1));
+
+        let output_zero_under = [
+            Facts {
+                new: true,
+                ..Facts::default()
+            },
+            Facts {
+                same_type: true,
+                zeros: 4,
+                below_smallest: true,
+                last: true,
+                new: false,
+                spent: Some(Differs {
+                    signatures: true,
+                    ..Differs::default()
+                }),
+            },
+        ];
+        assert_eq!(
+            output_zero_under[0].points() - output_zero_under[1].points(),
+            CARD_MIN_LEAD - 1
+        );
+        assert_eq!(decide(output_zero_under), None);
+
+        let output_zero_at = [
+            Facts {
+                new: true,
+                ..Facts::default()
+            },
+            Facts {
+                last: true,
+                spent: Some(Differs {
+                    lock_time: true,
+                    ..Differs::default()
+                }),
+                ..Facts::default()
+            },
+        ];
+        assert_eq!(
+            output_zero_at[0].points() - output_zero_at[1].points(),
+            CARD_MIN_LEAD
+        );
+        assert_eq!(decide(output_zero_at), Some(0));
+
+        let tie = [Facts::default(), Facts::default()];
+        assert_eq!(decide(tie), None);
+
+        let previously_used = [
+            Facts::default(),
+            Facts {
+                same_type: true,
+                below_smallest: true,
+                last: true,
+                ..Facts::default()
+            },
+        ];
+        assert!(previously_used[1].points() >= CARD_MIN_LEAD);
+        assert!(!previously_used[1].new);
+        assert_eq!(decide(previously_used), None);
+    }
 
     /// TRACING.md §3.2's table of the card beside the signals.
     #[test]
@@ -489,5 +744,245 @@ mod tests {
             answers += usize::from(want.is_some());
         }
         assert!(all.len() == 150 && answers > 20 && answers < 130);
+    }
+
+    fn habits(
+        height: Option<u64>,
+        locktime: u32,
+        inputs: &[(u32, Option<SignatureKind>)],
+    ) -> TxHabits {
+        TxHabits {
+            block: height.map(|height| ct_core::BlockRef {
+                height,
+                hash: String::new(),
+                time: 0,
+            }),
+            version: 2,
+            locktime,
+            inputs: inputs.to_vec(),
+        }
+    }
+
+    fn signed_inputs(count: usize, kind: SignatureKind) -> Vec<(u32, Option<SignatureKind>)> {
+        vec![(0xffff_ffff, Some(kind)); count]
+    }
+
+    fn payment_of(inputs: &[(u64, Option<ScriptType>)], outputs: &[(u64, ScriptType)]) -> UtxoTx {
+        UtxoTx {
+            chain: ct_core::Chain::Bitcoin,
+            txid: String::new(),
+            block: Some(ct_core::BlockRef {
+                height: 1_000,
+                hash: String::new(),
+                time: 0,
+            }),
+            version: 2,
+            locktime: 0,
+            inputs: inputs
+                .iter()
+                .map(|(value, script_type)| ct_core::TxInput {
+                    prev_txid: Some(String::new()),
+                    prev_vout: 0,
+                    address: None,
+                    value: *value,
+                    script_type: script_type.clone(),
+                    is_coinbase: false,
+                    sequence: 0xffff_ffff,
+                    witness_script: None,
+                    signed_alone: None,
+                    signature: None,
+                    keys: None,
+                })
+                .collect(),
+            outputs: outputs
+                .iter()
+                .enumerate()
+                .map(|(index, (value, script_type))| ct_core::TxOutput {
+                    index: index as u32,
+                    address: None,
+                    value: *value,
+                    script_type: script_type.clone(),
+                    script_pubkey: String::new(),
+                })
+                .collect(),
+            fee: 0,
+            vsize: 0,
+        }
+    }
+
+    #[test]
+    fn zeros_counts_only_trailing_decimal_zeroes() {
+        assert_eq!(zeros(0), 0);
+        assert_eq!(zeros(123), 0);
+        assert_eq!(zeros(ct_core::MAX_SATS), 14);
+        assert_eq!(zeros(u64::MAX), 0);
+        assert_eq!(zeros(10), 1);
+        assert_eq!(zeros(120_000), 4);
+    }
+
+    #[test]
+    fn lock_time_uses_the_block_height_window() {
+        let at_height = |locktime| habits(Some(1_000), locktime, &[]);
+        assert!(matches!(lock_time(&at_height(0)), LockTime::None));
+        assert!(matches!(lock_time(&at_height(899)), LockTime::Height));
+        assert!(matches!(lock_time(&at_height(898)), LockTime::Other));
+        assert!(matches!(lock_time(&at_height(1_000)), LockTime::Height));
+        assert!(matches!(lock_time(&at_height(1_001)), LockTime::Other));
+        assert!(matches!(lock_time(&habits(None, 1, &[])), LockTime::Other));
+    }
+
+    #[test]
+    fn sequence_classifies_uniform_and_mixed_inputs() {
+        for (value, want) in [
+            (0xffff_ffff, 0),
+            (0xffff_fffe, 1),
+            (0xffff_fffd, 2),
+            (0, 3),
+            (1, 4),
+        ] {
+            assert_eq!(sequence(&habits(None, 0, &[(value, None)])), Some(want));
+        }
+        assert_eq!(
+            sequence(&habits(None, 0, &[(0xffff_ffff, None), (0, None)])),
+            None
+        );
+        assert_eq!(sequence(&habits(None, 0, &[])), None);
+    }
+
+    #[test]
+    fn signatures_counts_der_kinds_and_ignores_other_kinds() {
+        assert_eq!(signatures(&habits(None, 0, &[])), (0, 0));
+        assert_eq!(signatures(&habits(None, 0, &[(0xffff_ffff, None)])), (0, 0));
+        assert_eq!(
+            signatures(&habits(None, 0, &[(0, Some(SignatureKind::Other))])),
+            (0, 0)
+        );
+        assert_eq!(
+            signatures(&habits(
+                None,
+                0,
+                &[(0, Some(SignatureKind::Der)), (0, Some(SignatureKind::Der)),],
+            )),
+            (2, 0)
+        );
+        assert_eq!(
+            signatures(&habits(None, 0, &[(0, Some(SignatureKind::DerLong)); 2])),
+            (2, 2)
+        );
+        assert_eq!(
+            signatures(&habits(
+                None,
+                0,
+                &[
+                    (0, Some(SignatureKind::Der)),
+                    (0, Some(SignatureKind::DerLong)),
+                    (0, Some(SignatureKind::Other)),
+                ],
+            )),
+            (2, 1)
+        );
+    }
+
+    #[test]
+    fn differs_reports_each_habit_alone_and_signature_thresholds_both_ways() {
+        let original = habits(Some(1_000), 1_000, &[(0xffff_ffff, None)]);
+        let mut spender = original.clone();
+        spender.version += 1;
+        assert_eq!(
+            differs(&original, &spender),
+            Differs {
+                version: true,
+                ..Differs::default()
+            }
+        );
+
+        let mut spender = original.clone();
+        spender.locktime = 0;
+        assert_eq!(
+            differs(&original, &spender),
+            Differs {
+                lock_time: true,
+                ..Differs::default()
+            }
+        );
+
+        let mut spender = original.clone();
+        spender.inputs[0].0 = 0xffff_fffe;
+        assert_eq!(
+            differs(&original, &spender),
+            Differs {
+                sequence: true,
+                ..Differs::default()
+            }
+        );
+
+        let long_payment = habits(Some(1_000), 0, &signed_inputs(1, SignatureKind::DerLong));
+        for count in [SIGNATURES_FOR_HABIT - 1, SIGNATURES_FOR_HABIT] {
+            let der_spender = habits(Some(1_000), 0, &signed_inputs(count, SignatureKind::Der));
+            assert_eq!(
+                differs(&long_payment, &der_spender).signatures,
+                count == SIGNATURES_FOR_HABIT
+            );
+        }
+
+        for count in [SIGNATURES_FOR_HABIT - 1, SIGNATURES_FOR_HABIT] {
+            let der_payment = habits(Some(1_000), 0, &signed_inputs(count, SignatureKind::Der));
+            let long_spender = habits(Some(1_000), 0, &signed_inputs(1, SignatureKind::DerLong));
+            assert_eq!(
+                differs(&der_payment, &long_spender).signatures,
+                count == SIGNATURES_FOR_HABIT
+            );
+        }
+    }
+
+    #[test]
+    fn facts_require_all_input_types_and_multiple_inputs_for_below_smallest() {
+        let p2wpkh = ScriptType::P2wpkh;
+        let p2pkh = ScriptType::P2pkh;
+        let mixed = payment_of(
+            &[(10, Some(p2wpkh.clone())), (20, Some(p2pkh))],
+            &[(5, p2wpkh.clone())],
+        );
+        assert!(!facts(&mixed, 0, false, None).same_type);
+
+        let one_input = payment_of(&[(10, Some(p2wpkh.clone()))], &[(5, p2wpkh.clone())]);
+        assert!(!facts(&one_input, 0, false, None).below_smallest);
+
+        let two_inputs = payment_of(
+            &[(10, Some(p2wpkh.clone())), (20, Some(p2wpkh.clone()))],
+            &[(5, p2wpkh.clone())],
+        );
+        assert!(facts(&two_inputs, 0, false, None).below_smallest);
+
+        let at_smallest = payment_of(
+            &[(10, Some(p2wpkh.clone())), (10, Some(p2wpkh.clone()))],
+            &[(10, p2wpkh)],
+        );
+        assert!(!facts(&at_smallest, 0, false, None).below_smallest);
+    }
+
+    #[test]
+    fn facts_do_not_compare_an_unconfirmed_spender() {
+        let tx = payment_of(
+            &[(10, Some(ScriptType::P2wpkh))],
+            &[(5, ScriptType::P2wpkh)],
+        );
+        let unconfirmed = habits(None, 0, &[(0xffff_fffe, None)]);
+        assert_eq!(facts(&tx, 0, false, Some(&unconfirmed)).spent, None);
+    }
+
+    #[test]
+    fn two_lock_times_near_their_own_heights_are_one_habit() {
+        // Different numbers, the same habit: each is the height of its own payment's time.
+        let paid = habits(Some(1_000), 1_000, &[]);
+        let spender = habits(Some(2_000), 1_990, &[]);
+        assert!(!differs(&paid, &spender).lock_time);
+    }
+
+    #[test]
+    fn only_the_second_output_is_the_last() {
+        let tx = payment();
+        assert!(!facts(&tx, 0, false, None).last);
+        assert!(facts(&tx, 1, false, None).last);
     }
 }
