@@ -618,32 +618,29 @@ export function placeCaptions(
     if (p) set.set(c.id, p);
     if (p?.line) lines++;
   }
-  // What still stands over a line of the graph goes where it covers none, if there is such a place:
-  // by its point, another caption making room for it, else further off, tied to its point.
+  // What still stands over a line of the graph goes where it covers less of them, if there is such a
+  // place: by its point, another caption making room for it, else further off, tied to its point and
+  // over none. Twice, as what moved may have left room.
   const clearOfLines = (p: SetCaption) => covers(p.box) === 0;
-  for (const c of many ? [] : inView) {
+  for (const c of many ? [] : [...inView, ...inView]) {
     const now = set.get(c.id);
     if (!now || now.line || clearOfLines(now)) continue;
-    const better = places(c, now.less).filter(clearOfLines);
-    const free = better.find((p) => inWay(p).length === 0);
-    if (free) {
-      set.set(c.id, free);
-      continue;
-    }
-    let moved = false;
-    for (const p of better) {
+    // The places come with the least covered first.
+    for (const p of places(c, now.less)) {
+      if (covers(p.box) >= covers(now.box)) break;
       const [other, more] = inWay(p);
-      if (!other || more) continue;
+      if (more) continue;
       set.set(c.id, p);
-      const to = places(other.c, other.less).find((q) => inWay(q).length === 0 && covers(q.box) <= covers(other.box));
+      if (!other) break;
+      const to = places(other.c, other.less).find((q) => inWay(q).length === 0 && covers(p.box) + covers(q.box) < covers(now.box) + covers(other.box)) ?? (lines < LINES_MOST ? tied(other.c, other.less, true) : undefined);
       if (to) {
         set.set(other.c.id, to);
-        moved = true;
+        if (to.line && !other.line) lines++;
         break;
       }
       set.set(c.id, now);
     }
-    if (moved || lines >= LINES_MOST) continue;
+    if (clearOfLines(set.get(c.id)!) || lines >= LINES_MOST) continue;
     const far = tied(c, now.less, true);
     if (far) {
       set.set(c.id, far);

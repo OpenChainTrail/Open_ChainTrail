@@ -11,7 +11,7 @@
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { e2ePort, launchBrowser } from "./setup.mjs";
+import { e2ePort, launchBrowser, showView } from "./setup.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = e2ePort(4197);
@@ -81,12 +81,11 @@ try {
     await new Promise((r) => setTimeout(r, 250));
   }
   const browser = await launchBrowser({ parked: true });
-  const open = async (query, level, width, tab, reducedMotion = "reduce") => {
-    const page = await browser.newPage({ viewport: { width, height: SIZES[width] }, reducedMotion });
+  const open = async (query, level, width, tab, reducedMotion = "reduce", from = browser) => {
+    const page = await from.newPage({ viewport: { width, height: SIZES[width] }, reducedMotion });
     await page.addInitScript((l) => localStorage.setItem("chaintrail-level", l), level);
     await page.goto(`${BASE}/?mock=1&debug=1#/trace?${query}&run=1`);
-    await page.waitForSelector(".view-tabs", { timeout: 30000 });
-    await page.getByRole("tab", { name: tab, exact: true }).click();
+    await showView(page, tab);
     await page.waitForTimeout(900);
     return page;
   };
@@ -420,9 +419,11 @@ try {
       await page.close();
     }
 
-  // ---- A name drawn over a small view stands on none of the graph's lines ---------------------------------
-  for (const w of [1280, 1024]) {
-    const page = await open(SDNY, "standard", w, "Graph");
+  // ---- A name drawn over a small view stands on none of the graph's lines and is never cut ------------------
+  // As people have it, without the parked views' row of tabs: the graph is that much higher.
+  const real = await launchBrowser();
+  for (const [name, query] of [["SDNY", SDNY], ["USDT payment onward", `${MADE_UP}&dir=forward`]]) for (const w of [1280, 1024]) {
+    const page = await open(query, "standard", w, "Graph", "reduce", real);
     const over = await page.evaluate(() => {
       const cy = window.__chaintrailCy;
       const c = cy.container().getBoundingClientRect();
@@ -437,11 +438,14 @@ try {
             for (const n of names) if (x > n.box.left + 1 && x < n.box.right - 1 && y > n.box.top + 1 && y < n.box.bottom - 1) on.add(n.text);
           }
       });
-      return { names: names.length, on: [...on] };
+      const cut = [...document.querySelectorAll(".graph-name span")].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent);
+      return { names: names.length, on: [...on], cut };
     });
-    check(over.names > 0 && over.on.length === 0, `SDNY, ${w} px: ${over.names} names over the graph, none on a line${over.on.length ? `: ${over.on.join(", ")}` : ""}`);
+    check(over.cut.length === 0, `${name}, ${w} px: no name is cut${over.cut.length ? `: ${over.cut.join(", ")}` : ""}`);
+    check(over.names > 0 && over.on.length === 0, `${name}, ${w} px: ${over.names} names over the graph, none on a line${over.on.length ? `: ${over.on.join(", ")}` : ""}`);
     await page.close();
   }
+  await real.close();
 
   // ---- River and 3D of a trace of one step at Advanced: drawn at once, the line above -------------------
   for (const [tab, picture] of [["River", ".river-svg"], ["3D", ".scene-canvas"]]) {

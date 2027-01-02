@@ -354,3 +354,24 @@ describe("amounts and days in a picture's words", () => {
     expect(daysWords([day("2021-03-24"), null])).toBe("24 March 2021");
   });
 });
+
+describe("a company past a busy wallet that was paid", () => {
+  const eth = of("synthetic-tron_trace_forward") as AnyTrace & { report: { seed_to: { value: string } } };
+  const claim = { kind: "inference", heuristic: "service.busy_wallet", confidence: "medium", evidence: ["address has 2002 transactions (busy wallet)"] };
+  const busy = { ...eth, busy_start: { address: eth.report.seed_to.value, tx_count: 2002, token_transfer_count: 1874, claim } } as unknown as AnyTrace;
+  const { blocks } = paperReport(busy, {}, when);
+
+  it("is asked under a heading of its own, not under the wallets still to identify", () => {
+    const at = blocks.findIndex((b) => b.kind === "ask");
+    expect(at).toBeGreaterThan(0);
+    const over = blocks.slice(0, at).filter((b) => b.kind === "heading").at(-1);
+    expect(over).toMatchObject({ text: "Who to ask" });
+    expect(blocks.some((b) => b.kind === "heading" && b.text === "Still to identify")).toBe(true);
+  });
+  it("leaves no number out of the payments", () => {
+    for (const [, v] of [["busy", busy] as const, ...all]) {
+      const numbers = paperReport(v, {}, when).blocks.flatMap((b) => (b.kind === "pay" && b.n ? [Number(b.n)] : []));
+      expect(numbers).toEqual(numbers.map((_, i) => i + 1));
+    }
+  });
+});

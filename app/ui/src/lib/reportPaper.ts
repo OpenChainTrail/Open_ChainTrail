@@ -143,7 +143,6 @@ function companyBlocks(t: Trace, c: Company, count: Count, first: boolean, lead:
   const about = `${back ? "The money went to" : "The money comes from"} ${severalStarts(t) ? "" : "a payment of "}${lead.sub.replace(/ (?:paid|received)/, "")}${chip.startsWith(FLAGGED) ? `. ${chip}` : chip ? `, ${chip.charAt(0).toLowerCase()}${chip.slice(1)}` : ""}.`;
   const asked = first && c.category !== "bridge" ? shown[0] : undefined;
   const rest = asked ? shown.slice(1) : shown;
-  if (asked) count.next();
   const total = totalText(t, c);
   const intro = [asked ? "" : sureText(c), asked && total ? `With the one above: ${total.replace(/, largest first\.$/, ".")}` : total].filter(Boolean).join(" ");
   return [
@@ -376,6 +375,8 @@ export function paperReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...(warnsOfRecovery(t, past) ? [{ kind: "text", text: RECOVERY_SCAM } as Block] : []),
     { kind: "pagebreak" },
     ...(busyStartNote(t) && past !== "service" ? requestBlocks(t, past).slice(0, 1).concat(busyEntry(t, count)) : []),
+    // A company past the busy wallet has a name: it does not stand under the wallets still to identify.
+    ...(busyStartNote(t) && past !== "service" && shown[0] && shown[0].category !== "bridge" ? [heading("Who to ask")] : []),
     ...shown.flatMap((c, k) => [...companyBlocks(t, c, count, k === 0, lead), ...(k === 0 ? named : [])]),
     ...(unasked.length > 0 ? [small(`${plural(unasked.length, "smaller service")} ${unasked.length === 1 ? "is" : "are"} ${IN_EXCEL}.`)] : []),
     ...(shown.some((c) => c.category !== "bridge") ? replyBlocks(ctx) : []),
